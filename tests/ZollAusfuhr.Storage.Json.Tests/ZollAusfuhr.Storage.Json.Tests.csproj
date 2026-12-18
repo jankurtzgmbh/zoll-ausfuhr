@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ZollAusfuhr.Storage.Json\ZollAusfuhr.Storage.Json.csproj" />
+  </ItemGroup>
+</Project>

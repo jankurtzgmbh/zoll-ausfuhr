@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>ZollAusfuhr.Cli</RootNamespace>
+    <AssemblyName>ZollAusfuhr.Cli</AssemblyName>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ZollAusfuhr.Application\ZollAusfuhr.Application.csproj" />
+    <ProjectReference Include="..\ZollAusfuhr.Pdf\ZollAusfuhr.Pdf.csproj" />
+    <ProjectReference Include="..\ZollAusfuhr.Export.ZAtlas\ZollAusfuhr.Export.ZAtlas.csproj" />
+    <ProjectReference Include="..\ZollAusfuhr.Storage.Json\ZollAusfuhr.Storage.Json.csproj" />
+  </ItemGroup>
+</Project>

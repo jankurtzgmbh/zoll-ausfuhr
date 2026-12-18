@@ -34,9 +34,13 @@ jobs:
       - name: Build
         if: steps.sln.outputs.exists == 'true'
         run: dotnet build --no-restore -c Release
+      # Architecture tests run without coverage: the coverage instrumentation adds I/O code to the assemblies under test.
+      - name: Architecture tests
+        if: steps.sln.outputs.exists == 'true'
+        run: dotnet test --no-build -c Release --project tests/ZollAusfuhr.Architecture.Tests
       - name: Test
         if: steps.sln.outputs.exists == 'true'
-        run: dotnet test --no-build -c Release --collect:"XPlat Code Coverage"
+        run: dotnet test --no-build -c Release --coverlet --coverlet-output-format cobertura --filter-not-namespace ZollAusfuhr.Architecture.Tests --ignore-exit-code 8
       - name: Vulnerable packages
         if: steps.sln.outputs.exists == 'true'
         shell: pwsh

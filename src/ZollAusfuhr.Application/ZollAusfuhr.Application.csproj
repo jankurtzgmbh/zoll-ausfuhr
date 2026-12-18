@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>ZollAusfuhr.Application</RootNamespace>
+    <AssemblyName>ZollAusfuhr.Application</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ZollAusfuhr.Domain\ZollAusfuhr.Domain.csproj" />
+  </ItemGroup>
+</Project>

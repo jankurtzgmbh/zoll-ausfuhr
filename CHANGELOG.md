@@ -7,3 +7,5 @@ All notable changes to this project are documented in this file. The format foll
 ### Added
 - Specification, coding, UI and security guidelines
 - Specification: automatic presentation date proposal with cut-off time and working-day calendar
+- Solution structure with domain, application, adapter and composition-root projects, test projects and architecture tests
+- Banned-API analyzer (current time, blocking on tasks)

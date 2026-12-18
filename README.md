@@ -23,9 +23,13 @@ Early development.
 ## Build
 
 ```
-dotnet build
-dotnet test
+dotnet restore
+dotnet build -c Release
+dotnet test -c Release --project tests/ZollAusfuhr.Architecture.Tests
+dotnet test -c Release --filter-not-namespace ZollAusfuhr.Architecture.Tests --ignore-exit-code 8
 ```
+
+Requires the .NET 10 SDK (feature band 10.0.4xx, see `global.json`). Tests use xUnit v3 on Microsoft.Testing.Platform.
 
 ## License
 
