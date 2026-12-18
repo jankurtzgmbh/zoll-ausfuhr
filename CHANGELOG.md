@@ -26,6 +26,7 @@ All notable changes to this project are documented in this file. The format foll
 - Invoice validation with the rules of the previous solution and specification 6 and 8 (`INV001`–`INV040`): header, consignee and destination, items, sums and weights per declaration, preference marks; status per invoice (bereit / prüfen / Daten fehlen)
 - Command line: `invoice check <pdf> --tenant <id>` reads and validates a document (text or `--json`); golden files in `tests/ZollAusfuhr.Cli.Tests/ExpectedCheck`
 - Item memory per tenant (`tenants/<ID>/data/item-customs-data.json`): commodity code and origin per item number are proposed when an invoice leaves them out (`INV017`, `INV018`, `INV019` carry the proposal), and a differing printed value is reported as a hint (`INV041`, `INV042`)
+- Export declaration model and builder: invoices, tenant settings and the user's export data become one neutral declaration (items grouped by commodity code, origin and federal state, previous procedure, statistical value, special unit, route, gross mass, packages), with findings `EXP001`–`EXP011`
 - Command line: `invoice learn <pdf> --tenant <id>` remembers the items of a checked invoice; `items list`, `items set` and `items forget` maintain the memory by hand
 
 ### Changed

@@ -1,0 +1,23 @@
+namespace ZollAusfuhr.Application.Declarations;
+
+/// <summary>What the user confirms before an export (specification 4, step 5); everything else comes from the invoices and the tenant.</summary>
+public sealed record ExportInput
+{
+    /// <summary>Gets the date on which the goods are presented to customs (the time window comes from the tenant).</summary>
+    public required DateOnly PresentationDate { get; init; }
+
+    /// <summary>Gets the number of packages; <see langword="null"/> takes the sum of the packages printed on the invoices.</summary>
+    public int? Packages { get; init; }
+
+    /// <summary>Gets a value indicating whether the goods were repacked.</summary>
+    public bool Repacked { get; init; }
+
+    /// <summary>Gets the number of load carriers (pallets); they add to the gross mass unless the invoice prints it.</summary>
+    public int LoadCarriers { get; init; }
+
+    /// <summary>Gets the name of the goods location; <see langword="null"/> takes the tenant's default location.</summary>
+    public string? GoodsLocation { get; init; }
+
+    /// <summary>Gets an exit customs office that replaces the one configured for the destination country (for a country without settings).</summary>
+    public string? ExitCustomsOffice { get; init; }
+}
