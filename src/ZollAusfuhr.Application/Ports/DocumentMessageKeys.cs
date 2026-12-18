@@ -32,4 +32,13 @@ public static class DocumentMessageKeys
 
     /// <summary>The file could not be opened (access denied, in use, …). Argument: file name.</summary>
     public const string Unreadable = "Document_Unreadable";
+
+    /// <summary>The text to be changed does not stand at the expected place. Arguments: file name, page, text.</summary>
+    public const string TextNotFound = "Document_TextNotFound";
+
+    /// <summary>The file is built in a way that cannot be corrected (rotated page, unusual structure). Argument: file name.</summary>
+    public const string NotCorrectable = "Document_NotCorrectable";
+
+    /// <summary>The corrected file, read again, differs from the original in more than the corrected places. Arguments: file name, page (0 for the whole file).</summary>
+    public const string CorrectionCheckFailed = "Document_CorrectionCheckFailed";
 }

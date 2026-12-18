@@ -10,3 +10,4 @@ One file per decision: `NNNN-short-title.md`, sections *Context*, *Decision*, *C
 | [0004](0004-json-configuration-storage.md) | JSON configuration storage | Accepted |
 | [0005](0005-architecture-test-tooling.md) | Architecture test tooling | Accepted |
 | [0006](0006-tenant-settings-as-editable-draft.md) | Tenant settings as editable draft | Accepted |
+| [0007](0007-own-pdf-writer-on-pdfpig.md) | Own narrow PDF writer on PdfPig | Accepted |
