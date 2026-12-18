@@ -130,4 +130,7 @@ public static class InvoiceIssues
 
     /// <summary>The country of origin printed for an item differs from the one remembered for its item number.</summary>
     public static readonly IssueDefinition OriginDiffersFromMemory = new("INV042", Severity.Info, "Validation_InvoiceOriginDiffersFromMemory");
+
+    /// <summary>The printed total value is missing or zero; the sum of the items and the freight cannot be compared with it.</summary>
+    public static readonly IssueDefinition TotalValueMissing = new("INV043", Severity.Warning, "Validation_InvoiceTotalValueMissing");
 }

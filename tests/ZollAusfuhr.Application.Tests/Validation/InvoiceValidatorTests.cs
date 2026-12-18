@@ -40,8 +40,8 @@ public sealed class InvoiceValidatorTests
         var codes = typeof(InvoiceIssues).GetFields().Select(field => ((IssueDefinition)field.GetValue(null)!).Code).ToList();
         var tested = typeof(InvoiceValidatorTests).GetMethods().Select(method => method.Name).ToList();
 
-        codes.Count.ShouldBe(42);
-        codes.Distinct().Count().ShouldBe(42);
+        codes.Count.ShouldBe(43);
+        codes.Distinct().Count().ShouldBe(43);
         foreach (var code in codes)
         {
             tested.ShouldContain(name => name.StartsWith(code, StringComparison.Ordinal), code);
@@ -287,6 +287,33 @@ public sealed class InvoiceValidatorTests
         var result = InvoiceValidator.Validate(Document(Extracted(invoice)), Tenant(), global);
 
         Issue(result, "INV040");
+    }
+
+    [Fact]
+    public void INV043TotalValueMissing()
+    {
+        var invoice = Invoice() with { TotalValue = null };
+
+        var result = Check(invoice);
+
+        Issue(result, "INV043").Severity.ShouldBe(Severity.Warning);
+        result.Issues.ShouldNotContain(issue => issue.Code == "INV026");
+        result.Statuses.ShouldBe([InvoiceStatus.Review]);
+    }
+
+    [Fact]
+    public void INV043TotalValueOfZeroIsTreatedAsMissing() => Raises("INV043", Invoice() with { TotalValue = Money.Euro(0m) });
+
+    [Fact]
+    public void MixedCurrenciesAreStillReportedWithoutATotalValue()
+    {
+        var dollar = Item("1") with { Value = Money.TryCreate(100m, "USD").Value };
+        var invoice = Invoice() with { Items = [dollar, Item("2")], TotalValue = null };
+
+        var result = Check(invoice);
+
+        Issue(result, "INV029");
+        Issue(result, "INV043");
     }
 
     [Fact]

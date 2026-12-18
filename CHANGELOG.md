@@ -43,4 +43,5 @@ All notable changes to this project are documented in this file. The format foll
 - Specification: non-EU origin warnings only when a preference statement applies; cut-off compared in whole minutes; configurable limit for presentation dates far ahead; tenant setting for consolidated shipments (Q3)
 
 ### Fixed
+- A missing or zero printed total value is reported as a warning (`INV043`) instead of silently skipping the comparison with the sum of the items; the currency check runs in that case too
 - `invoice check` exits with an error code when an invoice of the document was skipped because its number could not be read (`EXT002`), and no longer crashes when no invoice could be read at all
