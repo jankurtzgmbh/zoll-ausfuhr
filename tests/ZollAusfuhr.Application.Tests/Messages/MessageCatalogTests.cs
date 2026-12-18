@@ -14,7 +14,7 @@ public sealed class MessageCatalogTests
     public static TheoryData<string> AllMessageKeys()
     {
         var data = new TheoryData<string>();
-        foreach (var key in IssueKeys().Concat(ConstantKeys(Domain.AssemblyReference.Assembly)).Concat(ConstantKeys(typeof(StorageMessageKeys))).Distinct())
+        foreach (var key in IssueKeys().Concat(ConstantKeys(Domain.AssemblyReference.Assembly)).Concat(ConstantKeys(typeof(StorageMessageKeys))).Concat(ConstantKeys(typeof(DocumentMessageKeys))).Distinct())
         {
             data.Add(key);
         }
@@ -87,6 +87,6 @@ public sealed class MessageCatalogTests
 
     private static IEnumerable<string> ConstantKeys(Type type) =>
         type.GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Where(f => f.IsLiteral && f.FieldType == typeof(string) && (f.Name.EndsWith("MessageKey", StringComparison.Ordinal) || type == typeof(StorageMessageKeys)))
+            .Where(f => f.IsLiteral && f.FieldType == typeof(string) && (f.Name.EndsWith("MessageKey", StringComparison.Ordinal) || type == typeof(StorageMessageKeys) || type == typeof(DocumentMessageKeys)))
             .Select(f => (string)f.GetRawConstantValue()!);
 }

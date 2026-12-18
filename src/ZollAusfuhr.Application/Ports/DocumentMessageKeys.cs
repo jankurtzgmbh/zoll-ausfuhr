@@ -1,0 +1,26 @@
+namespace ZollAusfuhr.Application.Ports;
+
+/// <summary>Message keys that document readers use in their <see cref="Domain.Common.OperationError"/> results.</summary>
+public static class DocumentMessageKeys
+{
+    /// <summary>The file does not exist. Argument: file name.</summary>
+    public const string NotFound = "Document_NotFound";
+
+    /// <summary>The file exceeds the size limit. Arguments: file name, limit in megabytes.</summary>
+    public const string TooLarge = "Document_TooLarge";
+
+    /// <summary>The document has more pages than allowed. Arguments: file name, page count, limit.</summary>
+    public const string TooManyPages = "Document_TooManyPages";
+
+    /// <summary>The document is password protected. Argument: file name.</summary>
+    public const string Protected = "Document_Protected";
+
+    /// <summary>The file is damaged or not a PDF document. Argument: file name.</summary>
+    public const string Damaged = "Document_Damaged";
+
+    /// <summary>Reading took longer than allowed. Arguments: file name, limit in seconds.</summary>
+    public const string Timeout = "Document_Timeout";
+
+    /// <summary>The file could not be opened (access denied, in use, …). Argument: file name.</summary>
+    public const string Unreadable = "Document_Unreadable";
+}

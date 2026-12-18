@@ -1,0 +1,116 @@
+using UglyToad.PdfPig;
+using UglyToad.PdfPig.Content;
+using UglyToad.PdfPig.Exceptions;
+using ZollAusfuhr.Application.Documents;
+using ZollAusfuhr.Application.Ports;
+using ZollAusfuhr.Domain.Common;
+
+namespace ZollAusfuhr.Pdf.Text;
+
+/// <summary>Reads the text of PDF documents with PdfPig. A bad file ends in an error result, never in an exception.</summary>
+public sealed class PdfTextReader(PdfReaderOptions options, TimeProvider timeProvider) : IDocumentTextReader
+{
+    private const double BytesPerMegabyte = 1024 * 1024;
+
+    public async Task<Result<DocumentText>> ReadAsync(string path, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        var name = Path.GetFileName(path);
+
+        var content = await ReadFileAsync(path, name, cancellationToken).ConfigureAwait(false);
+        if (!content.IsSuccess)
+        {
+            return content.Error!;
+        }
+
+        // PdfPig cannot be cancelled. On timeout the caller gets an error at once; the abandoned parser thread
+        // ends on its own and holds no file handle, because it works on the bytes in memory.
+        var parsing = Task.Run(() => Parse(content.Value, name, cancellationToken), cancellationToken);
+        try
+        {
+            return await parsing.WaitAsync(options.Timeout, timeProvider, cancellationToken).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            return OperationError.Create(
+                ErrorKind.Invalid, DocumentMessageKeys.Timeout, name, (long)options.Timeout.TotalSeconds);
+        }
+    }
+
+    private async Task<Result<byte[]>> ReadFileAsync(string path, string name, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var file = new FileInfo(path);
+            if (!file.Exists)
+            {
+                return OperationError.Create(ErrorKind.NotFound, DocumentMessageKeys.NotFound, name);
+            }
+
+            if (file.Length > options.MaxFileBytes)
+            {
+                return TooLarge(name);
+            }
+
+            var content = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
+
+            // The file may have grown between the size check and reading.
+            return content.LongLength > options.MaxFileBytes ? TooLarge(name) : content;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return OperationError.Create(ErrorKind.StorageFailure, DocumentMessageKeys.Unreadable, name)
+                with
+            { Detail = exception.Message };
+        }
+    }
+
+    private Result<DocumentText> Parse(byte[] content, string name, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var document = PdfDocument.Open(content);
+            if (document.NumberOfPages > options.MaxPages)
+            {
+                return OperationError.Create(
+                    ErrorKind.TooLarge, DocumentMessageKeys.TooManyPages, name, document.NumberOfPages, options.MaxPages);
+            }
+
+            var pages = new List<TextPage>(document.NumberOfPages);
+            foreach (var page in document.GetPages())
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                pages.Add(ReadPage(page));
+            }
+
+            return new DocumentText(pages);
+        }
+        catch (PdfDocumentEncryptedException exception)
+        {
+            return OperationError.Create(ErrorKind.Unsupported, DocumentMessageKeys.Protected, name)
+                with
+            { Detail = exception.Message };
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // PdfPig reports damaged files with many exception types, including index and format errors.
+            return OperationError.Create(ErrorKind.Invalid, DocumentMessageKeys.Damaged, name)
+                with
+            { Detail = $"{exception.GetType().Name}: {exception.Message}" };
+        }
+    }
+
+    private TextPage ReadPage(Page page)
+    {
+        var glyphs = page.Letters.Select(letter => new Glyph(
+            letter.Value,
+            letter.StartBaseLine.X,
+            letter.EndBaseLine.X,
+            page.Height - letter.StartBaseLine.Y,
+            letter.PointSize));
+        return new TextPage(page.Number, page.Width, page.Height, LineBuilder.Build(glyphs, options.LineTolerance));
+    }
+
+    private OperationError TooLarge(string name) => OperationError.Create(
+        ErrorKind.TooLarge, DocumentMessageKeys.TooLarge, name, (long)Math.Ceiling(options.MaxFileBytes / BytesPerMegabyte));
+}
