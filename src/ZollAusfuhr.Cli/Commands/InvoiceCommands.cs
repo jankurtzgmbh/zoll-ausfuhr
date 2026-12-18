@@ -210,7 +210,7 @@ internal sealed class InvoiceCommands(
         _ => Missing,
     };
 
-    private static string SeverityText(Severity severity) => severity switch
+    internal static string SeverityText(Severity severity) => severity switch
     {
         Severity.Error => CliText.Get("Severity_Error"),
         Severity.Warning => CliText.Get("Severity_Warning"),

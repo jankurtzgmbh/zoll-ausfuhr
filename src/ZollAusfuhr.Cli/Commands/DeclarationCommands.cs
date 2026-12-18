@@ -1,0 +1,80 @@
+using System.Globalization;
+using ZollAusfuhr.Application.Declarations;
+using ZollAusfuhr.Application.Messages;
+using ZollAusfuhr.Cli.Resources;
+using ZollAusfuhr.Domain.ValueObjects;
+
+namespace ZollAusfuhr.Cli.Commands;
+
+/// <summary>Implements the <c>declaration</c> commands. Returns exit codes; writes German text.</summary>
+internal sealed class DeclarationCommands(DeclarationExportService service, MessageCatalog messages, TimeProvider time, CliConsole console)
+{
+    public async Task<int> ExportAsync(string path, string tenant, ExportOptions options, CancellationToken cancellationToken)
+    {
+        var tenantId = TenantId.TryCreate(tenant);
+        if (!tenantId.IsSuccess)
+        {
+            await ErrorAsync(messages.Format(tenantId.Error!)).ConfigureAwait(false);
+            return ExitCodes.Usage;
+        }
+
+        DateOnly date;
+        if (options.Date is null)
+        {
+            date = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
+        }
+        else if (!DateOnly.TryParseExact(options.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date))
+        {
+            await ErrorAsync(CliText.Format("Error_DateInvalid", options.Date)).ConfigureAwait(false);
+            return ExitCodes.Usage;
+        }
+
+        var input = new ExportInput
+        {
+            PresentationDate = date,
+            Packages = options.Packages,
+            Repacked = options.Repacked,
+            LoadCarriers = options.LoadCarriers,
+            GoodsLocation = options.GoodsLocation,
+            ExitCustomsOffice = options.ExitCustomsOffice,
+        };
+        var result = await service.ExportAsync(tenantId.Value, path, input, cancellationToken).ConfigureAwait(false);
+        if (!result.IsSuccess)
+        {
+            await ErrorAsync(messages.Format(result.Error!)).ConfigureAwait(false);
+            return ExitCodes.ValidationErrors;
+        }
+
+        var outcome = result.Value;
+        foreach (var issue in outcome.Check.Check.Issues.Concat(outcome.BuildIssues).OrderByDescending(issue => issue.Severity))
+        {
+            await OutAsync(CliText.Format(
+                "Output_IssueLine", InvoiceCommands.SeverityText(issue.Severity), issue.Code, issue.Field, messages.Format(issue))).ConfigureAwait(false);
+        }
+
+        if (!outcome.Exported)
+        {
+            await ErrorAsync(CliText.Get("Output_ExportBlocked")).ConfigureAwait(false);
+            return ExitCodes.ValidationErrors;
+        }
+
+        foreach (var file in outcome.Files)
+        {
+            await OutAsync(CliText.Format("Output_ExportWritten", file)).ConfigureAwait(false);
+        }
+
+        return ExitCodes.Ok;
+    }
+
+    // Document text is printed as data: control characters could forge or hide lines (threat T8).
+    private Task OutAsync(string line) => console.Out.WriteLineAsync(Printable(line));
+
+    private Task ErrorAsync(string line) => console.Error.WriteLineAsync(Printable(line));
+
+    private static string Printable(string line) =>
+        line.Any(char.IsControl) ? string.Concat(line.Select(c => char.IsControl(c) ? '\uFFFD' : c)) : line;
+}
+
+/// <summary>What the user gave on the command line for an export.</summary>
+internal sealed record ExportOptions(
+    string? Date, int? Packages, bool Repacked, int LoadCarriers, string? GoodsLocation, string? ExitCustomsOffice);
