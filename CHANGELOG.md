@@ -39,3 +39,6 @@ All notable changes to this project are documented in this file. The format foll
 - ADR 0006: tenant settings as editable draft
 - Status words as in the previous tool: bereit, prüfen, Daten fehlen, erzeugt (command line uses the same)
 - Specification: non-EU origin warnings only when a preference statement applies; cut-off compared in whole minutes; configurable limit for presentation dates far ahead; tenant setting for consolidated shipments (Q3)
+
+### Fixed
+- `invoice check` exits with an error code when an invoice of the document was skipped because its number could not be read (`EXT002`), and no longer crashes when no invoice could be read at all

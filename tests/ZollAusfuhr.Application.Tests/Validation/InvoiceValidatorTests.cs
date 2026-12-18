@@ -20,6 +20,19 @@ public sealed class InvoiceValidatorTests
         result.Statuses.ShouldBe([InvoiceStatus.Ready]);
     }
 
+    [Theory]
+    [InlineData(ShipmentDeclarationMode.OneDeclaration)]
+    [InlineData(ShipmentDeclarationMode.OneDeclarationPerInvoice)]
+    public void DocumentWithoutReadableInvoicesKeepsOnlyTheFindingsOfTheExtraction(ShipmentDeclarationMode mode)
+    {
+        var finding = Domain.Layouts.ExtractionIssues.InvoiceNumberMissing.For("invoices[0].number", 1);
+
+        var result = Check(new Application.Extraction.ExtractedDocument([], [finding]), Tenant(tenant => tenant with { Rules = tenant.Rules with { ShipmentDeclaration = mode } }));
+
+        result.Issues.ShouldBe([finding]);
+        result.Statuses.ShouldBeEmpty();
+    }
+
     [Fact]
     public void EveryCodeHasATest()
     {
