@@ -59,6 +59,7 @@ public static class CliApplication
         root.Subcommands.Add(new Command("tenants", CliText.Get("Command_Tenants")) { list, validate });
         root.Subcommands.Add(InvoiceCommand(configOption, console));
         root.Subcommands.Add(ItemsCommand(configOption, console));
+        root.Subcommands.Add(DeclarationCommand(configOption, console));
         return root;
     }
 
@@ -91,6 +92,36 @@ public static class CliApplication
             WithCommandsAsync<InvoiceCommands>(
                 result, configOption, console, c => c.LearnAsync(result.GetValue(learnPdf)!.FullName, result.GetValue(learnTenant)!, token)));
         return new Command("invoice", CliText.Get("Command_Invoice")) { read, check, learn };
+    }
+
+    private static Command DeclarationCommand(Option<string?> configOption, CliConsole console)
+    {
+        var pdf = new Argument<FileInfo>("pdf") { Description = CliText.Get("Argument_Pdf") };
+        var tenant = new Option<string>("--tenant") { Description = CliText.Get("Option_Tenant"), Required = true };
+        var date = new Option<string?>("--date") { Description = CliText.Get("Option_Date") };
+        var packages = new Option<int?>("--packages") { Description = CliText.Get("Option_Packages") };
+        var repacked = new Option<bool>("--repacked") { Description = CliText.Get("Option_Repacked") };
+        var loadCarriers = new Option<int>("--load-carriers") { Description = CliText.Get("Option_LoadCarriers") };
+        var goodsLocation = new Option<string?>("--goods-location") { Description = CliText.Get("Option_GoodsLocation") };
+        var exitCustomsOffice = new Option<string?>("--exit-customs-office") { Description = CliText.Get("Option_ExitCustomsOffice") };
+        var export = new Command("export", CliText.Get("Command_DeclarationExport")) { pdf, tenant, date, packages, repacked, loadCarriers, goodsLocation, exitCustomsOffice };
+        export.SetAction((result, token) =>
+            WithCommandsAsync<DeclarationCommands>(
+                result,
+                configOption,
+                console,
+                c => c.ExportAsync(
+                    result.GetValue(pdf)!.FullName,
+                    result.GetValue(tenant)!,
+                    new ExportOptions(
+                        result.GetValue(date),
+                        result.GetValue(packages),
+                        result.GetValue(repacked),
+                        result.GetValue(loadCarriers),
+                        result.GetValue(goodsLocation),
+                        result.GetValue(exitCustomsOffice)),
+                    token)));
+        return new Command("declaration", CliText.Get("Command_Declaration")) { export };
     }
 
     private static Command ItemsCommand(Option<string?> configOption, CliConsole console)
@@ -150,6 +181,7 @@ public static class CliApplication
         builder.Services.AddSingleton<TenantCommands>();
         builder.Services.AddSingleton<InvoiceCommands>();
         builder.Services.AddSingleton<ItemCommands>();
+        builder.Services.AddSingleton<DeclarationCommands>();
         using var host = builder.Build();
         return await run(host.Services.GetRequiredService<TCommands>()).ConfigureAwait(false);
     }

@@ -1,10 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
+using ZollAusfuhr.Application.Declarations;
 using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Application.Items;
 using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Application.Tenants;
 using ZollAusfuhr.Application.Validation;
+using ZollAusfuhr.Export.ZAtlas.ExpDat;
 using ZollAusfuhr.Pdf.Text;
 using ZollAusfuhr.Storage.Json;
 
@@ -26,6 +28,10 @@ internal static class ServiceRegistration
         services.AddSingleton<InvoiceReadService>();
         services.AddSingleton<InvoiceCheckService>();
         services.AddSingleton<ItemMemoryService>();
+        services.AddSingleton<IDeclarationSerializer, ExpDatSerializer>();
+        services.AddSingleton<IDeclarationFileStore, DeclarationFileStore>();
+        services.AddSingleton(new ExportFolderOptions(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)));
+        services.AddSingleton<DeclarationExportService>();
         services.AddSingleton<MessageCatalog>();
         return services;
     }

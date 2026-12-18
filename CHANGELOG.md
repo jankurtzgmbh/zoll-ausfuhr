@@ -47,3 +47,4 @@ All notable changes to this project are documented in this file. The format foll
 ### Fixed
 - A missing or zero printed total value is reported as a warning (`INV043`) instead of silently skipping the comparison with the sum of the items; the currency check runs in that case too
 - `invoice check` exits with an error code when an invoice of the document was skipped because its number could not be read (`EXT002`), and no longer crashes when no invoice could be read at all
+- Command line: `declaration export <pdf> --tenant <id>` checks a document and writes the `E_EXP_DAT` import file into the tenant's declarations folder (file name sanitised, temporary file first, an existing file is never replaced, no export while data is missing)
