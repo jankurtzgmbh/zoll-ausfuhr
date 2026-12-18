@@ -49,7 +49,7 @@
   <data name="Validation_TenantLogoMissing" xml:space="preserve"><value>Die Logodatei „{0}“ wurde nicht gefunden. Es wird kein Logo angezeigt.</value></data>
   <data name="Validation_TenantMarkerTextsMissing" xml:space="preserve"><value>Es sind keine Erkennungstexte hinterlegt. Geladene Rechnungen werden nicht auf den Mandanten geprüft.</value></data>
   <data name="Validation_TenantNumberNegative" xml:space="preserve"><value>Der Wert darf nicht negativ sein.</value></data>
-  <data name="Validation_TenantPackagesTextInvalid" xml:space="preserve"><value>Der Packstücktext „{0}“ muss den Platzhalter {{0}} für die Anzahl enthalten.</value></data>
+  <data name="Validation_TenantPackagesTextInvalid" xml:space="preserve"><value>Der Colli-Text „{0}“ muss den Platzhalter {{0}} für die Anzahl enthalten.</value></data>
   <data name="Validation_TenantPartnerNumberMissing" xml:space="preserve"><value>Die Partnernummer der Zollsoftware fehlt.</value></data>
   <data name="Validation_TenantPlaceholderValue" xml:space="preserve"><value>Der Wert ist noch ein Platzhalter. Bitte tragen Sie den richtigen Wert ein.</value></data>
   <data name="Validation_TenantPreferenceLanguageUnsupported" xml:space="preserve"><value>Die Sprache „{0}“ wird für Präferenztexte nicht unterstützt. Erlaubt sind de und en.</value></data>
@@ -70,7 +70,7 @@
   <data name="Value_HsCodeInvalid" xml:space="preserve"><value>Die Warentarifnummer „{0}“ ist ungültig. Erwartet werden 8 Ziffern.</value></data>
   <data name="Value_IncotermInvalid" xml:space="preserve"><value>Die Lieferbedingung „{0}“ ist ungültig. Erwartet werden 3 Buchstaben, z. B. DAP.</value></data>
   <data name="Value_InvoiceNumberInvalid" xml:space="preserve"><value>Die Rechnungsnummer „{0}“ ist leer oder enthält unzulässige Zeichen.</value></data>
-  <data name="Value_MassNegative" xml:space="preserve"><value>Das Gewicht darf nicht negativ sein.</value></data>
+  <data name="Value_MassNegative" xml:space="preserve"><value>Die Masse (Rohmasse oder Eigenmasse) darf nicht negativ sein.</value></data>
   <data name="Value_QuantityNegative" xml:space="preserve"><value>Die Menge darf nicht negativ sein.</value></data>
   <data name="Value_TenantIdInvalid" xml:space="preserve"><value>Das Mandantenkürzel „{0}“ ist ungültig. Erlaubt sind bis zu 32 Buchstaben, Ziffern, „_“ und „-“; Gerätenamen wie CON oder NUL sind nicht zulässig.</value></data>
 </root>

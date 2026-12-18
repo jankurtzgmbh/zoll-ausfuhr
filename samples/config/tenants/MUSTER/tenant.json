@@ -8,9 +8,9 @@
     "Muster Möbel GmbH"
   ],
   "customsSoftware": {
-    "firmenNr": "001",
-    "partnerNr": "00000",
-    "kundenNr": "00000",
+    "companyNumber": "001",
+    "partnerNumber": "00000",
+    "customerNumber": "00000",
     "eori": "DE0000000",
     "branch": "0000"
   },

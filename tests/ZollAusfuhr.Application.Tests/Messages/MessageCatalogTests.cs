@@ -50,7 +50,7 @@ public sealed class MessageCatalogTests
     {
         var issue = Domain.Tenants.TenantIssues.PackagesTextInvalid.For("rules.packagesText", "Colli");
 
-        _catalog.Format(issue).ShouldBe("Der Packstücktext „Colli“ muss den Platzhalter {0} für die Anzahl enthalten.");
+        _catalog.Format(issue).ShouldBe("Der Colli-Text „Colli“ muss den Platzhalter {0} für die Anzahl enthalten.");
     }
 
     [Fact]

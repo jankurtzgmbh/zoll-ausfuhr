@@ -66,9 +66,9 @@ internal static class LegacyTenantConverter
             ["markerTexts"] = Clone(Object(legacy, "plausibilitaet")["pdfEnthaelt"]),
             ["customsSoftware"] = new JsonObject
             {
-                ["firmenNr"] = Text(zatlas, "firmenNr"),
-                ["partnerNr"] = Text(zatlas, "partnerNr"),
-                ["kundenNr"] = Text(zatlas, "kundenNr"),
+                ["companyNumber"] = Text(zatlas, "firmenNr"),
+                ["partnerNumber"] = Text(zatlas, "partnerNr"),
+                ["customerNumber"] = Text(zatlas, "kundenNr"),
                 ["eori"] = Text(zatlas, "eori"),
                 ["branch"] = Text(zatlas, "niederlassung"),
             },
