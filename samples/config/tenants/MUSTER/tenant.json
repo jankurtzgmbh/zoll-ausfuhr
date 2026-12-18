@@ -1,8 +1,9 @@
 {
   "schemaVersion": 1,
+  "revision": 1,
   "id": "MUSTER",
   "displayName": "Muster Möbel GmbH",
-  "logo": "logo.png",
+  "legalName": "Muster Möbel GmbH",
   "markerTexts": [
     "Muster Möbel GmbH"
   ],
@@ -73,10 +74,12 @@
     "closureDays": [
       "2027-12-24",
       "2027-12-31"
-    ]
+    ],
+    "maxWorkingDaysAhead": 10
   },
   "preference": {
     "defaultMode": "WithoutAuthorisation",
+    "defaultLanguage": "de",
     "valueThresholdEur": 6000,
     "aboveThresholdMode": "MovementCertificate",
     "statements": {
@@ -97,6 +100,7 @@
     "incotermFallback": "DAP",
     "defaultConsignee": "DeliveryAddress",
     "valueToleranceEur": 0.05,
-    "weightTolerancePercent": 1.0
+    "weightTolerancePercent": 1.0,
+    "shipmentDeclaration": "OneDeclaration"
   }
 }
