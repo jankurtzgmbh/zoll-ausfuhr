@@ -123,7 +123,34 @@ public static class CliApplication
                         result.GetValue(exitCustomsOffice),
                         result.GetValue(acceptWarnings)),
                     token)));
-        return new Command("declaration", CliText.Get("Command_Declaration")) { export };
+
+        var expected = new Argument<string>("expected") { Description = CliText.Get("Argument_Expected") };
+        var actual = new Argument<string>("actual") { Description = CliText.Get("Argument_Actual") };
+        var ignore = new Option<string[]>("--ignore") { Description = CliText.Get("Option_Ignore"), AllowMultipleArgumentsPerToken = true };
+        var compare = new Command("compare", CliText.Get("Command_DeclarationCompare")) { expected, actual, ignore };
+        compare.SetAction((result, token) =>
+            WithCommandsAsync<DeclarationComparisonCommands>(
+                result, configOption, console, c => c.CompareAsync(result.GetValue(expected)!, result.GetValue(actual)!, result.GetValue(ignore) ?? [], token)));
+
+        var xmlFolder = new Argument<string>("xml-folder") { Description = CliText.Get("Argument_XmlFolder") };
+        var replayTenant = new Option<string>("--tenant") { Description = CliText.Get("Option_Tenant"), Required = true };
+        var pdfFolder = new Option<string?>("--pdf-folder") { Description = CliText.Get("Option_PdfFolder") };
+        var output = new Option<string>("--output") { Description = CliText.Get("Option_Output"), Required = true };
+        var replayIgnore = new Option<string[]>("--ignore") { Description = CliText.Get("Option_Ignore"), AllowMultipleArgumentsPerToken = true };
+        var replay = new Command("replay", CliText.Get("Command_DeclarationReplay")) { xmlFolder, replayTenant, pdfFolder, output, replayIgnore };
+        replay.SetAction((result, token) =>
+            WithCommandsAsync<DeclarationComparisonCommands>(
+                result,
+                configOption,
+                console,
+                c => c.ReplayAsync(
+                    result.GetValue(xmlFolder)!,
+                    result.GetValue(replayTenant)!,
+                    result.GetValue(pdfFolder),
+                    result.GetValue(output)!,
+                    result.GetValue(replayIgnore) ?? [],
+                    token)));
+        return new Command("declaration", CliText.Get("Command_Declaration")) { export, compare, replay };
     }
 
     private static Command ItemsCommand(Option<string?> configOption, CliConsole console)
@@ -189,6 +216,7 @@ public static class CliApplication
         builder.Services.AddSingleton<InvoiceCommands>();
         builder.Services.AddSingleton<ItemCommands>();
         builder.Services.AddSingleton<DeclarationCommands>();
+        builder.Services.AddSingleton<DeclarationComparisonCommands>();
         using var host = builder.Build();
         return await run(host.Services.GetRequiredService<TCommands>()).ConfigureAwait(false);
     }

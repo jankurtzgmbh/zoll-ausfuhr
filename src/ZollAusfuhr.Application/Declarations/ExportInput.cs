@@ -11,6 +11,9 @@ public sealed record ExportInput
     /// </summary>
     public DateOnly? PresentationDate { get; init; }
 
+    /// <summary>Gets a value indicating whether a given presentation date is checked (not in the past, a working day); a replay of an earlier export turns this off.</summary>
+    public bool CheckPresentationDate { get; init; } = true;
+
     /// <summary>Gets the number of packages; <see langword="null"/> takes the sum of the packages printed on the invoices.</summary>
     public int? Packages { get; init; }
 

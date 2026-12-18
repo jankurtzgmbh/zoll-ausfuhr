@@ -33,6 +33,7 @@ internal static class ServiceRegistration
         services.AddSingleton<IDeclarationFileStore>(new DeclarationFileStore(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)));
         services.AddSingleton<PresentationDateService>();
         services.AddSingleton<DeclarationExportService>();
+        services.AddSingleton<DeclarationReplayService>();
         services.AddSingleton<MessageCatalog>();
         return services;
     }

@@ -74,7 +74,7 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Mess
 
     private Task ErrorAsync(string line) => console.Error.WriteLineAsync(Printable(line));
 
-    private static string Printable(string line) =>
+    internal static string Printable(string line) =>
         line.Any(char.IsControl) ? string.Concat(line.Select(c => char.IsControl(c) ? '\uFFFD' : c)) : line;
 }
 

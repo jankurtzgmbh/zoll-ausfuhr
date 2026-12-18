@@ -172,4 +172,8 @@
   <data name="Export_OutsideFolder" xml:space="preserve"><value>Der Dateiname „{0}“ würde den Ausgabeordner verlassen. Es wurde nichts geschrieben.</value></data>
   <data name="Export_WriteFailed" xml:space="preserve"><value>Die Datei konnte nicht in den Ordner „{0}“ geschrieben werden.</value></data>
   <data name="Export_InputForOneDeclaration" xml:space="preserve"><value>Anzahl Colli und Ladungsträger gelten für eine Anmeldung. Der Mandant meldet jede Rechnung einzeln an; die Angaben sind hier nicht eindeutig.</value></data>
+  <data name="Compare_XmlInvalid" xml:space="preserve"><value>Die Datei ({0}) ist keine lesbare Importdatei (XML) oder zu groß.</value></data>
+  <data name="Replay_ElementMissing" xml:space="preserve"><value>In der Datei der Altlösung fehlt „{0}“ oder der Wert ist ungültig.</value></data>
+  <data name="Replay_LocationUnknown" xml:space="preserve"><value>Der Mandant hat keinen Warenort mit der Adresse „{0}“.</value></data>
+  <data name="Replay_ReferenceNotFound" xml:space="preserve"><value>Aus der Rechnung entsteht keine Anmeldung mit der Referenz „{0}“.</value></data>
 </root>

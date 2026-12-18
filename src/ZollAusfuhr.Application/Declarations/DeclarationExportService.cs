@@ -34,6 +34,34 @@ public sealed class DeclarationExportService(
     public async Task<Result<DeclarationExportOutcome>> ExportAsync(
         TenantId tenantId, string path, ExportInput input, CancellationToken cancellationToken)
     {
+        var prepared = await PrepareAsync(tenantId, path, input, cancellationToken).ConfigureAwait(false);
+        if (!prepared.IsSuccess)
+        {
+            return prepared.Error!;
+        }
+
+        var preparation = prepared.Value;
+        if (preparation.Files.Count == 0)
+        {
+            return new DeclarationExportOutcome(preparation.Check, preparation.BuildIssues, [], preparation.WarningsUnconfirmed);
+        }
+
+        var written = await WriteAsync(preparation.Check.Read.Tenant, [.. preparation.Files], cancellationToken).ConfigureAwait(false);
+        return written.IsSuccess ? new DeclarationExportOutcome(preparation.Check, preparation.BuildIssues, written.Value) : written.Error!;
+    }
+
+    /// <summary>
+    /// Checks a document and creates the files of its declaration(s) without writing them. The files are empty if an invoice lacks
+    /// data, a finding of severity error remains, or the declarations cannot be put together.
+    /// </summary>
+    /// <param name="tenantId">The tenant.</param>
+    /// <param name="path">The path of the document.</param>
+    /// <param name="input">What the user confirmed.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The check, the findings and the files, or an error.</returns>
+    public async Task<Result<DeclarationPreparation>> PrepareAsync(
+        TenantId tenantId, string path, ExportInput input, CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(tenantId);
         ArgumentNullException.ThrowIfNull(input);
         var checkedDocument = await checker.CheckAsync(tenantId, path, input.Manual, cancellationToken).ConfigureAwait(false);
@@ -55,7 +83,7 @@ public sealed class DeclarationExportService(
 
         if (IsBlocked(report.Check))
         {
-            return new DeclarationExportOutcome(report, [], []);
+            return new DeclarationPreparation(report, [], []);
         }
 
         var dated = ResolvePresentationDate(tenant, input);
@@ -67,7 +95,7 @@ public sealed class DeclarationExportService(
         var (date, issues) = dated.Value;
         if (issues.Any(issue => issue.Severity == Severity.Error))
         {
-            return new DeclarationExportOutcome(report, issues, []);
+            return new DeclarationPreparation(report, issues, []);
         }
 
         input = input with { PresentationDate = date };
@@ -84,14 +112,14 @@ public sealed class DeclarationExportService(
 
         if (declarations.Count != groups.Count)
         {
-            return new DeclarationExportOutcome(report, issues, []);
+            return new DeclarationPreparation(report, issues, []);
         }
 
         // A warning needs a decision: the declaration is complete, but the user has to accept what is doubtful on purpose.
         var warned = report.Check.Issues.Concat(issues).Any(issue => issue.Severity == Severity.Warning);
         if (warned && !input.AcceptWarnings)
         {
-            return new DeclarationExportOutcome(report, issues, [], WarningsUnconfirmed: true);
+            return new DeclarationPreparation(report, issues, [], WarningsUnconfirmed: true);
         }
 
         var files = new List<SerializedDeclaration>();
@@ -107,8 +135,7 @@ public sealed class DeclarationExportService(
             files.Add(serialized.Value);
         }
 
-        var written = await WriteAsync(tenant, files, cancellationToken).ConfigureAwait(false);
-        return written.IsSuccess ? new DeclarationExportOutcome(report, issues, written.Value) : written.Error!;
+        return new DeclarationPreparation(report, issues, files);
     }
 
     // The same rule as "invoice check": a skipped invoice (EXT002) has no status of its own, so the findings count as well.
@@ -123,6 +150,12 @@ public sealed class DeclarationExportService(
         if (location is null)
         {
             return (input.PresentationDate ?? DateOnly.FromDateTime(time.GetLocalNow().DateTime), []);
+        }
+
+        // A replay recreates the file of an earlier day; the date was valid then.
+        if (!input.CheckPresentationDate && input.PresentationDate is { } fixedDate)
+        {
+            return (fixedDate, []);
         }
 
         if (input.PresentationDate is null)

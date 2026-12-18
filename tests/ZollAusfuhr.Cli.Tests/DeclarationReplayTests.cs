@@ -1,0 +1,162 @@
+using Shouldly;
+using Xunit;
+using ZollAusfuhr.Export.ZAtlas.ExpDat;
+
+namespace ZollAusfuhr.Cli.Tests;
+
+/// <summary>
+/// Runs <c>declaration compare</c> and <c>declaration replay</c> on the synthetic sample invoices. The "old" files are made with
+/// <c>declaration export</c>, which stands in for the previous solution; a replay of them must reproduce them.
+/// </summary>
+public sealed class DeclarationReplayTests : IDisposable
+{
+    private readonly StringWriter _out = new();
+    private readonly StringWriter _error = new();
+    private readonly string _root;
+    private readonly string _config;
+
+    public DeclarationReplayTests()
+    {
+        _root = Path.Combine(Path.GetTempPath(), "zollausfuhr-tests", Guid.NewGuid().ToString("N"));
+        _config = Path.Combine(_root, "config");
+        var source = Path.Combine(AppContext.BaseDirectory, "samples", "config");
+        foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(_config, Path.GetRelativePath(source, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+
+        var tenantFile = Path.Combine(_config, "tenants", "MUSTER", "tenant.json");
+        var json = File.ReadAllText(tenantFile).Replace("%DOCUMENTS%\\\\Zoll\\\\%TENANT%\\\\XML", Escaped(ExportFolder), StringComparison.Ordinal);
+        json.ShouldContain(Escaped(ExportFolder));
+        File.WriteAllText(tenantFile, json);
+    }
+
+    private string ExportFolder => Path.Combine(_root, "export");
+
+    private string OldFolder => Path.Combine(_root, "old");
+
+    private string NewFolder => Path.Combine(_root, "new");
+
+    public void Dispose()
+    {
+        _out.Dispose();
+        _error.Dispose();
+        Directory.Delete(_root, recursive: true);
+    }
+
+    [Fact]
+    public async Task ReplayOfAnExportReproducesIt()
+    {
+        var old = await PrepareOldFolder();
+
+        (await Run("replay", OldFolder, "--tenant", "MUSTER", "--output", NewFolder)).ShouldBe(ExitCodes.Ok);
+
+        var created = Directory.GetFiles(NewFolder);
+        created.Length.ShouldBe(1);
+        _out.ToString().ShouldContain("0 Abweichung(en)");
+        _out.ToString().ShouldContain("1 Paar(e) verglichen, 0 mit");
+        (await Run("compare", old, created[0])).ShouldBe(ExitCodes.Ok);
+        (await Run("compare", OldFolder, NewFolder)).ShouldBe(ExitCodes.Ok);
+    }
+
+    [Fact]
+    public async Task ReplayReportsEveryDifferenceToTheOldFile()
+    {
+        var old = await PrepareOldFolder();
+        await File.WriteAllTextAsync(old, (await File.ReadAllTextAsync(old, TestContext.Current.CancellationToken)).Replace("<ja10Container>0<", "<ja10Container>1<", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+
+        (await Run("replay", OldFolder, "--tenant", "MUSTER", "--output", NewFolder)).ShouldBe(ExitCodes.ValidationErrors);
+
+        _out.ToString().ShouldContain("ja10Container: alt „1“, neu „0“");
+        _out.ToString().ShouldContain("1 mit ungeklärten");
+
+        (await Run("compare", OldFolder, NewFolder, "--ignore", "ja10Container")).ShouldBe(ExitCodes.Ok);
+    }
+
+    [Fact]
+    public async Task ReplayWithoutAMatchingInvoiceFails()
+    {
+        var old = await PrepareOldFolder();
+        foreach (var pdf in Directory.GetFiles(OldFolder, "*.pdf"))
+        {
+            File.Delete(pdf);
+        }
+
+        (await Run("replay", OldFolder, "--tenant", "MUSTER", "--output", NewFolder)).ShouldBe(ExitCodes.ValidationErrors);
+
+        _out.ToString().ShouldContain("keine Rechnung (PDF) gefunden");
+        Directory.Exists(NewFolder).ShouldBeFalse();
+        File.Exists(old).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task ReplayNeedsAFullOutputPath()
+    {
+        await PrepareOldFolder();
+
+        (await Run("replay", OldFolder, "--tenant", "MUSTER", "--output", "relative")).ShouldBe(ExitCodes.Usage);
+
+        _error.ToString().ShouldContain("vollständiger Pfad");
+    }
+
+    [Fact]
+    public async Task CompareOfAFileWithAFolderIsAUsageError()
+    {
+        var old = await PrepareOldFolder();
+
+        (await Run("compare", old, OldFolder)).ShouldBe(ExitCodes.Usage);
+
+        _error.ToString().ShouldContain("beide Ordner");
+    }
+
+    [Fact]
+    public async Task CompareFindsFilesWithoutPartner()
+    {
+        await PrepareOldFolder();
+        Directory.CreateDirectory(NewFolder);
+
+        (await Run("compare", OldFolder, NewFolder)).ShouldBe(ExitCodes.ValidationErrors);
+
+        _out.ToString().ShouldContain("keine Datei der anderen Seite");
+    }
+
+    [Fact]
+    public async Task CompareRefusesAFileThatIsNotXml()
+    {
+        var old = await PrepareOldFolder();
+        var broken = Path.Combine(_root, "broken.xml");
+        await File.WriteAllTextAsync(broken, "kein XML", TestContext.Current.CancellationToken);
+
+        (await Run("compare", old, broken)).ShouldBe(ExitCodes.ValidationErrors);
+
+        _out.ToString().ShouldContain("keine lesbare Importdatei");
+    }
+
+    // Exports the sample invoice into the export folder and copies file and invoice, named after the reference, to the "old" folder.
+    private async Task<string> PrepareOldFolder()
+    {
+        var sample = Path.Combine(AppContext.BaseDirectory, "samples", "invoices", "standard-single-invoice.pdf");
+        (await CliApplication.RunAsync(
+            ["declaration", "export", sample, "--tenant", "MUSTER", "--date", "2026-03-10", "--packages", "4", "--config", _config],
+            new CliConsole(StringWriter.Null, _error, _ => null, new FixedTimeProvider(new DateTimeOffset(2026, 3, 9, 9, 0, 0, TimeSpan.Zero))),
+            CancellationToken.None)).ShouldBe(ExitCodes.Ok);
+        var exported = Directory.GetFiles(ExportFolder).ShouldHaveSingleItem();
+        var reference = ExpDatComparer.ReferenceOf(await File.ReadAllTextAsync(exported, TestContext.Current.CancellationToken)).Value;
+        Directory.CreateDirectory(OldFolder);
+        var old = Path.Combine(OldFolder, Path.GetFileName(exported));
+        File.Move(exported, old);
+        File.Copy(sample, Path.Combine(OldFolder, reference + "_Rechnung.pdf"));
+        _error.GetStringBuilder().Clear();
+        return old;
+    }
+
+    private static string Escaped(string path) => path.Replace("\\", "\\\\", StringComparison.Ordinal);
+
+    private Task<int> Run(string command, params string[] arguments) =>
+        CliApplication.RunAsync(
+            ["declaration", command, .. arguments, "--config", _config],
+            new CliConsole(_out, _error, _ => null),
+            CancellationToken.None);
+}
