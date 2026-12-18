@@ -33,4 +33,13 @@
   <data name="Severity_Error" xml:space="preserve"><value>Fehler</value></data>
   <data name="Severity_Info" xml:space="preserve"><value>Hinweis</value></data>
   <data name="Severity_Warning" xml:space="preserve"><value>Warnung</value></data>
+  <data name="Option_Json" xml:space="preserve"><value>Ergebnis als JSON ausgeben.</value></data>
+  <data name="Option_Sources" xml:space="preserve"><value>Ergebnis als JSON mit den Fundstellen aller Werte ausgeben.</value></data>
+  <data name="Output_Layout" xml:space="preserve"><value>Rechnungslayout: {0}</value></data>
+  <data name="Output_InvoiceLine" xml:space="preserve"><value>Rechnung {0} vom {1} (Seite {2})</value></data>
+  <data name="Output_InvoiceParties" xml:space="preserve"><value>  Einführer: {0}; Lieferadresse: {1}</value></data>
+  <data name="Output_InvoiceTotals" xml:space="preserve"><value>  Warenwert: {0}; Fracht: {1}; Rohmasse: {2}; Eigenmasse: {3}</value></data>
+  <data name="Output_InvoiceShipment" xml:space="preserve"><value>  Lieferbedingung: {0}; Colli: {1}; Rohmasse inkl. Ladungsträger: {2}; Lieferschein: {3}</value></data>
+  <data name="Output_ItemLine" xml:space="preserve"><value>  {0,3} {1,-18} {2,10} {3,14} {4,12} {5,-8} {6,-5} {7}</value></data>
+  <data name="Output_Missing" xml:space="preserve"><value>-</value></data>
 </root>

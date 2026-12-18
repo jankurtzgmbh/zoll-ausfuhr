@@ -118,13 +118,6 @@ public sealed class CliApplicationTests : IDisposable
         _error.ToString().ShouldNotBeEmpty();
     }
 
-    [Fact]
-    public async Task InvoiceReadIsNotImplementedYet()
-    {
-        (await Run("invoice", "read", "a.pdf", "--tenant", "MUSTER")).ShouldBe(ExitCodes.NotImplemented);
-        _error.ToString().ShouldContain("noch nicht umgesetzt");
-    }
-
     private Task<int> Run(params string[] args) =>
         CliApplication.RunAsync(args, new CliConsole(_out, _error, name => _environment.GetValueOrDefault(name)), CancellationToken.None);
 }

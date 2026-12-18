@@ -11,4 +11,10 @@ public static class ExtractionMessageKeys
 
     /// <summary>A pattern took too long on a line of the document. Argument: profile name.</summary>
     public const string PatternTimeout = "Extraction_PatternTimeout";
+
+    /// <summary>No layout profile of the tenant fits the document. Argument: tenant ID.</summary>
+    public const string NoLayoutMatches = "Extraction_NoLayoutMatches";
+
+    /// <summary>A layout profile of the tenant has errors. Argument: profile name.</summary>
+    public const string LayoutInvalid = "Extraction_LayoutInvalid";
 }

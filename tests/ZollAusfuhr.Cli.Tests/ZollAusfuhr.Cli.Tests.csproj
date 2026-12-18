@@ -4,5 +4,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\samples\config\**\*" LinkBase="samples\config" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\samples\invoices\*.pdf" LinkBase="samples\invoices" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Expected\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

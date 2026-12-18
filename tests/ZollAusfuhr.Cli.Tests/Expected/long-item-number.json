@@ -1,0 +1,352 @@
+{
+  "layout": "standard-invoice-v1",
+  "invoices": [
+    {
+      "number": "900401-14012027",
+      "firstPage": 1,
+      "deliveryNoteNumber": "LIA900401",
+      "date": "2027-01-14",
+      "incoterm": "DAP",
+      "importer": {
+        "name": "Beispiel Wohnen AG",
+        "addition": "",
+        "street": "Musterweg 5",
+        "postalCode": "8000",
+        "city": "Zürich",
+        "country": "CH"
+      },
+      "deliveryAddress": null,
+      "totalValue": 288.00,
+      "currency": "EUR",
+      "freight": null,
+      "totalGrossMassKg": 18.80,
+      "totalNetMassKg": 13.80,
+      "grossMassIncludingLoadCarriersKg": null,
+      "packages": null,
+      "preferenceStatement": "Der Ausführer der Waren, auf die sich dieses Handelspapier bezieht, erklärt, dass diese Waren, soweit nicht anders angegeben, präferenzbegünstigte EU Ursprungswaren sind.",
+      "items": [
+        {
+          "position": "1",
+          "itemNumber": "100101-000123-XL",
+          "description": "Wandregal MUSTER, 60 x 9 x 16 cm Eiche massiv, geölt",
+          "quantity": 2,
+          "unit": "Stk",
+          "value": 64.00,
+          "currency": "EUR",
+          "netMassKg": 3.40,
+          "grossMassKg": 4.40,
+          "hsCode": "94036090",
+          "origin": "DE",
+          "federalStateOfOrigin": "06",
+          "preferenceMark": "Preferential"
+        },
+        {
+          "position": "2",
+          "itemNumber": "100102",
+          "description": "Wandregal MUSTER, 40 x 9 x 16 cm Eiche massiv, geölt",
+          "quantity": 8,
+          "unit": "Stk",
+          "value": 224.00,
+          "currency": "EUR",
+          "netMassKg": 10.40,
+          "grossMassKg": 14.40,
+          "hsCode": "94036090",
+          "origin": "DE",
+          "federalStateOfOrigin": "08",
+          "preferenceMark": "Preferential"
+        }
+      ],
+      "sources": [
+        {
+          "field": "number",
+          "page": 1,
+          "left": 152.3,
+          "right": 260.6,
+          "top": 70,
+          "text": "900401-14012027"
+        },
+        {
+          "field": "items[0].position",
+          "page": 1,
+          "left": 40,
+          "right": 45.1,
+          "top": 250,
+          "text": "1"
+        },
+        {
+          "field": "items[0].itemNumber",
+          "page": 1,
+          "left": 70,
+          "right": 147.6,
+          "top": 250,
+          "text": "100101-000123-XL"
+        },
+        {
+          "field": "items[0].description",
+          "page": 1,
+          "left": 125,
+          "right": 273.3,
+          "top": 250,
+          "text": "Wandregal MUSTER, 60 x 9 x 16 cm"
+        },
+        {
+          "field": "items[0].quantity",
+          "page": 1,
+          "left": 385,
+          "right": 390.1,
+          "top": 250,
+          "text": "2"
+        },
+        {
+          "field": "items[0].value",
+          "page": 1,
+          "left": 430,
+          "right": 453,
+          "top": 250,
+          "text": "64,00"
+        },
+        {
+          "field": "items[0].hsCode",
+          "page": 1,
+          "left": 518.8,
+          "right": 560,
+          "top": 250,
+          "text": "94036090"
+        },
+        {
+          "field": "items[0].description",
+          "page": 1,
+          "left": 125,
+          "right": 205,
+          "top": 261,
+          "text": "Eiche massiv, geölt"
+        },
+        {
+          "field": "items[0].preferenceMark",
+          "page": 1,
+          "left": 548.4,
+          "right": 560,
+          "top": 305,
+          "text": "EU"
+        },
+        {
+          "field": "items[0].netMass",
+          "page": 1,
+          "left": 300,
+          "right": 317.9,
+          "top": 272,
+          "text": "3.40"
+        },
+        {
+          "field": "items[0].grossMass",
+          "page": 1,
+          "left": 385,
+          "right": 402.9,
+          "top": 272,
+          "text": "4.40"
+        },
+        {
+          "field": "items[0].origin",
+          "page": 1,
+          "left": 448.1,
+          "right": 540,
+          "top": 294,
+          "text": "Deutschland (Hessen)"
+        },
+        {
+          "field": "items[1].position",
+          "page": 1,
+          "left": 40,
+          "right": 45.1,
+          "top": 327,
+          "text": "2"
+        },
+        {
+          "field": "items[1].itemNumber",
+          "page": 1,
+          "left": 70,
+          "right": 100.9,
+          "top": 327,
+          "text": "100102"
+        },
+        {
+          "field": "items[1].description",
+          "page": 1,
+          "left": 125,
+          "right": 273.3,
+          "top": 327,
+          "text": "Wandregal MUSTER, 40 x 9 x 16 cm"
+        },
+        {
+          "field": "items[1].quantity",
+          "page": 1,
+          "left": 385,
+          "right": 390.1,
+          "top": 327,
+          "text": "8"
+        },
+        {
+          "field": "items[1].value",
+          "page": 1,
+          "left": 430,
+          "right": 458.2,
+          "top": 327,
+          "text": "224,00"
+        },
+        {
+          "field": "items[1].hsCode",
+          "page": 1,
+          "left": 518.8,
+          "right": 560,
+          "top": 327,
+          "text": "94036090"
+        },
+        {
+          "field": "items[1].description",
+          "page": 1,
+          "left": 125,
+          "right": 205,
+          "top": 338,
+          "text": "Eiche massiv, geölt"
+        },
+        {
+          "field": "items[1].preferenceMark",
+          "page": 1,
+          "left": 548.4,
+          "right": 560,
+          "top": 382,
+          "text": "EU"
+        },
+        {
+          "field": "items[1].netMass",
+          "page": 1,
+          "left": 300,
+          "right": 323,
+          "top": 349,
+          "text": "10.40"
+        },
+        {
+          "field": "items[1].grossMass",
+          "page": 1,
+          "left": 385,
+          "right": 408,
+          "top": 349,
+          "text": "14.40"
+        },
+        {
+          "field": "items[1].origin",
+          "page": 1,
+          "left": 391.7,
+          "right": 540,
+          "top": 371,
+          "text": "Deutschland (Baden-Württemberg)"
+        },
+        {
+          "field": "importer",
+          "page": 1,
+          "left": 40,
+          "right": 125.4,
+          "top": 133,
+          "text": "Beispiel Wohnen AG"
+        },
+        {
+          "field": "importer",
+          "page": 1,
+          "left": 40,
+          "right": 95.3,
+          "top": 144,
+          "text": "Musterweg 5"
+        },
+        {
+          "field": "importer",
+          "page": 1,
+          "left": 40,
+          "right": 104.8,
+          "top": 155,
+          "text": "CH-8000 Zürich"
+        },
+        {
+          "field": "deliveryNoteNumber",
+          "page": 1,
+          "left": 111.2,
+          "right": 155.6,
+          "top": 96,
+          "text": "LIA900401"
+        },
+        {
+          "field": "date",
+          "page": 1,
+          "left": 463.6,
+          "right": 509.6,
+          "top": 96,
+          "text": "14.01.2027"
+        },
+        {
+          "field": "incoterm",
+          "page": 1,
+          "left": 86.1,
+          "right": 103.9,
+          "top": 415,
+          "text": "DAP"
+        },
+        {
+          "field": "totalValue",
+          "page": 1,
+          "left": 136.6,
+          "right": 164.8,
+          "top": 437,
+          "text": "288,00"
+        },
+        {
+          "field": "totalGrossMass",
+          "page": 1,
+          "left": 149.1,
+          "right": 172.1,
+          "top": 448,
+          "text": "18,80"
+        },
+        {
+          "field": "totalNetMass",
+          "page": 1,
+          "left": 144.9,
+          "right": 167.9,
+          "top": 459,
+          "text": "13,80"
+        },
+        {
+          "field": "preferenceStatement",
+          "page": 1,
+          "left": 300,
+          "right": 488.4,
+          "top": 448,
+          "text": "Der Ausführer der Waren, auf die sich dieses"
+        },
+        {
+          "field": "preferenceStatement",
+          "page": 1,
+          "left": 300,
+          "right": 509,
+          "top": 459,
+          "text": "Handelspapier bezieht, erklärt, dass diese Waren,"
+        },
+        {
+          "field": "preferenceStatement",
+          "page": 1,
+          "left": 300,
+          "right": 543.5,
+          "top": 470,
+          "text": "soweit nicht anders angegeben, präferenzbegünstigte EU"
+        },
+        {
+          "field": "preferenceStatement",
+          "page": 1,
+          "left": 300,
+          "right": 393.8,
+          "top": 481,
+          "text": "Ursprungswaren sind."
+        }
+      ]
+    }
+  ],
+  "issues": []
+}

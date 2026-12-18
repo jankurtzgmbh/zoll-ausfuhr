@@ -1,0 +1,320 @@
+{
+  "layout": "standard-invoice-v1",
+  "invoices": [
+    {
+      "number": "900601-18012027",
+      "firstPage": 1,
+      "deliveryNoteNumber": "LIA900601",
+      "date": "2027-01-18",
+      "incoterm": "FCA",
+      "importer": {
+        "name": "Sakura Living K.K.",
+        "addition": "",
+        "street": "1-2-3 Mihon",
+        "postalCode": "100-0001",
+        "city": "Tokyo",
+        "country": "JP"
+      },
+      "deliveryAddress": null,
+      "totalValue": 501.60,
+      "currency": "EUR",
+      "freight": null,
+      "totalGrossMassKg": 47.20,
+      "totalNetMassKg": 42.80,
+      "grossMassIncludingLoadCarriersKg": null,
+      "packages": null,
+      "preferenceStatement": null,
+      "items": [
+        {
+          "position": "1",
+          "itemNumber": "200201",
+          "description": "Beistelltisch BEISPIEL, Eiche massiv geölt 42 x 42 x 42 cm",
+          "quantity": 2,
+          "unit": "Stk",
+          "value": 263.20,
+          "currency": "EUR",
+          "netMassKg": 30.00,
+          "grossMassKg": 32.00,
+          "hsCode": "94036010",
+          "origin": "SI",
+          "federalStateOfOrigin": null,
+          "preferenceMark": "Preferential"
+        },
+        {
+          "position": "2",
+          "itemNumber": "200305",
+          "description": "Tritthocker PROBE, Eiche natur geölt, 40 x 45 x 40 cm, zwei Stufen",
+          "quantity": 2,
+          "unit": "Stk",
+          "value": 238.40,
+          "currency": "EUR",
+          "netMassKg": 12.80,
+          "grossMassKg": 15.20,
+          "hsCode": "94036010",
+          "origin": "SI",
+          "federalStateOfOrigin": null,
+          "preferenceMark": "Preferential"
+        }
+      ],
+      "sources": [
+        {
+          "field": "number",
+          "page": 1,
+          "left": 152.3,
+          "right": 260.6,
+          "top": 70,
+          "text": "900601-18012027"
+        },
+        {
+          "field": "items[0].position",
+          "page": 1,
+          "left": 40,
+          "right": 45.1,
+          "top": 250,
+          "text": "1"
+        },
+        {
+          "field": "items[0].itemNumber",
+          "page": 1,
+          "left": 70,
+          "right": 100.9,
+          "top": 250,
+          "text": "200201"
+        },
+        {
+          "field": "items[0].description",
+          "page": 1,
+          "left": 125,
+          "right": 273,
+          "top": 250,
+          "text": "Beistelltisch BEISPIEL, Eiche massiv"
+        },
+        {
+          "field": "items[0].quantity",
+          "page": 1,
+          "left": 385,
+          "right": 390.1,
+          "top": 250,
+          "text": "2"
+        },
+        {
+          "field": "items[0].value",
+          "page": 1,
+          "left": 430,
+          "right": 458.2,
+          "top": 250,
+          "text": "263,20"
+        },
+        {
+          "field": "items[0].hsCode",
+          "page": 1,
+          "left": 518.8,
+          "right": 560,
+          "top": 250,
+          "text": "94036010"
+        },
+        {
+          "field": "items[0].description",
+          "page": 1,
+          "left": 125,
+          "right": 213.8,
+          "top": 261,
+          "text": "geölt 42 x 42 x 42 cm"
+        },
+        {
+          "field": "items[0].preferenceMark",
+          "page": 1,
+          "left": 548.4,
+          "right": 560,
+          "top": 305,
+          "text": "EU"
+        },
+        {
+          "field": "items[0].netMass",
+          "page": 1,
+          "left": 300,
+          "right": 323,
+          "top": 272,
+          "text": "30.00"
+        },
+        {
+          "field": "items[0].grossMass",
+          "page": 1,
+          "left": 385,
+          "right": 408,
+          "top": 272,
+          "text": "32.00"
+        },
+        {
+          "field": "items[0].origin",
+          "page": 1,
+          "left": 496.6,
+          "right": 540,
+          "top": 294,
+          "text": "Slowenien"
+        },
+        {
+          "field": "items[1].position",
+          "page": 1,
+          "left": 40,
+          "right": 45.1,
+          "top": 327,
+          "text": "2"
+        },
+        {
+          "field": "items[1].itemNumber",
+          "page": 1,
+          "left": 70,
+          "right": 100.9,
+          "top": 327,
+          "text": "200305"
+        },
+        {
+          "field": "items[1].description",
+          "page": 1,
+          "left": 125,
+          "right": 281.6,
+          "top": 327,
+          "text": "Tritthocker PROBE, Eiche natur geölt,"
+        },
+        {
+          "field": "items[1].quantity",
+          "page": 1,
+          "left": 385,
+          "right": 390.1,
+          "top": 327,
+          "text": "2"
+        },
+        {
+          "field": "items[1].value",
+          "page": 1,
+          "left": 430,
+          "right": 458.2,
+          "top": 327,
+          "text": "238,40"
+        },
+        {
+          "field": "items[1].hsCode",
+          "page": 1,
+          "left": 518.8,
+          "right": 560,
+          "top": 327,
+          "text": "94036010"
+        },
+        {
+          "field": "items[1].description",
+          "page": 1,
+          "left": 125,
+          "right": 243.1,
+          "top": 338,
+          "text": "40 x 45 x 40 cm, zwei Stufen"
+        },
+        {
+          "field": "items[1].preferenceMark",
+          "page": 1,
+          "left": 548.4,
+          "right": 560,
+          "top": 382,
+          "text": "EU"
+        },
+        {
+          "field": "items[1].netMass",
+          "page": 1,
+          "left": 300,
+          "right": 323,
+          "top": 349,
+          "text": "12.80"
+        },
+        {
+          "field": "items[1].grossMass",
+          "page": 1,
+          "left": 385,
+          "right": 408,
+          "top": 349,
+          "text": "15.20"
+        },
+        {
+          "field": "items[1].origin",
+          "page": 1,
+          "left": 496.6,
+          "right": 540,
+          "top": 371,
+          "text": "Slowenien"
+        },
+        {
+          "field": "importer",
+          "page": 1,
+          "left": 40,
+          "right": 114.8,
+          "top": 133,
+          "text": "Sakura Living K.K."
+        },
+        {
+          "field": "importer",
+          "page": 1,
+          "left": 40,
+          "right": 90.6,
+          "top": 144,
+          "text": "1-2-3 Mihon"
+        },
+        {
+          "field": "importer",
+          "page": 1,
+          "left": 40,
+          "right": 117.4,
+          "top": 155,
+          "text": "JP-100-0001 Tokyo"
+        },
+        {
+          "field": "deliveryNoteNumber",
+          "page": 1,
+          "left": 111.2,
+          "right": 155.6,
+          "top": 96,
+          "text": "LIA900601"
+        },
+        {
+          "field": "date",
+          "page": 1,
+          "left": 463.6,
+          "right": 509.6,
+          "top": 96,
+          "text": "18.01.2027"
+        },
+        {
+          "field": "incoterm",
+          "page": 1,
+          "left": 86.1,
+          "right": 102.2,
+          "top": 415,
+          "text": "FCA"
+        },
+        {
+          "field": "totalValue",
+          "page": 1,
+          "left": 136.6,
+          "right": 164.8,
+          "top": 437,
+          "text": "501,60"
+        },
+        {
+          "field": "totalGrossMass",
+          "page": 1,
+          "left": 149.1,
+          "right": 172.1,
+          "top": 448,
+          "text": "47,20"
+        },
+        {
+          "field": "totalNetMass",
+          "page": 1,
+          "left": 144.9,
+          "right": 167.9,
+          "top": 459,
+          "text": "42,80"
+        }
+      ]
+    }
+  ],
+  "issues": []
+}

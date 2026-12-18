@@ -1,0 +1,217 @@
+{
+  "layout": "standard-invoice-v1",
+  "invoices": [
+    {
+      "number": "900701-19012027",
+      "firstPage": 1,
+      "deliveryNoteNumber": "LIA900701",
+      "date": "2027-01-19",
+      "incoterm": "DAP",
+      "importer": {
+        "name": "Muster Einrichtung GmbH",
+        "addition": "",
+        "street": "Beispielgasse 2",
+        "postalCode": "1010",
+        "city": "Wien",
+        "country": "AT"
+      },
+      "deliveryAddress": null,
+      "totalValue": 280.00,
+      "currency": "EUR",
+      "freight": null,
+      "totalGrossMassKg": 18.00,
+      "totalNetMassKg": 13.00,
+      "grossMassIncludingLoadCarriersKg": null,
+      "packages": null,
+      "preferenceStatement": null,
+      "items": [
+        {
+          "position": "1",
+          "itemNumber": "100102",
+          "description": "Wandregal MUSTER, 40 x 9 x 16 cm Eiche massiv, geölt",
+          "quantity": 10,
+          "unit": "Stk",
+          "value": 280.00,
+          "currency": "EUR",
+          "netMassKg": 13.00,
+          "grossMassKg": 18.00,
+          "hsCode": "94036090",
+          "origin": "DE",
+          "federalStateOfOrigin": "08",
+          "preferenceMark": "Preferential"
+        }
+      ],
+      "sources": [
+        {
+          "field": "number",
+          "page": 1,
+          "left": 152.3,
+          "right": 260.6,
+          "top": 70,
+          "text": "900701-19012027"
+        },
+        {
+          "field": "items[0].position",
+          "page": 1,
+          "left": 40,
+          "right": 45.1,
+          "top": 250,
+          "text": "1"
+        },
+        {
+          "field": "items[0].itemNumber",
+          "page": 1,
+          "left": 70,
+          "right": 100.9,
+          "top": 250,
+          "text": "100102"
+        },
+        {
+          "field": "items[0].description",
+          "page": 1,
+          "left": 125,
+          "right": 273.3,
+          "top": 250,
+          "text": "Wandregal MUSTER, 40 x 9 x 16 cm"
+        },
+        {
+          "field": "items[0].quantity",
+          "page": 1,
+          "left": 385,
+          "right": 395.3,
+          "top": 250,
+          "text": "10"
+        },
+        {
+          "field": "items[0].value",
+          "page": 1,
+          "left": 430,
+          "right": 458.2,
+          "top": 250,
+          "text": "280,00"
+        },
+        {
+          "field": "items[0].hsCode",
+          "page": 1,
+          "left": 518.8,
+          "right": 560,
+          "top": 250,
+          "text": "94036090"
+        },
+        {
+          "field": "items[0].description",
+          "page": 1,
+          "left": 125,
+          "right": 205,
+          "top": 261,
+          "text": "Eiche massiv, geölt"
+        },
+        {
+          "field": "items[0].preferenceMark",
+          "page": 1,
+          "left": 548.4,
+          "right": 560,
+          "top": 305,
+          "text": "EU"
+        },
+        {
+          "field": "items[0].netMass",
+          "page": 1,
+          "left": 300,
+          "right": 323,
+          "top": 272,
+          "text": "13.00"
+        },
+        {
+          "field": "items[0].grossMass",
+          "page": 1,
+          "left": 385,
+          "right": 408,
+          "top": 272,
+          "text": "18.00"
+        },
+        {
+          "field": "items[0].origin",
+          "page": 1,
+          "left": 391.7,
+          "right": 540,
+          "top": 294,
+          "text": "Deutschland (Baden-Württemberg)"
+        },
+        {
+          "field": "importer",
+          "page": 1,
+          "left": 40,
+          "right": 150.6,
+          "top": 133,
+          "text": "Muster Einrichtung GmbH"
+        },
+        {
+          "field": "importer",
+          "page": 1,
+          "left": 40,
+          "right": 104.6,
+          "top": 144,
+          "text": "Beispielgasse 2"
+        },
+        {
+          "field": "importer",
+          "page": 1,
+          "left": 40,
+          "right": 97.9,
+          "top": 155,
+          "text": "AT-1010 Wien"
+        },
+        {
+          "field": "deliveryNoteNumber",
+          "page": 1,
+          "left": 111.2,
+          "right": 155.6,
+          "top": 96,
+          "text": "LIA900701"
+        },
+        {
+          "field": "date",
+          "page": 1,
+          "left": 463.6,
+          "right": 509.6,
+          "top": 96,
+          "text": "19.01.2027"
+        },
+        {
+          "field": "incoterm",
+          "page": 1,
+          "left": 86.1,
+          "right": 103.9,
+          "top": 338,
+          "text": "DAP"
+        },
+        {
+          "field": "totalValue",
+          "page": 1,
+          "left": 136.6,
+          "right": 164.8,
+          "top": 360,
+          "text": "280,00"
+        },
+        {
+          "field": "totalGrossMass",
+          "page": 1,
+          "left": 149.1,
+          "right": 172.1,
+          "top": 371,
+          "text": "18,00"
+        },
+        {
+          "field": "totalNetMass",
+          "page": 1,
+          "left": 144.9,
+          "right": 167.9,
+          "top": 382,
+          "text": "13,00"
+        }
+      ]
+    }
+  ],
+  "issues": []
+}

@@ -103,4 +103,6 @@
   <data name="Extraction_NoInvoiceFound" xml:space="preserve"><value>Im Dokument wurde mit dem Rechnungslayout „{0}“ keine Rechnung gefunden. Bitte prüfen Sie, ob das Layout zum Dokument passt.</value></data>
   <data name="Extraction_PatternInvalid" xml:space="preserve"><value>Ein Suchmuster im Rechnungslayout „{0}“ oder das Frachtmuster des Mandanten ist ungültig. Bitte prüfen Sie die Einstellungen.</value></data>
   <data name="Extraction_PatternTimeout" xml:space="preserve"><value>Ein Suchmuster im Rechnungslayout „{0}“ braucht für dieses Dokument zu lange. Das Einlesen wurde abgebrochen.</value></data>
+  <data name="Extraction_NoLayoutMatches" xml:space="preserve"><value>Für den Mandanten „{0}“ passt kein Rechnungslayout zu diesem Dokument. Bitte prüfen Sie, ob es eine Handelsrechnung dieses Mandanten ist.</value></data>
+  <data name="Extraction_LayoutInvalid" xml:space="preserve"><value>Das Rechnungslayout „{0}“ enthält Fehler und kann nicht verwendet werden. Bitte prüfen Sie das Layout.</value></data>
 </root>

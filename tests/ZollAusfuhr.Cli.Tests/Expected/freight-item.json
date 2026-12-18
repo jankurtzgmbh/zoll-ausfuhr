@@ -1,0 +1,407 @@
+{
+  "layout": "standard-invoice-v1",
+  "invoices": [
+    {
+      "number": "900301-13012027",
+      "firstPage": 1,
+      "deliveryNoteNumber": "LIA900301",
+      "date": "2027-01-13",
+      "incoterm": "DAP",
+      "importer": {
+        "name": "Beispiel Wohnen AG",
+        "addition": "",
+        "street": "Musterweg 5",
+        "postalCode": "8000",
+        "city": "Zürich",
+        "country": "CH"
+      },
+      "deliveryAddress": {
+        "name": "Beispiel Wohnen AG, Lager",
+        "addition": "",
+        "street": "Probestrasse 12",
+        "postalCode": "4000",
+        "city": "Basel",
+        "country": "CH"
+      },
+      "totalValue": 1326.60,
+      "currency": "EUR",
+      "freight": 85.00,
+      "totalGrossMassKg": 109.60,
+      "totalNetMassKg": 98.40,
+      "grossMassIncludingLoadCarriersKg": 129.60,
+      "packages": 2,
+      "preferenceStatement": "Der Ausführer der Waren, auf die sich dieses Handelspapier bezieht, erklärt, dass diese Waren, soweit nicht anders angegeben, präferenzbegünstigte EU Ursprungswaren sind.",
+      "items": [
+        {
+          "position": "1",
+          "itemNumber": "200201",
+          "description": "Beistelltisch BEISPIEL, Eiche massiv geölt 42 x 42 x 42 cm",
+          "quantity": 4,
+          "unit": "Stk",
+          "value": 526.40,
+          "currency": "EUR",
+          "netMassKg": 60.00,
+          "grossMassKg": 64.00,
+          "hsCode": "94036010",
+          "origin": "SI",
+          "federalStateOfOrigin": null,
+          "preferenceMark": "Preferential"
+        },
+        {
+          "position": "2",
+          "itemNumber": "200305",
+          "description": "Tritthocker PROBE, Eiche natur geölt, 40 x 45 x 40 cm, zwei Stufen",
+          "quantity": 6,
+          "unit": "Stk",
+          "value": 715.20,
+          "currency": "EUR",
+          "netMassKg": 38.40,
+          "grossMassKg": 45.60,
+          "hsCode": "94036010",
+          "origin": "SI",
+          "federalStateOfOrigin": null,
+          "preferenceMark": "Preferential"
+        }
+      ],
+      "sources": [
+        {
+          "field": "number",
+          "page": 1,
+          "left": 152.3,
+          "right": 260.6,
+          "top": 70,
+          "text": "900301-13012027"
+        },
+        {
+          "field": "items[0].position",
+          "page": 1,
+          "left": 40,
+          "right": 45.1,
+          "top": 250,
+          "text": "1"
+        },
+        {
+          "field": "items[0].itemNumber",
+          "page": 1,
+          "left": 70,
+          "right": 100.9,
+          "top": 250,
+          "text": "200201"
+        },
+        {
+          "field": "items[0].description",
+          "page": 1,
+          "left": 125,
+          "right": 273,
+          "top": 250,
+          "text": "Beistelltisch BEISPIEL, Eiche massiv"
+        },
+        {
+          "field": "items[0].quantity",
+          "page": 1,
+          "left": 385,
+          "right": 390.1,
+          "top": 250,
+          "text": "4"
+        },
+        {
+          "field": "items[0].value",
+          "page": 1,
+          "left": 430,
+          "right": 458.2,
+          "top": 250,
+          "text": "526,40"
+        },
+        {
+          "field": "items[0].hsCode",
+          "page": 1,
+          "left": 518.8,
+          "right": 560,
+          "top": 250,
+          "text": "94036010"
+        },
+        {
+          "field": "items[0].description",
+          "page": 1,
+          "left": 125,
+          "right": 213.8,
+          "top": 261,
+          "text": "geölt 42 x 42 x 42 cm"
+        },
+        {
+          "field": "items[0].preferenceMark",
+          "page": 1,
+          "left": 548.4,
+          "right": 560,
+          "top": 305,
+          "text": "EU"
+        },
+        {
+          "field": "items[0].netMass",
+          "page": 1,
+          "left": 300,
+          "right": 323,
+          "top": 272,
+          "text": "60.00"
+        },
+        {
+          "field": "items[0].grossMass",
+          "page": 1,
+          "left": 385,
+          "right": 408,
+          "top": 272,
+          "text": "64.00"
+        },
+        {
+          "field": "items[0].origin",
+          "page": 1,
+          "left": 496.6,
+          "right": 540,
+          "top": 294,
+          "text": "Slowenien"
+        },
+        {
+          "field": "items[1].position",
+          "page": 1,
+          "left": 40,
+          "right": 45.1,
+          "top": 327,
+          "text": "2"
+        },
+        {
+          "field": "items[1].itemNumber",
+          "page": 1,
+          "left": 70,
+          "right": 100.9,
+          "top": 327,
+          "text": "200305"
+        },
+        {
+          "field": "items[1].description",
+          "page": 1,
+          "left": 125,
+          "right": 281.6,
+          "top": 327,
+          "text": "Tritthocker PROBE, Eiche natur geölt,"
+        },
+        {
+          "field": "items[1].quantity",
+          "page": 1,
+          "left": 385,
+          "right": 390.1,
+          "top": 327,
+          "text": "6"
+        },
+        {
+          "field": "items[1].value",
+          "page": 1,
+          "left": 430,
+          "right": 458.2,
+          "top": 327,
+          "text": "715,20"
+        },
+        {
+          "field": "items[1].hsCode",
+          "page": 1,
+          "left": 518.8,
+          "right": 560,
+          "top": 327,
+          "text": "94036010"
+        },
+        {
+          "field": "items[1].description",
+          "page": 1,
+          "left": 125,
+          "right": 243.1,
+          "top": 338,
+          "text": "40 x 45 x 40 cm, zwei Stufen"
+        },
+        {
+          "field": "items[1].preferenceMark",
+          "page": 1,
+          "left": 548.4,
+          "right": 560,
+          "top": 382,
+          "text": "EU"
+        },
+        {
+          "field": "items[1].netMass",
+          "page": 1,
+          "left": 300,
+          "right": 323,
+          "top": 349,
+          "text": "38.40"
+        },
+        {
+          "field": "items[1].grossMass",
+          "page": 1,
+          "left": 385,
+          "right": 408,
+          "top": 349,
+          "text": "45.60"
+        },
+        {
+          "field": "items[1].origin",
+          "page": 1,
+          "left": 496.6,
+          "right": 540,
+          "top": 371,
+          "text": "Slowenien"
+        },
+        {
+          "field": "freight",
+          "page": 1,
+          "left": 430,
+          "right": 453,
+          "top": 404,
+          "text": "85,00"
+        },
+        {
+          "field": "importer",
+          "page": 1,
+          "left": 40,
+          "right": 125.4,
+          "top": 133,
+          "text": "Beispiel Wohnen AG"
+        },
+        {
+          "field": "importer",
+          "page": 1,
+          "left": 40,
+          "right": 95.3,
+          "top": 144,
+          "text": "Musterweg 5"
+        },
+        {
+          "field": "importer",
+          "page": 1,
+          "left": 40,
+          "right": 104.8,
+          "top": 155,
+          "text": "CH-8000 Zürich"
+        },
+        {
+          "field": "deliveryAddress",
+          "page": 1,
+          "left": 265,
+          "right": 379.2,
+          "top": 133,
+          "text": "Beispiel Wohnen AG, Lager"
+        },
+        {
+          "field": "deliveryAddress",
+          "page": 1,
+          "left": 265,
+          "right": 332.9,
+          "top": 144,
+          "text": "Probestrasse 12"
+        },
+        {
+          "field": "deliveryAddress",
+          "page": 1,
+          "left": 265,
+          "right": 325.8,
+          "top": 155,
+          "text": "CH-4000 Basel"
+        },
+        {
+          "field": "deliveryNoteNumber",
+          "page": 1,
+          "left": 111.2,
+          "right": 155.6,
+          "top": 96,
+          "text": "LIA900301"
+        },
+        {
+          "field": "date",
+          "page": 1,
+          "left": 463.6,
+          "right": 509.6,
+          "top": 96,
+          "text": "13.01.2027"
+        },
+        {
+          "field": "incoterm",
+          "page": 1,
+          "left": 86.1,
+          "right": 103.9,
+          "top": 437,
+          "text": "DAP"
+        },
+        {
+          "field": "totalValue",
+          "page": 1,
+          "left": 136.6,
+          "right": 172.3,
+          "top": 459,
+          "text": "1.326,60"
+        },
+        {
+          "field": "totalGrossMass",
+          "page": 1,
+          "left": 149.1,
+          "right": 177.2,
+          "top": 470,
+          "text": "109,60"
+        },
+        {
+          "field": "totalNetMass",
+          "page": 1,
+          "left": 144.9,
+          "right": 167.9,
+          "top": 481,
+          "text": "98,40"
+        },
+        {
+          "field": "grossMassIncludingLoadCarriers",
+          "page": 1,
+          "left": 189.7,
+          "right": 217.8,
+          "top": 492,
+          "text": "129,60"
+        },
+        {
+          "field": "packages",
+          "page": 1,
+          "left": 125.7,
+          "right": 130.9,
+          "top": 503,
+          "text": "2"
+        },
+        {
+          "field": "preferenceStatement",
+          "page": 1,
+          "left": 300,
+          "right": 488.4,
+          "top": 470,
+          "text": "Der Ausführer der Waren, auf die sich dieses"
+        },
+        {
+          "field": "preferenceStatement",
+          "page": 1,
+          "left": 300,
+          "right": 509,
+          "top": 481,
+          "text": "Handelspapier bezieht, erklärt, dass diese Waren,"
+        },
+        {
+          "field": "preferenceStatement",
+          "page": 1,
+          "left": 300,
+          "right": 543.5,
+          "top": 492,
+          "text": "soweit nicht anders angegeben, präferenzbegünstigte EU"
+        },
+        {
+          "field": "preferenceStatement",
+          "page": 1,
+          "left": 300,
+          "right": 393.8,
+          "top": 503,
+          "text": "Ursprungswaren sind."
+        }
+      ]
+    }
+  ],
+  "issues": []
+}
