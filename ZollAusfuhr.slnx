@@ -9,6 +9,7 @@
     <Project Path="src/ZollAusfuhr.Storage.Json/ZollAusfuhr.Storage.Json.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/SampleInvoiceGenerator.Tests/SampleInvoiceGenerator.Tests.csproj" />
     <Project Path="tests/ZollAusfuhr.Application.Tests/ZollAusfuhr.Application.Tests.csproj" />
     <Project Path="tests/ZollAusfuhr.Architecture.Tests/ZollAusfuhr.Architecture.Tests.csproj" />
     <Project Path="tests/ZollAusfuhr.Cli.Tests/ZollAusfuhr.Cli.Tests.csproj" />

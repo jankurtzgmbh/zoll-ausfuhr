@@ -17,6 +17,7 @@ All notable changes to this project are documented in this file. The format foll
 - JSON configuration storage with schema versions, migrations, size limit, strict parsing, file lock, atomic replace and revision check
 - Sample configuration root (`samples/config`) with a fictitious tenant
 - Command line: `tenants list`, `tenants validate`, `invoice read` (placeholder)
+- Sample invoice generator and synthetic sample invoices (`samples/invoices`) covering the known edge cases
 
 ### Changed
 - Configuration files reject duplicate keys, null list entries, missing destination preference modes and enum values that are not exact member names
