@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using ZollAusfuhr.Application.Extraction;
+using ZollAusfuhr.Application.Items;
 using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Application.Tenants;
@@ -19,10 +20,12 @@ internal static class ServiceRegistration
         services.AddSingleton<ITenantRepository>(p => new JsonTenantRepository(p.GetRequiredService<JsonStorageOptions>(), p.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IGlobalSettingsRepository>(p => new JsonGlobalSettingsRepository(p.GetRequiredService<JsonStorageOptions>(), p.GetRequiredService<TimeProvider>()));
         services.AddSingleton<ILayoutProfileRepository>(p => new JsonLayoutProfileRepository(p.GetRequiredService<JsonStorageOptions>(), p.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IItemMemoryRepository>(p => new JsonItemMemoryRepository(p.GetRequiredService<JsonStorageOptions>(), p.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IDocumentTextReader>(p => new PdfTextReader(new PdfReaderOptions(), p.GetRequiredService<TimeProvider>()));
         services.AddSingleton<TenantService>();
         services.AddSingleton<InvoiceReadService>();
         services.AddSingleton<InvoiceCheckService>();
+        services.AddSingleton<ItemMemoryService>();
         services.AddSingleton<MessageCatalog>();
         return services;
     }

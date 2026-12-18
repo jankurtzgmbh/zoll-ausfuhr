@@ -145,4 +145,9 @@
   <data name="Validation_InvoiceSimplifiedProcedurePossible" xml:space="preserve"><value>Warenwert und Rohmasse liegen unter den Grenzen für das vereinfachte Verfahren.</value></data>
   <data name="Validation_InvoiceDuplicateInvoiceNumber" xml:space="preserve"><value>Die Rechnungsnummer {0} kommt im Dokument mehrfach vor.</value></data>
   <data name="Validation_InvoiceTooManyItems" xml:space="preserve"><value>Die Anmeldung hat {0} Positionen, zulässig sind höchstens {1}.</value></data>
+  <data name="Validation_InvoiceHsCodeDiffersFromMemory" xml:space="preserve"><value>Bei Position {0} weicht die gedruckte Warennummer {1} von der gemerkten Warennummer {2} ab.</value></data>
+  <data name="Validation_InvoiceOriginDiffersFromMemory" xml:space="preserve"><value>Bei Position {0} weicht der gedruckte Ursprung {1} vom gemerkten Ursprung {2} ab.</value></data>
+  <data name="ItemMemory_ItemNumberInvalid" xml:space="preserve"><value>Die Artikelnummer „{0}“ ist leer, länger als 70 Zeichen oder enthält Steuerzeichen.</value></data>
+  <data name="ItemMemory_Full" xml:space="preserve"><value>Das Artikelgedächtnis ist voll. Es kann höchstens {0} Artikel enthalten.</value></data>
+  <data name="ItemMemory_NotRemembered" xml:space="preserve"><value>Für die Artikelnummer „{0}“ ist nichts gemerkt.</value></data>
 </root>

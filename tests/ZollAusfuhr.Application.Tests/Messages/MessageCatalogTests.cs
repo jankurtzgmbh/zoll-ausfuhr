@@ -15,7 +15,7 @@ public sealed class MessageCatalogTests
     public static TheoryData<string> AllMessageKeys()
     {
         var data = new TheoryData<string>();
-        foreach (var key in IssueKeys().Concat(ConstantKeys(Domain.AssemblyReference.Assembly)).Concat(ConstantKeys(typeof(StorageMessageKeys))).Concat(ConstantKeys(typeof(DocumentMessageKeys))).Concat(ConstantKeys(typeof(ExtractionMessageKeys))).Distinct())
+        foreach (var key in IssueKeys().Concat(ConstantKeys(Domain.AssemblyReference.Assembly)).Concat(ConstantKeys(typeof(StorageMessageKeys))).Concat(ConstantKeys(typeof(DocumentMessageKeys))).Concat(ConstantKeys(typeof(ExtractionMessageKeys))).Concat(ConstantKeys(typeof(Application.Items.ItemMemoryMessageKeys))).Distinct())
         {
             data.Add(key);
         }
@@ -88,6 +88,6 @@ public sealed class MessageCatalogTests
 
     private static IEnumerable<string> ConstantKeys(Type type) =>
         type.GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Where(f => f.IsLiteral && f.FieldType == typeof(string) && (f.Name.EndsWith("MessageKey", StringComparison.Ordinal) || type == typeof(StorageMessageKeys) || type == typeof(DocumentMessageKeys) || type == typeof(ExtractionMessageKeys)))
+            .Where(f => f.IsLiteral && f.FieldType == typeof(string) && (f.Name.EndsWith("MessageKey", StringComparison.Ordinal) || type == typeof(StorageMessageKeys) || type == typeof(DocumentMessageKeys) || type == typeof(ExtractionMessageKeys) || type == typeof(Application.Items.ItemMemoryMessageKeys)))
             .Select(f => (string)f.GetRawConstantValue()!);
 }

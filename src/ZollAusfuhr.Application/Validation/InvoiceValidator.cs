@@ -2,6 +2,7 @@ using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.Configuration;
 using ZollAusfuhr.Domain.Invoices;
+using ZollAusfuhr.Domain.Items;
 using ZollAusfuhr.Domain.Tenants;
 
 namespace ZollAusfuhr.Application.Validation;
@@ -18,8 +19,18 @@ public static class InvoiceValidator
     /// <param name="tenant">The tenant whose rules apply.</param>
     /// <param name="global">The global settings.</param>
     /// <returns>All findings (extraction and validation) and the status of every invoice.</returns>
-    public static InvoiceCheckResult Validate(ExtractedDocument document, Tenant tenant, GlobalSettings global)
+    public static InvoiceCheckResult Validate(ExtractedDocument document, Tenant tenant, GlobalSettings global) =>
+        Validate(document, tenant, global, ItemMemory.Empty);
+
+    /// <summary>Validates the invoices of a document and proposes missing item data from the item memory of the tenant.</summary>
+    /// <param name="document">The invoices as read.</param>
+    /// <param name="tenant">The tenant settings.</param>
+    /// <param name="global">The global settings.</param>
+    /// <param name="memory">The commodity codes and origins remembered for the tenant.</param>
+    /// <returns>The findings and the status of every invoice.</returns>
+    public static InvoiceCheckResult Validate(ExtractedDocument document, Tenant tenant, GlobalSettings global, ItemMemory memory)
     {
+        ArgumentNullException.ThrowIfNull(memory);
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(tenant);
         ArgumentNullException.ThrowIfNull(global);
@@ -29,7 +40,7 @@ public static class InvoiceValidator
         {
             var invoice = document.Invoices[index].Invoice;
             HeaderRules.Check(invoice, index, tenant, global, findings);
-            ItemRules.Check(invoice, index, tenant, findings);
+            ItemRules.Check(invoice, index, tenant, memory, findings);
         }
 
         CheckDuplicateNumbers(document, findings);

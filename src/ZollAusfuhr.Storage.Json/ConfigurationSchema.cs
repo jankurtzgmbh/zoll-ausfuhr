@@ -14,6 +14,9 @@ public static class ConfigurationSchema
     /// <summary>The schema version of layout profile files.</summary>
     public const int LayoutVersion = 1;
 
+    /// <summary>The schema version of the item memory file.</summary>
+    public const int ItemMemoryVersion = 1;
+
     /// <summary>Creates the migrator for tenant files. Version 1 is the first version; no migrations exist yet.</summary>
     /// <returns>The migrator.</returns>
     public static SchemaMigrator TenantMigrator() => new(TenantVersion, []);
@@ -25,4 +28,8 @@ public static class ConfigurationSchema
     /// <summary>Creates the migrator for layout profile files.</summary>
     /// <returns>The migrator.</returns>
     public static SchemaMigrator LayoutMigrator() => new(LayoutVersion, []);
+
+    /// <summary>Creates the migrator for item memory files.</summary>
+    /// <returns>The migrator.</returns>
+    public static SchemaMigrator ItemMemoryMigrator() => new(ItemMemoryVersion, []);
 }

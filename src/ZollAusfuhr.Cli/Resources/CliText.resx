@@ -44,4 +44,19 @@
   <data name="Output_Missing" xml:space="preserve"><value>-</value></data>
   <data name="Command_InvoiceCheck" xml:space="preserve"><value>Eine Handelsrechnung (PDF) einlesen und prüfen.</value></data>
   <data name="Output_InvoiceStatus" xml:space="preserve"><value>Rechnung {0} (Seite {1}): {2}</value></data>
+  <data name="Command_Items" xml:space="preserve"><value>Artikelgedächtnis eines Mandanten anzeigen und pflegen.</value></data>
+  <data name="Command_ItemsList" xml:space="preserve"><value>Gemerkte Warennummern und Ursprungsländer auflisten.</value></data>
+  <data name="Command_ItemsSet" xml:space="preserve"><value>Warennummer und Ursprung eines Artikels von Hand merken.</value></data>
+  <data name="Command_ItemsForget" xml:space="preserve"><value>Einen Artikel aus dem Gedächtnis entfernen.</value></data>
+  <data name="Command_InvoiceLearn" xml:space="preserve"><value>Eine Handelsrechnung (PDF) einlesen und die Artikel ins Gedächtnis aufnehmen.</value></data>
+  <data name="Argument_ItemNumber" xml:space="preserve"><value>Artikelnummer.</value></data>
+  <data name="Option_Hs" xml:space="preserve"><value>Warennummer (8 Ziffern, Pflicht).</value></data>
+  <data name="Option_Origin" xml:space="preserve"><value>Ursprungsland als ISO-Code, z. B. DE (Pflicht).</value></data>
+  <data name="Option_State" xml:space="preserve"><value>Bundesland des Ursprungs (01 bis 16) bei Ursprung Deutschland.</value></data>
+  <data name="Output_NoItems" xml:space="preserve"><value>Es sind keine Artikel gemerkt.</value></data>
+  <data name="Output_MemoryLine" xml:space="preserve"><value>{0,-24} {1,-8} {2,-6} {3}</value></data>
+  <data name="Output_MemorySet" xml:space="preserve"><value>Artikel „{0}“ gemerkt.</value></data>
+  <data name="Output_MemoryForgotten" xml:space="preserve"><value>Artikel „{0}“ entfernt.</value></data>
+  <data name="Output_MemoryLearned" xml:space="preserve"><value>Artikelgedächtnis: {0} neu, {1} geändert, {2} unverändert, {3} übersprungen.</value></data>
+  <data name="Output_Suggestion" xml:space="preserve"><value>      Vorschlag: {0}</value></data>
 </root>

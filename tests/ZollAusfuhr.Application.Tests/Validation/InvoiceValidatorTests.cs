@@ -3,6 +3,7 @@ using Xunit;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.Invoices;
+using ZollAusfuhr.Domain.Items;
 using ZollAusfuhr.Domain.Tenants;
 using ZollAusfuhr.Domain.ValueObjects;
 using static ZollAusfuhr.Application.Tests.Validation.ValidationFixtures;
@@ -26,8 +27,8 @@ public sealed class InvoiceValidatorTests
         var codes = typeof(InvoiceIssues).GetFields().Select(field => ((IssueDefinition)field.GetValue(null)!).Code).ToList();
         var tested = typeof(InvoiceValidatorTests).GetMethods().Select(method => method.Name).ToList();
 
-        codes.Count.ShouldBe(40);
-        codes.Distinct().Count().ShouldBe(40);
+        codes.Count.ShouldBe(42);
+        codes.Distinct().Count().ShouldBe(42);
         foreach (var code in codes)
         {
             tested.ShouldContain(name => name.StartsWith(code, StringComparison.Ordinal), code);
@@ -276,6 +277,68 @@ public sealed class InvoiceValidatorTests
     }
 
     [Fact]
+    public void INV041HsCodeDiffersFromMemory()
+    {
+        var memory = Remembered("A-1", "94036010", "DE", "08");
+
+        var result = Check(WithItem(Item()), memory);
+
+        var issue = Issue(result, "INV041");
+        issue.Severity.ShouldBe(Severity.Info);
+        issue.Arguments.ShouldBe(["1", "94036090", "94036010"]);
+        result.Statuses.ShouldBe([InvoiceStatus.Ready]);
+    }
+
+    [Fact]
+    public void INV042OriginDiffersFromMemory()
+    {
+        var memory = Remembered("a-1", "94036090", "PL", null);
+
+        var result = Check(WithItem(Item()), memory);
+
+        var issue = Issue(result, "INV042");
+        issue.Severity.ShouldBe(Severity.Info);
+        issue.Arguments.ShouldBe(["1", "DE/08", "PL"]);
+    }
+
+    [Fact]
+    public void MemoryProposesTheMissingHsCodeAndOrigin()
+    {
+        var memory = Remembered("A-1", "94036010", "DE", "05");
+
+        var result = Check(WithItem(Item() with { HsCode = null, Origin = null, FederalStateOfOrigin = null }), memory);
+
+        Issue(result, "INV017").Suggestion.ShouldBe("94036010");
+        Issue(result, "INV018").Suggestion.ShouldBe("DE/05");
+        result.Statuses.ShouldBe([InvoiceStatus.DataMissing]);
+    }
+
+    [Fact]
+    public void MemoryDecidesTheProposedFederalStateBeforeTheTenantDefault()
+    {
+        var memory = Remembered("A-1", "94036090", "DE", "05");
+
+        var result = Check(WithItem(Item() with { FederalStateOfOrigin = null }), memory);
+
+        Issue(result, "INV019").Suggestion.ShouldBe("05");
+        result.Issues.ShouldNotContain(issue => issue.Code == "INV042");
+    }
+
+    [Fact]
+    public void MemoryWithTheSameDataAddsNothing()
+    {
+        Check(WithItem(Item()), Remembered("A-1", "94036090", "DE", "08")).Issues.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ItemsWithoutMemoryAreCheckedAsBefore()
+    {
+        var result = Check(WithItem(Item() with { HsCode = null }), Remembered("OTHER", "94036010", "DE", null));
+
+        Issue(result, "INV017").Suggestion.ShouldBeNull();
+    }
+
+    [Fact]
     public void ErrorsGiveDataMissingAndWarningsGiveReview()
     {
         Check(Invoice() with { Packages = null }).Statuses.ShouldBe([InvoiceStatus.DataMissing]);
@@ -348,6 +411,19 @@ public sealed class InvoiceValidatorTests
 
     private static InvoiceCheckResult Check(Invoice invoice, Tenant? tenant = null) =>
         Check(Document(Extracted(invoice)), tenant ?? Tenant());
+
+    private static InvoiceCheckResult Check(Invoice invoice, ItemMemory memory) =>
+        InvoiceValidator.Validate(Document(Extracted(invoice)), Tenant(), Global, memory);
+
+    private static ItemMemory Remembered(string itemNumber, string hs, string origin, string? state) =>
+        ItemMemory.Empty.Remember(new ItemMemoryEntry
+        {
+            ItemNumber = itemNumber,
+            HsCode = HsCode.TryCreate(hs).Value,
+            Origin = CountryCode.TryCreate(origin).Value,
+            FederalStateOfOrigin = state is null ? null : FederalStateCode.TryCreate(state).Value,
+            LearnedOn = new DateOnly(2026, 12, 1),
+        }).Value;
 
     private static InvoiceCheckResult Check(Application.Extraction.ExtractedDocument document, Tenant? tenant = null) =>
         InvoiceValidator.Validate(document, tenant ?? Tenant(), Global);

@@ -124,4 +124,10 @@ public static class InvoiceIssues
 
     /// <summary>The declaration has more items than the target format allows.</summary>
     public static readonly IssueDefinition TooManyItems = new("INV040", Severity.Error, "Validation_InvoiceTooManyItems");
+
+    /// <summary>The commodity code printed for an item differs from the one remembered for its item number.</summary>
+    public static readonly IssueDefinition HsCodeDiffersFromMemory = new("INV041", Severity.Info, "Validation_InvoiceHsCodeDiffersFromMemory");
+
+    /// <summary>The country of origin printed for an item differs from the one remembered for its item number.</summary>
+    public static readonly IssueDefinition OriginDiffersFromMemory = new("INV042", Severity.Info, "Validation_InvoiceOriginDiffersFromMemory");
 }

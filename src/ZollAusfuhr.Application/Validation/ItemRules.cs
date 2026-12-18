@@ -1,14 +1,16 @@
 using System.Globalization;
 using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Domain.Invoices;
+using ZollAusfuhr.Domain.Items;
 using ZollAusfuhr.Domain.Tenants;
+using ZollAusfuhr.Domain.ValueObjects;
 
 namespace ZollAusfuhr.Application.Validation;
 
 /// <summary>Checks the item rows of one invoice.</summary>
 internal static class ItemRules
 {
-    public static void Check(Invoice invoice, int index, Tenant tenant, Findings findings)
+    public static void Check(Invoice invoice, int index, Tenant tenant, ItemMemory memory, Findings findings)
     {
         if (invoice.Items.Count == 0)
         {
@@ -17,22 +19,34 @@ internal static class ItemRules
 
         for (var item = 0; item < invoice.Items.Count; item++)
         {
-            CheckItem(invoice, item, index, tenant, findings);
+            CheckItem(invoice, item, index, tenant, memory, findings);
         }
     }
 
-    private static void CheckItem(Invoice invoice, int item, int index, Tenant tenant, Findings findings)
+    private static void CheckItem(Invoice invoice, int item, int index, Tenant tenant, ItemMemory memory, Findings findings)
     {
         var row = invoice.Items[item];
         var position = row.Position.Length > 0 ? row.Position : (item + 1).ToString(CultureInfo.InvariantCulture);
         string Field(string name) => InvoiceFieldNames.Item(item, name);
 
+        var remembered = memory.Find(row.ItemNumber);
         if (row.HsCode is null)
         {
-            findings.Add(InvoiceIssues.HsCodeMissing, index, Field(InvoiceFieldNames.HsCode), position);
+            if (remembered is null)
+            {
+                findings.Add(InvoiceIssues.HsCodeMissing, index, Field(InvoiceFieldNames.HsCode), position);
+            }
+            else
+            {
+                findings.AddWithSuggestion(remembered.HsCode.Value, InvoiceIssues.HsCodeMissing, index, Field(InvoiceFieldNames.HsCode), position);
+            }
+        }
+        else if (remembered is not null && row.HsCode != remembered.HsCode)
+        {
+            findings.Add(InvoiceIssues.HsCodeDiffersFromMemory, index, Field(InvoiceFieldNames.HsCode), position, row.HsCode.Value, remembered.HsCode.Value);
         }
 
-        CheckOrigin(row, position, Field(InvoiceFieldNames.Origin), index, tenant, findings);
+        CheckOrigin(row, remembered, position, Field(InvoiceFieldNames.Origin), index, tenant, findings);
         if (row.Quantity is not { Amount: > 0m })
         {
             findings.Add(InvoiceIssues.QuantityMissing, index, Field(InvoiceFieldNames.Quantity), position);
@@ -55,16 +69,31 @@ internal static class ItemRules
         }
     }
 
-    private static void CheckOrigin(LineItem row, string position, string field, int index, Tenant tenant, Findings findings)
+    private static void CheckOrigin(
+        LineItem row, ItemMemoryEntry? remembered, string position, string field, int index, Tenant tenant, Findings findings)
     {
         if (row.Origin is null)
         {
-            findings.Add(InvoiceIssues.OriginMissing, index, field, position);
+            if (remembered is null)
+            {
+                findings.Add(InvoiceIssues.OriginMissing, index, field, position);
+            }
+            else
+            {
+                findings.AddWithSuggestion(OriginText(remembered), InvoiceIssues.OriginMissing, index, field, position);
+            }
+        }
+        else if (remembered is not null && OriginDiffers(row, remembered))
+        {
+            findings.Add(InvoiceIssues.OriginDiffersFromMemory, index, field, position, OriginText(row.Origin, row.FederalStateOfOrigin), OriginText(remembered));
         }
         else if (row.Origin.Value == "DE" && row.FederalStateOfOrigin is null)
         {
-            // The tenant's default is only a proposal: the federal state decides on duties and statistics.
-            var suggestion = tenant.Rules.DefaultFederalStateOfOrigin;
+            // What the tenant remembered for the item comes first; the tenant's default is only a proposal:
+            // the federal state decides on duties and statistics.
+            var suggestion = remembered?.Origin.Value == "DE" && remembered.FederalStateOfOrigin is { } state
+                ? state.Value
+                : tenant.Rules.DefaultFederalStateOfOrigin;
             if (suggestion.Length > 0)
             {
                 findings.AddWithSuggestion(suggestion, InvoiceIssues.FederalStateMissing, index, field, position);
@@ -75,6 +104,15 @@ internal static class ItemRules
             }
         }
     }
+
+    private static bool OriginDiffers(LineItem row, ItemMemoryEntry remembered) =>
+        row.Origin != remembered.Origin
+        || (row.FederalStateOfOrigin is { } printed && remembered.FederalStateOfOrigin is { } stored && printed != stored);
+
+    private static string OriginText(ItemMemoryEntry entry) => OriginText(entry.Origin, entry.FederalStateOfOrigin);
+
+    private static string OriginText(CountryCode country, FederalStateCode? state) =>
+        state is null ? country.Value : $"{country.Value}/{state.Value}";
 
     /// <summary>A line with value 0 is fine if it belongs to a main item (same position before the dash) that has a value.</summary>
     private static void CheckValue(Invoice invoice, int item, string position, int index, Findings findings)

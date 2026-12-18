@@ -1,4 +1,5 @@
 using ZollAusfuhr.Application.Extraction;
+using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.ValueObjects;
 
@@ -6,7 +7,8 @@ namespace ZollAusfuhr.Application.Validation;
 
 /// <summary>Reads a document and validates its invoices with the rules of the tenant.</summary>
 /// <param name="reader">Reads the invoices of the document.</param>
-public sealed class InvoiceCheckService(InvoiceReadService reader)
+/// <param name="itemMemory">Gives the commodity codes and origins remembered for the tenant.</param>
+public sealed class InvoiceCheckService(InvoiceReadService reader, IItemMemoryRepository itemMemory)
 {
     /// <summary>Reads and validates a document.</summary>
     /// <param name="tenantId">The tenant.</param>
@@ -21,7 +23,13 @@ public sealed class InvoiceCheckService(InvoiceReadService reader)
             return read.Error!;
         }
 
-        var check = InvoiceValidator.Validate(read.Value.Document, read.Value.Tenant, read.Value.Global);
+        var memory = await itemMemory.LoadAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        if (!memory.IsSuccess)
+        {
+            return memory.Error!;
+        }
+
+        var check = InvoiceValidator.Validate(read.Value.Document, read.Value.Tenant, read.Value.Global, memory.Value.Value);
         return new InvoiceCheckReport(read.Value, check);
     }
 }

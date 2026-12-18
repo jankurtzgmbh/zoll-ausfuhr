@@ -58,6 +58,7 @@ public static class CliApplication
 
         root.Subcommands.Add(new Command("tenants", CliText.Get("Command_Tenants")) { list, validate });
         root.Subcommands.Add(InvoiceCommand(configOption, console));
+        root.Subcommands.Add(ItemsCommand(configOption, console));
         return root;
     }
 
@@ -83,7 +84,47 @@ public static class CliApplication
         check.SetAction((result, token) =>
             WithCommandsAsync<InvoiceCommands>(
                 result, configOption, console, c => c.CheckAsync(result.GetValue(checkPdf)!.FullName, result.GetValue(checkTenant)!, result.GetValue(checkJson), token)));
-        return new Command("invoice", CliText.Get("Command_Invoice")) { read, check };
+        var learnPdf = new Argument<FileInfo>("pdf") { Description = CliText.Get("Argument_Pdf") };
+        var learnTenant = new Option<string>("--tenant") { Description = CliText.Get("Option_Tenant"), Required = true };
+        var learn = new Command("learn", CliText.Get("Command_InvoiceLearn")) { learnPdf, learnTenant };
+        learn.SetAction((result, token) =>
+            WithCommandsAsync<InvoiceCommands>(
+                result, configOption, console, c => c.LearnAsync(result.GetValue(learnPdf)!.FullName, result.GetValue(learnTenant)!, token)));
+        return new Command("invoice", CliText.Get("Command_Invoice")) { read, check, learn };
+    }
+
+    private static Command ItemsCommand(Option<string?> configOption, CliConsole console)
+    {
+        static Option<string> TenantOption() => new("--tenant") { Description = CliText.Get("Option_Tenant"), Required = true };
+        static Argument<string> NumberArgument() => new("item-number") { Description = CliText.Get("Argument_ItemNumber") };
+
+        var listTenant = TenantOption();
+        var list = new Command("list", CliText.Get("Command_ItemsList")) { listTenant };
+        list.SetAction((result, token) =>
+            WithCommandsAsync<ItemCommands>(result, configOption, console, c => c.ListAsync(result.GetValue(listTenant)!, token)));
+
+        var setTenant = TenantOption();
+        var setNumber = NumberArgument();
+        var hs = new Option<string>("--hs") { Description = CliText.Get("Option_Hs"), Required = true };
+        var origin = new Option<string>("--origin") { Description = CliText.Get("Option_Origin"), Required = true };
+        var state = new Option<string?>("--state") { Description = CliText.Get("Option_State") };
+        var set = new Command("set", CliText.Get("Command_ItemsSet")) { setNumber, setTenant, hs, origin, state };
+        set.SetAction((result, token) =>
+            WithCommandsAsync<ItemCommands>(
+                result,
+                configOption,
+                console,
+                c => c.SetAsync(
+                    result.GetValue(setTenant)!, result.GetValue(setNumber)!, result.GetValue(hs)!, result.GetValue(origin)!, result.GetValue(state), token)));
+
+        var forgetTenant = TenantOption();
+        var forgetNumber = NumberArgument();
+        var forget = new Command("forget", CliText.Get("Command_ItemsForget")) { forgetNumber, forgetTenant };
+        forget.SetAction((result, token) =>
+            WithCommandsAsync<ItemCommands>(
+                result, configOption, console, c => c.ForgetAsync(result.GetValue(forgetTenant)!, result.GetValue(forgetNumber)!, token)));
+
+        return new Command("items", CliText.Get("Command_Items")) { list, set, forget };
     }
 
     private static async Task<int> WithCommandsAsync<TCommands>(
@@ -108,6 +149,7 @@ public static class CliApplication
         builder.Services.AddSingleton(console);
         builder.Services.AddSingleton<TenantCommands>();
         builder.Services.AddSingleton<InvoiceCommands>();
+        builder.Services.AddSingleton<ItemCommands>();
         using var host = builder.Build();
         return await run(host.Services.GetRequiredService<TCommands>()).ConfigureAwait(false);
     }

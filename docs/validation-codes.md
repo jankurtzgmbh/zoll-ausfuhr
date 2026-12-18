@@ -64,6 +64,8 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | INV038 | Info | Value and gross mass are small enough for a simplified procedure. |
 | INV039 | Warning | The invoice number occurs more than once in the document. |
 | INV040 | Error | The declaration has more items than the target format allows. |
+| INV041 | Info | The commodity code printed for an item differs from the one remembered for its item number. |
+| INV042 | Info | The country of origin printed for an item differs from the one remembered for its item number. |
 | LAY001 | Error | The display name is missing. |
 | LAY002 | Error | A required pattern is missing. |
 | LAY003 | Error | A pattern is not a valid regular expression. |
