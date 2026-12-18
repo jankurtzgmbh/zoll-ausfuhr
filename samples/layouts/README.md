@@ -1,3 +1,4 @@
 # Layout profiles
 
-Sample layout profiles for the synthetic invoices in `samples/invoices/`. The first profile (`standard-invoice-v1.layout.json`) is written by hand in Phase 2.
+Layout profiles are stored per tenant. The sample profile for the synthetic invoices in `samples/invoices/` is
+`samples/config/tenants/MUSTER/layouts/standard-invoice-v1.layout.json`.

@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "id": "standard-invoice-v1",
+  "displayName": "Handelsrechnung Standard",
+  "fingerprint": [
+    "(nur für Zollzwecke)",
+    "Einführer/Importeur",
+    "Zollt.-Nr"
+  ],
+  "invoiceStartPattern": "^Handelsrechnung\\s+\\S+",
+  "headerFields": [
+    {
+      "field": "InvoiceNumber",
+      "pattern": "^Handelsrechnung\\s+(?<value>\\S+)"
+    },
+    {
+      "field": "DeliveryNoteNumber",
+      "pattern": "Lieferschein Nr\\.:\\s*(?<value>\\S+)"
+    },
+    {
+      "field": "InvoiceDate",
+      "pattern": "Datum:\\s*(?<value>\\d{2}\\.\\d{2}\\.\\d{4})"
+    },
+    {
+      "field": "Incoterm",
+      "pattern": "^(?:Frankatur|Lieferbedingung)[^:]*:\\s*(?<value>[A-Z]{3})\\b"
+    },
+    {
+      "field": "TotalValue",
+      "pattern": "^Sendungs-?Warenwert:\\s*(?<value>\\d[\\d.,]*)"
+    },
+    {
+      "field": "TotalGrossMass",
+      "pattern": "^Sendungsgewicht brutto:\\s*(?<value>\\d[\\d.,]*)"
+    },
+    {
+      "field": "TotalNetMass",
+      "pattern": "^Sendungsgewicht netto:\\s*(?<value>\\d[\\d.,]*)"
+    },
+    {
+      "field": "GrossMassInclLoadCarriers",
+      "pattern": "Ladungstr[^:\\d]*:?\\s*_*\\s*(?<value>\\d[\\d.,]*)\\s*kg"
+    },
+    {
+      "field": "Packages",
+      "pattern": "^Colli:\\D{0,40}?(?<value>\\d+)\\s*(?:Col|Packst|Karton|St)"
+    }
+  ],
+  "dateFormat": "dd.MM.yyyy",
+  "amountSeparator": "Comma",
+  "itemWeightSeparator": "Point",
+  "addresses": {
+    "headingPattern": "Importeur|Einführer|Empfänger",
+    "deliveryColumnText": "Lieferadresse",
+    "countryLinePattern": "^(?<country>[A-Z]{2})\\s*-\\s*(?<postalCode>[A-Za-z0-9-]+)\\s+(?<city>\\S.*)$",
+    "maxLines": 8
+  },
+  "itemTable": {
+    "startPattern": "^Pos\\.?\\s+Artikel",
+    "endPattern": "^(?:Frankatur|Sendungs|Lieferbedingung|Gesamt)",
+    "rowPattern": "^(?<position>\\S+)\\s+(?<itemNumber>\\S+)\\s+(?<description>\\S.*?)\\s*(?<unitPrice>\\d[\\d.]*,\\d{2,4})\\s*(?<currency>EUR|€)\\s*Pro\\s*(?<priceUnit>[\\d.,]+)\\s+(?<quantity>\\d[\\d.,]*)\\s*(?<unit>[A-Za-zäöü.]+)\\s+(?<total>\\d[\\d.]*,\\d{2})\\s*(?:EUR|€)\\s*(?<hsCode>\\d{8})?$",
+    "rowStartMaxLeft": 100,
+    "weightPattern": "^(?<description>.*?)\\s*(?<net>\\d[\\d.,]*)\\s*kg\\s+(?<gross>\\d[\\d.,]*)\\s*kg$",
+    "originMinLeft": 350,
+    "preferentialMark": "EU",
+    "nonPreferentialMark": "NU",
+    "continuationMinIndent": 30
+  },
+  "statement": {
+    "startPattern": "^(?:Der Ausf|The exporter)",
+    "maxLines": 8
+  },
+  "ignorePatterns": [
+    "^Page \\d+ of \\d+$",
+    "^Präferenz: EU ="
+  ]
+}

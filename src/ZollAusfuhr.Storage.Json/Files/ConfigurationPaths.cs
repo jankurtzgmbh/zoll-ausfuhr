@@ -1,3 +1,4 @@
+using ZollAusfuhr.Domain.Layouts;
 using ZollAusfuhr.Domain.ValueObjects;
 
 namespace ZollAusfuhr.Storage.Json.Files;
@@ -8,6 +9,8 @@ internal sealed class ConfigurationPaths
     public const string GlobalFileName = "global.json";
     public const string TenantsFolderName = "tenants";
     public const string TenantFileName = "tenant.json";
+    public const string LayoutsFolderName = "layouts";
+    public const string LayoutFileSuffix = ".layout.json";
 
     public ConfigurationPaths(string configRoot)
     {
@@ -25,6 +28,11 @@ internal sealed class ConfigurationPaths
     public string TenantFolder(TenantId id) => Contained(TenantsFolder, id.Value);
 
     public string TenantFile(TenantId id) => Path.Combine(TenantFolder(id), TenantFileName);
+
+    public string LayoutsFolder(TenantId tenant) => Path.Combine(TenantFolder(tenant), LayoutsFolderName);
+
+    public string LayoutFile(TenantId tenant, LayoutProfileId id) =>
+        Contained(LayoutsFolder(tenant), id.Value + LayoutFileSuffix);
 
     /// <summary>Returns a file inside a tenant folder, or <see langword="null"/> if the name would escape it.</summary>
     public string? FileInTenantFolder(TenantId id, string relativeName)
@@ -44,6 +52,11 @@ internal sealed class ConfigurationPaths
     }
 
     public static string ItemName(TenantId id) => $"{TenantsFolderName}/{id.Value}/{TenantFileName}";
+
+    public static string LayoutsItemName(TenantId tenant) => $"{TenantsFolderName}/{tenant.Value}/{LayoutsFolderName}";
+
+    public static string ItemName(TenantId tenant, LayoutProfileId id) =>
+        $"{LayoutsItemName(tenant)}/{id.Value}{LayoutFileSuffix}";
 
     private static string Contained(string folder, string name)
     {

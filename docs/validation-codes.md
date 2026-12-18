@@ -7,6 +7,7 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | `GLB` | Global settings |
 | `PRES` | Presentation date |
 | `TEN` | Tenant settings |
+| `LAY` | Layout profiles |
 | `INV` | Invoice data (Phase 2) |
 
 | Code | Severity | Rule |
@@ -17,6 +18,19 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | GLB004 | Error | A customs office entry has an invalid number. |
 | GLB005 | Error | A format limit is not positive. |
 | GLB006 | Error | The list of EU member states is empty. |
+| LAY001 | Error | The display name is missing. |
+| LAY002 | Error | A required pattern is missing. |
+| LAY003 | Error | A pattern is not a valid regular expression. |
+| LAY004 | Error | A pattern lacks a required named group. |
+| LAY005 | Error | A pattern is longer than 1000 characters. |
+| LAY006 | Error | A pattern takes too long on test input. |
+| LAY007 | Error | No rule reads the invoice number. |
+| LAY008 | Error | A header field has more than one rule. |
+| LAY009 | Error | A position or line limit is not positive. |
+| LAY010 | Error | The date format is missing or invalid. |
+| LAY011 | Warning | The profile has no fingerprint texts and cannot be chosen automatically. |
+| LAY012 | Error | The preference marks are missing or identical. |
+| LAY013 | Error | A text contains control characters. |
 | PRES001 | Error | The presentation date lies in the past. |
 | PRES002 | Warning | The presentation date is not a working day. |
 | PRES003 | Warning | The presentation date lies unusually far ahead. |
