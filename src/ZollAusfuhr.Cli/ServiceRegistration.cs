@@ -3,6 +3,7 @@ using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Application.Tenants;
+using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Pdf.Text;
 using ZollAusfuhr.Storage.Json;
 
@@ -21,6 +22,7 @@ internal static class ServiceRegistration
         services.AddSingleton<IDocumentTextReader>(p => new PdfTextReader(new PdfReaderOptions(), p.GetRequiredService<TimeProvider>()));
         services.AddSingleton<TenantService>();
         services.AddSingleton<InvoiceReadService>();
+        services.AddSingleton<InvoiceCheckService>();
         services.AddSingleton<MessageCatalog>();
         return services;
     }

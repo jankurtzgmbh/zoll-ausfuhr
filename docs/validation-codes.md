@@ -24,6 +24,46 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | GLB004 | Error | A customs office entry has an invalid number. |
 | GLB005 | Error | A format limit is not positive. |
 | GLB006 | Error | The list of EU member states is empty. |
+| INV001 | Warning | The delivery note number was not found; the field stays empty. |
+| INV002 | Error | The invoice number is longer than the reference number of the declaration allows. |
+| INV003 | Error | The name of the consignee is missing. |
+| INV004 | Error | The street of the consignee is missing. |
+| INV005 | Error | The postal code of the consignee is missing. |
+| INV006 | Error | The city of the consignee is missing. |
+| INV007 | Error | The destination country is missing. |
+| INV008 | Error | The destination country is an EU member state; no export declaration is needed. |
+| INV009 | Error | No exit customs office is configured for the destination country. |
+| INV010 | Info | The invoice shows no Incoterm; the fallback of the tenant is used. |
+| INV011 | Error | The place named with the Incoterm is missing. |
+| INV012 | Error | The invoice has no items. |
+| INV013 | Error | The gross mass including load carriers is missing. |
+| INV014 | Warning | The gross mass including load carriers is smaller than the gross mass of the goods. |
+| INV015 | Error | The number of packages is missing. |
+| INV016 | Error | The freight costs are negative. |
+| INV017 | Error | The commodity code of an item is missing. |
+| INV018 | Error | The country of origin of an item is missing. |
+| INV019 | Error | An item of German origin has no federal state of origin. |
+| INV020 | Error | The quantity of an item is missing or zero. |
+| INV021 | Error | The net mass of an item is missing or zero. |
+| INV022 | Error | The description of an item is missing. |
+| INV023 | Error | The value of an item is missing or zero. |
+| INV024 | Info | An item with value zero belongs to the main item of the same position and is declared with it. |
+| INV025 | Warning | The net mass of an item is larger than its gross mass. |
+| INV026 | Warning | The sum of the items and the freight differs from the printed total value by more than the tolerance. |
+| INV027 | Warning | The sum of the net masses differs from the printed total by more than the tolerance. |
+| INV028 | Warning | The sum of the gross masses differs from the printed total by more than the tolerance. |
+| INV029 | Warning | Items, freight and total are not in one currency; the sums are not compared. |
+| INV030 | Info | The printed gross mass total is missing or zero; it is calculated from the items. |
+| INV031 | Info | The printed net mass total is missing or zero; it is calculated from the items. |
+| INV032 | Warning | An item of non-EU origin is not marked as non-preferential although a preference statement applies. |
+| INV033 | Warning | An item of non-EU origin is marked as preferential although a preference statement applies. |
+| INV034 | Info | A preference statement applies but the invoice does not print one; it is added when the invoice is corrected. |
+| INV035 | Warning | The value exceeds the threshold for the statement without authorisation; a movement certificate is required instead. |
+| INV036 | Info | The invoice prints a preference statement that is removed when the invoice is corrected. |
+| INV037 | Warning | Importer and delivery address are in different countries. |
+| INV038 | Info | Value and gross mass are small enough for a simplified procedure. |
+| INV039 | Warning | The invoice number occurs more than once in the document. |
+| INV040 | Error | The declaration has more items than the target format allows. |
 | LAY001 | Error | The display name is missing. |
 | LAY002 | Error | A required pattern is missing. |
 | LAY003 | Error | A pattern is not a valid regular expression. |

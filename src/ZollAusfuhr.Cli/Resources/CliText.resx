@@ -42,4 +42,6 @@
   <data name="Output_InvoiceShipment" xml:space="preserve"><value>  Lieferbedingung: {0}; Colli: {1}; Rohmasse inkl. Ladungsträger: {2}; Lieferschein: {3}</value></data>
   <data name="Output_ItemLine" xml:space="preserve"><value>  {0,3} {1,-18} {2,10} {3,14} {4,12} {5,-8} {6,-5} {7}</value></data>
   <data name="Output_Missing" xml:space="preserve"><value>-</value></data>
+  <data name="Command_InvoiceCheck" xml:space="preserve"><value>Eine Handelsrechnung (PDF) einlesen und prüfen.</value></data>
+  <data name="Output_InvoiceStatus" xml:space="preserve"><value>Rechnung {0} (Seite {1}): {2}</value></data>
 </root>

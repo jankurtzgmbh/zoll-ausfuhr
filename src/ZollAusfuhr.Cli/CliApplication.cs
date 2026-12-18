@@ -76,7 +76,14 @@ public static class CliApplication
             return WithCommandsAsync<InvoiceCommands>(
                 result, configOption, console, c => c.ReadAsync(result.GetValue(pdf)!.FullName, result.GetValue(tenant)!, output, token));
         });
-        return new Command("invoice", CliText.Get("Command_Invoice")) { read };
+        var checkPdf = new Argument<FileInfo>("pdf") { Description = CliText.Get("Argument_Pdf") };
+        var checkTenant = new Option<string>("--tenant") { Description = CliText.Get("Option_Tenant"), Required = true };
+        var checkJson = new Option<bool>("--json") { Description = CliText.Get("Option_Json") };
+        var check = new Command("check", CliText.Get("Command_InvoiceCheck")) { checkPdf, checkTenant, checkJson };
+        check.SetAction((result, token) =>
+            WithCommandsAsync<InvoiceCommands>(
+                result, configOption, console, c => c.CheckAsync(result.GetValue(checkPdf)!.FullName, result.GetValue(checkTenant)!, result.GetValue(checkJson), token)));
+        return new Command("invoice", CliText.Get("Command_Invoice")) { read, check };
     }
 
     private static async Task<int> WithCommandsAsync<TCommands>(

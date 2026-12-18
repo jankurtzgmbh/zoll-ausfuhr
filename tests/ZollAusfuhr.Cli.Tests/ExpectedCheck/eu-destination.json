@@ -1,0 +1,47 @@
+{
+  "layout": "standard-invoice-v1",
+  "invoices": [
+    {
+      "number": "900701-19012027",
+      "firstPage": 1,
+      "status": "DataMissing"
+    }
+  ],
+  "issues": [
+    {
+      "severity": "Error",
+      "code": "INV008",
+      "field": "invoices[0].importer.country",
+      "message": "Das Bestimmungsland AT gehört zur EU. Dafür ist keine Ausfuhranmeldung nötig.",
+      "suggestion": null
+    },
+    {
+      "severity": "Error",
+      "code": "INV013",
+      "field": "invoices[0].grossMassIncludingLoadCarriers",
+      "message": "Die Rohmasse einschließlich Ladungsträger fehlt. Bitte geben Sie die Anzahl der Paletten an.",
+      "suggestion": null
+    },
+    {
+      "severity": "Error",
+      "code": "INV015",
+      "field": "invoices[0].packages",
+      "message": "Die Anzahl der Colli fehlt.",
+      "suggestion": null
+    },
+    {
+      "severity": "Info",
+      "code": "INV038",
+      "field": "invoices[0].totalValue",
+      "message": "Warenwert und Rohmasse liegen unter den Grenzen für das vereinfachte Verfahren.",
+      "suggestion": null
+    },
+    {
+      "severity": "Info",
+      "code": "INV034",
+      "field": "invoices[0].preferenceStatement",
+      "message": "Es gilt eine Präferenzerklärung, die Rechnung enthält aber keine. Sie wird bei der Korrektur der Rechnung ergänzt.",
+      "suggestion": null
+    }
+  ]
+}

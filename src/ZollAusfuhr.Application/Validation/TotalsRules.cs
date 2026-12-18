@@ -1,0 +1,131 @@
+using ZollAusfuhr.Application.Extraction;
+using ZollAusfuhr.Domain.Configuration;
+using ZollAusfuhr.Domain.Invoices;
+using ZollAusfuhr.Domain.Tenants;
+
+namespace ZollAusfuhr.Application.Validation;
+
+/// <summary>Checks the sums, weights and package count of one declaration against the printed totals.</summary>
+internal static class TotalsRules
+{
+    public static void Check(Declaration declaration, Tenant tenant, GlobalSettings global, Findings findings)
+    {
+        var items = declaration.Items.ToList();
+        if (items.Count > global.Limits.MaxDeclarationItems)
+        {
+            findings.Add(InvoiceIssues.TooManyItems, declaration.Carrier, InvoiceFieldNames.Items, items.Count, global.Limits.MaxDeclarationItems);
+        }
+
+        CheckValues(declaration, items, tenant, findings);
+        var gross = CheckWeights(declaration, items, tenant, findings);
+        CheckLoadCarriers(declaration, gross, findings);
+        if (declaration.Invoices.Sum(extracted => extracted.Invoice.Packages ?? 0) <= 0)
+        {
+            findings.Add(InvoiceIssues.PackagesMissing, declaration.Carrier, InvoiceFieldNames.Packages);
+        }
+
+        CheckSimplified(declaration, gross, global, findings);
+    }
+
+    /// <summary>Returns the value of the declaration: items plus freight.</summary>
+    /// <param name="declaration">The declaration.</param>
+    /// <returns>The sum; the currencies are not compared here.</returns>
+    public static decimal Value(Declaration declaration) =>
+        declaration.Items.Sum(item => item.Value?.Amount ?? 0m) + declaration.Invoices.Sum(extracted => extracted.Invoice.Freight?.Amount ?? 0m);
+
+    private static void CheckValues(Declaration declaration, IReadOnlyList<LineItem> items, Tenant tenant, Findings findings)
+    {
+        var printed = declaration.Invoices.Sum(extracted => extracted.Invoice.TotalValue?.Amount ?? 0m);
+        if (printed <= 0m)
+        {
+            return;
+        }
+
+        var currencies = items.Select(item => item.Value?.Currency)
+            .Concat(declaration.Invoices.Select(extracted => extracted.Invoice.Freight?.Currency))
+            .Concat(declaration.Invoices.Select(extracted => extracted.Invoice.TotalValue?.Currency))
+            .OfType<string>()
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        if (currencies.Count > 1)
+        {
+            findings.Add(InvoiceIssues.CurrenciesMixed, declaration.Carrier, InvoiceFieldNames.TotalValue);
+            return;
+        }
+
+        var sum = Value(declaration);
+        if (Math.Abs(sum - printed) > tenant.Rules.ValueToleranceEur)
+        {
+            findings.Add(InvoiceIssues.ValueSumDiffers, declaration.Carrier, InvoiceFieldNames.TotalValue, sum, printed, currencies.FirstOrDefault() ?? "EUR");
+        }
+    }
+
+    /// <summary>Compares the weight sums and returns the gross mass the declaration works with.</summary>
+    private static decimal CheckWeights(Declaration declaration, IReadOnlyList<LineItem> items, Tenant tenant, Findings findings)
+    {
+        var tolerance = tenant.Rules.WeightTolerancePercent;
+        var carrier = declaration.Carrier;
+        var netSum = items.Sum(item => item.NetMass?.Kilograms ?? 0m);
+        var grossSum = items.Sum(item => item.GrossMass?.Kilograms ?? 0m);
+        var netPrinted = declaration.Invoices.Sum(extracted => extracted.Invoice.TotalNetMass?.Kilograms ?? 0m);
+        var grossPrinted = declaration.Invoices.Sum(extracted => extracted.Invoice.TotalGrossMass?.Kilograms ?? 0m);
+
+        if (netPrinted > 0m)
+        {
+            if (Differs(netSum, netPrinted, tolerance))
+            {
+                findings.Add(InvoiceIssues.NetMassSumDiffers, carrier, InvoiceFieldNames.TotalNetMass, netSum, netPrinted);
+            }
+        }
+        else if (netSum > 0m)
+        {
+            findings.Add(InvoiceIssues.NetMassTotalComputed, carrier, InvoiceFieldNames.TotalNetMass, netSum);
+        }
+
+        if (grossPrinted > 0m)
+        {
+            if (grossSum > 0m && Differs(grossSum, grossPrinted, tolerance))
+            {
+                findings.Add(InvoiceIssues.GrossMassSumDiffers, carrier, InvoiceFieldNames.TotalGrossMass, grossSum, grossPrinted);
+            }
+
+            return grossPrinted;
+        }
+
+        if (grossSum > 0m)
+        {
+            findings.Add(InvoiceIssues.GrossMassTotalComputed, carrier, InvoiceFieldNames.TotalGrossMass, grossSum);
+        }
+
+        return grossSum;
+    }
+
+    private static void CheckLoadCarriers(Declaration declaration, decimal gross, Findings findings)
+    {
+        var withCarriers = declaration.Invoices.Sum(extracted => extracted.Invoice.GrossMassIncludingLoadCarriers?.Kilograms ?? 0m);
+        if (withCarriers <= 0m)
+        {
+            findings.Add(InvoiceIssues.GrossMassWithLoadCarriersMissing, declaration.Carrier, InvoiceFieldNames.GrossMassIncludingLoadCarriers);
+        }
+        else if (gross > 0m && withCarriers < gross)
+        {
+            findings.Add(InvoiceIssues.GrossMassWithLoadCarriersTooSmall, declaration.Carrier, InvoiceFieldNames.GrossMassIncludingLoadCarriers, withCarriers, gross);
+        }
+    }
+
+    private static void CheckSimplified(Declaration declaration, decimal gross, GlobalSettings global, Findings findings)
+    {
+        var value = Value(declaration);
+        var withCarriers = declaration.Invoices.Sum(extracted => extracted.Invoice.GrossMassIncludingLoadCarriers?.Kilograms ?? 0m);
+        var mass = withCarriers > 0m ? withCarriers : gross;
+        if (value > 0m && mass > 0m
+            && value <= global.Limits.SimplifiedProcedureMaxValueEur
+            && mass <= global.Limits.SimplifiedProcedureMaxGrossKg)
+        {
+            findings.Add(InvoiceIssues.SimplifiedProcedurePossible, declaration.Carrier, InvoiceFieldNames.TotalValue);
+        }
+    }
+
+    private static bool Differs(decimal sum, decimal printed, decimal tolerancePercent) =>
+        Math.Abs(sum - printed) / printed * 100m > tolerancePercent;
+}

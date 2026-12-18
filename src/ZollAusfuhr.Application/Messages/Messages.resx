@@ -105,4 +105,44 @@
   <data name="Extraction_PatternTimeout" xml:space="preserve"><value>Ein Suchmuster im Rechnungslayout „{0}“ braucht für dieses Dokument zu lange. Das Einlesen wurde abgebrochen.</value></data>
   <data name="Extraction_NoLayoutMatches" xml:space="preserve"><value>Für den Mandanten „{0}“ passt kein Rechnungslayout zu diesem Dokument. Bitte prüfen Sie, ob es eine Handelsrechnung dieses Mandanten ist.</value></data>
   <data name="Extraction_LayoutInvalid" xml:space="preserve"><value>Das Rechnungslayout „{0}“ enthält Fehler und kann nicht verwendet werden. Bitte prüfen Sie das Layout.</value></data>
+  <data name="Validation_InvoiceDeliveryNoteMissing" xml:space="preserve"><value>Es wurde keine Lieferscheinnummer gefunden. Das Feld bleibt leer.</value></data>
+  <data name="Validation_InvoiceInvoiceNumberTooLong" xml:space="preserve"><value>Die Rechnungsnummer hat {0} Zeichen, zulässig sind höchstens {1}. Bitte kürzen Sie die Nummer.</value></data>
+  <data name="Validation_InvoiceConsigneeNameMissing" xml:space="preserve"><value>Beim Empfänger fehlt der Name.</value></data>
+  <data name="Validation_InvoiceConsigneeStreetMissing" xml:space="preserve"><value>Beim Empfänger fehlt die Straße mit Hausnummer.</value></data>
+  <data name="Validation_InvoiceConsigneePostalCodeMissing" xml:space="preserve"><value>Beim Empfänger fehlt die Postleitzahl.</value></data>
+  <data name="Validation_InvoiceConsigneeCityMissing" xml:space="preserve"><value>Beim Empfänger fehlt der Ort.</value></data>
+  <data name="Validation_InvoiceDestinationMissing" xml:space="preserve"><value>Das Bestimmungsland fehlt. Bitte geben Sie das Land an.</value></data>
+  <data name="Validation_InvoiceDestinationIsEuMember" xml:space="preserve"><value>Das Bestimmungsland {0} gehört zur EU. Dafür ist keine Ausfuhranmeldung nötig.</value></data>
+  <data name="Validation_InvoiceExitCustomsOfficeMissing" xml:space="preserve"><value>Für das Bestimmungsland {0} ist keine Ausgangszollstelle hinterlegt. Bitte geben Sie sie an.</value></data>
+  <data name="Validation_InvoiceIncotermFallbackUsed" xml:space="preserve"><value>Die Rechnung nennt keine Lieferbedingung. Es wird {0} verwendet.</value></data>
+  <data name="Validation_InvoiceIncotermPlaceMissing" xml:space="preserve"><value>Der Lieferort zur Lieferbedingung fehlt und lässt sich nicht aus der Adresse ableiten. Bitte geben Sie ihn an.</value></data>
+  <data name="Validation_InvoiceNoItems" xml:space="preserve"><value>Es wurden keine Positionen erkannt. Bitte prüfen Sie das Layout der Rechnung.</value></data>
+  <data name="Validation_InvoiceGrossMassWithLoadCarriersMissing" xml:space="preserve"><value>Die Rohmasse einschließlich Ladungsträger fehlt. Bitte geben Sie die Anzahl der Paletten an.</value></data>
+  <data name="Validation_InvoiceGrossMassWithLoadCarriersTooSmall" xml:space="preserve"><value>Die Rohmasse einschließlich Ladungsträger ({0:N2} kg) ist kleiner als die Rohmasse der Ware ({1:N2} kg).</value></data>
+  <data name="Validation_InvoicePackagesMissing" xml:space="preserve"><value>Die Anzahl der Colli fehlt.</value></data>
+  <data name="Validation_InvoiceFreightNegative" xml:space="preserve"><value>Die Frachtkosten sind negativ.</value></data>
+  <data name="Validation_InvoiceHsCodeMissing" xml:space="preserve"><value>Bei Position {0} fehlt die Warennummer.</value></data>
+  <data name="Validation_InvoiceOriginMissing" xml:space="preserve"><value>Bei Position {0} fehlt das Ursprungsland.</value></data>
+  <data name="Validation_InvoiceFederalStateMissing" xml:space="preserve"><value>Bei Position {0} fehlt das Bundesland des Ursprungs (Ursprung Deutschland).</value></data>
+  <data name="Validation_InvoiceQuantityMissing" xml:space="preserve"><value>Bei Position {0} fehlt die Menge.</value></data>
+  <data name="Validation_InvoiceNetMassMissing" xml:space="preserve"><value>Bei Position {0} fehlt die Eigenmasse.</value></data>
+  <data name="Validation_InvoiceDescriptionMissing" xml:space="preserve"><value>Bei Position {0} fehlt die Warenbezeichnung.</value></data>
+  <data name="Validation_InvoiceValueMissing" xml:space="preserve"><value>Bei Position {0} fehlt der Wert.</value></data>
+  <data name="Validation_InvoiceZeroValueLine" xml:space="preserve"><value>Position {0} hat den Wert 0 und gehört zu Position {1}.</value></data>
+  <data name="Validation_InvoiceNetMassAboveGross" xml:space="preserve"><value>Bei Position {0} ist die Eigenmasse größer als die Rohmasse.</value></data>
+  <data name="Validation_InvoiceValueSumDiffers" xml:space="preserve"><value>Die Summe der Positionen und der Fracht ({0:N2} {2}) weicht vom Warenwert der Rechnung ({1:N2} {2}) ab.</value></data>
+  <data name="Validation_InvoiceNetMassSumDiffers" xml:space="preserve"><value>Die Summe der Eigenmassen ({0:N2} kg) weicht von der Eigenmasse der Rechnung ({1:N2} kg) ab.</value></data>
+  <data name="Validation_InvoiceGrossMassSumDiffers" xml:space="preserve"><value>Die Summe der Rohmassen ({0:N2} kg) weicht von der Rohmasse der Rechnung ({1:N2} kg) ab.</value></data>
+  <data name="Validation_InvoiceCurrenciesMixed" xml:space="preserve"><value>Positionen, Fracht und Rechnungssumme sind nicht in derselben Währung. Die Summen werden nicht verglichen.</value></data>
+  <data name="Validation_InvoiceGrossMassTotalComputed" xml:space="preserve"><value>Die Rohmasse der Rechnung fehlt oder ist 0. Sie wird aus den Positionen berechnet ({0:N2} kg).</value></data>
+  <data name="Validation_InvoiceNetMassTotalComputed" xml:space="preserve"><value>Die Eigenmasse der Rechnung fehlt oder ist 0. Sie wird aus den Positionen berechnet ({0:N2} kg).</value></data>
+  <data name="Validation_InvoiceNonEuOriginWithoutMark" xml:space="preserve"><value>Position {0} hat den Ursprung {1} (nicht EU), ist aber nicht als nicht präferenzbegünstigt (NU) gekennzeichnet. Sie fällt nicht unter die Präferenzerklärung.</value></data>
+  <data name="Validation_InvoicePreferentialMarkWithNonEuOrigin" xml:space="preserve"><value>Position {0} ist als präferenzbegünstigt (EU) gekennzeichnet, hat aber den Ursprung {1} (nicht EU).</value></data>
+  <data name="Validation_InvoicePreferenceStatementNotPrinted" xml:space="preserve"><value>Es gilt eine Präferenzerklärung, die Rechnung enthält aber keine. Sie wird bei der Korrektur der Rechnung ergänzt.</value></data>
+  <data name="Validation_InvoicePreferenceAboveThreshold" xml:space="preserve"><value>Der Warenwert {0:N2} EUR liegt über der Grenze von {1:N2} EUR für die Präferenzerklärung ohne Ermächtigung. Stattdessen ist ein Präferenznachweis (EUR.1) nötig.</value></data>
+  <data name="Validation_InvoicePreferenceStatementWillBeRemoved" xml:space="preserve"><value>Die Rechnung enthält eine Präferenzerklärung, die bei der Korrektur entfernt wird.</value></data>
+  <data name="Validation_InvoiceCountriesDiffer" xml:space="preserve"><value>Einführer ({0}) und Lieferadresse ({1}) liegen in verschiedenen Ländern.</value></data>
+  <data name="Validation_InvoiceSimplifiedProcedurePossible" xml:space="preserve"><value>Warenwert und Rohmasse liegen unter den Grenzen für das vereinfachte Verfahren.</value></data>
+  <data name="Validation_InvoiceDuplicateInvoiceNumber" xml:space="preserve"><value>Die Rechnungsnummer {0} kommt im Dokument mehrfach vor.</value></data>
+  <data name="Validation_InvoiceTooManyItems" xml:space="preserve"><value>Die Anmeldung hat {0} Positionen, zulässig sind höchstens {1}.</value></data>
 </root>
