@@ -99,35 +99,13 @@ public static class DeclarationBuilder
             issues.Add(DeclarationIssues.PackagesMissing.For("declaration.packages"));
         }
 
-        var gross = GrossMass(invoices, tenant, input);
+        var gross = GrossMassRule.For(invoices, tenant, input.LoadCarriers);
         if (gross <= 0m)
         {
             issues.Add(DeclarationIssues.GrossMassUnknown.For("declaration.grossMass"));
         }
 
         return packages > 0 && gross > 0m ? new Goods(packages, gross) : null;
-    }
-
-    /// <summary>
-    /// The gross mass including load carriers: as printed on the invoices; otherwise the gross mass of the goods
-    /// (printed total, or the sum of the lines) plus the load carriers at the tenant's weight. The previous
-    /// solution declared no mass at all when the user named no load carriers; here the goods' own mass is used.
-    /// </summary>
-    private static decimal GrossMass(IReadOnlyList<Invoice> invoices, Tenant tenant, ExportInput input)
-    {
-        var printed = invoices.Sum(invoice => invoice.GrossMassIncludingLoadCarriers?.Kilograms ?? 0m);
-        if (printed > 0m)
-        {
-            return printed;
-        }
-
-        var goods = invoices.Sum(invoice => invoice.TotalGrossMass?.Kilograms ?? 0m);
-        if (goods <= 0m)
-        {
-            goods = invoices.SelectMany(invoice => invoice.Items).Sum(item => item.GrossMass?.Kilograms ?? 0m);
-        }
-
-        return goods <= 0m ? 0m : goods + (Math.Max(input.LoadCarriers, 0) * tenant.Rules.LoadCarrierWeightKg);
     }
 
     private static ExportDeclaration Compose(

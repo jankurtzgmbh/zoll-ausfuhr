@@ -1,0 +1,14 @@
+namespace ZollAusfuhr.Application.Corrections;
+
+/// <summary>What the user confirms before the export and what the correction writes from it (specification 9).</summary>
+public sealed record CorrectionInput
+{
+    /// <summary>Gets the number of packages; used only if the invoice prints none.</summary>
+    public int? Packages { get; init; }
+
+    /// <summary>Gets a value indicating whether the goods were repacked; it chooses the text of the packages line.</summary>
+    public bool Repacked { get; init; }
+
+    /// <summary>Gets the number of load carriers; they add to the gross mass unless the invoice prints it.</summary>
+    public int LoadCarriers { get; init; }
+}

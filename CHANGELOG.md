@@ -30,6 +30,7 @@ All notable changes to this project are documented in this file. The format foll
 - Export declaration model and builder: invoices, tenant settings and the user's export data become one neutral declaration (items grouped by commodity code, origin and federal state, previous procedure, statistical value, special unit, route, gross mass, packages), with findings `EXP001`–`EXP012`
 - Command line: `invoice learn <pdf> --tenant <id>` remembers the items of a checked invoice; `items list`, `items set` and `items forget` maintain the memory by hand
 - Command line: `declaration compare <old> <new>` shows every difference between two import files or two folders of them; `declaration replay <folder> --tenant <id> --output <folder>` recreates the files of the previous solution from the invoices with the same inputs and compares them. Decided differences are listed in `docs/xml-deviations.md`
+- Correction plan for invoice PDFs (`CorrectionPlanner`): decides what changes on an invoice (total weights printed as 0,00, gross mass including load carriers, packages line, preference statement replaced, added or removed, wrapped and shrunk to the room of the old text) and returns the text to remove and to write with positions. It writes no file; the PDF writer follows in later steps. Findings `COR001`–`COR003`; decisions in `docs/correction-plan.md`
 - `E_EXP_DAT` V30 writer (`ExpDatWriter`, `ExpDatFileName`) and a derived XSD (`ExpDatSchema`) that every written file is checked against in the tests (CI)
 
 ### Changed

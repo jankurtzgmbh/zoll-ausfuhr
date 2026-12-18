@@ -11,6 +11,7 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | `EXT` | Reading invoices from documents |
 | `INV` | Invoice data (Phase 2) |
 | `EXP` | Putting the export declaration together (Phase 3) |
+| `COR` | Planning the correction of an invoice PDF (Phase 3) |
 
 | Code | Severity | Rule |
 |------|----------|------|
@@ -28,6 +29,9 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | EXP012 | Error | The invoices of one declaration name different consignees, Incoterms or places of delivery. |
 | EXP013 | Warning | An invoice of the declaration was exported before (its number is in the export log of the tenant). |
 | EXP014 | Error | The invoices are in a foreign currency for which the declaration has no customs exchange rate; the statistical value in euros is unknown. |
+| COR001 | Warning | The invoice shows no place next to which a missing entry (gross mass with load carriers, packages, statement) can be written; the entry is skipped. |
+| COR002 | Warning | The preference statement needs more lines than the invoice has room for, even in the smallest font size; the lines extend below the old text. |
+| COR003 | Warning | A preference statement applies but no text exists for it (destination country, tenant, invoice); the invoice stays as printed. |
 | EXT001 | Warning | A text at the place of a value is not a valid value (number, date, code). |
 | EXT002 | Error | An invoice starts on a page but its number was not found; the invoice is skipped. |
 | EXT003 | Warning | A line in the item table matches no rule of the layout profile. |
