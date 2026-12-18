@@ -2,4 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ZollAusfuhr.Cli\ZollAusfuhr.Cli.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\samples\config\**\*" LinkBase="samples\config" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

@@ -70,5 +70,5 @@
   <data name="Value_InvoiceNumberInvalid" xml:space="preserve"><value>Die Rechnungsnummer „{0}“ ist leer oder enthält unzulässige Zeichen.</value></data>
   <data name="Value_MassNegative" xml:space="preserve"><value>Das Gewicht darf nicht negativ sein.</value></data>
   <data name="Value_QuantityNegative" xml:space="preserve"><value>Die Menge darf nicht negativ sein.</value></data>
-  <data name="Value_TenantIdInvalid" xml:space="preserve"><value>Das Mandantenkürzel „{0}“ ist ungültig. Erlaubt sind bis zu 32 Buchstaben, Ziffern, „_“ und „-“.</value></data>
+  <data name="Value_TenantIdInvalid" xml:space="preserve"><value>Das Mandantenkürzel „{0}“ ist ungültig. Erlaubt sind bis zu 32 Buchstaben, Ziffern, „_“ und „-“; Gerätenamen wie CON oder NUL sind nicht zulässig.</value></data>
 </root>

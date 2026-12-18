@@ -1,0 +1,94 @@
+using System.CommandLine;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using ZollAusfuhr.Cli.Commands;
+using ZollAusfuhr.Cli.Resources;
+
+namespace ZollAusfuhr.Cli;
+
+/// <summary>Builds the command tree, resolves the configuration root and runs one command.</summary>
+public static class CliApplication
+{
+    /// <summary>Name of the environment variable with the configuration root.</summary>
+    public const string ConfigVariable = "ZOLLAUSFUHR_CONFIG";
+
+    /// <summary>Runs the command line.</summary>
+    /// <param name="args">The arguments.</param>
+    /// <param name="console">Output streams and environment.</param>
+    /// <param name="cancellationToken">Cancels the run.</param>
+    /// <returns>The exit code (see <see cref="ExitCodes"/>).</returns>
+    public static async Task<int> RunAsync(string[] args, CliConsole console, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(console);
+        var configOption = new Option<string?>("--config") { Description = CliText.Get("Option_Config"), Recursive = true };
+        var root = BuildCommands(configOption, console);
+        var parsed = root.Parse(args);
+        if (parsed.Errors.Count > 0)
+        {
+            foreach (var error in parsed.Errors)
+            {
+                await console.Error.WriteLineAsync(error.Message).ConfigureAwait(false);
+            }
+
+            return ExitCodes.Usage;
+        }
+
+        var configuration = new InvocationConfiguration { Output = console.Out, Error = console.Error };
+        return await parsed.InvokeAsync(configuration, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static RootCommand BuildCommands(Option<string?> configOption, CliConsole console)
+    {
+        var root = new RootCommand(CliText.Get("Root_Description"));
+        root.Options.Add(configOption);
+
+        var list = new Command("list", CliText.Get("Command_TenantsList"));
+        list.SetAction((result, token) => WithTenantCommandsAsync(result, configOption, console, c => c.ListAsync(token)));
+
+        var tenantArgument = new Argument<string?>("id") { Description = CliText.Get("Argument_TenantId"), Arity = ArgumentArity.ZeroOrOne };
+        var validate = new Command("validate", CliText.Get("Command_TenantsValidate")) { tenantArgument };
+        validate.SetAction((result, token) =>
+            WithTenantCommandsAsync(result, configOption, console, c => c.ValidateAsync(result.GetValue(tenantArgument), token)));
+
+        root.Subcommands.Add(new Command("tenants", CliText.Get("Command_Tenants")) { list, validate });
+        root.Subcommands.Add(InvoiceCommand(console));
+        return root;
+    }
+
+    private static Command InvoiceCommand(CliConsole console)
+    {
+        var pdf = new Argument<FileInfo>("pdf") { Description = CliText.Get("Argument_Pdf") };
+        var tenant = new Option<string>("--tenant") { Description = CliText.Get("Option_Tenant"), Required = true };
+        var read = new Command("read", CliText.Get("Command_InvoiceRead")) { pdf, tenant };
+        read.SetAction(async (_, _) =>
+        {
+            await console.Error.WriteLineAsync(CliText.Get("Error_NotImplemented")).ConfigureAwait(false);
+            return ExitCodes.NotImplemented;
+        });
+        return new Command("invoice", CliText.Get("Command_Invoice")) { read };
+    }
+
+    private static async Task<int> WithTenantCommandsAsync(
+        ParseResult result, Option<string?> configOption, CliConsole console, Func<TenantCommands, Task<int>> run)
+    {
+        var configRoot = result.GetValue(configOption) ?? console.GetEnvironmentVariable(ConfigVariable);
+        if (string.IsNullOrWhiteSpace(configRoot))
+        {
+            await console.Error.WriteLineAsync(CliText.Get("Error_ConfigMissing")).ConfigureAwait(false);
+            return ExitCodes.Usage;
+        }
+
+        if (!Directory.Exists(configRoot))
+        {
+            await console.Error.WriteLineAsync(CliText.Format("Error_ConfigFolderNotFound", configRoot)).ConfigureAwait(false);
+            return ExitCodes.Usage;
+        }
+
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        builder.Services.AddZollAusfuhr(configRoot);
+        builder.Services.AddSingleton(console);
+        builder.Services.AddSingleton<TenantCommands>();
+        using var host = builder.Build();
+        return await run(host.Services.GetRequiredService<TenantCommands>()).ConfigureAwait(false);
+    }
+}
