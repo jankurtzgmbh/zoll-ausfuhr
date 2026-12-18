@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ZollAusfuhr.Domain\ZollAusfuhr.Domain.csproj" />
+    <ProjectReference Include="..\..\src\ZollAusfuhr.Application\ZollAusfuhr.Application.csproj" />
+    <ProjectReference Include="..\..\src\ZollAusfuhr.Pdf\ZollAusfuhr.Pdf.csproj" />
+    <ProjectReference Include="..\..\src\ZollAusfuhr.Export.ZAtlas\ZollAusfuhr.Export.ZAtlas.csproj" />
+    <ProjectReference Include="..\..\src\ZollAusfuhr.Storage.Json\ZollAusfuhr.Storage.Json.csproj" />
+    <ProjectReference Include="..\..\src\ZollAusfuhr.Desktop\ZollAusfuhr.Desktop.csproj" />
+    <ProjectReference Include="..\..\src\ZollAusfuhr.Cli\ZollAusfuhr.Cli.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="NetArchTest.Rules" />
+  </ItemGroup>
+</Project>

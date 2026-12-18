@@ -7,3 +7,27 @@ All notable changes to this project are documented in this file. The format foll
 ### Added
 - Specification, coding, UI and security guidelines
 - Specification: automatic presentation date proposal with cut-off time and working-day calendar
+- Solution structure with domain, application, adapter and composition-root projects, test projects and architecture tests
+- Banned-API analyzer (current time, blocking on tasks)
+- Domain value objects (HS code, country, customs office, EORI, federal state, Incoterm, invoice number, tenant ID, money, mass, quantity) and result types
+- German public holidays per federal state, working-day calendar and presentation date proposal and checks (`PRES001`–`PRES003`)
+- Tenant and global settings model with validation (`TEN001`–`TEN039`, `GLB001`–`GLB006`)
+- Invoice model (header, addresses, line items)
+- Application ports for tenant and global settings, tenant validation and presentation date use cases, German message catalogue
+- JSON configuration storage with schema versions, migrations, size limit, strict parsing, file lock, atomic replace and revision check
+- Sample configuration root (`samples/config`) with a fictitious tenant
+- Command line: `tenants list`, `tenants validate`, `invoice read` (placeholder)
+
+### Changed
+- Configuration files reject duplicate keys, null list entries, missing destination preference modes and enum values that are not exact member names
+- Storage messages no longer contain technical details; JSON syntax errors name the line
+- Text settings with control characters are rejected (`TEN039`); command line output masks control characters
+- Command line: German texts on every system, no stack traces, own exit codes for unexpected errors (70) and cancellation (130)
+- Presentation dates far in the future are reported instead of failing
+- Configuration: customs software numbers are stored as `companyNumber`, `partnerNumber` and `customerNumber`
+- Preference statement: a destination country can define its own default text; an invoice can override it
+- German texts use the customs terms Rohmasse, Eigenmasse, Colli and Rechnungslayout
+- Message arguments stay typed (numbers, dates) and are formatted in German by the message catalogue
+- ADR 0006: tenant settings as editable draft
+- Status words as in the previous tool: bereit, prüfen, Daten fehlen, erzeugt (command line uses the same)
+- Specification: non-EU origin warnings only when a preference statement applies; cut-off compared in whole minutes; configurable limit for presentation dates far ahead; tenant setting for consolidated shipments (Q3)

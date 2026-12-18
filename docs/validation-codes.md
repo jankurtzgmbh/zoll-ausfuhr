@@ -1,7 +1,68 @@
 # Validation codes
 
-Every `ValidationIssue` has a stable code. Messages are German resources; this table is the English reference.
+Every `ValidationIssue` has a stable code. Messages are German resources (`src/ZollAusfuhr.Application/Messages/Messages.resx`); this table is the English reference. Codes are never reused.
+
+| Prefix | Area |
+|--------|------|
+| `GLB` | Global settings |
+| `PRES` | Presentation date |
+| `TEN` | Tenant settings |
+| `INV` | Invoice data (Phase 2) |
 
 | Code | Severity | Rule |
 |------|----------|------|
-| – | – | Filled in during Phase 2 |
+| GLB001 | Error | An EU member state code is not a valid ISO country code. |
+| GLB002 | Error | A country name maps to an invalid ISO country code. |
+| GLB003 | Error | A federal state entry has an invalid code or no name. |
+| GLB004 | Error | A customs office entry has an invalid number. |
+| GLB005 | Error | A format limit is not positive. |
+| GLB006 | Error | The list of EU member states is empty. |
+| PRES001 | Error | The presentation date lies in the past. |
+| PRES002 | Warning | The presentation date is not a working day. |
+| PRES003 | Warning | The presentation date lies unusually far ahead. |
+| TEN001 | Error | The display name is missing. |
+| TEN002 | Error | A value is still a placeholder (contains `TODO`). |
+| TEN003 | Error | The company number in the customs software is not 1 to 3 digits. |
+| TEN004 | Error | The participant number of the customs software is missing. |
+| TEN005 | Error | The customer number of the customs software is missing. |
+| TEN006 | Error | The EORI number is invalid. |
+| TEN007 | Error | The branch number is not 1 to 4 digits. |
+| TEN008 | Error | The contact name is missing or too long. |
+| TEN009 | Error | The contact phone number is missing or too long. |
+| TEN010 | Error | The contact e-mail address is missing or malformed. |
+| TEN011 | Error | An output folder is missing. |
+| TEN012 | Error | The invoice file name pattern lacks `{InvoiceNo}` or contains invalid characters. |
+| TEN013 | Error | No goods location is configured. |
+| TEN014 | Error | Not exactly one goods location is marked as default. |
+| TEN015 | Error | The address of a goods location is incomplete. |
+| TEN016 | Error | The export customs office of a goods location is invalid. |
+| TEN017 | Error | The holiday region of a goods location is not a German federal state code. |
+| TEN018 | Error | A destination country code is invalid. |
+| TEN019 | Error | A destination country is an EU member state. |
+| TEN020 | Error | A destination country is configured twice. |
+| TEN021 | Error | The exit customs office of a destination is invalid. |
+| TEN022 | Error | A transit country code is invalid. |
+| TEN023 | Error | The mode of transport is not a single digit. |
+| TEN024 | Error | A statement text required by a preference mode in use is missing. |
+| TEN025 | Error | Preference without authorisation is used but no value threshold is set. |
+| TEN026 | Error | The mode above the threshold prints a statement (must be movement certificate or none). |
+| TEN027 | Error | A statement language other than `de` or `en` is used. |
+| TEN028 | Error | The presentation settings are inconsistent. |
+| TEN029 | Error | The freight item pattern is not a valid regular expression. |
+| TEN030 | Error | A package text lacks the placeholder `{0}`. |
+| TEN031 | Error | The default federal state of origin is invalid. |
+| TEN032 | Error | The Incoterm fallback is invalid. |
+| TEN033 | Error | A tolerance or the load carrier weight is negative. |
+| TEN034 | Error | A special-unit HS prefix is not 1 to 8 digits. |
+| TEN035 | Warning | The configured logo file does not exist. |
+| TEN036 | Info | No marker texts are configured, so the tenant check of loaded invoices is off. |
+| TEN037 | Warning | No layout profile is assigned. |
+| TEN038 | Warning | A customs office is not in the global catalogue. |
+| TEN039 | Error | A text contains control characters such as line breaks or escape sequences. |
+
+Notes:
+
+- `TEN002` is reported for any tenant value that still contains the placeholder `TODO`; the format check of that field is skipped so that one placeholder produces one issue.
+- `TEN035` is produced by the storage layer (the logo file is checked on load); all other `TEN` codes come from the domain validator.
+- `TEN038` is only reported when the global customs office catalogue is not empty.
+- `PRES001`–`PRES003` check a date chosen by the user; the proposal itself always lies on a working day (specification 6.1).

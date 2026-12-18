@@ -1,0 +1,24 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ZollAusfuhr.Application/ZollAusfuhr.Application.csproj" />
+    <Project Path="src/ZollAusfuhr.Cli/ZollAusfuhr.Cli.csproj" />
+    <Project Path="src/ZollAusfuhr.Desktop/ZollAusfuhr.Desktop.csproj" />
+    <Project Path="src/ZollAusfuhr.Domain/ZollAusfuhr.Domain.csproj" />
+    <Project Path="src/ZollAusfuhr.Export.ZAtlas/ZollAusfuhr.Export.ZAtlas.csproj" />
+    <Project Path="src/ZollAusfuhr.Pdf/ZollAusfuhr.Pdf.csproj" />
+    <Project Path="src/ZollAusfuhr.Storage.Json/ZollAusfuhr.Storage.Json.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ZollAusfuhr.Application.Tests/ZollAusfuhr.Application.Tests.csproj" />
+    <Project Path="tests/ZollAusfuhr.Architecture.Tests/ZollAusfuhr.Architecture.Tests.csproj" />
+    <Project Path="tests/ZollAusfuhr.Cli.Tests/ZollAusfuhr.Cli.Tests.csproj" />
+    <Project Path="tests/ZollAusfuhr.Desktop.Tests/ZollAusfuhr.Desktop.Tests.csproj" />
+    <Project Path="tests/ZollAusfuhr.Domain.Tests/ZollAusfuhr.Domain.Tests.csproj" />
+    <Project Path="tests/ZollAusfuhr.Export.ZAtlas.Tests/ZollAusfuhr.Export.ZAtlas.Tests.csproj" />
+    <Project Path="tests/ZollAusfuhr.Pdf.Tests/ZollAusfuhr.Pdf.Tests.csproj" />
+    <Project Path="tests/ZollAusfuhr.Storage.Json.Tests/ZollAusfuhr.Storage.Json.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/SampleInvoiceGenerator/SampleInvoiceGenerator.csproj" />
+  </Folder>
+</Solution>

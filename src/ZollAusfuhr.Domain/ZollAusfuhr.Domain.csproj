@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>ZollAusfuhr.Domain</RootNamespace>
+    <AssemblyName>ZollAusfuhr.Domain</AssemblyName>
+  </PropertyGroup>
+</Project>

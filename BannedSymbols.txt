@@ -1,0 +1,11 @@
+P:System.DateTime.Now;Use TimeProvider so that time is injectable and testable.
+P:System.DateTime.UtcNow;Use TimeProvider so that time is injectable and testable.
+P:System.DateTime.Today;Use TimeProvider so that time is injectable and testable.
+P:System.DateTimeOffset.Now;Use TimeProvider so that time is injectable and testable.
+P:System.DateTimeOffset.UtcNow;Use TimeProvider so that time is injectable and testable.
+P:System.Threading.Tasks.Task`1.Result;Await the task instead of blocking.
+M:System.Threading.Tasks.Task.Wait();Await the task instead of blocking.
+M:System.Threading.Tasks.Task.Wait(System.Int32);Await the task instead of blocking.
+M:System.Threading.Tasks.Task.Wait(System.TimeSpan);Await the task instead of blocking.
+M:System.Threading.Tasks.Task.Wait(System.Threading.CancellationToken);Await the task instead of blocking.
+M:System.Runtime.CompilerServices.TaskAwaiter.GetResult();Await the task instead of blocking.

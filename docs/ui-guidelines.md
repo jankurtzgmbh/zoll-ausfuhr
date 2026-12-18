@@ -11,7 +11,7 @@ The user interface is German. These guidelines describe layout, behaviour and wo
 ## 2. Look
 
 - One fixed, neutral colour scheme for all tenants: system font Segoe UI 9 pt, light grey/white surfaces, dark grey text, one neutral blue for primary actions and focus. No tenant colours, no tenant fonts.
-- Status colours with icon **and** text (never colour alone): OK, Warnung, Fehler, Exportiert.
+- Status colours with icon **and** text (never colour alone). Status words as in the previous tool: „bereit“ (no findings), „prüfen“ (warnings), „Daten fehlen“ (errors), „erzeugt“ (declaration created). The command line uses the same words.
 - The only tenant-specific visual element is the **logo** (see 2.1).
 
 ### 2.1 Tenant logo
@@ -32,7 +32,7 @@ The user interface is German. These guidelines describe layout, behaviour and wo
 | Main window | Left: invoice list with status. Right: tabs "Kopfdaten", "Positionen", "Prüfung", "Vorschau". Header: tenant logo + name, goods location, presentation date |
 | Missing data dialog | One issue at a time, pick lists, "In Einstellungen merken", next/previous |
 | Export dialog | Presentation date (proposed, with hint "Vorschlag: nächster Werktag, Anmeldung bis 11:30 Uhr"), time window, packages, repacked, load carriers, summary, export button |
-| Settings | Tabs: Mandant, Warenorte, Länder, Präferenz, Texte, Layouts, Allgemein (admin only) |
+| Settings | Tabs: Mandant, Warenorte, Länder, Präferenz, Texte, Rechnungslayouts, Allgemein (admin only) |
 | Layout editor | Page view with overlays, field list, table editor, test run (admin only) |
 | Export log | Filterable list per tenant, open files |
 
@@ -48,7 +48,7 @@ The user interface is German. These guidelines describe layout, behaviour and wo
 ## 5. Wording
 
 - Formal address, short sentences, concrete next step: "Ausgangszollstelle für NO fehlt. Bitte auswählen oder eintragen."
-- Use customs terms consistently: Ausfuhrzollstelle, Ausgangszollstelle, Warenort, Gestellung, Rohmasse, Colli, Präferenzerklärung, Bestimmungsland, Ursprungsland.
+- Use customs terms consistently: Ausfuhrzollstelle, Ausgangszollstelle, Warenort, Gestellung, Rohmasse, Eigenmasse, Colli, Rechnungslayout, Präferenzerklärung, Bestimmungsland, Ursprungsland.
 - No technical terms in messages (no "Exception", "null", "Regex"). Technical details go to the log and a "Details" expander.
 - Numbers and dates in German format (`1.234,56 €`, `18.12.2026`).
 

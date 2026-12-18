@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ZollAusfuhr.Storage.Json\ZollAusfuhr.Storage.Json.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\samples\config\**\*" LinkBase="samples\config" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
