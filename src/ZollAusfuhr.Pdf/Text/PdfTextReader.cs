@@ -59,9 +59,8 @@ public sealed class PdfTextReader(PdfReaderOptions options, TimeProvider timePro
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            return OperationError.Create(ErrorKind.StorageFailure, DocumentMessageKeys.Unreadable, name)
-                with
-            { Detail = exception.Message };
+            var error = OperationError.Create(ErrorKind.StorageFailure, DocumentMessageKeys.Unreadable, name);
+            return error with { Detail = exception.Message };
         }
     }
 
@@ -87,16 +86,14 @@ public sealed class PdfTextReader(PdfReaderOptions options, TimeProvider timePro
         }
         catch (PdfDocumentEncryptedException exception)
         {
-            return OperationError.Create(ErrorKind.Unsupported, DocumentMessageKeys.Protected, name)
-                with
-            { Detail = exception.Message };
+            var error = OperationError.Create(ErrorKind.Unsupported, DocumentMessageKeys.Protected, name);
+            return error with { Detail = exception.Message };
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             // PdfPig reports damaged files with many exception types, including index and format errors.
-            return OperationError.Create(ErrorKind.Invalid, DocumentMessageKeys.Damaged, name)
-                with
-            { Detail = $"{exception.GetType().Name}: {exception.Message}" };
+            var error = OperationError.Create(ErrorKind.Invalid, DocumentMessageKeys.Damaged, name);
+            return error with { Detail = $"{exception.GetType().Name}: {exception.Message}" };
         }
     }
 
