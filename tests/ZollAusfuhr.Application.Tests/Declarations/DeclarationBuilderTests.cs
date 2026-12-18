@@ -2,6 +2,7 @@ using Shouldly;
 using Xunit;
 using ZollAusfuhr.Application.Declarations;
 using ZollAusfuhr.Domain.Common;
+using ZollAusfuhr.Domain.Currency;
 using ZollAusfuhr.Domain.Declarations;
 using ZollAusfuhr.Domain.Invoices;
 using ZollAusfuhr.Domain.Tenants;
@@ -397,6 +398,30 @@ public sealed class DeclarationBuilderTests
         AssertOnly("EXP010", Build([Invoice() with { Items = [Item("1"), other] }]));
     }
 
+    private static readonly EuroConverter UsdAt12 = new([new ExchangeRate("USD", 1.2m, new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31))], new DateOnly(2027, 1, 5));
+
+    private static Invoice UsdInvoice(decimal value) => Invoice() with
+    {
+        Items = [Item("1") with { Value = Money.TryCreate(value, "USD").Value }],
+    };
+
+    [Fact]
+    public void EXP014ExchangeRateMissing()
+    {
+        AssertOnly("EXP014", Build([UsdInvoice(100m)]));
+    }
+
+    [Fact]
+    public void StatisticalValueIsTheValueInWholeEuros()
+    {
+        var result = DeclarationBuilder.Build([UsdInvoice(100m)], Tenant(), Global, Input, UsdAt12);
+
+        var declaration = result.Declaration.ShouldNotBeNull();
+        declaration.Items.Single().StatisticalValue.ShouldBe(83);
+        declaration.Items.Single().Value.Amount.ShouldBe(100m);
+        declaration.Items.Single().Value.Currency.ShouldBe("USD");
+    }
+
     [Fact]
     public void EXP011HeaderIncomplete()
     {
@@ -427,7 +452,7 @@ public sealed class DeclarationBuilderTests
         var codes = typeof(DeclarationIssues).GetFields().Select(field => ((IssueDefinition)field.GetValue(null)!).Code).ToList();
         var tested = typeof(DeclarationBuilderTests).GetMethods().Select(method => method.Name).ToList();
 
-        codes.Count.ShouldBe(12);
+        codes.Count.ShouldBe(13);
         foreach (var code in codes)
         {
             tested.ShouldContain(name => name.StartsWith(code, StringComparison.Ordinal), code);

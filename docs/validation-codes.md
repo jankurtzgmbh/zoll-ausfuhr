@@ -27,6 +27,7 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | EXP011 | Error | Consignee, Incoterm or place of delivery are incomplete. |
 | EXP012 | Error | The invoices of one declaration name different consignees, Incoterms or places of delivery. |
 | EXP013 | Warning | An invoice of the declaration was exported before (its number is in the export log of the tenant). |
+| EXP014 | Error | The invoices are in a foreign currency for which the declaration has no customs exchange rate; the statistical value in euros is unknown. |
 | EXT001 | Warning | A text at the place of a value is not a valid value (number, date, code). |
 | EXT002 | Error | An invoice starts on a page but its number was not found; the invoice is skipped. |
 | EXT003 | Warning | A line in the item table matches no rule of the layout profile. |
@@ -81,6 +82,7 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | INV041 | Info | The commodity code printed for an item differs from the one remembered for its item number. |
 | INV042 | Info | The country of origin printed for an item differs from the one remembered for its item number. |
 | INV043 | Warning | The printed total value is missing or zero; the sum of the items and the freight cannot be compared with it. |
+| INV044 | Error | The invoice is in a foreign currency for which no customs exchange rate is available (no connection, or the currency is not published). |
 | LAY001 | Error | The display name is missing. |
 | LAY002 | Error | A required pattern is missing. |
 | LAY003 | Error | A pattern is not a valid regular expression. |

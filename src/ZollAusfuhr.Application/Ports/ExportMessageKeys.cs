@@ -41,4 +41,7 @@ public static class ExportMessageKeys
 
     /// <summary>The files were written, but remembering the items or the exit customs office failed. Argument: what failed.</summary>
     public const string LearningFailed = "Export_LearningFailed";
+
+    /// <summary>The customs exchange rates cannot be obtained (no connection, or the answer is not usable). Argument: day.</summary>
+    public const string RatesUnavailable = "Export_RatesUnavailable";
 }

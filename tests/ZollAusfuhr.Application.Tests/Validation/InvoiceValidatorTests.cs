@@ -2,6 +2,7 @@ using Shouldly;
 using Xunit;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Domain.Common;
+using ZollAusfuhr.Domain.Currency;
 using ZollAusfuhr.Domain.Invoices;
 using ZollAusfuhr.Domain.Items;
 using ZollAusfuhr.Domain.Tenants;
@@ -40,8 +41,8 @@ public sealed class InvoiceValidatorTests
         var codes = typeof(InvoiceIssues).GetFields().Select(field => ((IssueDefinition)field.GetValue(null)!).Code).ToList();
         var tested = typeof(InvoiceValidatorTests).GetMethods().Select(method => method.Name).ToList();
 
-        codes.Count.ShouldBe(43);
-        codes.Distinct().Count().ShouldBe(43);
+        codes.Count.ShouldBe(44);
+        codes.Distinct().Count().ShouldBe(44);
         foreach (var code in codes)
         {
             tested.ShouldContain(name => name.StartsWith(code, StringComparison.Ordinal), code);
@@ -223,6 +224,50 @@ public sealed class InvoiceValidatorTests
     public void APrintedStatementIsNotReportedMissing()
     {
         Check(Document(Extracted(Invoice(), "statement")), WithPreference()).Issues.ShouldBeEmpty();
+    }
+
+    // Invented customs rate: 1.2 USD per euro, valid on the reference day.
+    private static readonly EuroConverter UsdAt12 = new([new ExchangeRate("USD", 1.2m, new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31))], new DateOnly(2026, 12, 18));
+
+    private static Invoice UsdInvoice(decimal value) => Invoice() with
+    {
+        Items = [Item() with { Value = Money.TryCreate(value, "USD").Value }],
+        TotalValue = Money.TryCreate(value, "USD").Value,
+    };
+
+    [Fact]
+    public void INV044ExchangeRateMissing()
+    {
+        var result = InvoiceValidator.Validate(Document(Extracted(UsdInvoice(100m))), Tenant(), Global, ItemMemory.Empty, ManualEntries.None, EuroConverter.EuroOnly);
+
+        var issue = Issue(result, "INV044");
+        issue.Severity.ShouldBe(Severity.Error);
+        issue.Arguments[0].ShouldBe("USD");
+        result.Statuses.ShouldBe([InvoiceStatus.DataMissing]);
+    }
+
+    [Fact]
+    public void ThresholdOfThePreferenceStatementCountsInEuros()
+    {
+        // 7,000 USD are 5,833.33 EUR: below the limit of 6,000 EUR. Compared unconverted it would exceed it.
+        var below = InvoiceValidator.Validate(Document(Extracted(UsdInvoice(7000m))), WithPreference(), Global, ItemMemory.Empty, ManualEntries.None, UsdAt12);
+        var above = InvoiceValidator.Validate(Document(Extracted(UsdInvoice(7300m))), WithPreference(), Global, ItemMemory.Empty, ManualEntries.None, UsdAt12);
+
+        below.Issues.ShouldNotContain(issue => issue.Code == "INV035");
+        Issue(above, "INV035").Arguments[0].ShouldBe(7300m / 1.2m);
+    }
+
+    [Fact]
+    public void ToleranceOfTheValueSumCountsInEuros()
+    {
+        // The printed total is 1.00 USD off: 0.83 EUR. The tolerance (EUR) decides, not the amount in USD.
+        var tenant = Tenant() with { Rules = Tenant().Rules with { ValueToleranceEur = 0.9m } };
+        var invoice = UsdInvoice(100m) with { TotalValue = Money.TryCreate(101m, "USD").Value };
+
+        InvoiceValidator.Validate(Document(Extracted(invoice)), tenant, Global, ItemMemory.Empty, ManualEntries.None, UsdAt12)
+            .Issues.ShouldNotContain(issue => issue.Code == "INV026");
+        InvoiceValidator.Validate(Document(Extracted(invoice)), tenant with { Rules = tenant.Rules with { ValueToleranceEur = 0.5m } }, Global, ItemMemory.Empty, ManualEntries.None, UsdAt12)
+            .Issues.ShouldContain(issue => issue.Code == "INV026");
     }
 
     [Fact]

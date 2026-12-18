@@ -5,6 +5,7 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- Invoices in a foreign currency: the statistical value is converted to whole euros with the customs exchange rate of the month of the export (fetched online at every check and export); the value limit of the preference statement and the tolerance of the value sum are compared in euros; a missing rate stops the export (`INV044`, `EXP014`)
 - Specification, coding, UI and security guidelines
 - Specification: automatic presentation date proposal with cut-off time and working-day calendar
 - Solution structure with domain, application, adapter and composition-root projects, test projects and architecture tests

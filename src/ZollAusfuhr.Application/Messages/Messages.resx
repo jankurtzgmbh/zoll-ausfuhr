@@ -167,6 +167,9 @@
   <data name="Validation_DeclarationHeaderIncomplete" xml:space="preserve"><value>Empfänger, Lieferbedingung (Incoterm) oder Lieferort sind unvollständig.</value></data>
   <data name="Validation_DeclarationPartiesDiffer" xml:space="preserve"><value>Die Rechnungen einer Sammelanmeldung nennen verschiedene Empfänger, Lieferbedingungen oder Lieferorte. Die Anmeldung hat nur einen Kopf; bitte melden Sie die Rechnungen einzeln an.</value></data>
   <data name="Validation_DeclarationAlreadyExported" xml:space="preserve"><value>Die Rechnung {0} wurde schon am {1} von {2} exportiert. Wenn Sie sie erneut exportieren, entsteht eine zweite Anmeldung.</value></data>
+  <data name="Validation_InvoiceExchangeRateMissing" xml:space="preserve"><value>Für die Währung {0} liegt kein Zollkurs für den {1} vor. Ohne Kurs lässt sich der Wert in Euro nicht bestimmen. Bitte prüfen Sie die Internetverbindung und versuchen Sie es erneut.</value></data>
+  <data name="Validation_DeclarationExchangeRateMissing" xml:space="preserve"><value>Für die Währung {0} liegt kein Zollkurs vor. Der statistische Wert in Euro kann nicht berechnet werden.</value></data>
+  <data name="Export_RatesUnavailable" xml:space="preserve"><value>Die Zollkurse für den {0} konnten nicht abgerufen werden.</value></data>
   <data name="Export_LogUnreadable" xml:space="preserve"><value>Das Exportprotokoll des Mandanten „{0}“ ist nicht lesbar. Es wurde nichts exportiert, weil eine schon angemeldete Rechnung sonst unbemerkt bliebe.</value></data>
   <data name="Export_LogNotWritten" xml:space="preserve"><value>Die Datei „{0}“ ist geschrieben, aber der Eintrag im Exportprotokoll fehlt. Ein erneuter Export dieser Rechnung wird deshalb nicht gewarnt.</value></data>
   <data name="Export_LearningFailed" xml:space="preserve"><value>Die Datei ist geschrieben, aber „{0}“ konnte nicht gespeichert werden.</value></data>

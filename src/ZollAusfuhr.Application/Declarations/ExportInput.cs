@@ -17,6 +17,13 @@ public sealed record ExportInput
     /// <summary>Gets a value indicating whether an invoice that the export log knows already is a warning; a replay recreates files of earlier exports and turns this off.</summary>
     public bool CheckExportLog { get; init; } = true;
 
+    /// <summary>
+    /// Gets the day whose customs exchange rate converts foreign currencies to euros (the month of that day counts);
+    /// <see langword="null"/> takes the day of the export. The declaration is accepted by customs after the export, so a
+    /// declaration made at the turn of the month can fall into the following month.
+    /// </summary>
+    public DateOnly? RateDay { get; init; }
+
     /// <summary>Gets the number of packages; <see langword="null"/> takes the sum of the packages printed on the invoices.</summary>
     public int? Packages { get; init; }
 

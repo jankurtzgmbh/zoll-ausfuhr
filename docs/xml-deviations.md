@@ -14,6 +14,10 @@ The tools never hide a difference silently. Two kinds of non-differences are bui
 
 The code is `ExpDatDeviations` (`src/ZollAusfuhr.Export.ZAtlas/ExpDat/ExpDatDeviations.cs`). A deviation is recognised by element and kind of difference, not by value alone, so it cannot explain a difference elsewhere.
 
+## Invoices in a foreign currency
+
+The previous solution wrote the amounts of an invoice in a foreign currency as euros without converting them. This application converts the statistical value (`ja12AhsWert`) into whole euros with the customs exchange rate of the month of the export (source: German customs, "Aktuelle Wechselkurse", fetched online at every check and export; a currency without a rate stops the export with `INV044`/`EXP014`). The value limit of the preference statement and the tolerance of the value sum are compared in euros. For such invoices `declaration compare` shows a difference in `ja12AhsWert` that is not listed above: it is the correction, not a defect. The invoice amount itself stays in the invoice currency. Replay uses the rate of the day it runs, not of the original export.
+
 ## What a replay cannot know
 
 `declaration replay` reads from the old file what the user typed in at the time: the day of presentation, the number of packages and the goods location (found again in the tenant settings by its address). It cannot read whether the goods were repacked or how many load carriers there were. A difference in the gross mass can therefore come from load carriers; rerun that invoice with `declaration export --load-carriers`.

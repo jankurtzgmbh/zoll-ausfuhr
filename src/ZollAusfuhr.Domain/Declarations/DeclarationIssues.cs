@@ -40,4 +40,7 @@ public static class DeclarationIssues
 
     /// <summary>The invoices of one declaration name a different consignee, Incoterm or place of delivery than the first invoice. The declaration has one header, so it is not built (provisional decision, to be confirmed by the customs officer).</summary>
     public static readonly IssueDefinition PartiesDiffer = new("EXP012", Severity.Error, "Validation_DeclarationPartiesDiffer");
+
+    /// <summary>The invoices are in a foreign currency for which the declaration has no customs exchange rate, so the statistical value in euros is unknown.</summary>
+    public static readonly IssueDefinition ExchangeRateMissing = new("EXP014", Severity.Error, "Validation_DeclarationExchangeRateMissing");
 }
