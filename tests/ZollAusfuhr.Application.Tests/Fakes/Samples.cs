@@ -27,9 +27,9 @@ internal static class Samples
         MarkerTexts = ["Muster Möbel GmbH"],
         CustomsSoftware = new CustomsSoftwareSettings
         {
-            CompanyNumber = "001",
-            PartnerNumber = "00000",
-            CustomerNumber = "00000",
+            CompanyNumber = "999",
+            PartnerNumber = "12345",
+            CustomerNumber = "54321",
             Eori = "DE0000000",
             Branch = "0000",
         },

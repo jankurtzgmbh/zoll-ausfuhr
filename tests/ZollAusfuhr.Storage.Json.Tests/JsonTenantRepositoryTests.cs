@@ -22,7 +22,7 @@ public sealed class JsonTenantRepositoryTests : IDisposable
         stored.Revision.ShouldBe(1);
         stored.StorageIssues.ShouldBeEmpty();
         var tenant = stored.Value;
-        tenant.CustomsSoftware.CompanyNumber.ShouldBe("001");
+        tenant.CustomsSoftware.CompanyNumber.ShouldBe("999");
         tenant.Presentation.CutoffTime.ShouldBe(new TimeOnly(11, 30));
         tenant.Presentation.ClosureDays.ShouldContain(new DateOnly(2027, 12, 24));
         tenant.DestinationCountries[1].Transit.ShouldBe(["DK", "SE"]);

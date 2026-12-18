@@ -8,9 +8,9 @@
     "Muster Möbel GmbH"
   ],
   "customsSoftware": {
-    "companyNumber": "001",
-    "partnerNumber": "00000",
-    "customerNumber": "00000",
+    "companyNumber": "999",
+    "partnerNumber": "12345",
+    "customerNumber": "54321",
     "eori": "DE0000000",
     "branch": "0000"
   },
@@ -46,7 +46,7 @@
         "mode": "WithoutAuthorisation",
         "language": "de"
       },
-      "remark": "Weil am Rhein-Autobahn"
+      "remark": "Beispiel-Grenzübergang"
     },
     {
       "country": "NO",
