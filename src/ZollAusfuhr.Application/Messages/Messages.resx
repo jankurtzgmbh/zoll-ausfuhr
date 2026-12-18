@@ -165,6 +165,7 @@
   <data name="Validation_DeclarationZeroValueLineWithoutMainItem" xml:space="preserve"><value>Die Zeile mit Position {0} hat keinen Wert und gehört zu keiner Position mit Wert. Ihr Nettogewicht wird nicht angemeldet.</value></data>
   <data name="Validation_DeclarationCurrenciesMixed" xml:space="preserve"><value>Die Rechnungen der Anmeldung lauten auf verschiedene Währungen.</value></data>
   <data name="Validation_DeclarationHeaderIncomplete" xml:space="preserve"><value>Empfänger, Lieferbedingung (Incoterm) oder Lieferort sind unvollständig.</value></data>
+  <data name="Validation_DeclarationPartiesDiffer" xml:space="preserve"><value>Die Rechnungen einer Sammelanmeldung nennen verschiedene Empfänger, Lieferbedingungen oder Lieferorte. Die Anmeldung hat nur einen Kopf; bitte melden Sie die Rechnungen einzeln an.</value></data>
   <data name="Export_SchemaViolation" xml:space="preserve"><value>Die erzeugte Importdatei entspricht nicht dem Format (interner Fehler, es wurde nichts geschrieben): {0}</value></data>
   <data name="Export_FolderInvalid" xml:space="preserve"><value>Der Ausgabeordner für Anmeldungen ist nicht nutzbar: „{0}“. Erwartet wird ein vollständiger Pfad, in der Mandanteneinstellung unter storage.declarations.</value></data>
   <data name="Export_FileExists" xml:space="preserve"><value>Die Datei „{0}“ gibt es bereits. Sie wird nicht überschrieben.</value></data>

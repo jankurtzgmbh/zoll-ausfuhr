@@ -67,8 +67,10 @@
   <data name="Option_LoadCarriers" xml:space="preserve"><value>Anzahl Ladungsträger (Paletten); sie erhöhen die Rohmasse, wenn die Rechnung sie nicht schon enthält.</value></data>
   <data name="Option_GoodsLocation" xml:space="preserve"><value>Name des Warenorts; ohne Angabe der Standard-Warenort des Mandanten.</value></data>
   <data name="Option_ExitCustomsOffice" xml:space="preserve"><value>Ausgangszollstelle; ersetzt die Einstellung des Bestimmungslandes (nur für ein Land ohne Einstellung).</value></data>
+  <data name="Option_AcceptWarnings" xml:space="preserve"><value>Warnungen bewusst akzeptieren; ohne diese Angabe wird eine Anmeldung mit Warnungen nicht exportiert.</value></data>
   <data name="Error_DateInvalid" xml:space="preserve"><value>Das Datum „{0}“ ist ungültig. Erwartet wird JJJJ-MM-TT.</value></data>
   <data name="Output_ExportBlocked" xml:space="preserve"><value>Nicht exportiert: Es fehlen Angaben oder es gibt Fehler. Es wurde nichts geschrieben.</value></data>
+  <data name="Output_ExportWarnings" xml:space="preserve"><value>Nicht exportiert: Es gibt Warnungen. Prüfen Sie sie und wiederholen Sie den Export mit --accept-warnings, wenn Sie sie bewusst akzeptieren. Es wurde nichts geschrieben.</value></data>
   <data name="Output_ExportWritten" xml:space="preserve"><value>Importdatei geschrieben: {0}</value></data>
   <data name="Command_DeclarationCompare" xml:space="preserve"><value>Zwei Importdateien (oder zwei Ordner) vergleichen und jede Abweichung zeigen. Die erste Datei ist die der Altlösung 1.0.3.</value></data>
   <data name="Command_DeclarationReplay" xml:space="preserve"><value>Aus den Dateien der Altlösung 1.0.3 in einem Ordner mit den zugehörigen Rechnungen neue Importdateien erzeugen und mit den alten vergleichen. Gesendet wird nichts.</value></data>

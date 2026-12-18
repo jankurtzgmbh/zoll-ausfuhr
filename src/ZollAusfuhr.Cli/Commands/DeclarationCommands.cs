@@ -39,6 +39,7 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Mess
             LoadCarriers = options.LoadCarriers,
             GoodsLocation = options.GoodsLocation,
             ExitCustomsOffice = options.ExitCustomsOffice,
+            AcceptWarnings = options.AcceptWarnings,
         };
         var result = await service.ExportAsync(tenantId.Value, path, input, cancellationToken).ConfigureAwait(false);
         if (!result.IsSuccess)
@@ -56,7 +57,7 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Mess
 
         if (!outcome.Exported)
         {
-            await ErrorAsync(CliText.Get("Output_ExportBlocked")).ConfigureAwait(false);
+            await ErrorAsync(CliText.Get(outcome.WarningsUnconfirmed ? "Output_ExportWarnings" : "Output_ExportBlocked")).ConfigureAwait(false);
             return ExitCodes.ValidationErrors;
         }
 
@@ -79,4 +80,4 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Mess
 
 /// <summary>What the user gave on the command line for an export.</summary>
 internal sealed record ExportOptions(
-    string? Date, int? Packages, bool Repacked, int LoadCarriers, string? GoodsLocation, string? ExitCustomsOffice);
+    string? Date, int? Packages, bool Repacked, int LoadCarriers, string? GoodsLocation, string? ExitCustomsOffice, bool AcceptWarnings);
