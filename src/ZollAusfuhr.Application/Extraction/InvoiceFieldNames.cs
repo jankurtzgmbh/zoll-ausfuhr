@@ -90,4 +90,14 @@ public static class InvoiceFieldNames
     /// <returns>The field path.</returns>
     public static string Invoice(int index, string field) =>
         string.Create(CultureInfo.InvariantCulture, $"invoices[{index}].{field}");
+
+    /// <summary>
+    /// Builds the path of a value of a section that was skipped because no invoice could be read from it, e.g.
+    /// <c>skippedInvoices[1].number</c>. It never matches an invoice of <see cref="ExtractedDocument.Invoices"/>.
+    /// </summary>
+    /// <param name="section">The index of the section among all sections that start with an invoice.</param>
+    /// <param name="field">The field path inside the invoice.</param>
+    /// <returns>The field path.</returns>
+    public static string SkippedInvoice(int section, string field) =>
+        string.Create(CultureInfo.InvariantCulture, $"skippedInvoices[{section}].{field}");
 }

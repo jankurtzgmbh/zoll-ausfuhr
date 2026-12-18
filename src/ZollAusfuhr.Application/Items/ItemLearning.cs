@@ -9,9 +9,11 @@ namespace ZollAusfuhr.Application.Items;
 public static class ItemLearning
 {
     /// <summary>
-    /// Adds the items of a document to the memory. Only invoices without errors are used, and only items that print
-    /// a commodity code and a country of origin. If a document prints different data for the same item number, the
-    /// first one is used and the item is counted as skipped.
+    /// Adds the items of a document to the memory. Only invoices with the status <see cref="InvoiceStatus.Ready"/> are used,
+    /// because findings that need a look (<see cref="InvoiceStatus.Review"/>) could hide a wrong commodity code or
+    /// origin; this changes once findings can be confirmed. Only items that print a commodity code and a country of
+    /// origin are used. If a document prints different data for the same item number, none of it is used and the
+    /// item is counted as skipped.
     /// </summary>
     /// <param name="memory">The current memory.</param>
     /// <param name="document">The invoices of the document.</param>
@@ -29,7 +31,7 @@ public static class ItemLearning
         var conflicting = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var index = 0; index < document.Invoices.Count; index++)
         {
-            if (check.Statuses[index] == InvoiceStatus.DataMissing)
+            if (check.Statuses[index] != InvoiceStatus.Ready)
             {
                 continue;
             }

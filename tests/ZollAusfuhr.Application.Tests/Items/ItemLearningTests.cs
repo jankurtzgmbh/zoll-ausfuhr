@@ -61,16 +61,18 @@ public sealed class ItemLearningTests
             Items = [Item("1") with { HsCode = null }, Item("2") with { Origin = null, FederalStateOfOrigin = null }, Item("3") with { ItemNumber = " " }],
         };
 
-        var (memory, result) = Learn(ItemMemory.Empty, Doc(invoice), InvoiceStatus.Review);
+        var (memory, result) = Learn(ItemMemory.Empty, Doc(invoice));
 
         memory.Count.ShouldBe(0);
         result.ShouldBe(new LearnResult(0, 0, 0, 0));
     }
 
-    [Fact]
-    public void InvoicesWithErrorsAreNotUsed()
+    [Theory]
+    [InlineData(InvoiceStatus.DataMissing)]
+    [InlineData(InvoiceStatus.Review)]
+    public void InvoicesThatAreNotReadyAreNotUsed(InvoiceStatus status)
     {
-        var (memory, result) = Learn(ItemMemory.Empty, Doc(Invoice()), InvoiceStatus.DataMissing);
+        var (memory, result) = Learn(ItemMemory.Empty, Doc(Invoice()), status);
 
         memory.Count.ShouldBe(0);
         result.Changed.ShouldBeFalse();
@@ -103,7 +105,7 @@ public sealed class ItemLearningTests
     }
 
     [Fact]
-    public void OnlyCleanInvoicesOfADocumentAreUsed()
+    public void OnlyReadyInvoicesOfADocumentAreUsed()
     {
         var other = Invoice("1002") with { Items = [Item("1") with { ItemNumber = "B-1" }] };
         var document = Document(Extracted(Invoice()), Extracted(other));

@@ -2,6 +2,7 @@ using Shouldly;
 using Xunit;
 using ZollAusfuhr.Application.Documents;
 using ZollAusfuhr.Application.Extraction;
+using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.Invoices;
 using ZollAusfuhr.Domain.Layouts;
@@ -107,8 +108,25 @@ public sealed class InvoiceExtractorTests
         var issue = document.Issues.ShouldHaveSingleItem();
         issue.Code.ShouldBe("EXT002");
         issue.Severity.ShouldBe(Severity.Error);
-        issue.Field.ShouldBe("invoices[0].number");
+        issue.Field.ShouldBe("skippedInvoices[0].number");
         issue.Arguments.ShouldBe([1]);
+    }
+
+    [Fact]
+    public void FindingsOfASkippedInvoiceDoNotBelongToTheNextInvoice()
+    {
+        var text = new TextBuilder().Header("1001").NextPage()
+            .Add(40, 50, "Invoice copy").NextPage()
+            .Header("1003").Build();
+
+        var document = Extract(text);
+
+        document.Invoices.Select(extracted => extracted.Invoice.Number.Value).ShouldBe(["1001", "1003"]);
+        var issue = document.Issues.ShouldHaveSingleItem();
+        issue.Code.ShouldBe("EXT002");
+        // The index of the finding must not point at an invoice that was read (here: the third one has index 1).
+        issue.Field.ShouldBe("skippedInvoices[1].number");
+        InvoiceValidator.StatusOf(document.Issues, 1).ShouldBe(InvoiceStatus.Ready);
     }
 
     [Theory]
