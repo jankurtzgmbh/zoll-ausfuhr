@@ -177,6 +177,11 @@ public static class CliApplication
 
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Services.AddZollAusfuhr(configRoot);
+        if (console.Time is not null)
+        {
+            builder.Services.AddSingleton(console.Time);
+        }
+
         builder.Services.AddSingleton(console);
         builder.Services.AddSingleton<TenantCommands>();
         builder.Services.AddSingleton<InvoiceCommands>();

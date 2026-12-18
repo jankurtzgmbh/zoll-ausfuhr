@@ -85,10 +85,7 @@ internal static class PartyReader
 
     private static LocationData? ReadLocation(Tenant tenant, ExportInput input, List<ValidationIssue> issues)
     {
-        var locations = tenant.GoodsLocations;
-        var location = string.IsNullOrWhiteSpace(input.GoodsLocation)
-            ? locations.FirstOrDefault(entry => entry.IsDefault) ?? (locations.Count > 0 ? locations[0] : null)
-            : locations.FirstOrDefault(entry => string.Equals(entry.Name, input.GoodsLocation.Trim(), StringComparison.OrdinalIgnoreCase));
+        var location = SelectLocation(tenant, input);
         var office = location is null ? null : CustomsOfficeNumber.TryCreate(location.ExportCustomsOffice);
         if (location is null || office is not { IsSuccess: true })
         {
@@ -97,6 +94,18 @@ internal static class PartyReader
         }
 
         return new LocationData(location, office.Value);
+    }
+
+    /// <summary>Returns the goods location the declaration uses: the one the user named, otherwise the tenant's default.</summary>
+    /// <param name="tenant">The tenant.</param>
+    /// <param name="input">What the user confirmed.</param>
+    /// <returns>The location, or <see langword="null"/> if there is none.</returns>
+    public static GoodsLocation? SelectLocation(Tenant tenant, ExportInput input)
+    {
+        var locations = tenant.GoodsLocations;
+        return string.IsNullOrWhiteSpace(input.GoodsLocation)
+            ? locations.FirstOrDefault(entry => entry.IsDefault) ?? (locations.Count > 0 ? locations[0] : null)
+            : locations.FirstOrDefault(entry => string.Equals(entry.Name, input.GoodsLocation.Trim(), StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool IsComplete(Address address) =>
