@@ -54,6 +54,13 @@ public sealed class MessageCatalogTests
     }
 
     [Fact]
+    public void MissingArgumentsShowTheTemplateInsteadOfFailing()
+    {
+        _catalog.Format(OperationError.Create(ErrorKind.Invalid, "Value_EoriInvalid"))
+            .ShouldBe("Die EORI-Nummer „{0}“ ist ungültig.");
+    }
+
+    [Fact]
     public void UnknownKeyIsShownAsIs()
     {
         _catalog.Contains("Nope").ShouldBeFalse();

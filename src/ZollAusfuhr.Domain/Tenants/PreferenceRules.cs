@@ -10,7 +10,7 @@ internal static class PreferenceRules
         var preference = tenant.Preference;
         foreach (var (key, text) in preference.Statements)
         {
-            issues.IsReal(text, $"preference.statements[{key}]");
+            issues.CheckText(text, $"preference.statements[{key}]");
         }
 
         var used = UsedRules(tenant).Distinct().ToList();
@@ -27,8 +27,7 @@ internal static class PreferenceRules
         issues.AddIf(
             PreferenceSettings.RequiresStatement(preference.AboveThresholdMode),
             TenantIssues.AboveThresholdModeInvalid,
-            "preference.aboveThresholdMode",
-            preference.AboveThresholdMode.ToString());
+            "preference.aboveThresholdMode");
     }
 
     private static IEnumerable<(DestinationPreference Rule, string Field)> UsedRules(Tenant tenant)

@@ -22,14 +22,27 @@ internal sealed class IssueCollector
     }
 
     /// <summary>
-    /// Reports a placeholder value (TEN002) and returns <see langword="false"/> so that the caller
-    /// skips the format check of that field; one issue per field is enough.
+    /// Reports a placeholder value (TEN002) or control characters (TEN039) and returns <see langword="false"/>
+    /// so that the caller skips the format check of that field; one issue per field is enough.
     /// </summary>
-    public bool IsReal(string? value, string field)
+    /// <returns><see langword="true"/> if the value can be checked further.</returns>
+    public bool CheckText(string? value, string field)
     {
-        if (value is not null && value.Contains(PlaceholderMarker, StringComparison.Ordinal))
+        if (value is null)
+        {
+            return true;
+        }
+
+        if (value.Contains(PlaceholderMarker, StringComparison.Ordinal))
         {
             _issues.Add(TenantIssues.PlaceholderValue.For(field));
+            return false;
+        }
+
+        if (value.Any(char.IsControl))
+        {
+            // Line breaks or escape sequences could forge or hide output lines (threat T8).
+            _issues.Add(TenantIssues.TextContainsControlCharacters.For(field));
             return false;
         }
 

@@ -8,6 +8,12 @@ namespace ZollAusfuhr.Domain.Calendar;
 /// </summary>
 public static class GermanPublicHolidays
 {
+    /// <summary>The first supported year.</summary>
+    public const int MinYear = 1990;
+
+    /// <summary>The last supported year.</summary>
+    public const int MaxYear = 2200;
+
     private static readonly string[] EpiphanyStates = ["BW", "BY", "ST"];
     private static readonly string[] CorpusChristiStates = ["BW", "BY", "HE", "NW", "RP", "SL"];
     private static readonly string[] AllSaintsStates = ["BW", "BY", "NW", "RP", "SL"];
@@ -21,8 +27,8 @@ public static class GermanPublicHolidays
     public static IReadOnlySet<DateOnly> For(int year, HolidayRegion region)
     {
         ArgumentNullException.ThrowIfNull(region);
-        ArgumentOutOfRangeException.ThrowIfLessThan(year, 1990);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(year, 2200);
+        ArgumentOutOfRangeException.ThrowIfLessThan(year, MinYear);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(year, MaxYear);
 
         var easter = EasterSunday(year);
         var days = new HashSet<DateOnly>

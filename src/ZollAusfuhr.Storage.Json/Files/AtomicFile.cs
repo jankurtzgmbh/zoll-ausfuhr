@@ -20,7 +20,20 @@ internal static class AtomicFile
         }
         finally
         {
+            TryDelete(tempPath);
+        }
+    }
+
+    /// <summary>Removes a leftover temp file; a failure here must not hide the original exception.</summary>
+    private static void TryDelete(string tempPath)
+    {
+        try
+        {
             File.Delete(tempPath);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // The hidden temp file stays behind; it is ignored by readers.
         }
     }
 

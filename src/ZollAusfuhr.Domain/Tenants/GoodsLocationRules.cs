@@ -23,9 +23,15 @@ internal static class GoodsLocationRules
 
     private static void ValidateLocation(GoodsLocation location, string field, GlobalSettings global, IssueCollector issues)
     {
+        var texts = new[]
+        {
+            (location.Name, "name"), (location.Addition, "addition"), (location.Street, "street"),
+            (location.PostalCode, "postalCode"), (location.City, "city"),
+        };
+        var checkable = texts.Aggregate(true, (ok, t) => issues.CheckText(t.Item1, $"{field}.{t.Item2}") && ok);
         var complete = new[] { location.Name, location.Street, location.PostalCode, location.City }
             .All(v => !string.IsNullOrWhiteSpace(v));
-        issues.AddIf(!complete, TenantIssues.GoodsLocationAddressIncomplete, field, location.Name);
+        issues.AddIf(checkable && !complete, TenantIssues.GoodsLocationAddressIncomplete, field, location.Name);
 
         CustomsOfficeRules.Validate(
             location.ExportCustomsOffice, $"{field}.exportCustomsOffice", TenantIssues.ExportCustomsOfficeInvalid, global, issues);

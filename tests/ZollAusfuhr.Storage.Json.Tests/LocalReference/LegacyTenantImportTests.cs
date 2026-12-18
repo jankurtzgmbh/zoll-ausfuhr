@@ -33,12 +33,13 @@ public sealed class LegacyTenantImportTests
         var reports = await ValidateAllAsync(folder);
 
         reports.Count.ShouldBeGreaterThanOrEqualTo(2);
-        reports.ShouldAllBe(r => r.LoadError == null);
+        // Assert on projections only: failure output must not print real tenant values.
+        reports.Select(r => r.LoadError?.MessageKey).ShouldAllBe(key => key == null);
         reports.Count(r => r.IsUsable).ShouldBeGreaterThanOrEqualTo(1);
         foreach (var report in reports.Where(r => !r.IsUsable))
         {
             // An incomplete tenant may only fail because of placeholder values, not because the model lacks something.
-            report.Issues.Where(i => i.Severity == Severity.Error).ShouldAllBe(i => i.Code == PlaceholderCode);
+            report.Issues.Where(i => i.Severity == Severity.Error).Select(i => i.Code).ShouldAllBe(code => code == PlaceholderCode);
         }
     }
 

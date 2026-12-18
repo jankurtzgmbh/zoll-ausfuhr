@@ -9,11 +9,47 @@ namespace ZollAusfuhr.Storage.Json.Tests.LocalReference;
 /// </summary>
 internal static class LegacyTenantConverter
 {
-    /// <summary>The previous solution has no holiday region; all known goods locations are in this region.</summary>
+    /// <summary>The legacy format has no holiday region; the test assumes one for every goods location.</summary>
     public const string AssumedHolidayRegion = "DE-BW";
 
     public static IEnumerable<JsonObject> Convert(JsonObject legacyFile) =>
-        (legacyFile["mandanten"] as JsonArray ?? []).OfType<JsonObject>().Select(ConvertTenant);
+        (legacyFile["mandanten"] as JsonArray ?? []).OfType<JsonObject>().Select(t => (JsonObject)WithoutNulls(ConvertTenant(t)));
+
+    /// <summary>The schema omits optional properties instead of writing null; missing legacy values are dropped.</summary>
+    private static JsonNode WithoutNulls(JsonNode node)
+    {
+        switch (node)
+        {
+            case JsonObject obj:
+                foreach (var name in obj.Where(p => p.Value is null).Select(p => p.Key).ToList())
+                {
+                    obj.Remove(name);
+                }
+
+                foreach (var (_, value) in obj)
+                {
+                    WithoutNulls(value!);
+                }
+
+                break;
+            case JsonArray array:
+                for (var index = array.Count - 1; index >= 0; index--)
+                {
+                    if (array[index] is { } item)
+                    {
+                        WithoutNulls(item);
+                    }
+                    else
+                    {
+                        array.RemoveAt(index);
+                    }
+                }
+
+                break;
+        }
+
+        return node;
+    }
 
     private static JsonObject ConvertTenant(JsonObject legacy)
     {
@@ -134,7 +170,8 @@ internal static class LegacyTenantConverter
         "REX" => "RegisteredExporter",
         "OHNE" => "WithoutAuthorisation",
         "EUR1" => "MovementCertificate",
-        _ => "None",
+        "KEINE" or "" => "None",
+        _ => throw new InvalidOperationException("Unknown legacy preference mode."),
     };
 
     private static string? Folder(string? legacy) => legacy?.Replace("%DOKUMENTE%", "%DOCUMENTS%", StringComparison.Ordinal);

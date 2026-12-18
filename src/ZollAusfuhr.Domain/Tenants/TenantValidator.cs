@@ -7,9 +7,6 @@ namespace ZollAusfuhr.Domain.Tenants;
 /// <summary>Checks tenant settings for completeness and valid formats (codes TEN*).</summary>
 public static class TenantValidator
 {
-    private const int ContactNameMaxLength = 70;
-    private const int ContactPhoneMaxLength = 35;
-    private const int ContactEmailMaxLength = 256;
     private static readonly System.Buffers.SearchValues<char> InvalidFileNameCharacters = System.Buffers.SearchValues.Create("<>:\"/\\|?*");
 
     /// <summary>Validates a tenant against the global settings.</summary>
@@ -23,8 +20,8 @@ public static class TenantValidator
 
         var issues = new IssueCollector();
         ValidateIdentity(tenant, issues);
-        ValidateCustomsSoftware(tenant.CustomsSoftware, issues);
-        ValidateContact(tenant.Contact, issues);
+        ValidateCustomsSoftware(tenant.CustomsSoftware, global.Limits, issues);
+        ValidateContact(tenant.Contact, global.Limits, issues);
         ValidateStorage(tenant.Storage, issues);
         GoodsLocationRules.Validate(tenant.GoodsLocations, global, issues);
         DestinationRules.Validate(tenant.DestinationCountries, global, issues);
@@ -35,68 +32,84 @@ public static class TenantValidator
 
     private static void ValidateIdentity(Tenant tenant, IssueCollector issues)
     {
-        if (issues.IsReal(tenant.DisplayName, "displayName"))
+        if (issues.CheckText(tenant.DisplayName, "displayName"))
         {
             issues.AddIf(string.IsNullOrWhiteSpace(tenant.DisplayName), TenantIssues.DisplayNameMissing, "displayName");
         }
 
+        issues.CheckText(tenant.LegalName, "legalName");
+
         foreach (var (text, index) in tenant.MarkerTexts.Select((t, i) => (t, i)))
         {
-            issues.IsReal(text, $"markerTexts[{index}]");
+            issues.CheckText(text, $"markerTexts[{index}]");
         }
 
         issues.AddIf(!tenant.MarkerTexts.Any(t => !string.IsNullOrWhiteSpace(t)), TenantIssues.MarkerTextsMissing, "markerTexts");
         issues.AddIf(tenant.Layouts.Count == 0, TenantIssues.LayoutMissing, "layouts");
     }
 
-    private static void ValidateCustomsSoftware(CustomsSoftwareSettings settings, IssueCollector issues)
+    private static void ValidateCustomsSoftware(CustomsSoftwareSettings settings, FormatLimits limits, IssueCollector issues)
     {
-        if (issues.IsReal(settings.CompanyNumber, "customsSoftware.companyNumber"))
+        if (issues.CheckText(settings.CompanyNumber, "customsSoftware.companyNumber"))
         {
-            issues.AddIf(!IsDigits(settings.CompanyNumber, 3), TenantIssues.CompanyNumberInvalid, "customsSoftware.companyNumber", settings.CompanyNumber);
+            issues.AddIf(
+                !IsDigits(settings.CompanyNumber, limits.CompanyNumberMaxDigits),
+                TenantIssues.CompanyNumberInvalid,
+                "customsSoftware.companyNumber",
+                settings.CompanyNumber,
+                Text(limits.CompanyNumberMaxDigits));
         }
 
-        if (issues.IsReal(settings.PartnerNumber, "customsSoftware.partnerNumber"))
+        if (issues.CheckText(settings.PartnerNumber, "customsSoftware.partnerNumber"))
         {
             issues.AddIf(string.IsNullOrWhiteSpace(settings.PartnerNumber), TenantIssues.PartnerNumberMissing, "customsSoftware.partnerNumber");
         }
 
-        if (issues.IsReal(settings.CustomerNumber, "customsSoftware.customerNumber"))
+        if (issues.CheckText(settings.CustomerNumber, "customsSoftware.customerNumber"))
         {
             issues.AddIf(string.IsNullOrWhiteSpace(settings.CustomerNumber), TenantIssues.CustomerNumberMissing, "customsSoftware.customerNumber");
         }
 
-        if (issues.IsReal(settings.Eori, "customsSoftware.eori"))
+        if (issues.CheckText(settings.Eori, "customsSoftware.eori"))
         {
             issues.AddIf(!Eori.TryCreate(settings.Eori).IsSuccess, TenantIssues.EoriInvalid, "customsSoftware.eori", settings.Eori);
         }
 
-        if (issues.IsReal(settings.Branch, "customsSoftware.branch"))
+        if (issues.CheckText(settings.Branch, "customsSoftware.branch"))
         {
-            issues.AddIf(!IsDigits(settings.Branch, 4), TenantIssues.BranchInvalid, "customsSoftware.branch", settings.Branch);
+            issues.AddIf(
+                !IsDigits(settings.Branch, limits.BranchMaxDigits),
+                TenantIssues.BranchInvalid,
+                "customsSoftware.branch",
+                settings.Branch,
+                Text(limits.BranchMaxDigits));
         }
     }
 
-    private static void ValidateContact(ContactSettings contact, IssueCollector issues)
+    private static void ValidateContact(ContactSettings contact, FormatLimits limits, IssueCollector issues)
     {
-        if (issues.IsReal(contact.Name, "contact.name"))
+        if (issues.CheckText(contact.Name, "contact.name"))
         {
-            issues.AddIf(!HasLength(contact.Name, ContactNameMaxLength), TenantIssues.ContactNameInvalid, "contact.name");
+            issues.AddIf(
+                !HasLength(contact.Name, limits.ContactNameMaxLength), TenantIssues.ContactNameInvalid, "contact.name", Text(limits.ContactNameMaxLength));
         }
 
-        if (issues.IsReal(contact.Phone, "contact.phone"))
+        if (issues.CheckText(contact.Phone, "contact.phone"))
         {
-            issues.AddIf(!HasLength(contact.Phone, ContactPhoneMaxLength), TenantIssues.ContactPhoneInvalid, "contact.phone");
+            issues.AddIf(
+                !HasLength(contact.Phone, limits.ContactPhoneMaxLength), TenantIssues.ContactPhoneInvalid, "contact.phone", Text(limits.ContactPhoneMaxLength));
         }
 
-        if (issues.IsReal(contact.Email, "contact.email"))
+        if (issues.CheckText(contact.Email, "contact.email"))
         {
-            issues.AddIf(!IsEmail(contact.Email), TenantIssues.ContactEmailInvalid, "contact.email", contact.Email);
+            issues.AddIf(!IsEmail(contact.Email, limits.ContactEmailMaxLength), TenantIssues.ContactEmailInvalid, "contact.email", contact.Email);
         }
     }
 
     private static void ValidateStorage(StorageSettings storage, IssueCollector issues)
     {
+        issues.CheckText(storage.DeclarationsFolder, "storage.declarations");
+        issues.CheckText(storage.InvoicesFolder, "storage.invoices");
         issues.AddIf(string.IsNullOrWhiteSpace(storage.DeclarationsFolder), TenantIssues.StorageFolderMissing, "storage.declarations");
         issues.AddIf(string.IsNullOrWhiteSpace(storage.InvoicesFolder), TenantIssues.StorageFolderMissing, "storage.invoices");
 
@@ -113,10 +126,12 @@ public static class TenantValidator
     private static bool HasLength(string value, int maxLength) =>
         !string.IsNullOrWhiteSpace(value) && value.Length <= maxLength;
 
-    private static bool IsEmail(string value)
+    private static string Text(int value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private static bool IsEmail(string value, int maxLength)
     {
         var at = value.IndexOf('@', StringComparison.Ordinal);
-        return value.Length <= ContactEmailMaxLength
+        return value.Length <= maxLength
             && at > 0
             && at == value.LastIndexOf('@')
             && at < value.Length - 1

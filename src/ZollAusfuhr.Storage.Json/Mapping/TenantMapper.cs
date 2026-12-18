@@ -12,7 +12,7 @@ internal static class TenantMapper
         DisplayName = dto.DisplayName ?? string.Empty,
         LegalName = dto.LegalName ?? string.Empty,
         Logo = string.IsNullOrWhiteSpace(dto.Logo) ? null : dto.Logo,
-        MarkerTexts = dto.MarkerTexts ?? [],
+        MarkerTexts = [.. dto.MarkerTexts ?? []],
         CustomsSoftware = ToDomain(dto.CustomsSoftware ?? new CustomsSoftwareDto()),
         Contact = new ContactSettings
         {
@@ -30,7 +30,7 @@ internal static class TenantMapper
         DestinationCountries = [.. (dto.DestinationCountries ?? []).Select(ToDomain)],
         Presentation = PresentationMapper.ToDomain(dto.Presentation ?? new PresentationDto()),
         Preference = ToDomain(dto.Preference ?? new PreferenceDto()),
-        Layouts = dto.Layouts ?? [],
+        Layouts = [.. dto.Layouts ?? []],
         Rules = RulesMapper.ToDomain(dto.Rules ?? new RulesDto()),
     };
 
@@ -105,9 +105,13 @@ internal static class TenantMapper
     {
         Country = dto.Country ?? string.Empty,
         ExitCustomsOffice = dto.ExitCustomsOffice ?? string.Empty,
-        Transit = dto.Transit ?? [],
+        Transit = [.. dto.Transit ?? []],
         TransportMode = dto.TransportMode ?? string.Empty,
-        Preference = dto.Preference is null ? null : new DestinationPreference(dto.Preference.Mode, dto.Preference.Language ?? string.Empty),
+        Preference = dto.Preference is null
+            ? null
+            : new DestinationPreference(
+                dto.Preference.Mode ?? throw new MappingException("destinationCountries.preference.mode"),
+                dto.Preference.Language ?? string.Empty),
         Remark = dto.Remark ?? string.Empty,
     };
 

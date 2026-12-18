@@ -42,8 +42,19 @@ public sealed class MessageCatalog
     private string Format(string messageKey, IReadOnlyList<string> arguments)
     {
         var template = _resources.GetString(messageKey, German);
-        return template is null
-            ? messageKey
-            : string.Format(German, template, [.. arguments]);
+        if (template is null)
+        {
+            return messageKey;
+        }
+
+        try
+        {
+            return string.Format(German, template, [.. arguments]);
+        }
+        catch (FormatException)
+        {
+            // Too few arguments for the placeholders: show the text without values rather than failing.
+            return template;
+        }
     }
 }

@@ -11,7 +11,7 @@ All notable changes to this project are documented in this file. The format foll
 - Banned-API analyzer (current time, blocking on tasks)
 - Domain value objects (HS code, country, customs office, EORI, federal state, Incoterm, invoice number, tenant ID, money, mass, quantity) and result types
 - German public holidays per federal state, working-day calendar and presentation date proposal and checks (`PRES001`–`PRES003`)
-- Tenant and global settings model with validation (`TEN001`–`TEN038`, `GLB001`–`GLB006`)
+- Tenant and global settings model with validation (`TEN001`–`TEN039`, `GLB001`–`GLB006`)
 - Invoice model (header, addresses, line items)
 - Application ports for tenant and global settings, tenant validation and presentation date use cases, German message catalogue
 - JSON configuration storage with schema versions, migrations, size limit, strict parsing, file lock, atomic replace and revision check
@@ -19,4 +19,9 @@ All notable changes to this project are documented in this file. The format foll
 - Command line: `tenants list`, `tenants validate`, `invoice read` (placeholder)
 
 ### Changed
+- Configuration files reject duplicate keys, null list entries, missing destination preference modes and enum values that are not exact member names
+- Storage messages no longer contain technical details; JSON syntax errors name the line
+- Text settings with control characters are rejected (`TEN039`); command line output masks control characters
+- Command line: German texts on every system, no stack traces, own exit codes for unexpected errors (70) and cancellation (130)
+- Presentation dates far in the future are reported instead of failing
 - Specification: non-EU origin warnings only when a preference statement applies; cut-off compared in whole minutes; configurable limit for presentation dates far ahead; tenant setting for consolidated shipments (Q3)

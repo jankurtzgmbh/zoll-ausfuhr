@@ -4,44 +4,45 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Storage_Conflict" xml:space="preserve"><value>„{0}“ wurde inzwischen von einem anderen Benutzer geändert (erwartet Stand {1}, vorhanden Stand {2}). Bitte laden Sie die Einstellungen neu.</value></data>
-  <data name="Storage_Failure" xml:space="preserve"><value>„{0}“ konnte nicht gelesen oder geschrieben werden: {1}</value></data>
-  <data name="Storage_InvalidContent" xml:space="preserve"><value>„{0}“ ist fehlerhaft: {1}</value></data>
+  <data name="Storage_Conflict" xml:space="preserve"><value>„{0}“ wurde inzwischen von einem anderen Benutzer geändert (Ihr Stand: {1}, aktueller Stand: {2}). Bitte laden Sie die Einstellungen neu.</value></data>
+  <data name="Storage_Failure" xml:space="preserve"><value>„{0}“ konnte nicht gelesen oder gespeichert werden. Bitte prüfen Sie, ob der Konfigurationsordner erreichbar ist und Sie Zugriff darauf haben.</value></data>
+  <data name="Storage_InvalidContent" xml:space="preserve"><value>„{0}“ enthält ungültige Einstellungen. Bitte prüfen Sie die Datei oder stellen Sie die letzte Sicherung wieder her.</value></data>
+  <data name="Storage_InvalidContentAtLine" xml:space="preserve"><value>„{0}“ enthält in Zeile {1} einen Formatfehler. Bitte prüfen Sie die Datei oder stellen Sie die letzte Sicherung wieder her.</value></data>
   <data name="Storage_Locked" xml:space="preserve"><value>„{0}“ wird gerade von einem anderen Benutzer bearbeitet. Bitte versuchen Sie es in einigen Sekunden erneut.</value></data>
   <data name="Storage_NotFound" xml:space="preserve"><value>„{0}“ wurde nicht gefunden.</value></data>
-  <data name="Storage_TenantIdMismatch" xml:space="preserve"><value>Der Mandantenordner „{0}“ enthält Einstellungen für den Mandanten „{1}“.</value></data>
+  <data name="Storage_TenantIdMismatch" xml:space="preserve"><value>Der Mandantenordner „{0}“ enthält die Einstellungen des Mandanten „{1}“. Bitte prüfen Sie den Ordnernamen und das Mandantenkürzel in der Datei.</value></data>
   <data name="Storage_TooLarge" xml:space="preserve"><value>„{0}“ ist größer als die zulässigen {1} Byte.</value></data>
-  <data name="Storage_UnsupportedSchema" xml:space="preserve"><value>„{0}“ hat die Schemaversion {1}, die diese Programmversion nicht kennt. Bitte aktualisieren Sie das Programm.</value></data>
+  <data name="Storage_UnsupportedSchema" xml:space="preserve"><value>„{0}“ hat die Dateiversion {1}, die diese Programmversion nicht lesen kann. Bitte wenden Sie sich an Ihre IT-Betreuung.</value></data>
   <data name="Validation_GlobalCountryNameInvalid" xml:space="preserve"><value>Der Ländername „{0}“ verweist auf den ungültigen Ländercode „{1}“.</value></data>
   <data name="Validation_GlobalCustomsOfficeInvalid" xml:space="preserve"><value>Die Zollstellennummer „{0}“ im Zollstellenverzeichnis ist ungültig.</value></data>
   <data name="Validation_GlobalEuMemberInvalid" xml:space="preserve"><value>Der EU-Mitgliedstaat „{0}“ ist kein gültiger Ländercode.</value></data>
-  <data name="Validation_GlobalEuMembersMissing" xml:space="preserve"><value>Die Liste der EU-Mitgliedstaaten ist leer.</value></data>
+  <data name="Validation_GlobalEuMembersMissing" xml:space="preserve"><value>Die Liste der EU-Mitgliedstaaten ist leer. Bitte tragen Sie die Mitgliedstaaten in den globalen Einstellungen ein.</value></data>
   <data name="Validation_GlobalFederalStateInvalid" xml:space="preserve"><value>Der Bundesland-Eintrag „{0}“ ist ungültig oder hat keinen Namen.</value></data>
-  <data name="Validation_GlobalLimitInvalid" xml:space="preserve"><value>Der Grenzwert muss größer als 0 sein.</value></data>
-  <data name="Validation_PresentationDateFarAhead" xml:space="preserve"><value>Das Gestellungsdatum liegt {0} Arbeitstage in der Zukunft (mehr als {1}). Bitte prüfen Sie das Datum.</value></data>
-  <data name="Validation_PresentationDateInPast" xml:space="preserve"><value>Das Gestellungsdatum {0} liegt in der Vergangenheit.</value></data>
+  <data name="Validation_GlobalLimitInvalid" xml:space="preserve"><value>Der Grenzwert „{0}“ muss größer als 0 sein.</value></data>
+  <data name="Validation_PresentationDateFarAhead" xml:space="preserve"><value>Das Gestellungsdatum {0} liegt mehr als {1} Arbeitstage in der Zukunft. Bitte prüfen Sie das Datum.</value></data>
+  <data name="Validation_PresentationDateInPast" xml:space="preserve"><value>Das Gestellungsdatum {0} liegt in der Vergangenheit. Bitte wählen Sie ein Datum ab heute.</value></data>
   <data name="Validation_PresentationDateNotWorkingDay" xml:space="preserve"><value>Das Gestellungsdatum {0} ist kein Arbeitstag. Bitte prüfen Sie das Datum.</value></data>
-  <data name="Validation_TenantAboveThresholdModeInvalid" xml:space="preserve"><value>Oberhalb der Wertgrenze ist „{0}“ nicht zulässig. Erlaubt sind Warenverkehrsbescheinigung oder keine Präferenz.</value></data>
-  <data name="Validation_TenantBranchInvalid" xml:space="preserve"><value>Die Niederlassungsnummer „{0}“ ist ungültig. Erwartet werden 1 bis 4 Ziffern.</value></data>
-  <data name="Validation_TenantCompanyNumberInvalid" xml:space="preserve"><value>Die Firmennummer „{0}“ ist ungültig. Erwartet werden 1 bis 3 Ziffern.</value></data>
+  <data name="Validation_TenantAboveThresholdModeInvalid" xml:space="preserve"><value>Oberhalb der Wertgrenze sind nur die Warenverkehrsbescheinigung oder keine Präferenz zulässig.</value></data>
+  <data name="Validation_TenantBranchInvalid" xml:space="preserve"><value>Die Niederlassungsnummer „{0}“ ist ungültig. Erwartet werden 1 bis {1} Ziffern.</value></data>
+  <data name="Validation_TenantCompanyNumberInvalid" xml:space="preserve"><value>Die Firmennummer „{0}“ ist ungültig. Erwartet werden 1 bis {1} Ziffern.</value></data>
   <data name="Validation_TenantContactEmailInvalid" xml:space="preserve"><value>Die E-Mail-Adresse „{0}“ ist ungültig.</value></data>
-  <data name="Validation_TenantContactNameInvalid" xml:space="preserve"><value>Der Name des Ansprechpartners fehlt oder ist länger als 70 Zeichen.</value></data>
-  <data name="Validation_TenantContactPhoneInvalid" xml:space="preserve"><value>Die Telefonnummer des Ansprechpartners fehlt oder ist länger als 35 Zeichen.</value></data>
+  <data name="Validation_TenantContactNameInvalid" xml:space="preserve"><value>Der Name des Ansprechpartners fehlt oder ist länger als {0} Zeichen.</value></data>
+  <data name="Validation_TenantContactPhoneInvalid" xml:space="preserve"><value>Die Telefonnummer des Ansprechpartners fehlt oder ist länger als {0} Zeichen.</value></data>
   <data name="Validation_TenantCustomerNumberMissing" xml:space="preserve"><value>Die Kundennummer der Zollsoftware fehlt.</value></data>
-  <data name="Validation_TenantCustomsOfficeUnknown" xml:space="preserve"><value>Die Zollstelle {0} ist nicht im Zollstellenverzeichnis enthalten. Bitte prüfen Sie die Nummer.</value></data>
+  <data name="Validation_TenantCustomsOfficeUnknown" xml:space="preserve"><value>Die Zollstelle „{0}“ ist nicht im Zollstellenverzeichnis enthalten. Bitte prüfen Sie die Nummer.</value></data>
   <data name="Validation_TenantDefaultFederalStateInvalid" xml:space="preserve"><value>Das Standard-Ursprungsbundesland „{0}“ ist ungültig. Erlaubt sind 01 bis 16.</value></data>
   <data name="Validation_TenantDefaultGoodsLocationNotUnique" xml:space="preserve"><value>Genau ein Warenort muss als Standard markiert sein.</value></data>
-  <data name="Validation_TenantDestinationCountryDuplicate" xml:space="preserve"><value>Das Bestimmungsland {0} ist mehrfach angelegt.</value></data>
+  <data name="Validation_TenantDestinationCountryDuplicate" xml:space="preserve"><value>Das Bestimmungsland „{0}“ ist mehrfach angelegt.</value></data>
   <data name="Validation_TenantDestinationCountryInvalid" xml:space="preserve"><value>Das Bestimmungsland „{0}“ ist kein gültiger Ländercode.</value></data>
-  <data name="Validation_TenantDestinationCountryIsEuMember" xml:space="preserve"><value>Das Bestimmungsland {0} ist ein EU-Mitgliedstaat. Dafür ist keine Ausfuhranmeldung möglich.</value></data>
+  <data name="Validation_TenantDestinationCountryIsEuMember" xml:space="preserve"><value>Das Bestimmungsland „{0}“ ist ein EU-Mitgliedstaat. Dafür ist keine Ausfuhranmeldung möglich.</value></data>
   <data name="Validation_TenantDisplayNameMissing" xml:space="preserve"><value>Der Anzeigename fehlt.</value></data>
   <data name="Validation_TenantEoriInvalid" xml:space="preserve"><value>Die EORI-Nummer „{0}“ ist ungültig.</value></data>
   <data name="Validation_TenantExitCustomsOfficeInvalid" xml:space="preserve"><value>Die Ausgangszollstelle „{0}“ ist ungültig.</value></data>
   <data name="Validation_TenantExportCustomsOfficeInvalid" xml:space="preserve"><value>Die Ausfuhrzollstelle „{0}“ ist ungültig.</value></data>
-  <data name="Validation_TenantFileNamePatternInvalid" xml:space="preserve"><value>Das Dateinamensmuster „{0}“ muss {{InvoiceNo}} enthalten und darf keine der Zeichen &lt; &gt; : " / \ | ? * enthalten.</value></data>
-  <data name="Validation_TenantFreightPatternInvalid" xml:space="preserve"><value>Das Suchmuster für Frachtpositionen „{0}“ ist kein gültiger regulärer Ausdruck.</value></data>
+  <data name="Validation_TenantFileNamePatternInvalid" xml:space="preserve"><value>Das Dateinamensmuster „{0}“ muss {{InvoiceNo}} enthalten und darf keines der Zeichen &lt; &gt; : " / \ | ? * enthalten.</value></data>
+  <data name="Validation_TenantFreightPatternInvalid" xml:space="preserve"><value>Das Suchmuster für Frachtpositionen „{0}“ ist ungültig. Bitte prüfen Sie Klammern und Sonderzeichen.</value></data>
   <data name="Validation_TenantGoodsLocationAddressIncomplete" xml:space="preserve"><value>Die Anschrift des Warenorts „{0}“ ist unvollständig (Name, Straße, PLZ und Ort sind Pflicht).</value></data>
-  <data name="Validation_TenantGoodsLocationMissing" xml:space="preserve"><value>Es ist kein Warenort angelegt.</value></data>
+  <data name="Validation_TenantGoodsLocationMissing" xml:space="preserve"><value>Es ist kein Warenort angelegt. Bitte legen Sie mindestens einen Warenort an.</value></data>
   <data name="Validation_TenantHolidayRegionInvalid" xml:space="preserve"><value>Die Feiertagsregion „{0}“ ist ungültig. Erwartet wird ein Bundesland-Code wie DE-BW.</value></data>
   <data name="Validation_TenantIncotermFallbackInvalid" xml:space="preserve"><value>Die Ersatz-Lieferbedingung „{0}“ ist ungültig. Erwartet werden 3 Buchstaben, z. B. DAP.</value></data>
   <data name="Validation_TenantLayoutMissing" xml:space="preserve"><value>Dem Mandanten ist kein Rechnungslayout zugeordnet.</value></data>
@@ -50,13 +51,14 @@
   <data name="Validation_TenantNumberNegative" xml:space="preserve"><value>Der Wert darf nicht negativ sein.</value></data>
   <data name="Validation_TenantPackagesTextInvalid" xml:space="preserve"><value>Der Packstücktext „{0}“ muss den Platzhalter {{0}} für die Anzahl enthalten.</value></data>
   <data name="Validation_TenantPartnerNumberMissing" xml:space="preserve"><value>Die Partnernummer der Zollsoftware fehlt.</value></data>
-  <data name="Validation_TenantPlaceholderValue" xml:space="preserve"><value>Der Wert ist noch ein Platzhalter (TODO). Bitte tragen Sie den echten Wert ein.</value></data>
+  <data name="Validation_TenantPlaceholderValue" xml:space="preserve"><value>Der Wert ist noch ein Platzhalter. Bitte tragen Sie den richtigen Wert ein.</value></data>
   <data name="Validation_TenantPreferenceLanguageUnsupported" xml:space="preserve"><value>Die Sprache „{0}“ wird für Präferenztexte nicht unterstützt. Erlaubt sind de und en.</value></data>
-  <data name="Validation_TenantPreferenceStatementMissing" xml:space="preserve"><value>Der Präferenztext „{0}“ fehlt.</value></data>
+  <data name="Validation_TenantPreferenceStatementMissing" xml:space="preserve"><value>Ein Präferenztext fehlt (Eintrag „{0}“). Bitte ergänzen Sie ihn in den Präferenzeinstellungen.</value></data>
   <data name="Validation_TenantPreferenceThresholdMissing" xml:space="preserve"><value>Für Präferenz ohne Bewilligung fehlt die Wertgrenze.</value></data>
-  <data name="Validation_TenantPresentationSettingsInvalid" xml:space="preserve"><value>Die Einstellungen zum Gestellungsdatum sind unstimmig (Arbeitstage mindestens 1, Zeitfenster von vor bis).</value></data>
+  <data name="Validation_TenantPresentationSettingsInvalid" xml:space="preserve"><value>Die Einstellungen zum Gestellungsdatum passen nicht zusammen: Die Arbeitstage müssen mindestens 1 sein, und das Zeitfenster muss vor seinem Ende beginnen.</value></data>
   <data name="Validation_TenantSpecialUnitPrefixInvalid" xml:space="preserve"><value>Der Warentarifnummern-Anfang „{0}“ für besondere Maßeinheiten ist ungültig. Erwartet werden 1 bis 8 Ziffern.</value></data>
   <data name="Validation_TenantStorageFolderMissing" xml:space="preserve"><value>Der Ablageordner fehlt.</value></data>
+  <data name="Validation_TenantTextContainsControlCharacters" xml:space="preserve"><value>Der Text enthält unzulässige Steuerzeichen (z. B. Zeilenumbrüche). Bitte entfernen Sie diese.</value></data>
   <data name="Validation_TenantTransitCountryInvalid" xml:space="preserve"><value>Das Transitland „{0}“ ist kein gültiger Ländercode.</value></data>
   <data name="Validation_TenantTransportModeInvalid" xml:space="preserve"><value>Der Verkehrszweig „{0}“ ist ungültig. Erwartet wird eine Ziffer, z. B. 3 für Straßenverkehr.</value></data>
   <data name="Value_CountryCodeInvalid" xml:space="preserve"><value>Der Ländercode „{0}“ ist ungültig. Erwartet werden 2 Buchstaben (ISO 3166).</value></data>

@@ -20,7 +20,7 @@ internal sealed class FileLock : IDisposable
         var deadline = timeProvider.GetUtcNow() + options.LockTimeout;
         while (true)
         {
-            var handle = TryOpen(lockPath);
+            var (handle, held) = TryOpen(lockPath);
             if (handle is not null)
             {
                 return new FileLock(handle);
@@ -28,7 +28,10 @@ internal sealed class FileLock : IDisposable
 
             if (timeProvider.GetUtcNow() >= deadline)
             {
-                return OperationError.Create(ErrorKind.Locked, StorageMessageKeys.Locked, itemName);
+                // Only a sharing violation means another writer; anything else (e.g. missing rights) is a failure.
+                return held
+                    ? OperationError.Create(ErrorKind.Locked, StorageMessageKeys.Locked, itemName)
+                    : OperationError.Create(ErrorKind.StorageFailure, StorageMessageKeys.Failure, itemName) with { Detail = "lock file not accessible" };
             }
 
             await Task.Delay(options.LockRetryDelay, timeProvider, cancellationToken).ConfigureAwait(false);
@@ -37,21 +40,24 @@ internal sealed class FileLock : IDisposable
 
     public void Dispose() => _handle.Dispose();
 
-    private static FileStream? TryOpen(string lockPath)
+    private const int SharingViolation = unchecked((int)0x80070020);
+
+    /// <returns>The handle, or null and whether the failure was a sharing violation (lock held by another writer).</returns>
+    private static (FileStream? Handle, bool HeldByOther) TryOpen(string lockPath)
     {
         try
         {
-            return new FileStream(
-                lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, bufferSize: 1, FileOptions.DeleteOnClose);
+            return (new FileStream(
+                lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, bufferSize: 1, FileOptions.DeleteOnClose), false);
         }
-        catch (IOException)
+        catch (IOException exception)
         {
-            return null;
+            return (null, exception.HResult == SharingViolation);
         }
         catch (UnauthorizedAccessException)
         {
-            // A lock file being deleted by its previous holder can briefly deny access.
-            return null;
+            // A lock file being deleted by its previous holder briefly denies access; retried until the deadline.
+            return (null, false);
         }
     }
 }

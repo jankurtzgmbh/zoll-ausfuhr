@@ -69,18 +69,24 @@ public static class GlobalSettingsValidator
 
     private static void ValidateLimits(FormatLimits limits, List<ValidationIssue> issues)
     {
-        AddIfNotPositive(limits.InvoiceNumberMaxLength, "limits.invoiceNumberMaxLength", issues);
-        AddIfNotPositive(limits.DescriptionMaxLength, "limits.descriptionMaxLength", issues);
-        AddIfNotPositive(limits.MaxDeclarationItems, "limits.maxDeclarationItems", issues);
-        AddIfNotPositive(limits.SimplifiedProcedureMaxValueEur, "limits.simplifiedProcedureMaxValueEur", issues);
-        AddIfNotPositive(limits.SimplifiedProcedureMaxGrossKg, "limits.simplifiedProcedureMaxGrossKg", issues);
+        AddIfNotPositive(limits.InvoiceNumberMaxLength, "invoiceNumberMaxLength", issues);
+        AddIfNotPositive(limits.DescriptionMaxLength, "descriptionMaxLength", issues);
+        AddIfNotPositive(limits.MaxDeclarationItems, "maxDeclarationItems", issues);
+        AddIfNotPositive(limits.CompanyNumberMaxDigits, "companyNumberMaxDigits", issues);
+        AddIfNotPositive(limits.BranchMaxDigits, "branchMaxDigits", issues);
+        AddIfNotPositive(limits.ContactNameMaxLength, "contactNameMaxLength", issues);
+        AddIfNotPositive(limits.ContactPhoneMaxLength, "contactPhoneMaxLength", issues);
+        AddIfNotPositive(limits.ContactEmailMaxLength, "contactEmailMaxLength", issues);
+        AddIfNotPositive(limits.SimplifiedProcedureMaxValueEur, "simplifiedProcedureMaxValueEur", issues);
+        AddIfNotPositive(limits.SimplifiedProcedureMaxGrossKg, "simplifiedProcedureMaxGrossKg", issues);
     }
 
-    private static void AddIfNotPositive(decimal value, string field, List<ValidationIssue> issues)
+    private static void AddIfNotPositive(decimal value, string name, List<ValidationIssue> issues)
     {
         if (value <= 0m)
         {
-            issues.Add(GlobalSettingsIssues.LimitInvalid.For(field));
+            // The argument is the property name as the administrator sees it in global.json.
+            issues.Add(GlobalSettingsIssues.LimitInvalid.For("limits." + name, name));
         }
     }
 

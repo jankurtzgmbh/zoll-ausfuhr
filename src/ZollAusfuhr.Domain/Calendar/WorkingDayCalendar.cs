@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 namespace ZollAusfuhr.Domain.Calendar;
 
 /// <summary>
@@ -8,6 +10,7 @@ public sealed class WorkingDayCalendar
 {
     private readonly HolidayRegion _region;
     private readonly HashSet<DateOnly> _closureDays;
+    private readonly ConcurrentDictionary<int, IReadOnlySet<DateOnly>> _holidays = new();
 
     /// <summary>Initializes a new instance of the <see cref="WorkingDayCalendar"/> class.</summary>
     /// <param name="region">The region whose public holidays apply.</param>
@@ -26,7 +29,7 @@ public sealed class WorkingDayCalendar
     public bool IsWorkingDay(DateOnly day) =>
         day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday)
         && !_closureDays.Contains(day)
-        && !GermanPublicHolidays.For(day.Year, _region).Contains(day);
+        && !_holidays.GetOrAdd(day.Year, year => GermanPublicHolidays.For(year, _region)).Contains(day);
 
     /// <summary>Returns the working day that lies <paramref name="count"/> working days after <paramref name="start"/>.</summary>
     /// <param name="start">The day to count from; it is not counted itself.</param>
@@ -51,11 +54,14 @@ public sealed class WorkingDayCalendar
     /// <summary>Counts the working days after <paramref name="from"/> up to and including <paramref name="to"/>.</summary>
     /// <param name="from">The start day (not counted).</param>
     /// <param name="to">The end day (counted if it is a working day).</param>
-    /// <returns>The number of working days; 0 if <paramref name="to"/> is not after <paramref name="from"/>.</returns>
-    public int CountWorkingDays(DateOnly from, DateOnly to)
+    /// <param name="limit">Stop counting once this number is reached.</param>
+    /// <returns>
+    /// The number of working days, at most <paramref name="limit"/>; 0 if <paramref name="to"/> is not after <paramref name="from"/>.
+    /// </returns>
+    public int CountWorkingDays(DateOnly from, DateOnly to, int limit = int.MaxValue)
     {
         var count = 0;
-        for (var day = from.AddDays(1); day <= to; day = day.AddDays(1))
+        for (var day = from.AddDays(1); day <= to && count < limit; day = day.AddDays(1))
         {
             if (IsWorkingDay(day))
             {

@@ -118,4 +118,7 @@ public static class TenantIssues
 
     /// <summary>TEN038: a customs office is not in the global catalogue.</summary>
     public static readonly IssueDefinition CustomsOfficeUnknown = new("TEN038", Severity.Warning, "Validation_TenantCustomsOfficeUnknown");
+
+    /// <summary>TEN039: a text contains control characters such as line breaks.</summary>
+    public static readonly IssueDefinition TextContainsControlCharacters = new("TEN039", Severity.Error, "Validation_TenantTextContainsControlCharacters");
 }

@@ -6,6 +6,11 @@ namespace ZollAusfuhr.Domain.Common;
 /// <param name="Arguments">Values inserted into the message, in order.</param>
 public sealed record OperationError(ErrorKind Kind, string MessageKey, IReadOnlyList<string> Arguments)
 {
+    /// <summary>
+    /// Gets technical details for logs and diagnostics (exception text, field path). Never part of the user message.
+    /// </summary>
+    public string? Detail { get; init; }
+
     /// <summary>Creates an error with message arguments.</summary>
     /// <param name="kind">The category of the failure.</param>
     /// <param name="messageKey">The resource key of the German user message.</param>

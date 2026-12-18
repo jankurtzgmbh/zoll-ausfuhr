@@ -107,6 +107,11 @@
     "invoiceNumberMaxLength": 22,
     "descriptionMaxLength": 280,
     "maxDeclarationItems": 999,
+    "companyNumberMaxDigits": 3,
+    "branchMaxDigits": 4,
+    "contactNameMaxLength": 70,
+    "contactPhoneMaxLength": 35,
+    "contactEmailMaxLength": 256,
     "simplifiedProcedureMaxValueEur": 1000,
     "simplifiedProcedureMaxGrossKg": 1000
   }

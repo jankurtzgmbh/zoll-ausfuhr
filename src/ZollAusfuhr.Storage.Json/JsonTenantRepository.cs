@@ -29,6 +29,7 @@ public sealed class JsonTenantRepository : ITenantRepository
     /// <inheritdoc/>
     public Task<Result<IReadOnlyList<TenantId>>> ListAsync(CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         try
         {
             if (!Directory.Exists(_paths.TenantsFolder))
@@ -47,7 +48,9 @@ public sealed class JsonTenantRepository : ITenantRepository
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             return Task.FromResult(Result.Fail<IReadOnlyList<TenantId>>(
-                OperationError.Create(ErrorKind.StorageFailure, StorageMessageKeys.Failure, ConfigurationPaths.TenantsFolderName, exception.Message)));
+                OperationError.Create(ErrorKind.StorageFailure, StorageMessageKeys.Failure, ConfigurationPaths.TenantsFolderName)
+                    with
+                { Detail = exception.Message }));
         }
     }
 
@@ -65,17 +68,20 @@ public sealed class JsonTenantRepository : ITenantRepository
         var dto = read.Value;
         if (!string.Equals(dto.Id, id.Value, StringComparison.OrdinalIgnoreCase))
         {
-            return OperationError.Create(ErrorKind.Invalid, StorageMessageKeys.TenantIdMismatch, id.Value, dto.Id ?? string.Empty);
+            var stored = dto.Id ?? string.Empty;
+            return OperationError.Create(
+                ErrorKind.Invalid, StorageMessageKeys.TenantIdMismatch, id.Value, stored.Length > 32 ? stored[..32] + "…" : stored);
         }
 
         try
         {
-            var tenant = TenantMapper.ToDomain(dto, id);
+            // Keep the casing stored in the file, so that a case-insensitive lookup never rewrites the ID.
+            var tenant = TenantMapper.ToDomain(dto, TenantId.TryCreate(dto.Id!).Value);
             return new StoredDocument<Tenant>(tenant, dto.Revision, LogoIssues(tenant));
         }
         catch (MappingException exception)
         {
-            return OperationError.Create(ErrorKind.Invalid, StorageMessageKeys.InvalidContent, itemName, exception.Field);
+            return OperationError.Create(ErrorKind.Invalid, StorageMessageKeys.InvalidContent, itemName) with { Detail = exception.Field };
         }
     }
 

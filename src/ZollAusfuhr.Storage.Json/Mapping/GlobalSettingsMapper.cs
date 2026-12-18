@@ -11,7 +11,7 @@ internal static class GlobalSettingsMapper
         var limits = dto.Limits ?? new LimitsDto();
         return new GlobalSettings
         {
-            EuMemberStates = dto.EuMemberStates ?? [],
+            EuMemberStates = [.. dto.EuMemberStates ?? []],
             CountryNames = Copy(dto.CountryNames),
             FederalStates = Copy(dto.FederalStates),
             CustomsOffices = Copy(dto.CustomsOffices),
@@ -21,6 +21,11 @@ internal static class GlobalSettingsMapper
                 InvoiceNumberMaxLength = limits.InvoiceNumberMaxLength ?? defaults.InvoiceNumberMaxLength,
                 DescriptionMaxLength = limits.DescriptionMaxLength ?? defaults.DescriptionMaxLength,
                 MaxDeclarationItems = limits.MaxDeclarationItems ?? defaults.MaxDeclarationItems,
+                CompanyNumberMaxDigits = limits.CompanyNumberMaxDigits ?? defaults.CompanyNumberMaxDigits,
+                BranchMaxDigits = limits.BranchMaxDigits ?? defaults.BranchMaxDigits,
+                ContactNameMaxLength = limits.ContactNameMaxLength ?? defaults.ContactNameMaxLength,
+                ContactPhoneMaxLength = limits.ContactPhoneMaxLength ?? defaults.ContactPhoneMaxLength,
+                ContactEmailMaxLength = limits.ContactEmailMaxLength ?? defaults.ContactEmailMaxLength,
                 SimplifiedProcedureMaxValueEur = limits.SimplifiedProcedureMaxValueEur ?? defaults.SimplifiedProcedureMaxValueEur,
                 SimplifiedProcedureMaxGrossKg = limits.SimplifiedProcedureMaxGrossKg ?? defaults.SimplifiedProcedureMaxGrossKg,
             },
@@ -41,6 +46,11 @@ internal static class GlobalSettingsMapper
             InvoiceNumberMaxLength = settings.Limits.InvoiceNumberMaxLength,
             DescriptionMaxLength = settings.Limits.DescriptionMaxLength,
             MaxDeclarationItems = settings.Limits.MaxDeclarationItems,
+            CompanyNumberMaxDigits = settings.Limits.CompanyNumberMaxDigits,
+            BranchMaxDigits = settings.Limits.BranchMaxDigits,
+            ContactNameMaxLength = settings.Limits.ContactNameMaxLength,
+            ContactPhoneMaxLength = settings.Limits.ContactPhoneMaxLength,
+            ContactEmailMaxLength = settings.Limits.ContactEmailMaxLength,
             SimplifiedProcedureMaxValueEur = settings.Limits.SimplifiedProcedureMaxValueEur,
             SimplifiedProcedureMaxGrossKg = settings.Limits.SimplifiedProcedureMaxGrossKg,
         },

@@ -14,7 +14,7 @@ internal static class RulesMapper
             LoadCarrierWeightKg = dto.LoadCarrierWeightKg ?? defaults.LoadCarrierWeightKg,
             PackagesText = dto.PackagesText ?? string.Empty,
             PackagesTextRepacked = dto.PackagesTextRepacked ?? string.Empty,
-            SpecialUnitHsPrefixes = dto.SpecialUnitHsPrefixes ?? [],
+            SpecialUnitHsPrefixes = [.. dto.SpecialUnitHsPrefixes ?? []],
             DefaultFederalStateOfOrigin = dto.DefaultFederalStateOfOrigin ?? string.Empty,
             IncotermFallback = dto.IncotermFallback ?? string.Empty,
             DefaultConsignee = dto.DefaultConsignee ?? defaults.DefaultConsignee,

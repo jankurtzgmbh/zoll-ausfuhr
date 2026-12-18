@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>ZollAusfuhr.Cli</RootNamespace>
+    <!-- XML documentation is required for Domain and Application only (coding guidelines); adapters, hosts and tests document where useful. -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <OutputType>Exe</OutputType>
     <AssemblyName>ZollAusfuhr.Cli</AssemblyName>

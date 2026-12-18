@@ -133,6 +133,8 @@ public sealed class ValueObjectTests
     [InlineData("AUX")]
     [InlineData("PRN")]
     [InlineData("COM1")]
+    [InlineData("COM0")]
+    [InlineData("LPT0")]
     [InlineData("lpt9")]
     public void TenantIdRejectsWindowsDeviceNames(string input)
     {

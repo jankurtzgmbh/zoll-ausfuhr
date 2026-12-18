@@ -37,7 +37,7 @@ public sealed class CliApplicationTests : IDisposable
         exitCode.ShouldBe(ExitCodes.Ok);
         _out.ToString().ShouldContain("MUSTER");
         _out.ToString().ShouldContain("bereit");
-        _out.ToString().ShouldContain("1 Mandant(en) geprüft, 1 bereit.");
+        _out.ToString().ShouldContain("Geprüfte Mandanten: 1, davon bereit: 1.");
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class CliApplicationTests : IDisposable
         var exitCode = await Run("tenants", "validate", "MUSTER", "--config", _config);
 
         exitCode.ShouldBe(ExitCodes.ValidationErrors);
-        _out.ToString().ShouldContain("[Fehler] TEN002 customsSoftware.eori: Der Wert ist noch ein Platzhalter (TODO).");
+        _out.ToString().ShouldContain("[Fehler] TEN002 customsSoftware.eori: Der Wert ist noch ein Platzhalter.");
         _out.ToString().ShouldContain("unvollständig");
     }
 
@@ -69,7 +69,7 @@ public sealed class CliApplicationTests : IDisposable
 
         (await Run("tenants", "validate", "--config", _config)).ShouldBe(ExitCodes.ValidationErrors);
         _out.ToString().ShouldContain("nicht lesbar");
-        _out.ToString().ShouldContain("ist fehlerhaft");
+        _out.ToString().ShouldContain("enthält in Zeile");
     }
 
     [Fact]

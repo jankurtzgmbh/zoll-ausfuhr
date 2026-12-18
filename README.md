@@ -42,7 +42,7 @@ dotnet run --project src/ZollAusfuhr.Cli -- tenants list --config samples/config
 dotnet run --project src/ZollAusfuhr.Cli -- tenants validate MUSTER --config samples/config
 ```
 
-Exit codes: 0 success, 1 validation errors or unreadable configuration, 2 invalid command line, 3 not implemented yet.
+Exit codes: 0 success, 1 validation errors or unreadable configuration, 2 invalid command line, 3 not implemented yet, 70 unexpected error, 130 cancelled. Set `ZOLLAUSFUHR_DEBUG=1` to print technical details of an unexpected error.
 
 ## License
 

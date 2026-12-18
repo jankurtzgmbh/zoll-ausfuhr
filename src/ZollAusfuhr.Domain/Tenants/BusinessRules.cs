@@ -27,7 +27,7 @@ internal static class BusinessRules
 
     private static void ValidatePackagesText(string text, string field, IssueCollector issues)
     {
-        if (issues.IsReal(text, field))
+        if (issues.CheckText(text, field))
         {
             issues.AddIf(!text.Contains("{0}", StringComparison.Ordinal), TenantIssues.PackagesTextInvalid, field, text);
         }

@@ -19,12 +19,12 @@ internal sealed class TenantCommands(TenantService service, MessageCatalog messa
 
         if (checkedTenants.Value.Reports.Count == 0)
         {
-            await console.Out.WriteLineAsync(CliText.Get("Output_NoTenants")).ConfigureAwait(false);
+            await OutAsync(CliText.Get("Output_NoTenants")).ConfigureAwait(false);
         }
 
         foreach (var report in checkedTenants.Value.Reports)
         {
-            await console.Out.WriteLineAsync(CliText.Format("Output_TenantLine", report.Id.Value, report.DisplayName, Status(report))).ConfigureAwait(false);
+            await OutAsync(CliText.Format("Output_TenantLine", report.Id.Value, report.DisplayName, Status(report))).ConfigureAwait(false);
         }
 
         return ExitCodes.Ok;
@@ -38,7 +38,7 @@ internal sealed class TenantCommands(TenantService service, MessageCatalog messa
             var parsed = TenantId.TryCreate(tenant);
             if (!parsed.IsSuccess)
             {
-                await console.Error.WriteLineAsync(messages.Format(parsed.Error!)).ConfigureAwait(false);
+                await ErrorAsync(messages.Format(parsed.Error!)).ConfigureAwait(false);
                 return ExitCodes.Usage;
             }
 
@@ -58,7 +58,7 @@ internal sealed class TenantCommands(TenantService service, MessageCatalog messa
             await WriteReportAsync(report).ConfigureAwait(false);
         }
 
-        await console.Out.WriteLineAsync(CliText.Format("Output_Summary", reports.Count, reports.Count(r => r.IsUsable))).ConfigureAwait(false);
+        await OutAsync(CliText.Format("Output_Summary", reports.Count, reports.Count(r => r.IsUsable))).ConfigureAwait(false);
         var failed = reports.Any(r => !r.IsUsable) || globalIssues.Any(i => i.Severity == Severity.Error);
         return failed ? ExitCodes.ValidationErrors : ExitCodes.Ok;
     }
@@ -70,14 +70,14 @@ internal sealed class TenantCommands(TenantService service, MessageCatalog messa
         var global = await service.LoadGlobalSettingsAsync(cancellationToken).ConfigureAwait(false);
         if (!global.IsSuccess)
         {
-            await console.Error.WriteLineAsync(messages.Format(global.Error!)).ConfigureAwait(false);
+            await ErrorAsync(messages.Format(global.Error!)).ConfigureAwait(false);
             return null;
         }
 
         var reports = await service.ValidateAsync(only, global.Value.Settings, cancellationToken).ConfigureAwait(false);
         if (!reports.IsSuccess)
         {
-            await console.Error.WriteLineAsync(messages.Format(reports.Error!)).ConfigureAwait(false);
+            await ErrorAsync(messages.Format(reports.Error!)).ConfigureAwait(false);
             return null;
         }
 
@@ -91,7 +91,7 @@ internal sealed class TenantCommands(TenantService service, MessageCatalog messa
             return;
         }
 
-        await console.Out.WriteLineAsync(CliText.Get("Output_GlobalSettings")).ConfigureAwait(false);
+        await OutAsync(CliText.Get("Output_GlobalSettings")).ConfigureAwait(false);
         foreach (var issue in issues)
         {
             await WriteIssueAsync(issue).ConfigureAwait(false);
@@ -100,16 +100,16 @@ internal sealed class TenantCommands(TenantService service, MessageCatalog messa
 
     private async Task WriteReportAsync(TenantReport report)
     {
-        await console.Out.WriteLineAsync(CliText.Format("Output_TenantLine", report.Id.Value, report.DisplayName, Status(report))).ConfigureAwait(false);
+        await OutAsync(CliText.Format("Output_TenantLine", report.Id.Value, report.DisplayName, Status(report))).ConfigureAwait(false);
         if (report.LoadError is not null)
         {
-            await console.Out.WriteLineAsync(CliText.Format("Output_LoadErrorLine", messages.Format(report.LoadError))).ConfigureAwait(false);
+            await OutAsync(CliText.Format("Output_LoadErrorLine", messages.Format(report.LoadError))).ConfigureAwait(false);
             return;
         }
 
         if (report.Issues.Count == 0)
         {
-            await console.Out.WriteLineAsync(CliText.Get("Output_NoIssues")).ConfigureAwait(false);
+            await OutAsync(CliText.Get("Output_NoIssues")).ConfigureAwait(false);
         }
 
         foreach (var issue in report.Issues.OrderByDescending(i => i.Severity))
@@ -119,7 +119,15 @@ internal sealed class TenantCommands(TenantService service, MessageCatalog messa
     }
 
     private Task WriteIssueAsync(ValidationIssue issue) =>
-        console.Out.WriteLineAsync(CliText.Format("Output_IssueLine", SeverityText(issue.Severity), issue.Code, issue.Field, messages.Format(issue)));
+        OutAsync(CliText.Format("Output_IssueLine", SeverityText(issue.Severity), issue.Code, issue.Field, messages.Format(issue)));
+
+    // Configuration text is printed as data: control characters could forge or hide lines (threat T8).
+    private Task OutAsync(string line) => console.Out.WriteLineAsync(Printable(line));
+
+    private Task ErrorAsync(string line) => console.Error.WriteLineAsync(Printable(line));
+
+    private static string Printable(string line) =>
+        line.Any(char.IsControl) ? string.Concat(line.Select(c => char.IsControl(c) ? '\uFFFD' : c)) : line;
 
     private static string Status(TenantReport report) =>
         report.LoadError is not null ? CliText.Get("Output_StatusLoadError")

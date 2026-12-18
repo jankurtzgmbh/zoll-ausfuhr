@@ -18,13 +18,14 @@ internal static class JsonOptions
             ReadCommentHandling = JsonCommentHandling.Disallow,
             AllowTrailingCommas = false,
             MaxDepth = 16,
+            AllowDuplicateProperties = false,
             WriteIndented = true,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
 
             // Keep umlauts readable for administrators who edit the files by hand.
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         };
-        options.Converters.Add(new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false));
+        options.Converters.Add(new StrictEnumConverterFactory());
         options.MakeReadOnly(populateMissingResolver: true);
         return options;
     }

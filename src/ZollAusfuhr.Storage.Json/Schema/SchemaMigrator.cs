@@ -26,7 +26,7 @@ public sealed class SchemaMigrator(int currentVersion, IEnumerable<ISchemaMigrat
         ArgumentNullException.ThrowIfNull(document);
         if (!TryReadVersion(document, out var version))
         {
-            return OperationError.Create(ErrorKind.Invalid, StorageMessageKeys.InvalidContent, itemName, VersionProperty);
+            return OperationError.Create(ErrorKind.Invalid, StorageMessageKeys.InvalidContent, itemName) with { Detail = "schemaVersion missing" };
         }
 
         while (version < currentVersion)

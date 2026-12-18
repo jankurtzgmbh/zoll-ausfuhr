@@ -30,7 +30,16 @@ internal sealed class ConfigurationPaths
     public string? FileInTenantFolder(TenantId id, string relativeName)
     {
         var folder = TenantFolder(id);
-        var candidate = Path.GetFullPath(Path.Combine(folder, relativeName));
+        string candidate;
+        try
+        {
+            candidate = Path.GetFullPath(Path.Combine(folder, relativeName));
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return null;
+        }
+
         return IsInside(folder, candidate) ? candidate : null;
     }
 

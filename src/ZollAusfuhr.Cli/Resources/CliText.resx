@@ -11,10 +11,11 @@
   <data name="Command_Tenants" xml:space="preserve"><value>Mandanten anzeigen und prüfen.</value></data>
   <data name="Command_TenantsList" xml:space="preserve"><value>Alle Mandanten mit Status auflisten.</value></data>
   <data name="Command_TenantsValidate" xml:space="preserve"><value>Einstellungen eines oder aller Mandanten prüfen.</value></data>
+  <data name="Error_Cancelled" xml:space="preserve"><value>Der Vorgang wurde abgebrochen.</value></data>
   <data name="Error_ConfigFolderNotFound" xml:space="preserve"><value>Der Konfigurationsordner „{0}“ existiert nicht.</value></data>
-  <data name="Error_ConfigMissing" xml:space="preserve"><value>Kein Konfigurationsordner angegeben. Bitte --config angeben oder die Umgebungsvariable ZOLLAUSFUHR_CONFIG setzen.</value></data>
+  <data name="Error_ConfigMissing" xml:space="preserve"><value>Es ist kein Konfigurationsordner angegeben. Bitte geben Sie --config an oder setzen Sie die Umgebungsvariable ZOLLAUSFUHR_CONFIG.</value></data>
   <data name="Error_NotImplemented" xml:space="preserve"><value>Diese Funktion ist noch nicht umgesetzt.</value></data>
-  <data name="Error_Unexpected" xml:space="preserve"><value>Unerwarteter Fehler. Bitte wenden Sie sich an den Support.</value></data>
+  <data name="Error_Unexpected" xml:space="preserve"><value>Unerwarteter Fehler. Bitte wenden Sie sich an Ihre IT-Betreuung.</value></data>
   <data name="Option_Config" xml:space="preserve"><value>Konfigurationsordner (enthält global.json und tenants\). Alternativ Umgebungsvariable ZOLLAUSFUHR_CONFIG.</value></data>
   <data name="Option_Tenant" xml:space="preserve"><value>Mandantenkürzel (Pflicht).</value></data>
   <data name="Output_GlobalSettings" xml:space="preserve"><value>Globale Einstellungen</value></data>
@@ -25,7 +26,7 @@
   <data name="Output_StatusIncomplete" xml:space="preserve"><value>unvollständig</value></data>
   <data name="Output_StatusLoadError" xml:space="preserve"><value>nicht lesbar</value></data>
   <data name="Output_StatusReady" xml:space="preserve"><value>bereit</value></data>
-  <data name="Output_Summary" xml:space="preserve"><value>{0} Mandant(en) geprüft, {1} bereit.</value></data>
+  <data name="Output_Summary" xml:space="preserve"><value>Geprüfte Mandanten: {0}, davon bereit: {1}.</value></data>
   <data name="Output_TenantLine" xml:space="preserve"><value>{0,-12} {1,-40} {2}</value></data>
   <data name="Root_Description" xml:space="preserve"><value>Zoll-Ausfuhr: Ausfuhranmeldungen aus Handelsrechnungen erstellen (Kommandozeile).</value></data>
   <data name="Severity_Error" xml:space="preserve"><value>Fehler</value></data>

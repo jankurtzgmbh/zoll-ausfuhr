@@ -24,22 +24,34 @@ public static class PresentationDateValidator
 
         if (date < today)
         {
-            return [PresentationIssues.DateInPast.For(Field, date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture))];
+            return [PresentationIssues.DateInPast.For(Field, Format(date))];
+        }
+
+        var farAhead = PresentationIssues.DateFarAhead.For(
+            Field, Format(date), settings.MaxWorkingDaysAhead.ToString(CultureInfo.InvariantCulture));
+
+        // Dates beyond the holiday calendar are always far ahead; checking them would fail.
+        if (date.Year > GermanPublicHolidays.MaxYear)
+        {
+            return [farAhead];
         }
 
         var issues = new List<ValidationIssue>();
         if (!calendar.IsWorkingDay(date))
         {
-            issues.Add(PresentationIssues.DateNotWorkingDay.For(Field, date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)));
+            issues.Add(PresentationIssues.DateNotWorkingDay.For(Field, Format(date)));
         }
 
-        var ahead = calendar.CountWorkingDays(today, date);
+        // Counting stops after the limit, so a typo like 2062 instead of 2026 stays cheap.
+        var limit = settings.MaxWorkingDaysAhead < int.MaxValue ? settings.MaxWorkingDaysAhead + 1 : int.MaxValue;
+        var ahead = calendar.CountWorkingDays(today, date, limit);
         if (ahead > settings.MaxWorkingDaysAhead)
         {
-            issues.Add(PresentationIssues.DateFarAhead.For(
-                Field, ahead.ToString(CultureInfo.InvariantCulture), settings.MaxWorkingDaysAhead.ToString(CultureInfo.InvariantCulture)));
+            issues.Add(farAhead);
         }
 
         return issues;
     }
+
+    private static string Format(DateOnly date) => date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
 }

@@ -4,7 +4,7 @@ namespace ZollAusfuhr.Storage.Json.Dtos;
 
 internal sealed record DestinationPreferenceDto
 {
-    public PreferenceMode Mode { get; init; }
+    public PreferenceMode? Mode { get; init; }
 
     public string? Language { get; init; }
 }

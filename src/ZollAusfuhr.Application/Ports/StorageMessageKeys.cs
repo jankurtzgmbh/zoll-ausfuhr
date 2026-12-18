@@ -15,8 +15,11 @@ public static class StorageMessageKeys
     /// <summary>The file exceeds the size limit. Arguments: item name, limit in bytes.</summary>
     public const string TooLarge = "Storage_TooLarge";
 
-    /// <summary>The file content is not valid. Arguments: item name, technical detail.</summary>
+    /// <summary>The file content is not valid. Arguments: item name. The technical detail is in the error's detail.</summary>
     public const string InvalidContent = "Storage_InvalidContent";
+
+    /// <summary>The file is not valid JSON at a known line. Arguments: item name, line number (1-based).</summary>
+    public const string InvalidContentAtLine = "Storage_InvalidContentAtLine";
 
     /// <summary>The schema version is not supported. Arguments: item name, version.</summary>
     public const string UnsupportedSchema = "Storage_UnsupportedSchema";

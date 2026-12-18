@@ -46,7 +46,23 @@ public sealed class PresentationDateValidatorTests
         var issue = Validate(new DateOnly(2027, 1, 20)).ShouldHaveSingleItem();
 
         issue.Code.ShouldBe("PRES003");
-        issue.Arguments.ShouldBe(["11", "10"]);
+        issue.Arguments.ShouldBe(["20.01.2027", "10"]);
+    }
+
+    [Fact]
+    public void DateBeyondHolidayCalendarIsFarAheadInsteadOfFailing()
+    {
+        var issue = Validate(new DateOnly(2300, 6, 1)).ShouldHaveSingleItem();
+
+        issue.Code.ShouldBe("PRES003");
+    }
+
+    [Fact]
+    public void DistantDateWithinCalendarStopsCountingAtLimit()
+    {
+        var issues = Validate(new DateOnly(2199, 12, 1));
+
+        issues.Select(i => i.Code).ShouldContain("PRES003");
     }
 
     private static IReadOnlyList<ValidationIssue> Validate(DateOnly date) =>

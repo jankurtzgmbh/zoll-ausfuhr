@@ -128,7 +128,57 @@ public sealed class JsonTenantRepositoryTests : IDisposable
         { """{"schemaVersion":0,"id":"MUSTER"}""", ErrorKind.Unsupported },
         { "[1,2]", ErrorKind.Invalid },
         { "not json", ErrorKind.Invalid },
+        { """{"schemaVersion":1,"id":"MUSTER","id":"MUSTER"}""", ErrorKind.Invalid },
+        { """{"schemaVersion":1,"id":"MUSTER","customsSoftware":{"eori":"DE0000000","eori":"DE1111111"}}""", ErrorKind.Invalid },
+        { """{"schemaVersion":1,"id":"MUSTER","goodsLocations":[null]}""", ErrorKind.Invalid },
+        { """{"schemaVersion":1,"id":"MUSTER","destinationCountries":[null]}""", ErrorKind.Invalid },
+        { """{"schemaVersion":1,"id":"MUSTER","layouts":[null]}""", ErrorKind.Invalid },
+        { """{"schemaVersion":1,"id":"MUSTER","preference":{"statements":{"ApprovedExporter.de":null}}}""", ErrorKind.Invalid },
+        { """{"schemaVersion":1,"id":"MUSTER","rules":{"specialUnitHsPrefixes":[null]}}""", ErrorKind.Invalid },
+        { """{"schemaVersion":1,"id":"MUSTER","destinationCountries":[{"country":"CH","preference":{"language":"de"}}]}""", ErrorKind.Invalid },
+        { """{"schemaVersion":1,"id":"MUSTER","preference":{"defaultMode":"approvedexporter"}}""", ErrorKind.Invalid },
+        { """{"schemaVersion":1,"id":"MUSTER","preference":{"defaultMode":"ApprovedExporter, RegisteredExporter"}}""", ErrorKind.Invalid },
     };
+
+    [Fact]
+    public async Task DuplicateKeyBlocksSavingInsteadOfFailing()
+    {
+        _folder.Write("tenants/MUSTER/tenant.json", """{"schemaVersion":1,"revision":1,"revision":2,"id":"MUSTER"}""");
+
+        (await Repository().SaveAsync(new Tenant(Muster), 1, CancellationToken.None)).Error!.Kind.ShouldBe(ErrorKind.Invalid);
+    }
+
+    [Fact]
+    public async Task InvalidJsonReportsTheLineAndKeepsTechnicalDetailsOutOfTheMessage()
+    {
+        _folder.Write("tenants/MUSTER/tenant.json", "{\n\"schemaVersion\":1,\n\"id\":\"MUSTER\",,\n}");
+
+        var error = (await Repository().LoadAsync(Muster, CancellationToken.None)).Error!;
+
+        error.MessageKey.ShouldBe("Storage_InvalidContentAtLine");
+        error.Arguments.ShouldBe(["tenants/MUSTER/tenant.json", "3"]);
+        error.Detail.ShouldNotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task LoadKeepsTheIdCasingStoredInTheFile()
+    {
+        _folder.Write("tenants/MUSTER/tenant.json", """{"schemaVersion":1,"id":"MUSTER"}""");
+
+        var stored = (await Repository().LoadAsync(TenantId.TryCreate("muster").Value, CancellationToken.None)).Value;
+
+        stored.Value.Id.Value.ShouldBe("MUSTER");
+    }
+
+    [Fact]
+    public async Task LogoNameWithNullCharacterIsReportedAsMissing()
+    {
+        _folder.Write("tenants/MUSTER/tenant.json", """{"schemaVersion":1,"id":"MUSTER","logo":"a\u0000b.png"}""");
+
+        var stored = (await Repository().LoadAsync(Muster, CancellationToken.None)).Value;
+
+        stored.StorageIssues.ShouldHaveSingleItem().Code.ShouldBe("TEN035");
+    }
 
     [Theory]
     [MemberData(nameof(MalformedFiles))]

@@ -11,7 +11,8 @@ public sealed class PresentationDateService(TimeProvider timeProvider)
     /// <summary>The time zone of all German goods locations.</summary>
     public const string TimeZoneId = "Europe/Berlin";
 
-    private static readonly TimeZoneInfo GermanTime = TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId);
+    // Resolved on first use so that a missing time zone fails one call, not the type initializer.
+    private static readonly Lazy<TimeZoneInfo> GermanTimeZone = new(() => TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId));
 
     /// <summary>Proposes the presentation date for a declaration prepared now.</summary>
     /// <param name="tenant">The tenant (presentation settings and closure days).</param>
@@ -53,5 +54,5 @@ public sealed class PresentationDateService(TimeProvider timeProvider)
             : region.Error!;
     }
 
-    private DateTime LocalNow() => TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), GermanTime).DateTime;
+    private DateTime LocalNow() => TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), GermanTimeZone.Value).DateTime;
 }

@@ -58,6 +58,7 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | TEN036 | Info | No marker texts are configured, so the tenant check of loaded invoices is off. |
 | TEN037 | Warning | No layout profile is assigned. |
 | TEN038 | Warning | A customs office is not in the global catalogue. |
+| TEN039 | Error | A text contains control characters such as line breaks or escape sequences. |
 
 Notes:
 

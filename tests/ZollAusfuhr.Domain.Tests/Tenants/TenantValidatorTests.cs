@@ -32,6 +32,8 @@ public sealed class TenantValidatorTests
     {
         { "TEN001", "displayName", t => t with { DisplayName = " " } },
         { "TEN002", "contact.name", t => t with { Contact = t.Contact with { Name = "TODO" } } },
+        { "TEN039", "displayName", t => t with { DisplayName = "Muster\r\nMUSTER2 bereit" } },
+        { "TEN039", "goodsLocations[0].street", t => t with { GoodsLocations = [t.GoodsLocations[0] with { Street = "Weg 1\u001b[2J" }] } },
         { "TEN003", "customsSoftware.companyNumber", t => t with { CustomsSoftware = t.CustomsSoftware with { CompanyNumber = "1234" } } },
         { "TEN004", "customsSoftware.partnerNumber", t => t with { CustomsSoftware = t.CustomsSoftware with { PartnerNumber = "" } } },
         { "TEN005", "customsSoftware.customerNumber", t => t with { CustomsSoftware = t.CustomsSoftware with { CustomerNumber = "" } } },

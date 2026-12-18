@@ -14,4 +14,10 @@ public static class ExitCodes
 
     /// <summary>The command is not implemented yet.</summary>
     public const int NotImplemented = 3;
+
+    /// <summary>An unexpected error occurred (a defect, not a validation result).</summary>
+    public const int Unexpected = 70;
+
+    /// <summary>The run was cancelled with Ctrl+C.</summary>
+    public const int Cancelled = 130;
 }
