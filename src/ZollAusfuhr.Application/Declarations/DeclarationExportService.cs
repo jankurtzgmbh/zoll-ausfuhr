@@ -1,4 +1,5 @@
 using ZollAusfuhr.Application.Ports;
+using ZollAusfuhr.Application.Presentation;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.Declarations;
@@ -15,11 +16,13 @@ namespace ZollAusfuhr.Application.Declarations;
 /// <param name="checker">Reads and validates the document.</param>
 /// <param name="serializer">Creates the file content.</param>
 /// <param name="store">Writes the files.</param>
+/// <param name="presentation">Proposes and checks the presentation date.</param>
 /// <param name="time">The clock; the local time is part of the file name.</param>
 public sealed class DeclarationExportService(
     InvoiceCheckService checker,
     IDeclarationSerializer serializer,
     IDeclarationFileStore store,
+    PresentationDateService presentation,
     TimeProvider time)
 {
     /// <summary>Exports the declaration(s) of a document.</summary>
@@ -61,18 +64,13 @@ public sealed class DeclarationExportService(
     {
         ArgumentNullException.ThrowIfNull(tenantId);
         ArgumentNullException.ThrowIfNull(input);
-        var checkedDocument = await checker.CheckAsync(tenantId, path, cancellationToken).ConfigureAwait(false);
+        var checkedDocument = await checker.CheckAsync(tenantId, path, input.Manual, cancellationToken).ConfigureAwait(false);
         if (!checkedDocument.IsSuccess)
         {
             return checkedDocument.Error!;
         }
 
         var report = checkedDocument.Value;
-        if (IsBlocked(report.Check))
-        {
-            return new DeclarationPreparation(report, [], []);
-        }
-
         var tenant = report.Read.Tenant;
         var invoices = report.Read.Document.Invoices.Select(extracted => extracted.Invoice).ToList();
         var groups = tenant.Rules.ShipmentDeclaration == ShipmentDeclarationMode.OneDeclarationPerInvoice
@@ -83,7 +81,24 @@ public sealed class DeclarationExportService(
             return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.InputForOneDeclaration);
         }
 
-        var issues = new List<ValidationIssue>();
+        if (IsBlocked(report.Check))
+        {
+            return new DeclarationPreparation(report, [], []);
+        }
+
+        var dated = ResolvePresentationDate(tenant, input);
+        if (!dated.IsSuccess)
+        {
+            return dated.Error!;
+        }
+
+        var (date, issues) = dated.Value;
+        if (issues.Any(issue => issue.Severity == Severity.Error))
+        {
+            return new DeclarationPreparation(report, issues, []);
+        }
+
+        input = input with { PresentationDate = date };
         var declarations = new List<ExportDeclaration>();
         foreach (var group in groups)
         {
@@ -119,6 +134,32 @@ public sealed class DeclarationExportService(
     // The same rule as "invoice check": a skipped invoice (EXT002) has no status of its own, so the findings count as well.
     private static bool IsBlocked(InvoiceCheckResult check) =>
         check.Statuses.Contains(InvoiceStatus.DataMissing) || check.Issues.Any(issue => issue.Severity == Severity.Error);
+
+    // Without a date the next working day is proposed from the current time; a date given by the user is checked
+    // (in the past: error; no working day or far ahead: warning). Without a goods location the builder reports the missing location.
+    private Result<(DateOnly Date, List<ValidationIssue> Issues)> ResolvePresentationDate(Tenant tenant, ExportInput input)
+    {
+        var location = PartyReader.SelectLocation(tenant, input);
+        if (location is null)
+        {
+            return (input.PresentationDate ?? DateOnly.FromDateTime(time.GetLocalNow().DateTime), []);
+        }
+
+        // A replay recreates the file of an earlier day; the date was valid then.
+        if (!input.CheckPresentationDate && input.PresentationDate is { } fixedDate)
+        {
+            return (fixedDate, []);
+        }
+
+        if (input.PresentationDate is null)
+        {
+            var proposed = presentation.Propose(tenant, location);
+            return proposed.IsSuccess ? (proposed.Value, []) : proposed.Error!;
+        }
+
+        var checkedDate = presentation.Validate(input.PresentationDate.Value, tenant, location);
+        return checkedDate.IsSuccess ? (input.PresentationDate.Value, [.. checkedDate.Value]) : checkedDate.Error!;
+    }
 
     private async Task<Result<IReadOnlyList<string>>> WriteAsync(Tenant tenant, List<SerializedDeclaration> files, CancellationToken cancellationToken)
     {

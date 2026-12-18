@@ -8,7 +8,7 @@ namespace ZollAusfuhr.Application.Validation;
 /// <summary>Checks the sums, weights and package count of one declaration against the printed totals.</summary>
 internal static class TotalsRules
 {
-    public static void Check(Declaration declaration, Tenant tenant, GlobalSettings global, Findings findings)
+    public static void Check(Declaration declaration, Tenant tenant, GlobalSettings global, ManualEntries manual, Findings findings)
     {
         var items = declaration.Items.ToList();
         if (items.Count > global.Limits.MaxDeclarationItems)
@@ -18,8 +18,8 @@ internal static class TotalsRules
 
         CheckValues(declaration, items, tenant, findings);
         var gross = CheckWeights(declaration, items, tenant, findings);
-        CheckLoadCarriers(declaration, gross, findings);
-        if (declaration.Invoices.Sum(extracted => extracted.Invoice.Packages ?? 0) <= 0)
+        CheckLoadCarriers(declaration, gross, manual, findings);
+        if (declaration.Invoices.Sum(extracted => extracted.Invoice.Packages ?? 0) <= 0 && !manual.HasPackages)
         {
             findings.Add(InvoiceIssues.PackagesMissing, declaration.Carrier, InvoiceFieldNames.Packages);
         }
@@ -106,11 +106,17 @@ internal static class TotalsRules
         return grossSum;
     }
 
-    private static void CheckLoadCarriers(Declaration declaration, decimal gross, Findings findings)
+    private static void CheckLoadCarriers(Declaration declaration, decimal gross, ManualEntries manual, Findings findings)
     {
         var withCarriers = declaration.Invoices.Sum(extracted => extracted.Invoice.GrossMassIncludingLoadCarriers?.Kilograms ?? 0m);
         if (withCarriers <= 0m)
         {
+            // With load carriers given by hand the declaration computes the mass: goods plus carriers at the tenant's weight.
+            if (manual.HasLoadCarriers)
+            {
+                return;
+            }
+
             findings.Add(InvoiceIssues.GrossMassWithLoadCarriersMissing, declaration.Carrier, InvoiceFieldNames.GrossMassIncludingLoadCarriers);
         }
         else if (gross > 0m && withCarriers < gross)

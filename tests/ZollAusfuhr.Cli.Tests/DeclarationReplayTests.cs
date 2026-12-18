@@ -140,7 +140,7 @@ public sealed class DeclarationReplayTests : IDisposable
         var sample = Path.Combine(AppContext.BaseDirectory, "samples", "invoices", "standard-single-invoice.pdf");
         (await CliApplication.RunAsync(
             ["declaration", "export", sample, "--tenant", "MUSTER", "--date", "2026-03-10", "--packages", "4", "--config", _config],
-            new CliConsole(StringWriter.Null, _error, _ => null),
+            new CliConsole(StringWriter.Null, _error, _ => null, new FixedTimeProvider(new DateTimeOffset(2026, 3, 9, 9, 0, 0, TimeSpan.Zero))),
             CancellationToken.None)).ShouldBe(ExitCodes.Ok);
         var exported = Directory.GetFiles(ExportFolder).ShouldHaveSingleItem();
         var reference = ExpDatComparer.ReferenceOf(await File.ReadAllTextAsync(exported, TestContext.Current.CancellationToken)).Value;

@@ -15,8 +15,18 @@ public sealed class InvoiceCheckService(InvoiceReadService reader, IItemMemoryRe
     /// <param name="path">The path of the document.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The invoices with their findings and statuses, or the error of reading the document.</returns>
-    public async Task<Result<InvoiceCheckReport>> CheckAsync(TenantId tenantId, string path, CancellationToken cancellationToken)
+    public Task<Result<InvoiceCheckReport>> CheckAsync(TenantId tenantId, string path, CancellationToken cancellationToken) =>
+        CheckAsync(tenantId, path, ManualEntries.None, cancellationToken);
+
+    /// <summary>Reads and validates a document, taking the data the user gives by hand into account.</summary>
+    /// <param name="tenantId">The tenant.</param>
+    /// <param name="path">The path of the document.</param>
+    /// <param name="manual">Data the user gives by hand; what they cover is not reported as missing.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The invoices with their findings and statuses, or the error of reading the document.</returns>
+    public async Task<Result<InvoiceCheckReport>> CheckAsync(TenantId tenantId, string path, ManualEntries manual, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(manual);
         var read = await reader.ReadAsync(tenantId, path, cancellationToken).ConfigureAwait(false);
         if (!read.IsSuccess)
         {
@@ -29,7 +39,7 @@ public sealed class InvoiceCheckService(InvoiceReadService reader, IItemMemoryRe
             return memory.Error!;
         }
 
-        var check = InvoiceValidator.Validate(read.Value.Document, read.Value.Tenant, read.Value.Global, memory.Value.Value);
+        var check = InvoiceValidator.Validate(read.Value.Document, read.Value.Tenant, read.Value.Global, memory.Value.Value, manual);
         return new InvoiceCheckReport(read.Value, check);
     }
 }

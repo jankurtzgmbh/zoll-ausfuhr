@@ -28,8 +28,20 @@ public static class InvoiceValidator
     /// <param name="global">The global settings.</param>
     /// <param name="memory">The commodity codes and origins remembered for the tenant.</param>
     /// <returns>The findings and the status of every invoice.</returns>
-    public static InvoiceCheckResult Validate(ExtractedDocument document, Tenant tenant, GlobalSettings global, ItemMemory memory)
+    public static InvoiceCheckResult Validate(ExtractedDocument document, Tenant tenant, GlobalSettings global, ItemMemory memory) =>
+        Validate(document, tenant, global, memory, ManualEntries.None);
+
+    /// <summary>Validates the invoices of a document, taking the data the user gives by hand into account.</summary>
+    /// <param name="document">The invoices as read.</param>
+    /// <param name="tenant">The tenant settings.</param>
+    /// <param name="global">The global settings.</param>
+    /// <param name="memory">The commodity codes and origins remembered for the tenant.</param>
+    /// <param name="manual">Data the user gives by hand; what they cover is not reported as missing.</param>
+    /// <returns>The findings and the status of every invoice.</returns>
+    public static InvoiceCheckResult Validate(
+        ExtractedDocument document, Tenant tenant, GlobalSettings global, ItemMemory memory, ManualEntries manual)
     {
+        ArgumentNullException.ThrowIfNull(manual);
         ArgumentNullException.ThrowIfNull(memory);
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(tenant);
@@ -39,14 +51,17 @@ public static class InvoiceValidator
         for (var index = 0; index < document.Invoices.Count; index++)
         {
             var invoice = document.Invoices[index].Invoice;
-            HeaderRules.Check(invoice, index, tenant, global, findings);
+            HeaderRules.Check(invoice, index, tenant, global, manual, findings);
             ItemRules.Check(invoice, index, tenant, memory, findings);
         }
 
         CheckDuplicateNumbers(document, findings);
-        foreach (var declaration in Declaration.Split(document, tenant.Rules.ShipmentDeclaration))
+        var declarations = Declaration.Split(document, tenant.Rules.ShipmentDeclaration);
+        // Packages and load carriers belong to one declaration; for several declarations they are ambiguous and the export refuses them.
+        var perDeclaration = declarations.Count == 1 ? manual : ManualEntries.None;
+        foreach (var declaration in declarations)
         {
-            TotalsRules.Check(declaration, tenant, global, findings);
+            TotalsRules.Check(declaration, tenant, global, perDeclaration, findings);
             PreferenceRules.Check(declaration, tenant, global, findings);
         }
 

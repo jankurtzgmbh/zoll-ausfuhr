@@ -29,6 +29,11 @@ public static class DeclarationBuilder
         ArgumentNullException.ThrowIfNull(global);
         ArgumentNullException.ThrowIfNull(input);
 
+        if (input.PresentationDate is null)
+        {
+            throw new ArgumentException("The presentation date must be set; the export service proposes one.", nameof(input));
+        }
+
         var issues = new List<ValidationIssue>();
         if (invoices.Count == 0 || !invoices.Any(invoice => invoice.Items.Any(ItemGrouper.HasValue)))
         {
@@ -144,8 +149,8 @@ public static class DeclarationBuilder
             Packages = goods.Packages,
             Repacked = input.Repacked,
             LoadCarriers = Math.Max(input.LoadCarriers, 0),
-            PresentationFrom = input.PresentationDate.ToDateTime(tenant.Presentation.TimeWindowFrom),
-            PresentationTo = input.PresentationDate.ToDateTime(tenant.Presentation.TimeWindowTo),
+            PresentationFrom = input.PresentationDate!.Value.ToDateTime(tenant.Presentation.TimeWindowFrom),
+            PresentationTo = input.PresentationDate.Value.ToDateTime(tenant.Presentation.TimeWindowTo),
             Items = items,
         };
     }

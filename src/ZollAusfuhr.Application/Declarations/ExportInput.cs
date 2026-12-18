@@ -1,10 +1,18 @@
+using ZollAusfuhr.Application.Validation;
+
 namespace ZollAusfuhr.Application.Declarations;
 
 /// <summary>What the user confirms before an export (specification 4, step 5); everything else comes from the invoices and the tenant.</summary>
 public sealed record ExportInput
 {
-    /// <summary>Gets the date on which the goods are presented to customs (the time window comes from the tenant).</summary>
-    public required DateOnly PresentationDate { get; init; }
+    /// <summary>
+    /// Gets the date on which the goods are presented to customs (the time window comes from the tenant);
+    /// <see langword="null"/> proposes the next working day from the current time, the tenant's cut-off time and the holidays at the goods location.
+    /// </summary>
+    public DateOnly? PresentationDate { get; init; }
+
+    /// <summary>Gets a value indicating whether a given presentation date is checked (not in the past, a working day); a replay of an earlier export turns this off.</summary>
+    public bool CheckPresentationDate { get; init; } = true;
 
     /// <summary>Gets the number of packages; <see langword="null"/> takes the sum of the packages printed on the invoices.</summary>
     public int? Packages { get; init; }
@@ -20,4 +28,7 @@ public sealed record ExportInput
 
     /// <summary>Gets an exit customs office that replaces the one configured for the destination country (for a country without settings).</summary>
     public string? ExitCustomsOffice { get; init; }
+
+    /// <summary>Gets the entries that stand in for data the invoices lack; the check of the invoices takes them into account.</summary>
+    public ManualEntries Manual => new() { ExitCustomsOffice = ExitCustomsOffice, Packages = Packages, LoadCarriers = LoadCarriers };
 }
