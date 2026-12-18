@@ -66,7 +66,23 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Mess
             await OutAsync(CliText.Format("Output_ExportWritten", file)).ConfigureAwait(false);
         }
 
-        return ExitCodes.Ok;
+        if (outcome.LearnedItems is { } learned)
+        {
+            await OutAsync(CliText.Format("Output_MemoryLearned", learned.Added, learned.Updated, learned.Unchanged, learned.Skipped)).ConfigureAwait(false);
+        }
+
+        foreach (var country in outcome.LearnedExitCountries)
+        {
+            await OutAsync(CliText.Format("Output_ExitOfficeLearned", country)).ConfigureAwait(false);
+        }
+
+        // The files are written, but the log or the memory is not up to date: say so and do not report plain success.
+        foreach (var error in outcome.FollowUpErrors)
+        {
+            await ErrorAsync(CliText.Format("Output_ExportFollowUp", messages.Format(error))).ConfigureAwait(false);
+        }
+
+        return outcome.FollowUpErrors.Count == 0 ? ExitCodes.Ok : ExitCodes.ValidationErrors;
     }
 
     // Document text is printed as data: control characters could forge or hide lines (threat T8).

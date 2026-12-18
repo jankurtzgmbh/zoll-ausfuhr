@@ -15,7 +15,7 @@ internal static class PartyReader
     private const string Germany = "DE";
 
     /// <summary>Mode of transport at the border for a destination without settings (road), as in the previous solution.</summary>
-    private const string DefaultTransportMode = "3";
+    internal const string DefaultTransportMode = "3";
 
     /// <summary>Reads the parties; findings are added to <paramref name="issues"/>.</summary>
     /// <param name="invoices">The invoices of the declaration; the first one provides the header data.</param>

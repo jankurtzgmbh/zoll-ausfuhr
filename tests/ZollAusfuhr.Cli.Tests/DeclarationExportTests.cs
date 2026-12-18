@@ -194,6 +194,85 @@ public sealed class DeclarationExportTests : IDisposable
         Directory.Exists("relative").ShouldBeFalse();
     }
 
+    private string LogFile => Path.Combine(_config, "tenants", "MUSTER", "data", "export-log.jsonl");
+
+    [Fact]
+    public async Task EveryExportIsEnteredInTheExportLogAndTheItemsAreRemembered()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+
+        var line = (await File.ReadAllLinesAsync(LogFile, TestContext.Current.CancellationToken)).ShouldHaveSingleItem();
+        using var entry = System.Text.Json.JsonDocument.Parse(line);
+        var root = entry.RootElement;
+        root.GetProperty("invoiceNumbers").GetArrayLength().ShouldBe(1);
+        root.GetProperty("fileName").GetString().ShouldBe(Path.GetFileName(Directory.GetFiles(OutputFolder).ShouldHaveSingleItem()));
+        DateTimeOffset.Parse(root.GetProperty("timestamp").GetString()!, System.Globalization.CultureInfo.InvariantCulture).ToUniversalTime().ShouldBe(_now);
+        root.GetProperty("user").GetString().ShouldNotBeNullOrWhiteSpace();
+        root.GetProperty("machine").GetString().ShouldNotBeNullOrWhiteSpace();
+        root.GetProperty("acceptedWarnings").GetArrayLength().ShouldBe(0);
+        File.Exists(Path.Combine(_config, "tenants", "MUSTER", "data", "item-customs-data.json")).ShouldBeTrue();
+        _out.ToString().ShouldContain("Artikelgedächtnis");
+    }
+
+    [Fact]
+    public async Task InvoiceThatWasExportedBeforeIsAWarningThatNeedsToBeAccepted()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+        _now = _now.AddMinutes(5);
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.ValidationErrors);
+
+        _out.ToString().ShouldContain("[Warnung] EXP013");
+        _error.ToString().ShouldContain("--accept-warnings");
+        Directory.GetFiles(OutputFolder).ShouldHaveSingleItem();
+        File.ReadAllLines(LogFile).Length.ShouldBe(1);
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.Ok);
+
+        Directory.GetFiles(OutputFolder).Length.ShouldBe(2);
+        var lines = File.ReadAllLines(LogFile);
+        lines.Length.ShouldBe(2);
+        lines[1].ShouldContain("\"acceptedWarnings\":[\"EXP013\"]");
+    }
+
+    [Fact]
+    public async Task UnreadableExportLogStopsTheExport()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(LogFile)!);
+        await File.WriteAllTextAsync(LogFile, "not json\n", TestContext.Current.CancellationToken);
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.ValidationErrors);
+
+        _error.ToString().ShouldContain("Exportprotokoll");
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task ExitCustomsOfficeTypedInForANewCountryIsRememberedForThatCountry()
+    {
+        (await Run(Pdf("unknown-destination"), "--date", "2026-03-10", "--exit-customs-office", "DE004055", "--packages", "3", "--load-carriers", "1")).ShouldBe(ExitCodes.Ok);
+
+        _out.ToString().ShouldContain("Ausgangszollstelle für");
+        var tenantFile = await File.ReadAllTextAsync(Path.Combine(_config, "tenants", "MUSTER", "tenant.json"), TestContext.Current.CancellationToken);
+        tenantFile.ShouldContain("DE004055");
+
+        // The next invoice for the same country needs no entry of the office any more (the other manual entries stay necessary).
+        _now = _now.AddMinutes(5);
+        (await Run(Pdf("unknown-destination"), "--date", "2026-03-10", "--packages", "3", "--load-carriers", "1", "--accept-warnings")).ShouldBe(ExitCodes.Ok);
+    }
+
+    [Fact]
+    public async Task ExitCustomsOfficeOfACountryWithSettingsIsNotChangedByAOneTimeEntry()
+    {
+        var tenantPath = Path.Combine(_config, "tenants", "MUSTER", "tenant.json");
+        var before = await File.ReadAllTextAsync(tenantPath, TestContext.Current.CancellationToken);
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--exit-customs-office", "DE004055")).ShouldBe(ExitCodes.Ok);
+
+        (await File.ReadAllTextAsync(tenantPath, TestContext.Current.CancellationToken)).ShouldBe(before);
+        _out.ToString().ShouldNotContain("Ausgangszollstelle für");
+    }
+
     private static string Pdf(string sample) => Path.Combine(AppContext.BaseDirectory, "samples", "invoices", sample + ".pdf");
 
     private Task<int> Run(string pdf, params string[] options) =>
