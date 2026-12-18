@@ -29,6 +29,11 @@ internal static class ServiceRegistration
         services.AddSingleton<InvoiceReadService>();
         services.AddSingleton<InvoiceCheckService>();
         services.AddSingleton<ItemMemoryService>();
+        services.AddSingleton<IExportLog>(p => new JsonExportLog(p.GetRequiredService<JsonStorageOptions>()));
+        services.AddSingleton(new ExportLogContext(
+            Environment.UserName,
+            Environment.MachineName,
+            typeof(ServiceRegistration).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"));
         services.AddSingleton<IDeclarationSerializer, ExpDatSerializer>();
         services.AddSingleton<IDeclarationFileStore>(new DeclarationFileStore(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)));
         services.AddSingleton<PresentationDateService>();

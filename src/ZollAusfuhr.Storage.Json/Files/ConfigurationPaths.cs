@@ -13,6 +13,7 @@ internal sealed class ConfigurationPaths
     public const string LayoutFileSuffix = ".layout.json";
     public const string DataFolderName = "data";
     public const string ItemMemoryFileName = "item-customs-data.json";
+    public const string ExportLogFileName = "export-log.jsonl";
 
     public ConfigurationPaths(string configRoot)
     {
@@ -34,6 +35,8 @@ internal sealed class ConfigurationPaths
     public string LayoutsFolder(TenantId tenant) => Path.Combine(TenantFolder(tenant), LayoutsFolderName);
 
     public string ItemMemoryFile(TenantId tenant) => Path.Combine(TenantFolder(tenant), DataFolderName, ItemMemoryFileName);
+
+    public string ExportLogFile(TenantId tenant) => Path.Combine(TenantFolder(tenant), DataFolderName, ExportLogFileName);
 
     public string LayoutFile(TenantId tenant, LayoutProfileId id) =>
         Contained(LayoutsFolder(tenant), id.Value + LayoutFileSuffix);

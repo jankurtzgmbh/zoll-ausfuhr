@@ -32,4 +32,13 @@ public static class ExportMessageKeys
 
     /// <summary>The invoice document yields no declaration with the reference of the file. Argument: reference.</summary>
     public const string ReplayReferenceNotFound = "Replay_ReferenceNotFound";
+
+    /// <summary>The export log of the tenant cannot be read; it could hide an invoice that was exported before. Argument: tenant.</summary>
+    public const string LogUnreadable = "Export_LogUnreadable";
+
+    /// <summary>The files were written, but the entry in the export log was not. Argument: file name.</summary>
+    public const string LogNotWritten = "Export_LogNotWritten";
+
+    /// <summary>The files were written, but remembering the items or the exit customs office failed. Argument: what failed.</summary>
+    public const string LearningFailed = "Export_LearningFailed";
 }

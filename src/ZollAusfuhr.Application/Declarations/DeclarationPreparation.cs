@@ -1,6 +1,7 @@
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Domain.Common;
+using ZollAusfuhr.Domain.Declarations;
 
 namespace ZollAusfuhr.Application.Declarations;
 
@@ -10,4 +11,8 @@ namespace ZollAusfuhr.Application.Declarations;
 /// <param name="Files">The files in the order of the declarations; empty if the export is blocked.</param>
 /// <param name="WarningsUnconfirmed">The declarations could be built, but warnings remain that the user has not accepted.</param>
 public sealed record DeclarationPreparation(
-    InvoiceCheckReport Check, IReadOnlyList<ValidationIssue> BuildIssues, IReadOnlyList<SerializedDeclaration> Files, bool WarningsUnconfirmed = false);
+    InvoiceCheckReport Check, IReadOnlyList<ValidationIssue> BuildIssues, IReadOnlyList<SerializedDeclaration> Files, bool WarningsUnconfirmed = false)
+{
+    /// <summary>Gets the declarations behind <see cref="Files"/>, in the same order; empty if the export is blocked.</summary>
+    public IReadOnlyList<ExportDeclaration> Declarations { get; init; } = [];
+}

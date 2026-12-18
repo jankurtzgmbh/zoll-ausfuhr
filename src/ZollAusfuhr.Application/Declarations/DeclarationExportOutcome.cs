@@ -13,4 +13,16 @@ public sealed record DeclarationExportOutcome(
 {
     /// <summary>Gets a value indicating whether files were written.</summary>
     public bool Exported => Files.Count > 0;
+
+    /// <summary>
+    /// Gets the problems after the files were written: the export log or the memory could not be updated. The files stay;
+    /// these errors need attention because the log is what warns about a second export of an invoice.
+    /// </summary>
+    public IReadOnlyList<OperationError> FollowUpErrors { get; init; } = [];
+
+    /// <summary>Gets what was remembered about the items of the invoices; <see langword="null"/> if nothing was written.</summary>
+    public Items.LearnResult? LearnedItems { get; init; }
+
+    /// <summary>Gets the destination countries whose exit customs office was remembered from the entry of the user.</summary>
+    public IReadOnlyList<string> LearnedExitCountries { get; init; } = [];
 }

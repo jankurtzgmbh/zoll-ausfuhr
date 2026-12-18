@@ -14,6 +14,9 @@ public sealed record ExportInput
     /// <summary>Gets a value indicating whether a given presentation date is checked (not in the past, a working day); a replay of an earlier export turns this off.</summary>
     public bool CheckPresentationDate { get; init; } = true;
 
+    /// <summary>Gets a value indicating whether an invoice that the export log knows already is a warning; a replay recreates files of earlier exports and turns this off.</summary>
+    public bool CheckExportLog { get; init; } = true;
+
     /// <summary>Gets the number of packages; <see langword="null"/> takes the sum of the packages printed on the invoices.</summary>
     public int? Packages { get; init; }
 

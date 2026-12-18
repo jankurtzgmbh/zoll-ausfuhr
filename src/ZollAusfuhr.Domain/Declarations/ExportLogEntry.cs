@@ -1,0 +1,47 @@
+namespace ZollAusfuhr.Domain.Declarations;
+
+/// <summary>
+/// One line of the export log of a tenant (specification 10): who exported which declaration when, and with which warnings
+/// accepted on purpose. The log is also the memory that warns about an invoice that was exported before.
+/// </summary>
+public sealed record ExportLogEntry
+{
+    /// <summary>Gets the time of the export.</summary>
+    public required DateTimeOffset Timestamp { get; init; }
+
+    /// <summary>Gets the Windows account that exported.</summary>
+    public required string User { get; init; }
+
+    /// <summary>Gets the machine that exported.</summary>
+    public required string Machine { get; init; }
+
+    /// <summary>Gets the version of the application.</summary>
+    public required string ApplicationVersion { get; init; }
+
+    /// <summary>Gets the numbers of all invoices of the declaration.</summary>
+    public required IReadOnlyList<string> InvoiceNumbers { get; init; }
+
+    /// <summary>Gets the delivery note numbers, separated by commas; empty if there is none.</summary>
+    public string DeliveryNoteReference { get; init; } = string.Empty;
+
+    /// <summary>Gets the destination country.</summary>
+    public required string Destination { get; init; }
+
+    /// <summary>Gets the value of the declaration in the invoice currency.</summary>
+    public required decimal Value { get; init; }
+
+    /// <summary>Gets the currency of <see cref="Value"/>.</summary>
+    public required string Currency { get; init; }
+
+    /// <summary>Gets the gross mass in kilograms.</summary>
+    public required decimal GrossMassKilograms { get; init; }
+
+    /// <summary>Gets the preference mode that applies to the destination.</summary>
+    public required string PreferenceMode { get; init; }
+
+    /// <summary>Gets the name of the file that was written (without folder).</summary>
+    public required string FileName { get; init; }
+
+    /// <summary>Gets the codes of the warnings that the user accepted on purpose.</summary>
+    public IReadOnlyList<string> AcceptedWarnings { get; init; } = [];
+}
