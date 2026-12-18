@@ -25,6 +25,8 @@ All notable changes to this project are documented in this file. The format foll
 - Golden files for all synthetic sample invoices (`tests/ZollAusfuhr.Cli.Tests/Expected`)
 - Invoice validation with the rules of the previous solution and specification 6 and 8 (`INV001`–`INV040`): header, consignee and destination, items, sums and weights per declaration, preference marks; status per invoice (bereit / prüfen / Daten fehlen)
 - Command line: `invoice check <pdf> --tenant <id>` reads and validates a document (text or `--json`); golden files in `tests/ZollAusfuhr.Cli.Tests/ExpectedCheck`
+- Item memory per tenant (`tenants/<ID>/data/item-customs-data.json`): commodity code and origin per item number are proposed when an invoice leaves them out (`INV017`, `INV018`, `INV019` carry the proposal), and a differing printed value is reported as a hint (`INV041`, `INV042`)
+- Command line: `invoice learn <pdf> --tenant <id>` remembers the items of a checked invoice; `items list`, `items set` and `items forget` maintain the memory by hand
 
 ### Changed
 - Configuration files reject duplicate keys, null list entries, missing destination preference modes and enum values that are not exact member names

@@ -11,6 +11,8 @@ internal sealed class ConfigurationPaths
     public const string TenantFileName = "tenant.json";
     public const string LayoutsFolderName = "layouts";
     public const string LayoutFileSuffix = ".layout.json";
+    public const string DataFolderName = "data";
+    public const string ItemMemoryFileName = "item-customs-data.json";
 
     public ConfigurationPaths(string configRoot)
     {
@@ -30,6 +32,8 @@ internal sealed class ConfigurationPaths
     public string TenantFile(TenantId id) => Path.Combine(TenantFolder(id), TenantFileName);
 
     public string LayoutsFolder(TenantId tenant) => Path.Combine(TenantFolder(tenant), LayoutsFolderName);
+
+    public string ItemMemoryFile(TenantId tenant) => Path.Combine(TenantFolder(tenant), DataFolderName, ItemMemoryFileName);
 
     public string LayoutFile(TenantId tenant, LayoutProfileId id) =>
         Contained(LayoutsFolder(tenant), id.Value + LayoutFileSuffix);
@@ -52,6 +56,9 @@ internal sealed class ConfigurationPaths
     }
 
     public static string ItemName(TenantId id) => $"{TenantsFolderName}/{id.Value}/{TenantFileName}";
+
+    public static string ItemMemoryItemName(TenantId tenant) =>
+        $"{TenantsFolderName}/{tenant.Value}/{DataFolderName}/{ItemMemoryFileName}";
 
     public static string LayoutsItemName(TenantId tenant) => $"{TenantsFolderName}/{tenant.Value}/{LayoutsFolderName}";
 

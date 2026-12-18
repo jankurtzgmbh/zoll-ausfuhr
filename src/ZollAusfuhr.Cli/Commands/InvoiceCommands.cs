@@ -1,5 +1,6 @@
 using System.Globalization;
 using ZollAusfuhr.Application.Extraction;
+using ZollAusfuhr.Application.Items;
 using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Cli.Resources;
@@ -10,7 +11,8 @@ using ZollAusfuhr.Domain.ValueObjects;
 namespace ZollAusfuhr.Cli.Commands;
 
 /// <summary>Implements the <c>invoice</c> commands. Returns exit codes; writes German text or JSON.</summary>
-internal sealed class InvoiceCommands(InvoiceReadService service, InvoiceCheckService checker, MessageCatalog messages, CliConsole console)
+internal sealed class InvoiceCommands(
+    InvoiceReadService service, InvoiceCheckService checker, ItemMemoryService memory, MessageCatalog messages, CliConsole console)
 {
     private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
 
@@ -76,6 +78,34 @@ internal sealed class InvoiceCommands(InvoiceReadService service, InvoiceCheckSe
         return failed ? ExitCodes.ValidationErrors : ExitCodes.Ok;
     }
 
+    public async Task<int> LearnAsync(string path, string tenant, CancellationToken cancellationToken)
+    {
+        var tenantId = TenantId.TryCreate(tenant);
+        if (!tenantId.IsSuccess)
+        {
+            await ErrorAsync(messages.Format(tenantId.Error!)).ConfigureAwait(false);
+            return ExitCodes.Usage;
+        }
+
+        var checkedDocument = await checker.CheckAsync(tenantId.Value, path, cancellationToken).ConfigureAwait(false);
+        if (!checkedDocument.IsSuccess)
+        {
+            await ErrorAsync(messages.Format(checkedDocument.Error!)).ConfigureAwait(false);
+            return ExitCodes.ValidationErrors;
+        }
+
+        var learned = await memory.LearnAsync(tenantId.Value, checkedDocument.Value, cancellationToken).ConfigureAwait(false);
+        if (!learned.IsSuccess)
+        {
+            await ErrorAsync(messages.Format(learned.Error!)).ConfigureAwait(false);
+            return ExitCodes.ValidationErrors;
+        }
+
+        var result = learned.Value;
+        await OutAsync(CliText.Format("Output_MemoryLearned", result.Added, result.Updated, result.Unchanged, result.Skipped)).ConfigureAwait(false);
+        return ExitCodes.Ok;
+    }
+
     private async Task WriteCheckTextAsync(InvoiceCheckReport report)
     {
         await OutAsync(CliText.Format("Output_Layout", report.Read.Layout.Value)).ConfigureAwait(false);
@@ -95,6 +125,10 @@ internal sealed class InvoiceCommands(InvoiceReadService service, InvoiceCheckSe
         {
             await OutAsync(CliText.Format(
                 "Output_IssueLine", SeverityText(issue.Severity), issue.Code, issue.Field, messages.Format(issue))).ConfigureAwait(false);
+            if (issue.Suggestion is not null)
+            {
+                await OutAsync(CliText.Format("Output_Suggestion", issue.Suggestion)).ConfigureAwait(false);
+            }
         }
     }
 
