@@ -85,6 +85,21 @@ public sealed class DeclarationExportTests : IDisposable
         ExpDatSchema.Validate(await File.ReadAllBytesAsync(file, TestContext.Current.CancellationToken)).ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task InvoiceWithWarningsIsExportedOnlyAfterTheUserAcceptsThemOnPurpose()
+    {
+        // The sample with many items has the status "prüfen" (a warning), but nothing is missing.
+        (await Run(Pdf("many-items"), "--date", "2026-03-10")).ShouldBe(ExitCodes.ValidationErrors);
+
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+        _out.ToString().ShouldContain("[Warnung]");
+        _error.ToString().ShouldContain("--accept-warnings");
+
+        (await Run(Pdf("many-items"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.Ok);
+
+        Directory.GetFiles(OutputFolder).ShouldHaveSingleItem();
+    }
+
     [Theory]
     [InlineData("--exit-customs-office", "DE004055")]
     [InlineData("--packages", "3")]
@@ -146,11 +161,16 @@ public sealed class DeclarationExportTests : IDisposable
     }
 
     [Fact]
-    public async Task DateWithoutWorkingDayIsReportedAsAWarning()
+    public async Task DateWithoutWorkingDayIsAWarningThatNeedsToBeAccepted()
     {
-        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-14")).ShouldBe(ExitCodes.Ok);
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-14")).ShouldBe(ExitCodes.ValidationErrors);
 
         _out.ToString().ShouldContain("[Warnung] PRES002");
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-14", "--accept-warnings")).ShouldBe(ExitCodes.Ok);
+
+        Directory.GetFiles(OutputFolder).ShouldHaveSingleItem();
     }
 
     [Fact]

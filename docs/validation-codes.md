@@ -25,6 +25,7 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | EXP009 | Warning | A line without a value belongs to no line with a value; its net mass is not declared. |
 | EXP010 | Error | The invoices of one declaration use more than one currency. |
 | EXP011 | Error | Consignee, Incoterm or place of delivery are incomplete. |
+| EXP012 | Error | The invoices of one declaration name different consignees, Incoterms or places of delivery. |
 | EXT001 | Warning | A text at the place of a value is not a valid value (number, date, code). |
 | EXT002 | Error | An invoice starts on a page but its number was not found; the invoice is skipped. |
 | EXT003 | Warning | A line in the item table matches no rule of the layout profile. |

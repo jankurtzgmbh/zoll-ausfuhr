@@ -38,13 +38,48 @@ internal static class PartyReader
         var destination = ReadDestination(invoices, tenant, issues);
         var exit = destination is null ? null : ReadExit(destination, tenant, global, input, issues);
         var location = ReadLocation(tenant, input, issues);
-        if (!header || destination is null || exit is null || location is null)
+        var sameHeader = !header || destination is null || SameHeader(invoices, tenant, (consignee!, incoterm!, place!), issues);
+        if (!header || destination is null || exit is null || location is null || !sameHeader)
         {
             return null;
         }
 
         return new Parties(consignee!, destination, incoterm!, place!, location.Location, location.Office, exit.Office, exit.TransportMode, Route(destination, exit.Transit));
     }
+
+    // The declaration has one header (consignee, delivery terms): the first invoice provides it, so the others must agree.
+    // The countries are compared on their own (EXP002).
+    private static bool SameHeader(IReadOnlyList<Invoice> invoices, Tenant tenant, (Address Consignee, Incoterm Incoterm, string Place) first, List<ValidationIssue> issues)
+    {
+        for (var index = 1; index < invoices.Count; index++)
+        {
+            var (address, block) = HeaderRules.Consignee(invoices[index], tenant);
+            var incoterm = ReadIncoterm(invoices[index], tenant);
+            var place = ReadIncotermPlace(invoices[index], address);
+            var field = address is null || !SameAddress(first.Consignee, address)
+                ? InvoiceFieldNames.Invoice(index, block)
+                : incoterm?.Value != first.Incoterm.Value
+                    ? InvoiceFieldNames.Invoice(index, InvoiceFieldNames.Incoterm)
+                    : !Same(first.Place, place) ? InvoiceFieldNames.Invoice(index, "incotermPlace") : null;
+            if (field is not null)
+            {
+                issues.Add(DeclarationIssues.PartiesDiffer.For(field));
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool SameAddress(Address left, Address right) =>
+        Same(left.Name, right.Name) && Same(left.Addition, right.Addition) && Same(left.Street, right.Street)
+        && Same(left.PostalCode, right.PostalCode) && Same(left.City, right.City);
+
+    // Blanks around and between words and upper or lower case do not make a different address.
+    private static bool Same(string? left, string? right) =>
+        string.Equals(Normalise(left), Normalise(right), StringComparison.OrdinalIgnoreCase);
+
+    private static string Normalise(string? value) => string.Join(' ', (value ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     private static CountryCode? ReadDestination(IReadOnlyList<Invoice> invoices, Tenant tenant, List<ValidationIssue> issues)
     {
