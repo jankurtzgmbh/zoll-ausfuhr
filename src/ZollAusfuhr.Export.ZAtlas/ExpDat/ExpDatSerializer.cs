@@ -18,6 +18,6 @@ public sealed class ExpDatSerializer : IDeclarationSerializer
             return new OperationError(ErrorKind.Invalid, ExportMessageKeys.SchemaViolation, [problems[0]]) { Detail = string.Join('\n', problems) };
         }
 
-        return new SerializedDeclaration(ExpDatFileName.For(declaration.Reference, createdAt), content);
+        return new SerializedDeclaration(ExpDatFileName.For(declaration.Reference, createdAt), content, declaration.Reference);
     }
 }

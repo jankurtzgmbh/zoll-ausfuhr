@@ -31,6 +31,7 @@ internal static class ServiceRegistration
         services.AddSingleton<IDeclarationSerializer, ExpDatSerializer>();
         services.AddSingleton<IDeclarationFileStore>(new DeclarationFileStore(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)));
         services.AddSingleton<DeclarationExportService>();
+        services.AddSingleton<DeclarationReplayService>();
         services.AddSingleton<MessageCatalog>();
         return services;
     }

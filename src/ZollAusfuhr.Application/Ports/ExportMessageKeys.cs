@@ -20,4 +20,16 @@ public static class ExportMessageKeys
 
     /// <summary>Package count or load carriers cannot be given for several declarations at once.</summary>
     public const string InputForOneDeclaration = "Export_InputForOneDeclaration";
+
+    /// <summary>A file to compare is not readable XML or too large. Argument: which file (expected or actual).</summary>
+    public const string CompareXmlInvalid = "Compare_XmlInvalid";
+
+    /// <summary>An element that the replay needs is missing or invalid in the file of the previous solution. Argument: element name.</summary>
+    public const string ReplayElementMissing = "Replay_ElementMissing";
+
+    /// <summary>No goods location of the tenant has the address of the file. Argument: street, postal code and city.</summary>
+    public const string ReplayLocationUnknown = "Replay_LocationUnknown";
+
+    /// <summary>The invoice document yields no declaration with the reference of the file. Argument: reference.</summary>
+    public const string ReplayReferenceNotFound = "Replay_ReferenceNotFound";
 }

@@ -16,4 +16,5 @@ public interface IDeclarationSerializer
 /// <summary>A declaration as a file.</summary>
 /// <param name="FileName">The file name without a folder.</param>
 /// <param name="Content">The bytes of the file.</param>
-public sealed record SerializedDeclaration(string FileName, byte[] Content);
+/// <param name="Reference">The reference of the declaration that the file holds.</param>
+public sealed record SerializedDeclaration(string FileName, byte[] Content, string Reference);

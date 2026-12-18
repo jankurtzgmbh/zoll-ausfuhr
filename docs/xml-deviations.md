@@ -1,0 +1,19 @@
+# Intended deviations from the files of the previous solution
+
+`declaration compare` and `declaration replay` check the import file of this application against the one that the previous solution (1.0.3) wrote for the same invoice. A difference that is listed here was decided on purpose; the tools mark it with its code. Every other difference has to be looked at and then either fixed or added here, with a reason.
+
+The tools never hide a difference silently. Two kinds of non-differences are built into the comparison:
+
+- Layout does not count (indentation, line breaks, order of attributes).
+- An empty element equals a missing one: the previous solution writes empty optional elements, this application leaves them out. Both mean "no value" to the customs software.
+
+| Code | Difference | Reason |
+|------|-----------|--------|
+| DEV001 | The invoice numbers of all invoices of a consolidated shipment are entered as document `N380` at item 1; the previous solution entered only the first. | The declaration refers to every invoice it covers. |
+| DEV002 | If the invoice does not print a gross mass including load carriers, the gross mass of the goods (printed total, or the sum of the lines) plus load carriers counts, also for 0 load carriers. The previous solution declared 0 in `ja10GesamtRohmasse` and `ja12Rohmasse` of item 1 in that case. | A declaration without a mass is of no use; the goods' own mass is the best known value. |
+
+The code is `ExpDatDeviations` (`src/ZollAusfuhr.Export.ZAtlas/ExpDat/ExpDatDeviations.cs`). A deviation is recognised by element and kind of difference, not by value alone, so it cannot explain a difference elsewhere.
+
+## What a replay cannot know
+
+`declaration replay` reads from the old file what the user typed in at the time: the day of presentation, the number of packages and the goods location (found again in the tenant settings by its address). It cannot read whether the goods were repacked or how many load carriers there were. A difference in the gross mass can therefore come from load carriers; rerun that invoice with `declaration export --load-carriers`.

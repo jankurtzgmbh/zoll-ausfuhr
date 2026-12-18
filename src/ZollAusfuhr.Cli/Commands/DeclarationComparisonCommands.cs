@@ -1,0 +1,234 @@
+using ZollAusfuhr.Application.Declarations;
+using ZollAusfuhr.Application.Messages;
+using ZollAusfuhr.Application.Ports;
+using ZollAusfuhr.Cli.Resources;
+using ZollAusfuhr.Domain.Common;
+using ZollAusfuhr.Domain.ValueObjects;
+using ZollAusfuhr.Export.ZAtlas.ExpDat;
+
+namespace ZollAusfuhr.Cli.Commands;
+
+/// <summary>
+/// Implements <c>declaration compare</c> and <c>declaration replay</c>: the tools to check the output of this application against
+/// the files of the previous solution (1.0.3). They only read the old files and write new ones into a folder of their own.
+/// </summary>
+internal sealed class DeclarationComparisonCommands(
+    DeclarationReplayService replay, IDeclarationFileStore store, MessageCatalog messages, CliConsole console)
+{
+    private const string FilePattern = "E_EXP_DAT_*.xml";
+
+    public async Task<int> CompareAsync(string expected, string actual, string[] ignore, CancellationToken cancellationToken)
+    {
+        var ignored = ignore.ToHashSet(StringComparer.Ordinal);
+        var pairs = new List<(string Label, string? Expected, string? Actual)>();
+        if (File.Exists(expected) && File.Exists(actual))
+        {
+            pairs.Add((Path.GetFileName(expected), expected, actual));
+        }
+        else if (Directory.Exists(expected) && Directory.Exists(actual))
+        {
+            var left = await IndexAsync(expected, cancellationToken).ConfigureAwait(false);
+            var right = await IndexAsync(actual, cancellationToken).ConfigureAwait(false);
+            foreach (var reference in left.Keys.Union(right.Keys).Order(StringComparer.Ordinal))
+            {
+                left.TryGetValue(reference, out var leftPath);
+                right.TryGetValue(reference, out var rightPath);
+                pairs.Add((reference, leftPath, rightPath));
+            }
+        }
+        else
+        {
+            var missing = new[] { expected, actual }.FirstOrDefault(path => !File.Exists(path) && !Directory.Exists(path));
+            await ErrorAsync(missing is null ? CliText.Get("Error_ComparePair") : CliText.Format("Error_FileNotFound", missing)).ConfigureAwait(false);
+            return ExitCodes.Usage;
+        }
+
+        var problems = 0;
+        foreach (var (label, leftPath, rightPath) in pairs)
+        {
+            if (leftPath is null || rightPath is null)
+            {
+                await OutAsync(CliText.Format("Output_CompareUnpaired", leftPath ?? rightPath ?? label, label)).ConfigureAwait(false);
+                problems++;
+                continue;
+            }
+
+            var left = await ReadTextAsync(leftPath, "expected", cancellationToken).ConfigureAwait(false);
+            var right = await ReadTextAsync(rightPath, "actual", cancellationToken).ConfigureAwait(false);
+            if (!await ReportAsync(label, left, right, ignored).ConfigureAwait(false))
+            {
+                problems++;
+            }
+        }
+
+        await OutAsync(CliText.Format("Output_CompareSummary", pairs.Count, problems)).ConfigureAwait(false);
+        return problems == 0 ? ExitCodes.Ok : ExitCodes.ValidationErrors;
+    }
+
+    public async Task<int> ReplayAsync(
+        string xmlFolder, string tenant, string? pdfFolder, string output, string[] ignore, CancellationToken cancellationToken)
+    {
+        var tenantId = TenantId.TryCreate(tenant);
+        if (!tenantId.IsSuccess)
+        {
+            await ErrorAsync(messages.Format(tenantId.Error!)).ConfigureAwait(false);
+            return ExitCodes.Usage;
+        }
+
+        pdfFolder ??= xmlFolder;
+        var missing = new[] { xmlFolder, pdfFolder }.FirstOrDefault(path => !Directory.Exists(path));
+        if (missing is not null)
+        {
+            await ErrorAsync(CliText.Format("Error_FolderNotFound", missing)).ConfigureAwait(false);
+            return ExitCodes.Usage;
+        }
+
+        if (!Path.IsPathFullyQualified(output))
+        {
+            await ErrorAsync(CliText.Format("Error_OutputNotFullPath", output)).ConfigureAwait(false);
+            return ExitCodes.Usage;
+        }
+
+        var ignored = ignore.ToHashSet(StringComparer.Ordinal);
+        var pdfs = Directory.EnumerateFiles(pdfFolder, "*.pdf").Order(StringComparer.Ordinal).ToList();
+        var files = Directory.EnumerateFiles(xmlFolder, FilePattern).Order(StringComparer.Ordinal).ToList();
+        var problems = 0;
+        foreach (var file in files)
+        {
+            var result = await ReplayOneAsync(file, tenantId.Value, pdfs, output, ignored, cancellationToken).ConfigureAwait(false);
+            if (!result)
+            {
+                problems++;
+            }
+        }
+
+        await OutAsync(CliText.Format("Output_CompareSummary", files.Count, problems)).ConfigureAwait(false);
+        return problems == 0 ? ExitCodes.Ok : ExitCodes.ValidationErrors;
+    }
+
+    private async Task<bool> ReplayOneAsync(
+        string file, TenantId tenant, List<string> pdfs, string output, HashSet<string> ignored, CancellationToken cancellationToken)
+    {
+        var name = Path.GetFileName(file);
+        var text = await ReadTextAsync(file, "expected", cancellationToken).ConfigureAwait(false);
+        var request = text.IsSuccess ? ExpDatReplayReader.Read(text.Value) : text.Error!;
+        if (!request.IsSuccess)
+        {
+            await OutAsync(CliText.Format("Output_ReplayFailed", name, messages.Format(request.Error!))).ConfigureAwait(false);
+            return false;
+        }
+
+        var reference = request.Value.Reference;
+        var matches = pdfs.Where(pdf => Path.GetFileName(pdf).Contains(reference, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (matches.Count != 1)
+        {
+            await OutAsync(CliText.Format(matches.Count == 0 ? "Output_ReplayNoPdf" : "Output_ReplayManyPdfs", name, reference)).ConfigureAwait(false);
+            return false;
+        }
+
+        var replayed = await replay.ReplayAsync(tenant, matches[0], request.Value, cancellationToken).ConfigureAwait(false);
+        if (!replayed.IsSuccess)
+        {
+            await OutAsync(CliText.Format("Output_ReplayFailed", name, messages.Format(replayed.Error!))).ConfigureAwait(false);
+            return false;
+        }
+
+        var outcome = replayed.Value;
+        if (outcome.File is null)
+        {
+            foreach (var issue in outcome.Preparation.Check.Check.Issues.Concat(outcome.Preparation.BuildIssues).OrderByDescending(issue => issue.Severity))
+            {
+                await OutAsync(CliText.Format(
+                    "Output_IssueLine", InvoiceCommands.SeverityText(issue.Severity), issue.Code, issue.Field, messages.Format(issue))).ConfigureAwait(false);
+            }
+
+            await OutAsync(CliText.Format("Output_ReplayBlocked", name)).ConfigureAwait(false);
+            return false;
+        }
+
+        var saved = await store.SaveNewAsync(output, tenant.Value, outcome.File.FileName, outcome.File.Content, cancellationToken).ConfigureAwait(false);
+        if (!saved.IsSuccess)
+        {
+            await OutAsync(CliText.Format("Output_ReplayFailed", name, messages.Format(saved.Error!))).ConfigureAwait(false);
+            return false;
+        }
+
+        await OutAsync(CliText.Format("Output_ReplayWritten", name, saved.Value)).ConfigureAwait(false);
+        var actual = await ReadTextAsync(saved.Value, "actual", cancellationToken).ConfigureAwait(false);
+        return await ReportAsync(name, text, actual, ignored).ConfigureAwait(false);
+    }
+
+    /// <summary>Prints the differences of one pair; returns <see langword="true"/> if all of them are explained.</summary>
+    private async Task<bool> ReportAsync(string label, Result<string> expected, Result<string> actual, HashSet<string> ignored)
+    {
+        var compared = expected.IsSuccess && actual.IsSuccess
+            ? ExpDatComparer.Compare(expected.Value, actual.Value, ignored)
+            : expected.Error ?? actual.Error!;
+        if (!compared.IsSuccess)
+        {
+            await OutAsync(CliText.Format("Output_ReplayFailed", label, messages.Format(compared.Error!))).ConfigureAwait(false);
+            return false;
+        }
+
+        var differences = compared.Value;
+        var intended = differences.Count(difference => difference.IsIntended);
+        await OutAsync(CliText.Format("Output_CompareFile", label, differences.Count, intended)).ConfigureAwait(false);
+        foreach (var difference in differences)
+        {
+            var note = difference.DeviationCode is null ? string.Empty : CliText.Format("Output_DiffIntended", difference.DeviationCode);
+            var key = difference.Kind switch
+            {
+                ExpDatDifferenceKind.Changed => "Output_DiffChanged",
+                ExpDatDifferenceKind.MissingInActual => "Output_DiffMissing",
+                _ => "Output_DiffAdded",
+            };
+            await OutAsync(CliText.Format(key, difference.Path, difference.Expected ?? string.Empty, difference.Actual ?? string.Empty, note)).ConfigureAwait(false);
+        }
+
+        return intended == differences.Count;
+    }
+
+    // Pairs the files of a folder by the reference inside them; the file names carry a time that differs.
+    private async Task<Dictionary<string, string>> IndexAsync(string folder, CancellationToken cancellationToken)
+    {
+        var index = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var file in Directory.EnumerateFiles(folder, FilePattern).Order(StringComparer.Ordinal))
+        {
+            var text = await ReadTextAsync(file, "file", cancellationToken).ConfigureAwait(false);
+            var reference = text.IsSuccess ? ExpDatComparer.ReferenceOf(text.Value) : text.Error!;
+            if (reference.IsSuccess)
+            {
+                index.TryAdd(reference.Value, file);
+            }
+            else
+            {
+                await OutAsync(CliText.Format("Output_ReplayFailed", Path.GetFileName(file), messages.Format(reference.Error!))).ConfigureAwait(false);
+            }
+        }
+
+        return index;
+    }
+
+    private static async Task<Result<string>> ReadTextAsync(string path, string which, CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Check the size before reading: the files of the previous solution are small.
+            if (new FileInfo(path).Length > ExpDatComparer.MaxChars)
+            {
+                return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.CompareXmlInvalid, which);
+            }
+
+            return await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return new OperationError(ErrorKind.Invalid, ExportMessageKeys.CompareXmlInvalid, [which]) { Detail = exception.Message };
+        }
+    }
+
+    // Document text is printed as data: control characters could forge or hide lines (threat T8).
+    private Task OutAsync(string line) => console.Out.WriteLineAsync(DeclarationCommands.Printable(line));
+
+    private Task ErrorAsync(string line) => console.Error.WriteLineAsync(DeclarationCommands.Printable(line));
+}
