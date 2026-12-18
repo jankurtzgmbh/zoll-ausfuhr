@@ -76,7 +76,7 @@ public sealed class JsonTenantRepositoryTests : IDisposable
         var second = await repository.SaveAsync(tenant with { DisplayName = "Andere" }, 1, CancellationToken.None);
 
         second.Error!.Kind.ShouldBe(ErrorKind.Conflict);
-        second.Error.Arguments.ShouldBe(["tenants/MUSTER/tenant.json", "1", "2"]);
+        second.Error.Arguments.ShouldBe(["tenants/MUSTER/tenant.json", 1L, 2L]);
         (await repository.LoadAsync(Muster, CancellationToken.None)).Value.Value.DisplayName.ShouldBe(tenant.DisplayName);
     }
 
@@ -173,7 +173,7 @@ public sealed class JsonTenantRepositoryTests : IDisposable
         var error = (await Repository().LoadAsync(Muster, CancellationToken.None)).Error!;
 
         error.MessageKey.ShouldBe("Storage_InvalidContentAtLine");
-        error.Arguments.ShouldBe(["tenants/MUSTER/tenant.json", "3"]);
+        error.Arguments.ShouldBe(["tenants/MUSTER/tenant.json", 3L]);
         error.Detail.ShouldNotBeNullOrEmpty();
     }
 

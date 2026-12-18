@@ -34,7 +34,7 @@ public sealed class SchemaMigrationTests
         var result = migrator.Migrate(new JsonObject { ["schemaVersion"] = 0 }, "x.json");
 
         result.Error!.Kind.ShouldBe(ErrorKind.Unsupported);
-        result.Error.Arguments.ShouldBe(["x.json", "1"]);
+        result.Error.Arguments.ShouldBe(["x.json", 1]);
     }
 
     [Fact]

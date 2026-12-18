@@ -39,7 +39,7 @@ public sealed class MessageCatalog
     /// Formats a message. An unknown key is a programming error that tests catch; at run time the key itself
     /// is shown instead of failing, so that the user still sees which check failed.
     /// </summary>
-    private string Format(string messageKey, IReadOnlyList<string> arguments)
+    private string Format(string messageKey, IReadOnlyList<object> arguments)
     {
         var template = _resources.GetString(messageKey, German);
         if (template is null)

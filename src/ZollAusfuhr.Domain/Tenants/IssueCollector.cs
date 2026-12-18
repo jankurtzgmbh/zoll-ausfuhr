@@ -13,7 +13,7 @@ internal sealed class IssueCollector
 
     public void Add(ValidationIssue issue) => _issues.Add(issue);
 
-    public void AddIf(bool condition, IssueDefinition definition, string field, params string[] arguments)
+    public void AddIf(bool condition, IssueDefinition definition, string field, params object[] arguments)
     {
         if (condition)
         {

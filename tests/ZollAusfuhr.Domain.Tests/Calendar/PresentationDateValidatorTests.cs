@@ -24,7 +24,7 @@ public sealed class PresentationDateValidatorTests
 
         issue.Code.ShouldBe("PRES001");
         issue.Severity.ShouldBe(Severity.Error);
-        issue.Arguments.ShouldBe(["01.01.2027"]);
+        issue.Arguments.ShouldBe([new DateOnly(2027, 1, 1)]);
     }
 
     [Theory]
@@ -46,7 +46,7 @@ public sealed class PresentationDateValidatorTests
         var issue = Validate(new DateOnly(2027, 1, 20)).ShouldHaveSingleItem();
 
         issue.Code.ShouldBe("PRES003");
-        issue.Arguments.ShouldBe(["20.01.2027", "10"]);
+        issue.Arguments.ShouldBe([new DateOnly(2027, 1, 20), 10]);
     }
 
     [Fact]

@@ -1,4 +1,3 @@
-using System.Globalization;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.Tenants;
 
@@ -24,11 +23,11 @@ public static class PresentationDateValidator
 
         if (date < today)
         {
-            return [PresentationIssues.DateInPast.For(Field, Format(date))];
+            return [PresentationIssues.DateInPast.For(Field, date)];
         }
 
         var farAhead = PresentationIssues.DateFarAhead.For(
-            Field, Format(date), settings.MaxWorkingDaysAhead.ToString(CultureInfo.InvariantCulture));
+            Field, date, settings.MaxWorkingDaysAhead);
 
         // Dates beyond the holiday calendar are always far ahead; checking them would fail.
         if (date.Year > GermanPublicHolidays.MaxYear)
@@ -39,7 +38,7 @@ public static class PresentationDateValidator
         var issues = new List<ValidationIssue>();
         if (!calendar.IsWorkingDay(date))
         {
-            issues.Add(PresentationIssues.DateNotWorkingDay.For(Field, Format(date)));
+            issues.Add(PresentationIssues.DateNotWorkingDay.For(Field, date));
         }
 
         // Counting stops after the limit, so a typo like 2062 instead of 2026 stays cheap.
@@ -52,6 +51,4 @@ public static class PresentationDateValidator
 
         return issues;
     }
-
-    private static string Format(DateOnly date) => date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
 }

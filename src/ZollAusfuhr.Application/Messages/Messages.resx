@@ -11,7 +11,7 @@
   <data name="Storage_Locked" xml:space="preserve"><value>„{0}“ wird gerade von einem anderen Benutzer bearbeitet. Bitte versuchen Sie es in einigen Sekunden erneut.</value></data>
   <data name="Storage_NotFound" xml:space="preserve"><value>„{0}“ wurde nicht gefunden.</value></data>
   <data name="Storage_TenantIdMismatch" xml:space="preserve"><value>Der Mandantenordner „{0}“ enthält die Einstellungen des Mandanten „{1}“. Bitte prüfen Sie den Ordnernamen und das Mandantenkürzel in der Datei.</value></data>
-  <data name="Storage_TooLarge" xml:space="preserve"><value>„{0}“ ist größer als die zulässigen {1} Byte.</value></data>
+  <data name="Storage_TooLarge" xml:space="preserve"><value>„{0}“ ist größer als die zulässigen {1:N0} Byte.</value></data>
   <data name="Storage_UnsupportedSchema" xml:space="preserve"><value>„{0}“ hat die Dateiversion {1}, die diese Programmversion nicht lesen kann. Bitte wenden Sie sich an Ihre IT-Betreuung.</value></data>
   <data name="Validation_GlobalCountryNameInvalid" xml:space="preserve"><value>Der Ländername „{0}“ verweist auf den ungültigen Ländercode „{1}“.</value></data>
   <data name="Validation_GlobalCustomsOfficeInvalid" xml:space="preserve"><value>Die Zollstellennummer „{0}“ im Zollstellenverzeichnis ist ungültig.</value></data>

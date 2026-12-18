@@ -55,5 +55,5 @@ public sealed class SchemaMigrator(int currentVersion, IEnumerable<ISchemaMigrat
             ErrorKind.Unsupported,
             StorageMessageKeys.UnsupportedSchema,
             itemName,
-            version.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            version);
 }

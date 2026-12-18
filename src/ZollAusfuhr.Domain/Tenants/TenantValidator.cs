@@ -57,7 +57,7 @@ public static class TenantValidator
                 TenantIssues.CompanyNumberInvalid,
                 "customsSoftware.companyNumber",
                 settings.CompanyNumber,
-                Text(limits.CompanyNumberMaxDigits));
+                limits.CompanyNumberMaxDigits);
         }
 
         if (issues.CheckText(settings.PartnerNumber, "customsSoftware.partnerNumber"))
@@ -82,7 +82,7 @@ public static class TenantValidator
                 TenantIssues.BranchInvalid,
                 "customsSoftware.branch",
                 settings.Branch,
-                Text(limits.BranchMaxDigits));
+                limits.BranchMaxDigits);
         }
     }
 
@@ -91,13 +91,13 @@ public static class TenantValidator
         if (issues.CheckText(contact.Name, "contact.name"))
         {
             issues.AddIf(
-                !HasLength(contact.Name, limits.ContactNameMaxLength), TenantIssues.ContactNameInvalid, "contact.name", Text(limits.ContactNameMaxLength));
+                !HasLength(contact.Name, limits.ContactNameMaxLength), TenantIssues.ContactNameInvalid, "contact.name", limits.ContactNameMaxLength);
         }
 
         if (issues.CheckText(contact.Phone, "contact.phone"))
         {
             issues.AddIf(
-                !HasLength(contact.Phone, limits.ContactPhoneMaxLength), TenantIssues.ContactPhoneInvalid, "contact.phone", Text(limits.ContactPhoneMaxLength));
+                !HasLength(contact.Phone, limits.ContactPhoneMaxLength), TenantIssues.ContactPhoneInvalid, "contact.phone", limits.ContactPhoneMaxLength);
         }
 
         if (issues.CheckText(contact.Email, "contact.email"))
@@ -125,8 +125,6 @@ public static class TenantValidator
 
     private static bool HasLength(string value, int maxLength) =>
         !string.IsNullOrWhiteSpace(value) && value.Length <= maxLength;
-
-    private static string Text(int value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     private static bool IsEmail(string value, int maxLength)
     {

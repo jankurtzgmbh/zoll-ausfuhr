@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ZollAusfuhr.Application.Ports;
@@ -89,7 +88,7 @@ internal sealed class JsonDocumentStore<TDto>(JsonStorageOptions options, TimePr
         if (current.Value != expectedRevision)
         {
             return OperationError.Create(
-                ErrorKind.Conflict, StorageMessageKeys.Conflict, itemName, Text(expectedRevision), Text(current.Value));
+                ErrorKind.Conflict, StorageMessageKeys.Conflict, itemName, expectedRevision, current.Value);
         }
 
         var newRevision = current.Value + 1;
@@ -246,18 +245,16 @@ internal sealed class JsonDocumentStore<TDto>(JsonStorageOptions options, TimePr
     }
 
     private OperationError TooLarge(string itemName) =>
-        OperationError.Create(ErrorKind.TooLarge, StorageMessageKeys.TooLarge, itemName, Text(options.MaxFileBytes));
+        OperationError.Create(ErrorKind.TooLarge, StorageMessageKeys.TooLarge, itemName, options.MaxFileBytes);
 
     private static OperationError Invalid(string itemName, string detail) =>
         OperationError.Create(ErrorKind.Invalid, StorageMessageKeys.InvalidContent, itemName) with { Detail = detail };
 
     private static OperationError Invalid(string itemName, JsonException exception) =>
         exception.LineNumber is { } line
-            ? OperationError.Create(ErrorKind.Invalid, StorageMessageKeys.InvalidContentAtLine, itemName, Text(line + 1)) with { Detail = exception.Message }
+            ? OperationError.Create(ErrorKind.Invalid, StorageMessageKeys.InvalidContentAtLine, itemName, line + 1) with { Detail = exception.Message }
             : Invalid(itemName, exception.Message);
 
     private static OperationError Failure(string itemName, Exception exception) =>
         OperationError.Create(ErrorKind.StorageFailure, StorageMessageKeys.Failure, itemName) with { Detail = exception.Message };
-
-    private static string Text(long value) => value.ToString(CultureInfo.InvariantCulture);
 }

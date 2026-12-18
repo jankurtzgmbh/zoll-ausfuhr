@@ -40,9 +40,9 @@ public sealed class MessageCatalogTests
     [Fact]
     public void FormatsErrorWithArguments()
     {
-        var error = OperationError.Create(ErrorKind.TooLarge, StorageMessageKeys.TooLarge, "tenant.json", "1048576");
+        var error = OperationError.Create(ErrorKind.TooLarge, StorageMessageKeys.TooLarge, "tenant.json", 1_048_576L);
 
-        _catalog.Format(error).ShouldBe("„tenant.json“ ist größer als die zulässigen 1048576 Byte.");
+        _catalog.Format(error).ShouldBe("„tenant.json“ ist größer als die zulässigen 1.048.576 Byte.");
     }
 
     [Fact]
@@ -51,6 +51,15 @@ public sealed class MessageCatalogTests
         var issue = Domain.Tenants.TenantIssues.PackagesTextInvalid.For("rules.packagesText", "Colli");
 
         _catalog.Format(issue).ShouldBe("Der Colli-Text „Colli“ muss den Platzhalter {0} für die Anzahl enthalten.");
+    }
+
+    [Fact]
+    public void TypedArgumentsAreFormattedInGerman()
+    {
+        var issue = new IssueDefinition("PRES003", Severity.Warning, "Validation_PresentationDateFarAhead")
+            .For("presentationDate", new DateOnly(2027, 1, 20), 10);
+
+        _catalog.Format(issue).ShouldBe("Das Gestellungsdatum 20.01.2027 liegt mehr als 10 Arbeitstage in der Zukunft. Bitte prüfen Sie das Datum.");
     }
 
     [Fact]

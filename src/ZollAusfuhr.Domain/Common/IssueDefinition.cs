@@ -10,6 +10,6 @@ public sealed record IssueDefinition(string Code, Severity Severity, string Mess
     /// <param name="field">The path of the affected field.</param>
     /// <param name="arguments">Values inserted into the message, in order.</param>
     /// <returns>The issue.</returns>
-    public ValidationIssue For(string field, params string[] arguments) =>
+    public ValidationIssue For(string field, params object[] arguments) =>
         new(Severity, Code, MessageKey, field, arguments);
 }
