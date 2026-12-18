@@ -1,0 +1,26 @@
+# Correction plan for invoice PDFs
+
+`CorrectionPlanner` (`src/ZollAusfuhr.Application/Corrections`) decides what has to change on an invoice before it is archived (specification 9). It reads nothing from the file and writes nothing: it works on the places where the extraction found the values (`ValueSource`) and on the text of the pages, and returns a `CorrectionPlan`. A writer (later steps) carries the plan out.
+
+A plan is a list of steps. Every step names what it changes (`CorrectionKind`), the printed text that goes (`TextRemoval`: page, edges, baseline, text as read) and the text that comes (`TextInsertion`: page, position, text, font size, and the printed word whose font is copied). Positions are in points, the baseline is measured from the upper page edge.
+
+| Step | When | What happens |
+|------|------|--------------|
+| `TotalGrossMass`, `TotalNetMass` | The invoice prints the total as 0,00 and the lines add up to more. | The printed value and the unit behind it are removed and written again with the sum of the lines (number format of the layout profile). |
+| `GrossMassWithLoadCarriers` | No invoice of the declaration prints it and it can be determined. | Written into the blank (underscores) of the line "…Ladungsträger…" if there is one, otherwise as a new line below the totals. The value is the same as in the declaration (`GrossMassRule`). |
+| `Packages` | The invoice prints no packages and the user gave a number. | New line below the totals, text of the tenant (`rules.packagesText`, or `packagesTextRepacked` if repacked). |
+| `ReplaceStatement` | A statement applies and the printed one differs (ignoring white space and case). | The printed lines are removed. The text of the invoice (if the user changed it) or of the destination country is wrapped to the width of the old block, starting at its position. If it needs more lines than before, the font size shrinks in steps of 0.25 pt down to 7 pt. |
+| `AddStatement` | A statement applies and none is printed (`INV034`). | New lines below the totals, from their left edge to the right-most text of the page. |
+| `RemoveStatement` | `WithoutAuthorisation` and the value of the declaration is above the tenant's threshold (`INV035`, `INV036`). | The printed statement is removed; a movement certificate replaces it. |
+
+New lines stand one and a quarter font sizes below the lowest printed total (weights, load carriers, packages), one under the other, in the font of that line.
+
+Findings: `COR001` no place for a new line, `COR002` the statement does not fit even at 7 pt, `COR003` a statement applies but no text exists. An entry that cannot be planned is missing from the steps; the invoice is then not corrected at that point.
+
+## Decisions compared with 1.0.3
+
+See the table in the pull request. In short: the unit behind a replaced total is written again, new lines are stacked instead of sharing one position, and a missing statement is added.
+
+## Not part of this step
+
+Measuring text, choosing and embedding fonts, and changing the PDF are the job of the writer (`ITextMeasurer` is the port it fills). The plan is only checked on synthetic text with fixed character widths here; the look of real corrected invoices has to be seen at the laptop.

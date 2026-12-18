@@ -1,0 +1,317 @@
+using System.Globalization;
+using ZollAusfuhr.Application.Declarations;
+using ZollAusfuhr.Application.Documents;
+using ZollAusfuhr.Application.Extraction;
+using ZollAusfuhr.Application.Ports;
+using ZollAusfuhr.Application.Validation;
+using ZollAusfuhr.Domain.Common;
+using ZollAusfuhr.Domain.Invoices;
+using ZollAusfuhr.Domain.Layouts;
+using ZollAusfuhr.Domain.Tenants;
+
+namespace ZollAusfuhr.Application.Corrections;
+
+/// <summary>
+/// Decides what has to change on an invoice PDF (specification 9): the gross mass including load carriers, the packages, total
+/// weights that the invoice prints as 0,00, and the preference statement. It works on the places where the extraction found the
+/// values and writes nothing; the result is a <see cref="CorrectionPlan"/> that a writer carries out.
+/// </summary>
+public sealed class CorrectionPlanner(ITextMeasurer measurer)
+{
+    /// <summary>The label of the line for the gross mass including load carriers; the previous solution looked for the same text.</summary>
+    private const string LoadCarrierLabel = "Ladungstr";
+
+    private const double DefaultFontSize = 10;
+    private const double LineFactor = 1.25;
+    private const double MinFontSize = 7;
+    private const double FontStep = 0.25;
+    private const double Tolerance = 0.5;
+
+    /// <summary>Plans the correction of one invoice.</summary>
+    /// <param name="target">The invoice whose PDF is corrected.</param>
+    /// <param name="declaration">All invoices of the declaration, including <paramref name="target"/>; sums and the value limit are taken over them.</param>
+    /// <param name="pages">The pages of the document that belong to <paramref name="target"/>.</param>
+    /// <param name="tenant">The tenant.</param>
+    /// <param name="layout">The layout profile that was used to read the invoice; it tells how numbers are written.</param>
+    /// <param name="input">What the user confirmed.</param>
+    /// <returns>The plan.</returns>
+    public CorrectionPlan Plan(
+        ExtractedInvoice target,
+        IReadOnlyList<ExtractedInvoice> declaration,
+        IReadOnlyList<TextPage> pages,
+        Tenant tenant,
+        LayoutProfile layout,
+        CorrectionInput input)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(declaration);
+        ArgumentNullException.ThrowIfNull(pages);
+        ArgumentNullException.ThrowIfNull(tenant);
+        ArgumentNullException.ThrowIfNull(layout);
+        ArgumentNullException.ThrowIfNull(input);
+
+        var context = new Context(target, declaration, pages, tenant, layout, input, [], []);
+        TotalMasses(context);
+        var anchor = LoadCarriers(context);
+        anchor = Packages(context, anchor);
+        Statement(context, anchor);
+        return new CorrectionPlan(context.Steps, context.Issues);
+    }
+
+    private static string Number(decimal value, DecimalSeparator separator) =>
+        value.ToString("N2", CultureInfo.GetCultureInfo(separator == DecimalSeparator.Comma ? "de-DE" : "en-US"));
+
+    private static string Normalize(string text) =>
+        string.Concat(text.Where(character => !char.IsWhiteSpace(character))).ToLowerInvariant();
+
+    /// <summary>Returns the line at a baseline, or null.</summary>
+    private static (TextPage Page, TextLine Line)? LineAt(Context context, int page, double baseline) =>
+        context.Pages.Where(p => p.Number == page)
+            .SelectMany(p => p.Lines.Select(line => (Page: p, Line: line)))
+            .Where(entry => Math.Abs(entry.Line.Top - baseline) <= Tolerance)
+            .Select(entry => ((TextPage, TextLine)?)entry)
+            .FirstOrDefault();
+
+    private static double FontSizeAt(Context context, ValueSource source) =>
+        LineAt(context, source.Page, source.Top)?.Line.Words
+            .FirstOrDefault(word => Math.Abs(word.Left - source.Left) <= Tolerance)?.FontSize
+        ?? LineAt(context, source.Page, source.Top)?.Line.Words[0].FontSize
+        ?? DefaultFontSize;
+
+    private static ValueSource? SourceOf(Context context, string field) =>
+        context.Target.Sources.FirstOrDefault(source => source.Field == field);
+
+    /// <summary>A total weight that the invoice prints as 0,00 is replaced by the sum of the lines (decision of the previous solution).</summary>
+    private static void TotalMasses(Context context)
+    {
+        Total(context, InvoiceFieldNames.TotalGrossMass, CorrectionKind.TotalGrossMass, context.Target.Invoice.TotalGrossMass, item => item.GrossMass);
+        Total(context, InvoiceFieldNames.TotalNetMass, CorrectionKind.TotalNetMass, context.Target.Invoice.TotalNetMass, item => item.NetMass);
+    }
+
+    private static void Total(Context context, string field, CorrectionKind kind, Domain.ValueObjects.Mass? printed, Func<LineItem, Domain.ValueObjects.Mass?> mass)
+    {
+        var source = SourceOf(context, field);
+        if (source is null || printed is not { Kilograms: <= 0m })
+        {
+            return;
+        }
+
+        var sum = context.Declaration.SelectMany(extracted => extracted.Invoice.Items).Sum(item => mass(item)?.Kilograms ?? 0m);
+        if (sum <= 0m || LineAt(context, source.Page, source.Top) is not { } found)
+        {
+            return;
+        }
+
+        // The printed value is followed by its unit; both are written again so that the longer number cannot run into the unit.
+        var rest = found.Line.Words.Where(word => word.Left >= source.Left - Tolerance).ToList();
+        var removals = rest.Select(word => new TextRemoval(source.Page, word.Left, word.Right, source.Top, word.Text)).ToList();
+        var text = string.Join(' ', rest.Skip(1).Select(word => word.Text).Prepend(Number(sum, context.Layout.AmountSeparator)));
+        var size = rest[0].FontSize;
+        context.Steps.Add(new CorrectionStep(kind, removals, [new TextInsertion(source.Page, source.Left, source.Top, text, size, source.Left, source.Top)]));
+    }
+
+    /// <summary>Returns the line below which new lines are written, and writes the gross mass including load carriers.</summary>
+    private static Anchor? LoadCarriers(Context context)
+    {
+        var label = FindLoadCarrierLine(context);
+        var anchor = FindAnchor(context, label);
+        var declarationInvoices = context.Declaration.Select(extracted => extracted.Invoice).ToList();
+        var printed = declarationInvoices.Sum(invoice => invoice.GrossMassIncludingLoadCarriers?.Kilograms ?? 0m);
+        var mass = GrossMassRule.For(declarationInvoices, context.Tenant, context.Input.LoadCarriers);
+        if (printed > 0m || mass <= 0m)
+        {
+            return anchor;
+        }
+
+        var text = Number(mass, context.Layout.AmountSeparator) + " kg";
+        if (label is { } line)
+        {
+            // The line stands there with a blank (underscores): the value is written into it, as the previous solution did.
+            var blank = line.Line.Words.FirstOrDefault(word => word.Text.Contains('_', StringComparison.Ordinal));
+            var left = blank is null ? line.Line.Words[^1].Right + 4 : blank.Left + 2;
+            var word = blank ?? line.Line.Words[^1];
+            Add(context, CorrectionKind.GrossMassWithLoadCarriers, [], [new TextInsertion(line.Page.Number, left, line.Line.Top - 1.5, text, word.FontSize, word.Left, line.Line.Top)]);
+            return anchor;
+        }
+
+        if (anchor is null)
+        {
+            context.Issues.Add(CorrectionIssues.NoPlaceFound.For(InvoiceFieldNames.GrossMassIncludingLoadCarriers, "Bruttogewicht inkl. Ladungsträger"));
+            return null;
+        }
+
+        var below = anchor.Below();
+        Add(context, CorrectionKind.GrossMassWithLoadCarriers, [], [anchor.Write(below, "Bruttogewicht inkl. Ladungsträger: " + text)]);
+        return below;
+    }
+
+    private static Anchor? Packages(Context context, Anchor? anchor)
+    {
+        if (context.Target.Invoice.Packages is > 0 || context.Input.Packages is not > 0)
+        {
+            return anchor;
+        }
+
+        if (anchor is null)
+        {
+            context.Issues.Add(CorrectionIssues.NoPlaceFound.For(InvoiceFieldNames.Packages, "Colli"));
+            return null;
+        }
+
+        var template = context.Input.Repacked ? context.Tenant.Rules.PackagesTextRepacked : context.Tenant.Rules.PackagesText;
+        var text = template.Replace("{0}", context.Input.Packages.Value.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        var below = anchor.Below();
+        Add(context, CorrectionKind.Packages, [], [anchor.Write(below, text)]);
+        return below;
+    }
+
+    private void Statement(Context context, Anchor? anchor)
+    {
+        var invoice = context.Target.Invoice;
+        if (HeaderRules.Consignee(invoice, context.Tenant).Address?.Country is not { } country)
+        {
+            return;
+        }
+
+        var (mode, _, defaultText) = PreferenceStatementDefaults.For(context.Tenant, country.Value);
+        var printed = context.Target.Sources.Where(source => source.Field == InvoiceFieldNames.PreferenceStatement).ToList();
+        var value = TotalsRules.Value(new Declaration([], context.Declaration));
+        var threshold = context.Tenant.Preference.ValueThresholdEur;
+        if (mode == PreferenceMode.WithoutAuthorisation && threshold is > 0m && value > threshold)
+        {
+            // Above the threshold a movement certificate replaces the statement (specification 8).
+            if (printed.Count > 0)
+            {
+                Add(context, CorrectionKind.RemoveStatement, printed.Select(source => Removal(source)).ToList(), []);
+            }
+
+            return;
+        }
+
+        if (!PreferenceSettings.RequiresStatement(mode))
+        {
+            return;
+        }
+
+        var wanted = string.IsNullOrWhiteSpace(invoice.PreferenceStatementOverride) ? defaultText : invoice.PreferenceStatementOverride;
+        if (string.IsNullOrWhiteSpace(wanted))
+        {
+            context.Issues.Add(CorrectionIssues.StatementTextMissing.For(InvoiceFieldNames.PreferenceStatement, country.Value));
+            return;
+        }
+
+        if (printed.Count == 0)
+        {
+            AddStatement(context, anchor, wanted);
+        }
+        else if (Normalize(string.Join(' ', printed.Select(source => source.Text))) != Normalize(wanted))
+        {
+            ReplaceStatement(context, printed, wanted);
+        }
+    }
+
+    private void ReplaceStatement(Context context, List<ValueSource> printed, string wanted)
+    {
+        var first = printed[0];
+        var size = FontSizeAt(context, first);
+        var left = printed.Min(source => source.Left);
+        var width = printed.Max(source => source.Right) - left;
+        var lineHeight = printed.Count > 1 ? (printed[^1].Top - first.Top) / (printed.Count - 1) : size * 1.2;
+
+        var lines = StatementWrapper.Wrap(wanted, width, size, measurer, first.Page, first.Left, first.Top);
+        var fitted = size;
+        while (lines.Count > printed.Count && fitted > MinFontSize)
+        {
+            fitted -= FontStep;
+            lines = StatementWrapper.Wrap(wanted, width, fitted, measurer, first.Page, first.Left, first.Top);
+        }
+
+        if (lines.Count > printed.Count)
+        {
+            context.Issues.Add(CorrectionIssues.StatementTooLong.For(InvoiceFieldNames.PreferenceStatement, lines.Count, printed.Count));
+        }
+
+        var step = lineHeight * fitted / size;
+        var insertions = lines.Select((line, index) =>
+            new TextInsertion(first.Page, left, first.Top + (index * step), line, fitted, first.Left, first.Top)).ToList();
+        Add(context, CorrectionKind.ReplaceStatement, printed.Select(source => Removal(source)).ToList(), insertions);
+    }
+
+    private void AddStatement(Context context, Anchor? anchor, string wanted)
+    {
+        if (anchor is null)
+        {
+            context.Issues.Add(CorrectionIssues.NoPlaceFound.For(InvoiceFieldNames.PreferenceStatement, "Präferenzerklärung"));
+            return;
+        }
+
+        // Below the totals, from their left edge to the right-most text of the page.
+        var width = context.Pages.Where(page => page.Number == anchor.Page)
+            .SelectMany(page => page.Lines).SelectMany(line => line.Words).Max(word => word.Right) - anchor.Left;
+        var lines = StatementWrapper.Wrap(wanted, width, anchor.FontSize, measurer, anchor.Page, anchor.StyleLeft, anchor.StyleBaseline);
+        var insertions = new List<TextInsertion>();
+        var current = anchor;
+        foreach (var line in lines)
+        {
+            current = current.Below();
+            insertions.Add(anchor.Write(current, line));
+        }
+
+        Add(context, CorrectionKind.AddStatement, [], insertions);
+    }
+
+    private static TextRemoval Removal(ValueSource source) =>
+        new(source.Page, source.Left, source.Right, source.Top, source.Text);
+
+    private static void Add(Context context, CorrectionKind kind, IReadOnlyList<TextRemoval> removals, IReadOnlyList<TextInsertion> insertions) =>
+        context.Steps.Add(new CorrectionStep(kind, removals, insertions));
+
+    private static (TextPage Page, TextLine Line)? FindLoadCarrierLine(Context context) =>
+        context.Pages
+            .SelectMany(page => page.Lines.Select(line => (Page: page, Line: line)))
+            .Where(entry => entry.Line.Text.Contains(LoadCarrierLabel, StringComparison.OrdinalIgnoreCase))
+            .Select(entry => ((TextPage, TextLine)?)entry)
+            .FirstOrDefault();
+
+    /// <summary>The lowest of the printed total lines (weights, load carriers, packages): new lines are written below it.</summary>
+    private static Anchor? FindAnchor(Context context, (TextPage Page, TextLine Line)? label)
+    {
+        var lines = new[] { InvoiceFieldNames.TotalGrossMass, InvoiceFieldNames.TotalNetMass, InvoiceFieldNames.GrossMassIncludingLoadCarriers, InvoiceFieldNames.Packages }
+            .Select(field => SourceOf(context, field))
+            .OfType<ValueSource>()
+            .Select(source => LineAt(context, source.Page, source.Top))
+            .OfType<(TextPage Page, TextLine Line)>()
+            .ToList();
+        if (label is { } known)
+        {
+            lines.Add(known);
+        }
+
+        if (lines.Count == 0)
+        {
+            return null;
+        }
+
+        var lowest = lines.OrderByDescending(entry => (entry.Page.Number, entry.Line.Top)).First();
+        var first = lowest.Line.Words[0];
+        return new Anchor(lowest.Page.Number, first.Left, lowest.Line.Top, first.FontSize, first.Left, lowest.Line.Top);
+    }
+
+    private sealed record Context(
+        ExtractedInvoice Target,
+        IReadOnlyList<ExtractedInvoice> Declaration,
+        IReadOnlyList<TextPage> Pages,
+        Tenant Tenant,
+        LayoutProfile Layout,
+        CorrectionInput Input,
+        List<CorrectionStep> Steps,
+        List<ValidationIssue> Issues);
+
+    /// <summary>A printed line below which new lines are written; the font of the line is copied.</summary>
+    private sealed record Anchor(int Page, double Left, double Baseline, double FontSize, double StyleLeft, double StyleBaseline)
+    {
+        public Anchor Below() => this with { Baseline = Baseline + (FontSize * LineFactor) };
+
+        public TextInsertion Write(Anchor at, string text) => new(at.Page, at.Left, at.Baseline, text, at.FontSize, StyleLeft, StyleBaseline);
+    }
+}
