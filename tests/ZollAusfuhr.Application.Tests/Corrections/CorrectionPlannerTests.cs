@@ -1,0 +1,260 @@
+using Shouldly;
+using Xunit;
+using ZollAusfuhr.Application.Corrections;
+using ZollAusfuhr.Application.Extraction;
+using ZollAusfuhr.Application.Ports;
+using ZollAusfuhr.Application.Tests.Extraction;
+using ZollAusfuhr.Domain.Tenants;
+using static ZollAusfuhr.Application.Tests.Validation.ValidationFixtures;
+
+namespace ZollAusfuhr.Application.Tests.Corrections;
+
+public sealed class CorrectionPlannerTests
+{
+    private const string Printed = "The exporter declares preferential origin.";
+
+    private static readonly CorrectionInput Nothing = new();
+
+    [Fact]
+    public void CompleteInvoiceNeedsNoCorrection()
+    {
+        var plan = Plan(Invoice().Totals(240), PreferenceTenant(Printed), Nothing);
+
+        plan.Steps.ShouldBeEmpty();
+        plan.Issues.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void TotalsPrintedAsZeroAreReplacedByTheSumOfTheLines()
+    {
+        var text = Invoice()
+            .Add(40, 240, "Gross: 0,00 kg")
+            .Add(40, 252, "Net: 0,00 kg")
+            .Add(40, 264, "Pallets: 24,00")
+            .Add(40, 276, "Packages: 2");
+
+        var plan = Plan(text, Tenant(), Nothing);
+
+        plan.Steps.Select(step => step.Kind).ShouldBe([CorrectionKind.TotalGrossMass, CorrectionKind.TotalNetMass]);
+        var gross = plan.Steps[0];
+        gross.Removals.Select(removal => removal.Text).ShouldBe(["0,00", "kg"]);
+        gross.Insertions.ShouldHaveSingleItem().Text.ShouldBe("4,00 kg");
+        gross.Insertions[0].Left.ShouldBe(gross.Removals[0].Left);
+        gross.Insertions[0].Baseline.ShouldBe(240);
+        plan.Steps[1].Insertions.ShouldHaveSingleItem().Text.ShouldBe("3,00 kg");
+    }
+
+    [Fact]
+    public void ATotalThatIsNotZeroStaysAsPrinted()
+    {
+        var text = Invoice().Add(40, 240, "Gross: 9,00 kg").Add(40, 252, "Pallets: 24,00").Add(40, 264, "Packages: 2");
+
+        Plan(text, Tenant(), Nothing).Steps.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void LoadCarrierBlankIsFilledIntoItsLine()
+    {
+        var text = Invoice()
+            .Add(40, 240, "Net: 3,00 kg")
+            .Add(40, 252, "Bruttogewicht inkl. Ladungsträger:")
+            .Add(210, 252, "__________")
+            .Add(40, 264, "Packages: 2");
+        var tenant = Tenant(t => t with { Rules = t.Rules with { LoadCarrierWeightKg = 25m } });
+
+        var plan = Plan(text, tenant, new CorrectionInput { LoadCarriers = 2 });
+
+        var step = plan.Steps.ShouldHaveSingleItem();
+        step.Kind.ShouldBe(CorrectionKind.GrossMassWithLoadCarriers);
+        step.Removals.ShouldBeEmpty();
+        var insertion = step.Insertions.ShouldHaveSingleItem();
+        insertion.Text.ShouldBe("54,00 kg");
+        insertion.Left.ShouldBe(212);
+        insertion.Baseline.ShouldBe(250.5);
+    }
+
+    [Fact]
+    public void MissingLineAndPackagesAreWrittenBelowTheLowestTotal()
+    {
+        var text = Invoice().Add(40, 240, "Gross: 4,00 kg").Add(40, 252, "Net: 3,00 kg");
+        var tenant = Tenant(t => t with { Rules = t.Rules with { LoadCarrierWeightKg = 25m } });
+
+        var plan = Plan(text, tenant, new CorrectionInput { LoadCarriers = 1, Packages = 3, Repacked = true });
+
+        plan.Steps.Select(step => step.Kind).ShouldBe([CorrectionKind.GrossMassWithLoadCarriers, CorrectionKind.Packages]);
+        var mass = plan.Steps[0].Insertions.ShouldHaveSingleItem();
+        mass.Text.ShouldBe("Bruttogewicht inkl. Ladungsträger: 29,00 kg");
+        mass.Left.ShouldBe(40);
+        mass.Baseline.ShouldBe(252 + (9 * 1.25));
+        var packages = plan.Steps[1].Insertions.ShouldHaveSingleItem();
+        packages.Text.ShouldBe("Colli: umverpackt in 3 Col.");
+        packages.Baseline.ShouldBe(252 + (2 * 9 * 1.25));
+        packages.FontSize.ShouldBe(9);
+    }
+
+    [Fact]
+    public void PrintedPackagesAndLoadCarriersAreLeftAlone()
+    {
+        var text = Invoice().Add(40, 240, "Net: 3,00 kg").Add(40, 252, "Pallets: 24,00").Add(40, 264, "Packages: 2");
+
+        Plan(text, Tenant(), new CorrectionInput { Packages = 9, LoadCarriers = 3 }).Steps.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void WithoutAnyTotalThereIsNoPlaceForNewLines()
+    {
+        var plan = Plan(Invoice(), Tenant(), new CorrectionInput { LoadCarriers = 1, Packages = 3 });
+
+        plan.Steps.ShouldBeEmpty();
+        plan.Issues.Select(issue => (issue.Code, issue.Field)).ShouldBe([("COR001", "grossMassIncludingLoadCarriers"), ("COR001", "packages")]);
+    }
+
+    [Fact]
+    public void ADifferentStatementReplacesThePrintedLines()
+    {
+        var plan = Plan(Invoice().Totals(240), PreferenceTenant("The exporter confirms EU origin."), Nothing);
+
+        var step = plan.Steps.ShouldHaveSingleItem();
+        step.Kind.ShouldBe(CorrectionKind.ReplaceStatement);
+        step.Removals.Select(removal => removal.Text).ShouldBe(["The exporter declares", "preferential origin."]);
+        step.Insertions.Select(insertion => insertion.Text).ShouldBe(["The exporter", "confirms EU origin."]);
+        step.Insertions.ShouldAllBe(insertion => insertion.Left == 300 && insertion.FontSize == 9);
+        step.Insertions.Select(insertion => insertion.Baseline).ShouldBe([264, 276]);
+    }
+
+    [Fact]
+    public void ALongStatementShrinksTheFontUntilItFits()
+    {
+        var wanted = "The exporter declares the goods of EU origin.";
+
+        var plan = Plan(Invoice().Totals(240), PreferenceTenant(wanted), Nothing);
+
+        var step = plan.Steps.ShouldHaveSingleItem();
+        step.Insertions.Count.ShouldBe(2);
+        step.Insertions[0].FontSize.ShouldBeLessThan(9);
+        step.Insertions[0].FontSize.ShouldBeGreaterThanOrEqualTo(7);
+        step.Insertions[1].Baseline.ShouldBeLessThan(276);
+        plan.Issues.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void AStatementThatNeverFitsIsWrittenInMoreLinesWithAWarning()
+    {
+        var wanted = string.Join(' ', Enumerable.Repeat("preferential", 12));
+
+        var plan = Plan(Invoice().Totals(240), PreferenceTenant(wanted), Nothing);
+
+        var step = plan.Steps.ShouldHaveSingleItem();
+        step.Insertions.Count.ShouldBeGreaterThan(2);
+        step.Insertions.ShouldAllBe(insertion => insertion.FontSize == 7);
+        plan.Issues.ShouldHaveSingleItem().Code.ShouldBe("COR002");
+    }
+
+    [Fact]
+    public void AnEqualStatementIsNotTouchedEvenIfSpacingAndCaseDiffer()
+    {
+        var plan = Plan(Invoice().Totals(240), PreferenceTenant("the  EXPORTER declares\npreferential origin."), Nothing);
+
+        plan.Steps.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void TheStatementOfTheInvoiceReplacesTheDefault()
+    {
+        var text = Invoice().Totals(240);
+        var plan = Plan(text, PreferenceTenant(Printed), Nothing, invoice => invoice with { PreferenceStatementOverride = "Own text." });
+
+        var step = plan.Steps.ShouldHaveSingleItem();
+        step.Insertions.ShouldHaveSingleItem().Text.ShouldBe("Own text.");
+    }
+
+    [Fact]
+    public void AMissingStatementIsAddedBelowTheTotals()
+    {
+        var text = Invoice().Add(40, 240, "Net: 3,00 kg").Add(40, 252, "Pallets: 24,00").Add(40, 264, "Packages: 2");
+
+        var plan = Plan(text, PreferenceTenant("The exporter declares origin."), Nothing);
+
+        var step = plan.Steps.ShouldHaveSingleItem();
+        step.Kind.ShouldBe(CorrectionKind.AddStatement);
+        step.Removals.ShouldBeEmpty();
+        step.Insertions.ShouldNotBeEmpty();
+        step.Insertions.ShouldAllBe(insertion => insertion.Left == 40);
+        step.Insertions[0].Baseline.ShouldBeGreaterThan(264);
+        string.Join(' ', step.Insertions.Select(insertion => insertion.Text)).ShouldBe("The exporter declares origin.");
+    }
+
+    [Fact]
+    public void AboveTheThresholdThePrintedStatementIsRemoved()
+    {
+        var tenant = PreferenceTenant(Printed, threshold: 1000m);
+
+        var plan = Plan(Invoice().Totals(240), tenant, Nothing);
+
+        var step = plan.Steps.ShouldHaveSingleItem();
+        step.Kind.ShouldBe(CorrectionKind.RemoveStatement);
+        step.Removals.Count.ShouldBe(2);
+        step.Insertions.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void AboveTheThresholdWithoutAStatementNothingHappens()
+    {
+        var text = Invoice().Add(40, 240, "Net: 3,00 kg").Add(40, 252, "Pallets: 24,00").Add(40, 264, "Packages: 2");
+
+        Plan(text, PreferenceTenant(Printed, threshold: 1000m), Nothing).Steps.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ANeededStatementWithoutAnyTextIsReported()
+    {
+        var tenant = PreferenceTenant(null);
+
+        var plan = Plan(Invoice().Totals(240), tenant, Nothing);
+
+        plan.Steps.ShouldBeEmpty();
+        plan.Issues.ShouldHaveSingleItem().Code.ShouldBe("COR003");
+    }
+
+    [Fact]
+    public void ATenantWithoutPreferenceLeavesAPrintedStatementAlone()
+    {
+        Plan(Invoice().Totals(240), Tenant(), Nothing).Steps.ShouldBeEmpty();
+    }
+
+    private static TextBuilder Invoice() => new TextBuilder().Header().Item(160, "1");
+
+    private static Tenant PreferenceTenant(string? statement, decimal threshold = 6000m) => WithPreference() with
+    {
+        Preference = new PreferenceSettings
+        {
+            ValueThresholdEur = threshold,
+            Statements = statement is null ? new Dictionary<string, string>() : new Dictionary<string, string> { ["WithoutAuthorisation.de"] = statement },
+        },
+    };
+
+    private static CorrectionPlan Plan(
+        TextBuilder text,
+        Tenant tenant,
+        CorrectionInput input,
+        Func<ZollAusfuhr.Domain.Invoices.Invoice, ZollAusfuhr.Domain.Invoices.Invoice>? change = null)
+    {
+        var document = text.Build();
+        var read = InvoiceExtractor.Extract(document, TestLayout.Profile, TestLayout.Settings);
+        read.IsSuccess.ShouldBeTrue();
+        var extracted = read.Value.Invoices.ShouldHaveSingleItem();
+        if (change is not null)
+        {
+            extracted = extracted with { Invoice = change(extracted.Invoice) };
+        }
+
+        return new CorrectionPlanner(new FixedWidthMeasurer()).Plan(extracted, [extracted], document.Pages, tenant, TestLayout.Profile, input);
+    }
+
+    /// <summary>Every character is 5 points wide at font size 9, as in the text builder.</summary>
+    private sealed class FixedWidthMeasurer : ITextMeasurer
+    {
+        public double Width(int page, double left, double baseline, string text, double fontSize) =>
+            text.Length * 5 * fontSize / 9;
+    }
+}
