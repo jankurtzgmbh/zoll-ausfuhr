@@ -5,6 +5,15 @@ namespace ZollAusfuhr.Application.Extraction;
 /// <summary>Collects the sources and issues of one invoice.</summary>
 internal sealed class ExtractionLog(int invoiceIndex)
 {
+    /// <summary>Moves a field of this log from the path of the invoice to the path of a skipped section.</summary>
+    public string Skipped(string field, int section)
+    {
+        var prefix = InvoiceFieldNames.Invoice(invoiceIndex, string.Empty);
+        return field.StartsWith(prefix, StringComparison.Ordinal)
+            ? InvoiceFieldNames.SkippedInvoice(section, field[prefix.Length..])
+            : field;
+    }
+
     public List<ValueSource> Sources { get; } = [];
 
     public List<ValidationIssue> Issues { get; } = [];

@@ -56,15 +56,20 @@ public static class InvoiceExtractor
 
         var invoices = new List<ExtractedInvoice>();
         var issues = new List<ValidationIssue>();
-        foreach (var section in sections)
+        for (var sectionIndex = 0; sectionIndex < sections.Count; sectionIndex++)
         {
             var log = new ExtractionLog(invoices.Count);
-            if (ReadInvoice(section, profile, patterns, settings, log) is { } invoice)
+            if (ReadInvoice(sections[sectionIndex], profile, patterns, settings, log) is { } invoice)
             {
                 invoices.Add(invoice);
+                issues.AddRange(log.Issues);
             }
-
-            issues.AddRange(log.Issues);
+            else
+            {
+                // The index of the next invoice is the same, so the findings must not use it: they would be
+                // attributed to an invoice that was read correctly.
+                issues.AddRange(log.Issues.Select(issue => issue with { Field = log.Skipped(issue.Field, sectionIndex) }));
+            }
         }
 
         return new ExtractedDocument(invoices, issues);
