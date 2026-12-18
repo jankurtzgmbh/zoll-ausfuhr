@@ -10,8 +10,8 @@ namespace ZollAusfuhr.Application.Declarations;
 
 /// <summary>
 /// Exports the declaration(s) of a document: checks the invoices, puts the declarations together and writes the files.
-/// Nothing is written if an invoice lacks data, a finding of severity error remains, or a file does not conform to the
-/// target format; if writing fails halfway, the files already written are removed.
+/// Nothing is written if an invoice lacks data, a finding of severity error remains, a warning has not been accepted on
+/// purpose, or a file does not conform to the target format; if writing fails halfway, the files already written are removed.
 /// </summary>
 /// <param name="checker">Reads and validates the document.</param>
 /// <param name="serializer">Creates the file content.</param>
@@ -85,6 +85,13 @@ public sealed class DeclarationExportService(
         if (declarations.Count != groups.Count)
         {
             return new DeclarationExportOutcome(report, issues, []);
+        }
+
+        // A warning needs a decision: the declaration is complete, but the user has to accept what is doubtful on purpose.
+        var warned = report.Check.Issues.Concat(issues).Any(issue => issue.Severity == Severity.Warning);
+        if (warned && !input.AcceptWarnings)
+        {
+            return new DeclarationExportOutcome(report, issues, [], WarningsUnconfirmed: true);
         }
 
         var files = new List<SerializedDeclaration>();

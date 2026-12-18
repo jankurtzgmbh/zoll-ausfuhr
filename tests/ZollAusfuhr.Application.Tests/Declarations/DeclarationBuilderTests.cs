@@ -280,6 +280,47 @@ public sealed class DeclarationBuilderTests
     }
 
     [Fact]
+    public void EXP012ConsigneesDiffer()
+    {
+        var other = Invoice("1002") with { DeliveryAddress = Address() with { Name = "Meier AG" } };
+
+        var result = Build([Invoice(), other]);
+
+        AssertOnly("EXP012", result);
+        result.Issues.Single().Field.ShouldBe("invoices[1].deliveryAddress");
+    }
+
+    [Fact]
+    public void EXP012IncotermsDiffer()
+    {
+        var result = Build([Invoice(), Invoice("1002") with { Incoterm = Incoterm.TryCreate("EXW").Value }]);
+
+        AssertOnly("EXP012", result);
+        result.Issues.Single().Field.ShouldBe("invoices[1].incoterm");
+    }
+
+    [Fact]
+    public void EXP012PlacesOfDeliveryDiffer()
+    {
+        var result = Build([Invoice(), Invoice("1002") with { IncotermPlace = "Zürich" }]);
+
+        AssertOnly("EXP012", result);
+        result.Issues.Single().Field.ShouldBe("invoices[1].incotermPlace");
+    }
+
+    [Fact]
+    public void BlanksAndCaseDoNotMakeADifferentConsignee()
+    {
+        var first = Address();
+        var other = Invoice("1002") with { DeliveryAddress = first with { Name = $"  {first.Name.ToUpperInvariant()} ", City = first.City + " " } };
+
+        var result = Build([Invoice(), other]);
+
+        result.Issues.Where(issue => issue.Severity == Severity.Error).ShouldBeEmpty();
+        result.Declaration.ShouldNotBeNull();
+    }
+
+    [Fact]
     public void EXP002ConsigneeWithoutCountry()
     {
         var invoice = Invoice() with { DeliveryAddress = Address() with { Country = null }, Importer = null };
@@ -386,7 +427,7 @@ public sealed class DeclarationBuilderTests
         var codes = typeof(DeclarationIssues).GetFields().Select(field => ((IssueDefinition)field.GetValue(null)!).Code).ToList();
         var tested = typeof(DeclarationBuilderTests).GetMethods().Select(method => method.Name).ToList();
 
-        codes.Count.ShouldBe(11);
+        codes.Count.ShouldBe(12);
         foreach (var code in codes)
         {
             tested.ShouldContain(name => name.StartsWith(code, StringComparison.Ordinal), code);

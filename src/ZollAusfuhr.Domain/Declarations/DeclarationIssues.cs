@@ -37,4 +37,7 @@ public static class DeclarationIssues
 
     /// <summary>The consignee, Incoterm or place of delivery needed for the declaration is missing.</summary>
     public static readonly IssueDefinition HeaderIncomplete = new("EXP011", Severity.Error, "Validation_DeclarationHeaderIncomplete");
+
+    /// <summary>The invoices of one declaration name a different consignee, Incoterm or place of delivery than the first invoice. The declaration has one header, so it is not built (provisional decision, to be confirmed by the customs officer).</summary>
+    public static readonly IssueDefinition PartiesDiffer = new("EXP012", Severity.Error, "Validation_DeclarationPartiesDiffer");
 }

@@ -26,6 +26,12 @@ public sealed record ExportInput
     /// <summary>Gets an exit customs office that replaces the one configured for the destination country (for a country without settings).</summary>
     public string? ExitCustomsOffice { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether the user accepts the warnings on purpose. Without it a document with warnings
+    /// (status "prüfen") is not exported; information does not need to be accepted.
+    /// </summary>
+    public bool AcceptWarnings { get; init; }
+
     /// <summary>Gets the entries that stand in for data the invoices lack; the check of the invoices takes them into account.</summary>
     public ManualEntries Manual => new() { ExitCustomsOffice = ExitCustomsOffice, Packages = Packages, LoadCarriers = LoadCarriers };
 }
