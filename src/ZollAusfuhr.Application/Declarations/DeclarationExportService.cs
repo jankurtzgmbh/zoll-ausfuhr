@@ -43,7 +43,7 @@ public sealed class DeclarationExportService(
         var preparation = prepared.Value;
         if (preparation.Files.Count == 0)
         {
-            return new DeclarationExportOutcome(preparation.Check, preparation.BuildIssues, []);
+            return new DeclarationExportOutcome(preparation.Check, preparation.BuildIssues, [], preparation.WarningsUnconfirmed);
         }
 
         var written = await WriteAsync(preparation.Check.Read.Tenant, [.. preparation.Files], cancellationToken).ConfigureAwait(false);
@@ -119,7 +119,7 @@ public sealed class DeclarationExportService(
         var warned = report.Check.Issues.Concat(issues).Any(issue => issue.Severity == Severity.Warning);
         if (warned && !input.AcceptWarnings)
         {
-            return new DeclarationExportOutcome(report, issues, [], WarningsUnconfirmed: true);
+            return new DeclarationPreparation(report, issues, [], WarningsUnconfirmed: true);
         }
 
         var files = new List<SerializedDeclaration>();

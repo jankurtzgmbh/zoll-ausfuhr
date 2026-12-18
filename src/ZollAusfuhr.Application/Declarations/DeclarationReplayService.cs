@@ -37,7 +37,7 @@ public sealed class DeclarationReplayService(ITenantRepository tenants, Declarat
             return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.ReplayLocationUnknown, address);
         }
 
-        var input = new ExportInput { PresentationDate = request.PresentationDate, CheckPresentationDate = false, Packages = request.Packages, GoodsLocation = location.Name };
+        var input = new ExportInput { PresentationDate = request.PresentationDate, CheckPresentationDate = false, AcceptWarnings = true, Packages = request.Packages, GoodsLocation = location.Name };
         var prepared = await export.PrepareAsync(tenantId, path, input, cancellationToken).ConfigureAwait(false);
         if (!prepared.IsSuccess)
         {
