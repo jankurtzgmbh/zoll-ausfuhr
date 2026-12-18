@@ -1,0 +1,32 @@
+name: Domain review
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  domain-review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check domain review section
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          body="$(printf '%s' "$PR_BODY" | tr -d '\r')"
+          none='^- \[[xX]\] Diese Änderung enthält keine fachliche Entscheidung'
+          some='^- \[[xX]\] Diese Änderung enthält fachliche Entscheidungen'
+          signed='^- \[[xX]\] Der Zollbeauftragte hat die fachlichen Entscheidungen geprüft und freigegeben'
+          has_none=0; has_some=0; has_signed=0
+          printf '%s\n' "$body" | grep -qE "$none" && has_none=1
+          printf '%s\n' "$body" | grep -qE "$some" && has_some=1
+          printf '%s\n' "$body" | grep -qE "$signed" && has_signed=1
+          if [ $((has_none + has_some)) -ne 1 ]; then
+            echo "::warning title=Domain review::Select exactly one of the two options in the section 'Fachliche Entscheidungen'."
+          elif [ "$has_some" -eq 1 ] && [ "$has_signed" -eq 0 ]; then
+            echo "::warning title=Domain review::This change contains domain decisions, but the customs officer's confirmation is missing."
+          else
+            echo "Domain review section is complete."
+          fi
