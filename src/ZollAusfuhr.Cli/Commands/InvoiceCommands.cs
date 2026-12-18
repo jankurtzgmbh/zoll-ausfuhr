@@ -71,7 +71,9 @@ internal sealed class InvoiceCommands(InvoiceReadService service, InvoiceCheckSe
             await WriteCheckTextAsync(report).ConfigureAwait(false);
         }
 
-        return report.Check.Statuses.Contains(InvoiceStatus.DataMissing) ? ExitCodes.ValidationErrors : ExitCodes.Ok;
+        // A skipped invoice (EXT002) has no status of its own, so the findings are checked as well.
+        var failed = report.Check.Statuses.Contains(InvoiceStatus.DataMissing) || report.Check.Issues.Any(issue => issue.Severity == Severity.Error);
+        return failed ? ExitCodes.ValidationErrors : ExitCodes.Ok;
     }
 
     private async Task WriteCheckTextAsync(InvoiceCheckReport report)

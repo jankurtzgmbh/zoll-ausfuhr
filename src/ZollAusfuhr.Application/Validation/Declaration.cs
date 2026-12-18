@@ -19,6 +19,12 @@ internal sealed record Declaration(IReadOnlyList<int> Indices, IReadOnlyList<Ext
 
     public static IReadOnlyList<Declaration> Split(ExtractedDocument document, ShipmentDeclarationMode mode)
     {
+        // A document in which no invoice could be read has nothing to declare; its findings come from the extraction.
+        if (document.Invoices.Count == 0)
+        {
+            return [];
+        }
+
         var all = Enumerable.Range(0, document.Invoices.Count).ToList();
         return mode == ShipmentDeclarationMode.OneDeclaration
             ? [new Declaration(all, document.Invoices)]
