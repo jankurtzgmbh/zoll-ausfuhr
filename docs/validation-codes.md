@@ -10,9 +10,21 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | `LAY` | Layout profiles |
 | `EXT` | Reading invoices from documents |
 | `INV` | Invoice data (Phase 2) |
+| `EXP` | Putting the export declaration together (Phase 3) |
 
 | Code | Severity | Rule |
 |------|----------|------|
+| EXP001 | Error | There is nothing to declare: no invoice, or no line with a value. |
+| EXP002 | Error | The invoices of one declaration have no common destination country (or one has none). |
+| EXP003 | Error | The destination is an EU member state, or no valid exit customs office is configured or given. |
+| EXP004 | Error | The goods location does not exist or has no valid export customs office. |
+| EXP005 | Error | A line with a value lacks commodity code, country of origin or, for German goods, the federal state. |
+| EXP006 | Error | The number of packages is missing or not positive. |
+| EXP007 | Error | The gross mass is neither printed (incl. load carriers) nor derivable from the invoice. |
+| EXP008 | Error | The declaration has more items than the target format allows. |
+| EXP009 | Warning | A line without a value belongs to no line with a value; its net mass is not declared. |
+| EXP010 | Error | The invoices of one declaration use more than one currency. |
+| EXP011 | Error | Consignee, Incoterm or place of delivery are incomplete. |
 | EXT001 | Warning | A text at the place of a value is not a valid value (number, date, code). |
 | EXT002 | Error | An invoice starts on a page but its number was not found; the invoice is skipped. |
 | EXT003 | Warning | A line in the item table matches no rule of the layout profile. |

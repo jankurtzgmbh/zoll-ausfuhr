@@ -154,4 +154,15 @@
   <data name="ItemMemory_Full" xml:space="preserve"><value>Das Artikelgedächtnis ist voll. Es kann höchstens {0} Artikel enthalten.</value></data>
   <data name="ItemMemory_NotRemembered" xml:space="preserve"><value>Für die Artikelnummer „{0}“ ist nichts gemerkt.</value></data>
   <data name="Validation_InvoiceTotalValueMissing" xml:space="preserve"><value>Der Warenwert der Rechnung fehlt oder ist 0. Die Summe der Positionen kann nicht geprüft werden. Bitte vergleichen Sie sie mit der Rechnung.</value></data>
+  <data name="Validation_DeclarationNothingToDeclare" xml:space="preserve"><value>Es gibt nichts anzumelden: Die Rechnung hat keine Position mit Wert.</value></data>
+  <data name="Validation_DeclarationDestinationUnclear" xml:space="preserve"><value>Die Rechnungen der Anmeldung haben kein einheitliches Bestimmungsland. Bitte melden Sie sie getrennt an.</value></data>
+  <data name="Validation_DeclarationExitCustomsOfficeUnavailable" xml:space="preserve"><value>Für das Bestimmungsland {0} gibt es keine Ausfuhranmeldung (EU-Mitgliedstaat) oder keine gültige Ausgangszollstelle.</value></data>
+  <data name="Validation_DeclarationGoodsLocationUnavailable" xml:space="preserve"><value>Der Warenort „{0}“ fehlt oder hat keine gültige Ausfuhrzollstelle. Ohne Angabe gilt der Standard-Warenort des Mandanten.</value></data>
+  <data name="Validation_DeclarationItemIncomplete" xml:space="preserve"><value>Bei Position {0} fehlen Warennummer, Ursprungsland oder (bei Ursprung Deutschland) das Bundesland. Die Position kann nicht angemeldet werden.</value></data>
+  <data name="Validation_DeclarationPackagesMissing" xml:space="preserve"><value>Die Anzahl der Colli fehlt oder ist nicht größer als 0.</value></data>
+  <data name="Validation_DeclarationGrossMassUnknown" xml:space="preserve"><value>Die Rohmasse kann nicht bestimmt werden: Auf der Rechnung stehen weder eine Rohmasse inkl. Ladungsträger noch ein Bruttogewicht.</value></data>
+  <data name="Validation_DeclarationTooManyItems" xml:space="preserve"><value>Die Anmeldung hätte {0} Positionen. Erlaubt sind höchstens {1}.</value></data>
+  <data name="Validation_DeclarationZeroValueLineWithoutMainItem" xml:space="preserve"><value>Die Zeile mit Position {0} hat keinen Wert und gehört zu keiner Position mit Wert. Ihr Nettogewicht wird nicht angemeldet.</value></data>
+  <data name="Validation_DeclarationCurrenciesMixed" xml:space="preserve"><value>Die Rechnungen der Anmeldung lauten auf verschiedene Währungen.</value></data>
+  <data name="Validation_DeclarationHeaderIncomplete" xml:space="preserve"><value>Empfänger, Lieferbedingung (Incoterm) oder Lieferort sind unvollständig.</value></data>
 </root>
