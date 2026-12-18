@@ -24,9 +24,11 @@ jobs:
           printf '%s\n' "$body" | grep -qE "$some" && has_some=1
           printf '%s\n' "$body" | grep -qE "$signed" && has_signed=1
           if [ $((has_none + has_some)) -ne 1 ]; then
-            echo "::warning title=Domain review::Select exactly one of the two options in the section 'Fachliche Entscheidungen'."
+            echo "::error title=Domain review::Select exactly one of the two options in the section 'Fachliche Entscheidungen'."
+            exit 1
           elif [ "$has_some" -eq 1 ] && [ "$has_signed" -eq 0 ]; then
-            echo "::warning title=Domain review::This change contains domain decisions, but the customs officer's confirmation is missing."
+            echo "::error title=Domain review::This change contains domain decisions, but the customs officer's confirmation is missing."
+            exit 1
           else
             echo "Domain review section is complete."
           fi
