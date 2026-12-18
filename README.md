@@ -29,7 +29,20 @@ dotnet test -c Release --project tests/ZollAusfuhr.Architecture.Tests
 dotnet test -c Release --filter-not-namespace ZollAusfuhr.Architecture.Tests --ignore-exit-code 8
 ```
 
+Local reference tests against real documents (trait `Category=LocalReference`) are skipped unless the environment variable `ZOLLAUSFUHR_REFERENCE_DATA` points to a local data folder. Real documents are never committed.
+
 Requires the .NET 10 SDK (feature band 10.0.4xx, see `global.json`). Tests use xUnit v3 on Microsoft.Testing.Platform.
+
+## Command line
+
+The configuration root contains `global.json` and `tenants/<ID>/tenant.json` (see `samples/config`). Pass it with `--config` or the environment variable `ZOLLAUSFUHR_CONFIG`.
+
+```
+dotnet run --project src/ZollAusfuhr.Cli -- tenants list --config samples/config
+dotnet run --project src/ZollAusfuhr.Cli -- tenants validate MUSTER --config samples/config
+```
+
+Exit codes: 0 success, 1 validation errors or unreadable configuration, 2 invalid command line, 3 not implemented yet.
 
 ## License
 

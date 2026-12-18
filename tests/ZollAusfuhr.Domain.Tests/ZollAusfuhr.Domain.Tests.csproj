@@ -2,4 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ZollAusfuhr.Domain\ZollAusfuhr.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\docs\validation-codes.md" Link="docs\validation-codes.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

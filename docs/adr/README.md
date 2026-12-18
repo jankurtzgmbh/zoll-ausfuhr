@@ -7,3 +7,5 @@ One file per decision: `NNNN-short-title.md`, sections *Context*, *Decision*, *C
 | [0001](0001-technology-stack.md) | Technology stack | Accepted |
 | [0002](0002-explicit-tenant-selection.md) | Explicit tenant selection | Accepted |
 | [0003](0003-declarative-layout-profiles.md) | Declarative, teachable layout profiles | Accepted |
+| [0004](0004-json-configuration-storage.md) | JSON configuration storage | Accepted |
+| [0005](0005-architecture-test-tooling.md) | Architecture test tooling | Accepted |

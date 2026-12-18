@@ -47,7 +47,7 @@ The application is **neutral**: no company, layout or customs setting is hard-co
 | Destination countries | country, exit customs office, transit countries, mode of transport, preference rule, remark |
 | Preference | mode per country (see 8.), statements DE/EN, value threshold |
 | Layouts | one or more layout profiles (see 5.) |
-| Rules | freight item pattern, pallet weight, package texts, special unit HS prefixes, default federal state of origin, Incoterm fallback, tolerances (value, weight) |
+| Rules | freight item pattern, pallet weight, package texts, special unit HS prefixes, default federal state of origin, Incoterm fallback, default consignee, declarations per consolidated shipment (Q3), tolerances (value, weight) |
 
 ### 3.3 Global settings
 
@@ -115,7 +115,7 @@ When a user corrects an extracted value repeatedly at the same place, the applic
 
 - **Freight items**: items matching the tenant's freight pattern are not customs items; their value is summed as freight and counts towards the invoice value. Check: items + freight = invoice total (tolerance from tenant).
 - **Several invoices per PDF**: all invoice numbers are listed as documents (N380) on item 1; delivery note numbers are collected.
-- **Origin**: country name → ISO code (normalised: ä→ae, ö→oe, ü→ue, ß→ss; ordinal comparison). `DE/06` = Germany + federal state. Non-EU origin → warning unless the item is marked non-preferential. Preferential mark with non-EU origin → warning. The preference mark column (`EU`/`NU`) is never read as origin.
+- **Origin**: country name → ISO code (normalised: ä→ae, ö→oe, ü→ue, ß→ss; ordinal comparison). `DE/06` = Germany + federal state. When a preference statement applies to the declaration: non-EU origin → warning unless the item is marked non-preferential, and preferential mark with non-EU origin → warning. Without a preference statement neither warning is raised (behaviour of the previous solution). The preference mark column (`EU`/`NU`) is never read as origin.
 - **Weights**: weight totals are only recalculated when the document shows zero. Gross mass incl. load carriers = gross weight + load carriers × configured weight, unless present in the document.
 - **Destination**: EU member state → error (no export declaration). Unknown country → ask for exit customs office and store it.
 - **Item memory**: HS code and origin are remembered per item number and tenant and proposed when missing.
@@ -124,13 +124,13 @@ When a user corrects an extracted value repeatedly at the same place, the applic
 
 The presentation date is proposed automatically and can always be changed by the user.
 
-- **Rule:** if the declaration is prepared up to and including the tenant's cut-off time (default **11:30**), the proposal is the **next working day**; after the cut-off it is the **second working day**. Days are counted in working days.
+- **Rule:** if the declaration is prepared up to and including the tenant's cut-off time (default **11:30**, compared in whole minutes: 11:30:59 counts as 11:30), the proposal is the **next working day**; after the cut-off it is the **second working day**. Days are counted in working days.
 - **Working day:** Monday to Friday, excluding public holidays of the goods location's region and the tenant's closure days. The automatic proposal never falls on a non-working day; a manual entry may (warning `PRES002`).
 - **Reference time:** current local time (Europe/Berlin) via `TimeProvider`. The proposal is computed when the export dialog opens and refreshed live while the dialog is open (e.g. when the cut-off passes). A date the user changed manually is never overwritten.
 - **Time window:** the presentation time window (default 08:00–10:00) comes from the tenant and is written to `ja10GestAnfang`/`ja10GestEnde`.
-- **Validation:** date in the past → error `PRES001`; non-working day → warning `PRES002`; more than 10 working days ahead → warning `PRES003`.
-- **Holidays:** German public holidays are calculated in the domain (fixed dates + Easter-based dates, per federal state, ISO 3166-2 code such as `DE-BW`); no external service or package. Closure days (e.g. 24.12., 31.12., company holidays) are a list per tenant.
-- **Configuration (tenant):** `presentation.cutoffTime`, `presentation.workingDaysBeforeCutoff` (1), `presentation.workingDaysAfterCutoff` (2), `presentation.timeWindow`, `presentation.closureDays`; `goodsLocation.holidayRegion`.
+- **Validation:** date in the past → error `PRES001`; non-working day → warning `PRES002`; more than `presentation.maxWorkingDaysAhead` (default 10) working days ahead → warning `PRES003`.
+- **Holidays:** German public holidays are calculated in the domain (fixed dates + Easter-based dates, per federal state, ISO 3166-2 code such as `DE-BW`); no external service or package. Holidays that apply only in parts of a state (e.g. Assumption Day in parts of Bavaria) are not calculated; a tenant lists them as closure days. Closure days (e.g. 24.12., 31.12., company holidays) are a list per tenant.
+- **Configuration (tenant):** `presentation.cutoffTime`, `presentation.workingDaysBeforeCutoff` (1), `presentation.workingDaysAfterCutoff` (2), `presentation.timeWindow`, `presentation.closureDays`, `presentation.maxWorkingDaysAhead` (10); `goodsLocation.holidayRegion`.
 
 Reference examples (cut-off 11:30, region `DE-BW`, no closure days):
 
@@ -275,7 +275,7 @@ These are answered outside the code. The implementation must not hard-code an as
 |---|----------|-------------------------|
 | Q1 | Does the customs software route imports by `firmenNr`, or always into the opened company? | Output folder per tenant |
 | Q2 | Value threshold and exact wording for preference statements without authorisation per agreement | Threshold and texts per tenant/country |
-| Q3 | Consolidated shipments: one declaration with several invoices, or one per invoice? | Tenant setting, default: one declaration |
+| Q3 | Consolidated shipments: one declaration with several invoices, or one per invoice? | Tenant setting `rules.shipmentDeclaration`, default: one declaration |
 | Q4 | Field layout and printing of EUR.1 | Phase 7 |
 | Q5 | Shared configuration location (file share vs. database) | Repository interface, JSON first |
 | Q6 | Official `E_EXP_DAT` interface description / XSD from the customs software vendor | Derived XSD from working import files |
