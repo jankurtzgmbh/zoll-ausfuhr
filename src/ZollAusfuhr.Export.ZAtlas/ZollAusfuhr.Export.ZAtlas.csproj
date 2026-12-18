@@ -5,6 +5,9 @@
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Schemas\E_EXP_DAT_V30.derived.xsd" LogicalName="ZollAusfuhr.Export.ZAtlas.Schemas.E_EXP_DAT_V30.derived.xsd" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\ZollAusfuhr.Application\ZollAusfuhr.Application.csproj" />
   </ItemGroup>
 </Project>
