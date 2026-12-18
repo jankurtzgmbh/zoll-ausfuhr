@@ -49,33 +49,39 @@ public static class CliApplication
         root.Options.Add(configOption);
 
         var list = new Command("list", CliText.Get("Command_TenantsList"));
-        list.SetAction((result, token) => WithTenantCommandsAsync(result, configOption, console, c => c.ListAsync(token)));
+        list.SetAction((result, token) => WithCommandsAsync<TenantCommands>(result, configOption, console, c => c.ListAsync(token)));
 
         var tenantArgument = new Argument<string?>("id") { Description = CliText.Get("Argument_TenantId"), Arity = ArgumentArity.ZeroOrOne };
         var validate = new Command("validate", CliText.Get("Command_TenantsValidate")) { tenantArgument };
         validate.SetAction((result, token) =>
-            WithTenantCommandsAsync(result, configOption, console, c => c.ValidateAsync(result.GetValue(tenantArgument), token)));
+            WithCommandsAsync<TenantCommands>(result, configOption, console, c => c.ValidateAsync(result.GetValue(tenantArgument), token)));
 
         root.Subcommands.Add(new Command("tenants", CliText.Get("Command_Tenants")) { list, validate });
-        root.Subcommands.Add(InvoiceCommand(console));
+        root.Subcommands.Add(InvoiceCommand(configOption, console));
         return root;
     }
 
-    private static Command InvoiceCommand(CliConsole console)
+    private static Command InvoiceCommand(Option<string?> configOption, CliConsole console)
     {
         var pdf = new Argument<FileInfo>("pdf") { Description = CliText.Get("Argument_Pdf") };
         var tenant = new Option<string>("--tenant") { Description = CliText.Get("Option_Tenant"), Required = true };
-        var read = new Command("read", CliText.Get("Command_InvoiceRead")) { pdf, tenant };
-        read.SetAction(async (_, _) =>
+        var json = new Option<bool>("--json") { Description = CliText.Get("Option_Json") };
+        var sources = new Option<bool>("--sources") { Description = CliText.Get("Option_Sources") };
+        var read = new Command("read", CliText.Get("Command_InvoiceRead")) { pdf, tenant, json, sources };
+        read.SetAction((result, token) =>
         {
-            await console.Error.WriteLineAsync(CliText.Get("Error_NotImplemented")).ConfigureAwait(false);
-            return ExitCodes.NotImplemented;
+            var output = result.GetValue(sources) ? InvoiceOutput.JsonWithSources
+                : result.GetValue(json) ? InvoiceOutput.Json
+                : InvoiceOutput.Text;
+            return WithCommandsAsync<InvoiceCommands>(
+                result, configOption, console, c => c.ReadAsync(result.GetValue(pdf)!.FullName, result.GetValue(tenant)!, output, token));
         });
         return new Command("invoice", CliText.Get("Command_Invoice")) { read };
     }
 
-    private static async Task<int> WithTenantCommandsAsync(
-        ParseResult result, Option<string?> configOption, CliConsole console, Func<TenantCommands, Task<int>> run)
+    private static async Task<int> WithCommandsAsync<TCommands>(
+        ParseResult result, Option<string?> configOption, CliConsole console, Func<TCommands, Task<int>> run)
+        where TCommands : class
     {
         var configRoot = result.GetValue(configOption) ?? console.GetEnvironmentVariable(ConfigVariable);
         if (string.IsNullOrWhiteSpace(configRoot))
@@ -94,7 +100,8 @@ public static class CliApplication
         builder.Services.AddZollAusfuhr(configRoot);
         builder.Services.AddSingleton(console);
         builder.Services.AddSingleton<TenantCommands>();
+        builder.Services.AddSingleton<InvoiceCommands>();
         using var host = builder.Build();
-        return await run(host.Services.GetRequiredService<TenantCommands>()).ConfigureAwait(false);
+        return await run(host.Services.GetRequiredService<TCommands>()).ConfigureAwait(false);
     }
 }

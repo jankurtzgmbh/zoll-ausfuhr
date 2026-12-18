@@ -1,0 +1,1604 @@
+{
+  "layout": "standard-invoice-v1",
+  "invoices": [
+    {
+      "number": "900801-20012027",
+      "firstPage": 1,
+      "deliveryNoteNumber": "LIA900801",
+      "date": "2027-01-20",
+      "incoterm": "DAP",
+      "importer": {
+        "name": "Nordlys Interiør AS",
+        "addition": "",
+        "street": "Eksempelveien 1",
+        "postalCode": "0001",
+        "city": "Oslo",
+        "country": "NO"
+      },
+      "deliveryAddress": null,
+      "totalValue": 8507.80,
+      "currency": "EUR",
+      "freight": null,
+      "totalGrossMassKg": 582.20,
+      "totalNetMassKg": 502.30,
+      "grossMassIncludingLoadCarriersKg": 1250.00,
+      "packages": 9,
+      "preferenceStatement": "The exporter of the products covered by this document declares that, except where otherwise clearly indicated, these products are of EU preferential origin.",
+      "items": [
+        {
+          "position": "1",
+          "itemNumber": "100101",
+          "description": "Wandregal MUSTER, 60 x 9 x 16 cm Eiche massiv, geölt",
+          "quantity": 1,
+          "unit": "Stk",
+          "value": 32.00,
+          "currency": "EUR",
+          "netMassKg": 1.70,
+          "grossMassKg": 2.20,
+          "hsCode": "94036090",
+          "origin": "DE",
+          "federalStateOfOrigin": "06",
+          "preferenceMark": "Preferential"
+        },
+        {
+          "position": "2",
+          "itemNumber": "100102",
+          "description": "Wandregal MUSTER, 40 x 9 x 16 cm Eiche massiv, geölt",
+          "quantity": 2,
+          "unit": "Stk",
+          "value": 56.00,
+          "currency": "EUR",
+          "netMassKg": 2.60,
+          "grossMassKg": 3.60,
+          "hsCode": "94036090",
+          "origin": "DE",
+          "federalStateOfOrigin": "08",
+          "preferenceMark": "Preferential"
+        },
+        {
+          "position": "3",
+          "itemNumber": "200201",
+          "description": "Beistelltisch BEISPIEL, Eiche massiv geölt 42 x 42 x 42 cm",
+          "quantity": 3,
+          "unit": "Stk",
+          "value": 394.80,
+          "currency": "EUR",
+          "netMassKg": 45.00,
+          "grossMassKg": 48.00,
+          "hsCode": "94036010",
+          "origin": "SI",
+          "federalStateOfOrigin": null,
+          "preferenceMark": "Preferential"
+        },
+        {
+          "position": "4",
+          "itemNumber": "200305",
+          "description": "Tritthocker PROBE, Eiche natur geölt, 40 x 45 x 40 cm, zwei Stufen",
+          "quantity": 4,
+          "unit": "Stk",
+          "value": 476.80,
+          "currency": "EUR",
+          "netMassKg": 25.60,
+          "grossMassKg": 30.40,
+          "hsCode": "94036010",
+          "origin": "SI",
+          "federalStateOfOrigin": null,
+          "preferenceMark": "Preferential"
+        },
+        {
+          "position": "5",
+          "itemNumber": "300410",
+          "description": "Hocker TESTA, Teak massiv, 50 x 40 x 45 cm",
+          "quantity": 5,
+          "unit": "Stk",
+          "value": 718.00,
+          "currency": "EUR",
+          "netMassKg": 40.00,
+          "grossMassKg": 45.00,
+          "hsCode": "94016900",
+          "origin": "ID",
+          "federalStateOfOrigin": null,
+          "preferenceMark": "NonPreferential"
+        },
+        {
+          "position": "6",
+          "itemNumber": "300522",
+          "description": "Tischleuchte EXEMPEL, Metall schwarz Höhe 45 cm",
+          "quantity": 6,
+          "unit": "Stk",
+          "value": 539.40,
+          "currency": "EUR",
+          "netMassKg": 12.60,
+          "grossMassKg": 16.80,
+          "hsCode": "94052100",
+          "origin": "CN",
+          "federalStateOfOrigin": null,
+          "preferenceMark": "NonPreferential"
+        },
+        {
+          "position": "7",
+          "itemNumber": "100101",
+          "description": "Wandregal MUSTER, 60 x 9 x 16 cm Eiche massiv, geölt",
+          "quantity": 7,
+          "unit": "Stk",
+          "value": 224.00,
+          "currency": "EUR",
+          "netMassKg": 11.90,
+          "grossMassKg": 15.40,
+          "hsCode": "94036090",
+          "origin": "DE",
+          "federalStateOfOrigin": "06",
+          "preferenceMark": "Preferential"
+        },
+        {
+          "position": "8",
+          "itemNumber": "100102",
+          "description": "Wandregal MUSTER, 40 x 9 x 16 cm Eiche massiv, geölt",
+          "quantity": 8,
+          "unit": "Stk",
+          "value": 224.00,
+          "currency": "EUR",
+          "netMassKg": 10.40,
+          "grossMassKg": 14.40,
+          "hsCode": "94036090",
+          "origin": "DE",
+          "federalStateOfOrigin": "08",
+          "preferenceMark": "Preferential"
+        },
+        {
+          "position": "9",
+          "itemNumber": "200201",
+          "description": "Beistelltisch BEISPIEL, Eiche massiv geölt 42 x 42 x 42 cm",
+          "quantity": 9,
+          "unit": "Stk",
+          "value": 1184.40,
+          "currency": "EUR",
+          "netMassKg": 135.00,
+          "grossMassKg": 144.00,
+          "hsCode": "94036010",
+          "origin": "SI",
+          "federalStateOfOrigin": null,
+          "preferenceMark": "Preferential"
+        },
+        {
+          "position": "10",
+          "itemNumber": "200305",
+          "description": "Tritthocker PROBE, Eiche natur geölt, 40 x 45 x 40 cm, zwei Stufen",
+          "quantity": 10,
+          "unit": "Stk",
+          "value": 1192.00,
+          "currency": "EUR",
+          "netMassKg": 64.00,
+          "grossMassKg": 76.00,
+          "hsCode": "94036010",
+          "origin": "SI",
+          "federalStateOfOrigin": null,
+          "preferenceMark": "Preferential"
+        },
+        {
+          "position": "11",
+          "itemNumber": "300410",
+          "description": "Hocker TESTA, Teak massiv, 50 x 40 x 45 cm",
+          "quantity": 11,
+          "unit": "Stk",
+          "value": 1579.60,
+          "currency": "EUR",
+          "netMassKg": 88.00,
+          "grossMassKg": 99.00,
+          "hsCode": "94016900",
+          "origin": "ID",
+          "federalStateOfOrigin": null,
+          "preferenceMark": "NonPreferential"
+        },
+        {
+          "position": "12",
+          "itemNumber": "300522",
+          "description": "Tischleuchte EXEMPEL, Metall schwarz Höhe 45 cm",
+          "quantity": 12,
+          "unit": "Stk",
+          "value": 1078.80,
+          "currency": "EUR",
+          "netMassKg": 25.20,
+          "grossMassKg": 33.60,
+          "hsCode": "94052100",
+          "origin": "CN",
+          "federalStateOfOrigin": null,
+          "preferenceMark": "NonPreferential"
+        },
+        {
+          "position": "13",
+          "itemNumber": "100101",
+          "description": "Wandregal MUSTER, 60 x 9 x 16 cm Eiche massiv, geölt",
+          "quantity": 13,
+          "unit": "Stk",
+          "value": 416.00,
+          "currency": "EUR",
+          "netMassKg": 22.10,
+          "grossMassKg": 28.60,
+          "hsCode": "94036090",
+          "origin": "DE",
+          "federalStateOfOrigin": "06",
+          "preferenceMark": "Preferential"
+        },
+        {
+          "position": "14",
+          "itemNumber": "100102",
+          "description": "Wandregal MUSTER, 40 x 9 x 16 cm Eiche massiv, geölt",
+          "quantity": 14,
+          "unit": "Stk",
+          "value": 392.00,
+          "currency": "EUR",
+          "netMassKg": 18.20,
+          "grossMassKg": 25.20,
+          "hsCode": "94036090",
+          "origin": "DE",
+          "federalStateOfOrigin": "08",
+          "preferenceMark": "Preferential"
+        }
+      ],
+      "sources": [
+        {
+          "field": "number",
+          "page": 1,
+          "left": 152.3,
+          "right": 260.6,
+          "top": 70,
+          "text": "900801-20012027"
+        },
+        {
+          "field": "items[0].position",
+          "page": 1,
+          "left": 40,
+          "right": 45.1,
+          "top": 250,
+          "text": "1"
+        },
+        {
+          "field": "items[0].itemNumber",
+          "page": 1,
+          "left": 70,
+          "right": 100.9,
+          "top": 250,
+          "text": "100101"
+        },
+        {
+          "field": "items[0].description",
+          "page": 1,
+          "left": 125,
+          "right": 273.3,
+          "top": 250,
+          "text": "Wandregal MUSTER, 60 x 9 x 16 cm"
+        },
+        {
+          "field": "items[0].quantity",
+          "page": 1,
+          "left": 385,
+          "right": 390.1,
+          "top": 250,
+          "text": "1"
+        },
+        {
+          "field": "items[0].value",
+          "page": 1,
+          "left": 430,
+          "right": 453,
+          "top": 250,
+          "text": "32,00"
+        },
+        {
+          "field": "items[0].hsCode",
+          "page": 1,
+          "left": 518.8,
+          "right": 560,
+          "top": 250,
+          "text": "94036090"
+        },
+        {
+          "field": "items[0].description",
+          "page": 1,
+          "left": 125,
+          "right": 205,
+          "top": 261,
+          "text": "Eiche massiv, geölt"
+        },
+        {
+          "field": "items[0].preferenceMark",
+          "page": 1,
+          "left": 548.4,
+          "right": 560,
+          "top": 305,
+          "text": "EU"
+        },
+        {
+          "field": "items[0].netMass",
+          "page": 1,
+          "left": 300,
+          "right": 317.9,
+          "top": 272,
+          "text": "1.70"
+        },
+        {
+          "field": "items[0].grossMass",
+          "page": 1,
+          "left": 385,
+          "right": 402.9,
+          "top": 272,
+          "text": "2.20"
+        },
+        {
+          "field": "items[0].origin",
+          "page": 1,
+          "left": 448.1,
+          "right": 540,
+          "top": 294,
+          "text": "Deutschland (Hessen)"
+        },
+        {
+          "field": "items[1].position",
+          "page": 1,
+          "left": 40,
+          "right": 45.1,
+          "top": 327,
+          "text": "2"
+        },
+        {
+          "field": "items[1].itemNumber",
+          "page": 1,
+          "left": 70,
+          "right": 100.9,
+          "top": 327,
+          "text": "100102"
+        },
+        {
+          "field": "items[1].description",
+          "page": 1,
+          "left": 125,
+          "right": 273.3,
+          "top": 327,
+          "text": "Wandregal MUSTER, 40 x 9 x 16 cm"
+        },
+        {
+          "field": "items[1].quantity",
+          "page": 1,
+          "left": 385,
+          "right": 390.1,
+          "top": 327,
+          "text": "2"
+        },
+        {
+          "field": "items[1].value",
+          "page": 1,
+          "left": 430,
+          "right": 453,
+          "top": 327,
+          "text": "56,00"
+        },
+        {
+          "field": "items[1].hsCode",
+          "page": 1,
+          "left": 518.8,
+          "right": 560,
+          "top": 327,
+          "text": "94036090"
+        },
+        {
+          "field": "items[1].description",
+          "page": 1,
+          "left": 125,
+          "right": 205,
+          "top": 338,
+          "text": "Eiche massiv, geölt"
+        },
+        {
+          "field": "items[1].preferenceMark",
+          "page": 1,
+          "left": 548.4,
+          "right": 560,
+          "top": 382,
+          "text": "EU"
+        },
+        {
+          "field": "items[1].netMass",
+          "page": 1,
+          "left": 300,
+          "right": 317.9,
+          "top": 349,
+          "text": "2.60"
+        },
+        {
+          "field": "items[1].grossMass",
+          "page": 1,
+          "left": 385,
+          "right": 402.9,
+          "top": 349,
+          "text": "3.60"
+        },
+        {
+          "field": "items[1].origin",
+          "page": 1,
+          "left": 391.7,
+          "right": 540,
+          "top": 371,
+          "text": "Deutschland (Baden-Württemberg)"
+        },
+        {
+          "field": "items[2].position",
+          "page": 1,
+          "left": 40,
+          "right": 45.1,
+          "top": 404,
+          "text": "3"
+        },
+        {
+          "field": "items[2].itemNumber",
+          "page": 1,
+          "left": 70,
+          "right": 100.9,
+          "top": 404,
+          "text": "200201"
+        },
+        {
+          "field": "items[2].description",
+          "page": 1,
+          "left": 125,
+          "right": 273,
+          "top": 404,
+          "text": "Beistelltisch BEISPIEL, Eiche massiv"
+        },
+        {
+          "field": "items[2].quantity",
+          "page": 1,
+          "left": 385,
+          "right": 390.1,
+          "top": 404,
+          "text": "3"
+        },
+        {
+          "field": "items[2].value",
+          "page": 1,
+          "left": 430,
+          "right": 458.2,
+          "top": 404,
+          "text": "394,80"
+        },
+        {
+          "field": "items[2].hsCode",
+          "page": 1,
+          "left": 518.8,
+          "right": 560,
+          "top": 404,
+          "text": "94036010"
+        },
+        {
+          "field": "items[2].description",
+          "page": 1,
+          "left": 125,
+          "right": 213.8,
+          "top": 415,
+          "text": "geölt 42 x 42 x 42 cm"
+        },
+        {
+          "field": "items[2].preferenceMark",
+          "page": 1,
+          "left": 548.4,
+          "right": 560,
+          "top": 459,
+          "text": "EU"
+        },
+        {
+          "field": "items[2].netMass",
+          "page": 1,
+          "left": 300,
+          "right": 323,
+          "top": 426,
+          "text": "45.00"
+        },
+        {
+          "field": "items[2].grossMass",
+          "page": 1,
+          "left": 385,
+          "right": 408,
+          "top": 426,
+          "text": "48.00"
+        },
+        {
+          "field": "items[2].origin",
+          "page": 1,
+          "left": 496.6,
+          "right": 540,
+          "top": 448,
+          "text": "Slowenien"
+        },
+        {
+          "field": "items[3].position",
+          "page": 1,
+          "left": 40,
+          "right": 45.1,
+          "top": 481,
+          "text": "4"
+        },
+        {
+          "field": "items[3].itemNumber",
+          "page": 1,
+          "left": 70,
+          "right": 100.9,
+          "top": 481,
+          "text": "200305"
+        },
+        {
+          "field": "items[3].description",
+          "page": 1,
+          "left": 125,
+          "right": 281.6,
+          "top": 481,
+          "text": "Tritthocker PROBE, Eiche natur geölt,"
+        },
+        {
+          "field": "items[3].quantity",
+          "page": 1,
+          "left": 385,
+          "right": 390.1,
+          "top": 481,
+          "text": "4"
+        },
+        {
+          "field": "items[3].value",
+          "page": 1,
+          "left": 430,
+          "right": 458.2,
+          "top": 481,
+          "text": "476,80"
+        },
+        {
+          "field": "items[3].hsCode",
+          "page": 1,
+          "left": 518.8,
+          "right": 560,
+          "top": 481,
+          "text": "94036010"
+        },
+        {
+          "field": "items[3].description",
+          "page": 1,
+          "left": 125,
+          "right": 243.1,
+          "top": 492,
+          "text": "40 x 45 x 40 cm, zwei Stufen"
+        },
+        {
+          "field": "items[3].preferenceMark",
+          "page": 1,
+          "left": 548.4,
+          "right": 560,
+          "top": 536,
+          "text": "EU"
+        },
+        {
+          "field": "items[3].netMass",
+          "page": 1,
+          "left": 300,
+          "right": 323,
+          "top": 503,
+          "text": "25.60"
+        },
+        {
+          "field": "items[3].grossMass",
+          "page": 1,
+          "left": 385,
+          "right": 408,
+          "top": 503,
+          "text": "30.40"
+        },
+        {
+          "field": "items[3].origin",
+          "page": 1,
+          "left": 496.6,
+          "right": 540,
+          "top": 525,
+          "text": "Slowenien"
+        },
+        {
+          "field": "items[4].position",
+          "page": 1,
+          "left": 40,
+          "right": 45.1,
+          "top": 558,
+          "text": "5"
+        },
+        {
+          "field": "items[4].itemNumber",
+          "page": 1,
+          "left": 70,
+          "right": 100.9,
+          "top": 558,
+          "text": "300410"
+        },
+        {
+          "field": "items[4].description",
+          "page": 1,
+          "left": 125,
+          "right": 241.5,
+          "top": 558,
+          "text": "Hocker TESTA, Teak massiv,"
+        },
+        {
+          "field": "items[4].quantity",
+          "page": 1,
+          "left": 385,
+          "right": 390.1,
+          "top": 558,
+          "text": "5"
+        },
+        {
+          "field": "items[4].value",
+          "page": 1,
+          "left": 430,
+          "right": 458.2,
+          "top": 558,
+          "text": "718,00"
+        },
+        {
+          "field": "items[4].hsCode",
+          "page": 1,
+          "left": 518.8,
+          "right": 560,
+          "top": 558,
+          "text": "94016900"
+        },
+        {
+          "field": "items[4].description",
+          "page": 1,
+          "left": 125,
+          "right": 189.8,
+          "top": 569,
+          "text": "50 x 40 x 45 cm"
+        },
+        {
+          "field": "items[4].preferenceMark",
+          "page": 1,
+          "left": 546.6,
+          "right": 560,
+          "top": 613,
+          "text": "NU"
+        },
+        {
+          "field": "items[4].netMass",
+          "page": 1,
+          "left": 300,
+          "right": 323,
+          "top": 580,
+          "text": "40.00"
+        },
+        {
+          "field": "items[4].grossMass",
+          "page": 1,
+          "left": 385,
+          "right": 408,
+          "top": 580,
+          "text": "45.00"
+        },
+        {
+          "field": "items[4].origin",
+          "page": 1,
+          "left": 492.5,
+          "right": 540,
+          "top": 602,
+          "text": "Indonesien"
+        },
+        {
+          "field": "items[5].position",
+          "page": 1,
+          "left": 40,
+          "right": 45.1,
+          "top": 635,
+          "text": "6"
+        },
+        {
+          "field": "items[5].itemNumber",
+          "page": 1,
+          "left": 70,
+          "right": 100.9,
+          "top": 635,
+          "text": "300522"
+        },
+        {
+          "field": "items[5].description",
+          "page": 1,
+          "left": 125,
+          "right": 286.2,
+          "top": 635,
+          "text": "Tischleuchte EXEMPEL, Metall schwarz"
+        },
+        {
+          "field": "items[5].quantity",
+          "page": 1,
+          "left": 385,
+          "right": 390.1,
+          "top": 635,
+          "text": "6"
+        },
+        {
+          "field": "items[5].value",
+          "page": 1,
+          "left": 430,
+          "right": 458.2,
+          "top": 635,
+          "text": "539,40"
+        },
+        {
+          "field": "items[5].hsCode",
+          "page": 1,
+          "left": 518.8,
+          "right": 560,
+          "top": 635,
+          "text": "94052100"
+        },
+        {
+          "field": "items[5].description",
+          "page": 1,
+          "left": 125,
+          "right": 175.5,
+          "top": 646,
+          "text": "Höhe 45 cm"
+        },
+        {
+          "field": "items[5].preferenceMark",
+          "page": 1,
+          "left": 546.6,
+          "right": 560,
+          "top": 690,
+          "text": "NU"
+        },
+        {
+          "field": "items[5].netMass",
+          "page": 1,
+          "left": 300,
+          "right": 323,
+          "top": 657,
+          "text": "12.60"
+        },
+        {
+          "field": "items[5].grossMass",
+          "page": 1,
+          "left": 385,
+          "right": 408,
+          "top": 657,
+          "text": "16.80"
+        },
+        {
+          "field": "items[5].origin",
+          "page": 1,
+          "left": 515.8,
+          "right": 540,
+          "top": 679,
+          "text": "China"
+        },
+        {
+          "field": "items[6].position",
+          "page": 2,
+          "left": 40,
+          "right": 45.1,
+          "top": 70,
+          "text": "7"
+        },
+        {
+          "field": "items[6].itemNumber",
+          "page": 2,
+          "left": 70,
+          "right": 100.9,
+          "top": 70,
+          "text": "100101"
+        },
+        {
+          "field": "items[6].description",
+          "page": 2,
+          "left": 125,
+          "right": 273.3,
+          "top": 70,
+          "text": "Wandregal MUSTER, 60 x 9 x 16 cm"
+        },
+        {
+          "field": "items[6].quantity",
+          "page": 2,
+          "left": 385,
+          "right": 390.1,
+          "top": 70,
+          "text": "7"
+        },
+        {
+          "field": "items[6].value",
+          "page": 2,
+          "left": 430,
+          "right": 458.2,
+          "top": 70,
+          "text": "224,00"
+        },
+        {
+          "field": "items[6].hsCode",
+          "page": 2,
+          "left": 518.8,
+          "right": 560,
+          "top": 70,
+          "text": "94036090"
+        },
+        {
+          "field": "items[6].description",
+          "page": 2,
+          "left": 125,
+          "right": 205,
+          "top": 81,
+          "text": "Eiche massiv, geölt"
+        },
+        {
+          "field": "items[6].preferenceMark",
+          "page": 2,
+          "left": 548.4,
+          "right": 560,
+          "top": 125,
+          "text": "EU"
+        },
+        {
+          "field": "items[6].netMass",
+          "page": 2,
+          "left": 300,
+          "right": 323,
+          "top": 92,
+          "text": "11.90"
+        },
+        {
+          "field": "items[6].grossMass",
+          "page": 2,
+          "left": 385,
+          "right": 408,
+          "top": 92,
+          "text": "15.40"
+        },
+        {
+          "field": "items[6].origin",
+          "page": 2,
+          "left": 448.1,
+          "right": 540,
+          "top": 114,
+          "text": "Deutschland (Hessen)"
+        },
+        {
+          "field": "items[7].position",
+          "page": 2,
+          "left": 40,
+          "right": 45.1,
+          "top": 147,
+          "text": "8"
+        },
+        {
+          "field": "items[7].itemNumber",
+          "page": 2,
+          "left": 70,
+          "right": 100.9,
+          "top": 147,
+          "text": "100102"
+        },
+        {
+          "field": "items[7].description",
+          "page": 2,
+          "left": 125,
+          "right": 273.3,
+          "top": 147,
+          "text": "Wandregal MUSTER, 40 x 9 x 16 cm"
+        },
+        {
+          "field": "items[7].quantity",
+          "page": 2,
+          "left": 385,
+          "right": 390.1,
+          "top": 147,
+          "text": "8"
+        },
+        {
+          "field": "items[7].value",
+          "page": 2,
+          "left": 430,
+          "right": 458.2,
+          "top": 147,
+          "text": "224,00"
+        },
+        {
+          "field": "items[7].hsCode",
+          "page": 2,
+          "left": 518.8,
+          "right": 560,
+          "top": 147,
+          "text": "94036090"
+        },
+        {
+          "field": "items[7].description",
+          "page": 2,
+          "left": 125,
+          "right": 205,
+          "top": 158,
+          "text": "Eiche massiv, geölt"
+        },
+        {
+          "field": "items[7].preferenceMark",
+          "page": 2,
+          "left": 548.4,
+          "right": 560,
+          "top": 202,
+          "text": "EU"
+        },
+        {
+          "field": "items[7].netMass",
+          "page": 2,
+          "left": 300,
+          "right": 323,
+          "top": 169,
+          "text": "10.40"
+        },
+        {
+          "field": "items[7].grossMass",
+          "page": 2,
+          "left": 385,
+          "right": 408,
+          "top": 169,
+          "text": "14.40"
+        },
+        {
+          "field": "items[7].origin",
+          "page": 2,
+          "left": 391.7,
+          "right": 540,
+          "top": 191,
+          "text": "Deutschland (Baden-Württemberg)"
+        },
+        {
+          "field": "items[8].position",
+          "page": 2,
+          "left": 40,
+          "right": 45.1,
+          "top": 224,
+          "text": "9"
+        },
+        {
+          "field": "items[8].itemNumber",
+          "page": 2,
+          "left": 70,
+          "right": 100.9,
+          "top": 224,
+          "text": "200201"
+        },
+        {
+          "field": "items[8].description",
+          "page": 2,
+          "left": 125,
+          "right": 273,
+          "top": 224,
+          "text": "Beistelltisch BEISPIEL, Eiche massiv"
+        },
+        {
+          "field": "items[8].quantity",
+          "page": 2,
+          "left": 385,
+          "right": 390.1,
+          "top": 224,
+          "text": "9"
+        },
+        {
+          "field": "items[8].value",
+          "page": 2,
+          "left": 430,
+          "right": 465.7,
+          "top": 224,
+          "text": "1.184,40"
+        },
+        {
+          "field": "items[8].hsCode",
+          "page": 2,
+          "left": 518.8,
+          "right": 560,
+          "top": 224,
+          "text": "94036010"
+        },
+        {
+          "field": "items[8].description",
+          "page": 2,
+          "left": 125,
+          "right": 213.8,
+          "top": 235,
+          "text": "geölt 42 x 42 x 42 cm"
+        },
+        {
+          "field": "items[8].preferenceMark",
+          "page": 2,
+          "left": 548.4,
+          "right": 560,
+          "top": 279,
+          "text": "EU"
+        },
+        {
+          "field": "items[8].netMass",
+          "page": 2,
+          "left": 300,
+          "right": 328.2,
+          "top": 246,
+          "text": "135.00"
+        },
+        {
+          "field": "items[8].grossMass",
+          "page": 2,
+          "left": 385,
+          "right": 413.2,
+          "top": 246,
+          "text": "144.00"
+        },
+        {
+          "field": "items[8].origin",
+          "page": 2,
+          "left": 496.6,
+          "right": 540,
+          "top": 268,
+          "text": "Slowenien"
+        },
+        {
+          "field": "items[9].position",
+          "page": 2,
+          "left": 40,
+          "right": 50.3,
+          "top": 301,
+          "text": "10"
+        },
+        {
+          "field": "items[9].itemNumber",
+          "page": 2,
+          "left": 70,
+          "right": 100.9,
+          "top": 301,
+          "text": "200305"
+        },
+        {
+          "field": "items[9].description",
+          "page": 2,
+          "left": 125,
+          "right": 281.6,
+          "top": 301,
+          "text": "Tritthocker PROBE, Eiche natur geölt,"
+        },
+        {
+          "field": "items[9].quantity",
+          "page": 2,
+          "left": 385,
+          "right": 395.3,
+          "top": 301,
+          "text": "10"
+        },
+        {
+          "field": "items[9].value",
+          "page": 2,
+          "left": 430,
+          "right": 465.7,
+          "top": 301,
+          "text": "1.192,00"
+        },
+        {
+          "field": "items[9].hsCode",
+          "page": 2,
+          "left": 518.8,
+          "right": 560,
+          "top": 301,
+          "text": "94036010"
+        },
+        {
+          "field": "items[9].description",
+          "page": 2,
+          "left": 125,
+          "right": 243.1,
+          "top": 312,
+          "text": "40 x 45 x 40 cm, zwei Stufen"
+        },
+        {
+          "field": "items[9].preferenceMark",
+          "page": 2,
+          "left": 548.4,
+          "right": 560,
+          "top": 356,
+          "text": "EU"
+        },
+        {
+          "field": "items[9].netMass",
+          "page": 2,
+          "left": 300,
+          "right": 323,
+          "top": 323,
+          "text": "64.00"
+        },
+        {
+          "field": "items[9].grossMass",
+          "page": 2,
+          "left": 385,
+          "right": 408,
+          "top": 323,
+          "text": "76.00"
+        },
+        {
+          "field": "items[9].origin",
+          "page": 2,
+          "left": 496.6,
+          "right": 540,
+          "top": 345,
+          "text": "Slowenien"
+        },
+        {
+          "field": "items[10].position",
+          "page": 2,
+          "left": 40,
+          "right": 50.3,
+          "top": 378,
+          "text": "11"
+        },
+        {
+          "field": "items[10].itemNumber",
+          "page": 2,
+          "left": 70,
+          "right": 100.9,
+          "top": 378,
+          "text": "300410"
+        },
+        {
+          "field": "items[10].description",
+          "page": 2,
+          "left": 125,
+          "right": 241.5,
+          "top": 378,
+          "text": "Hocker TESTA, Teak massiv,"
+        },
+        {
+          "field": "items[10].quantity",
+          "page": 2,
+          "left": 385,
+          "right": 395.3,
+          "top": 378,
+          "text": "11"
+        },
+        {
+          "field": "items[10].value",
+          "page": 2,
+          "left": 430,
+          "right": 465.7,
+          "top": 378,
+          "text": "1.579,60"
+        },
+        {
+          "field": "items[10].hsCode",
+          "page": 2,
+          "left": 518.8,
+          "right": 560,
+          "top": 378,
+          "text": "94016900"
+        },
+        {
+          "field": "items[10].description",
+          "page": 2,
+          "left": 125,
+          "right": 189.8,
+          "top": 389,
+          "text": "50 x 40 x 45 cm"
+        },
+        {
+          "field": "items[10].preferenceMark",
+          "page": 2,
+          "left": 546.6,
+          "right": 560,
+          "top": 433,
+          "text": "NU"
+        },
+        {
+          "field": "items[10].netMass",
+          "page": 2,
+          "left": 300,
+          "right": 323,
+          "top": 400,
+          "text": "88.00"
+        },
+        {
+          "field": "items[10].grossMass",
+          "page": 2,
+          "left": 385,
+          "right": 408,
+          "top": 400,
+          "text": "99.00"
+        },
+        {
+          "field": "items[10].origin",
+          "page": 2,
+          "left": 492.5,
+          "right": 540,
+          "top": 422,
+          "text": "Indonesien"
+        },
+        {
+          "field": "items[11].position",
+          "page": 2,
+          "left": 40,
+          "right": 50.3,
+          "top": 455,
+          "text": "12"
+        },
+        {
+          "field": "items[11].itemNumber",
+          "page": 2,
+          "left": 70,
+          "right": 100.9,
+          "top": 455,
+          "text": "300522"
+        },
+        {
+          "field": "items[11].description",
+          "page": 2,
+          "left": 125,
+          "right": 286.2,
+          "top": 455,
+          "text": "Tischleuchte EXEMPEL, Metall schwarz"
+        },
+        {
+          "field": "items[11].quantity",
+          "page": 2,
+          "left": 385,
+          "right": 395.3,
+          "top": 455,
+          "text": "12"
+        },
+        {
+          "field": "items[11].value",
+          "page": 2,
+          "left": 430,
+          "right": 465.7,
+          "top": 455,
+          "text": "1.078,80"
+        },
+        {
+          "field": "items[11].hsCode",
+          "page": 2,
+          "left": 518.8,
+          "right": 560,
+          "top": 455,
+          "text": "94052100"
+        },
+        {
+          "field": "items[11].description",
+          "page": 2,
+          "left": 125,
+          "right": 175.5,
+          "top": 466,
+          "text": "Höhe 45 cm"
+        },
+        {
+          "field": "items[11].preferenceMark",
+          "page": 2,
+          "left": 546.6,
+          "right": 560,
+          "top": 510,
+          "text": "NU"
+        },
+        {
+          "field": "items[11].netMass",
+          "page": 2,
+          "left": 300,
+          "right": 323,
+          "top": 477,
+          "text": "25.20"
+        },
+        {
+          "field": "items[11].grossMass",
+          "page": 2,
+          "left": 385,
+          "right": 408,
+          "top": 477,
+          "text": "33.60"
+        },
+        {
+          "field": "items[11].origin",
+          "page": 2,
+          "left": 515.8,
+          "right": 540,
+          "top": 499,
+          "text": "China"
+        },
+        {
+          "field": "items[12].position",
+          "page": 2,
+          "left": 40,
+          "right": 50.3,
+          "top": 532,
+          "text": "13"
+        },
+        {
+          "field": "items[12].itemNumber",
+          "page": 2,
+          "left": 70,
+          "right": 100.9,
+          "top": 532,
+          "text": "100101"
+        },
+        {
+          "field": "items[12].description",
+          "page": 2,
+          "left": 125,
+          "right": 273.3,
+          "top": 532,
+          "text": "Wandregal MUSTER, 60 x 9 x 16 cm"
+        },
+        {
+          "field": "items[12].quantity",
+          "page": 2,
+          "left": 385,
+          "right": 395.3,
+          "top": 532,
+          "text": "13"
+        },
+        {
+          "field": "items[12].value",
+          "page": 2,
+          "left": 430,
+          "right": 458.2,
+          "top": 532,
+          "text": "416,00"
+        },
+        {
+          "field": "items[12].hsCode",
+          "page": 2,
+          "left": 518.8,
+          "right": 560,
+          "top": 532,
+          "text": "94036090"
+        },
+        {
+          "field": "items[12].description",
+          "page": 2,
+          "left": 125,
+          "right": 205,
+          "top": 543,
+          "text": "Eiche massiv, geölt"
+        },
+        {
+          "field": "items[12].preferenceMark",
+          "page": 2,
+          "left": 548.4,
+          "right": 560,
+          "top": 587,
+          "text": "EU"
+        },
+        {
+          "field": "items[12].netMass",
+          "page": 2,
+          "left": 300,
+          "right": 323,
+          "top": 554,
+          "text": "22.10"
+        },
+        {
+          "field": "items[12].grossMass",
+          "page": 2,
+          "left": 385,
+          "right": 408,
+          "top": 554,
+          "text": "28.60"
+        },
+        {
+          "field": "items[12].origin",
+          "page": 2,
+          "left": 448.1,
+          "right": 540,
+          "top": 576,
+          "text": "Deutschland (Hessen)"
+        },
+        {
+          "field": "items[13].position",
+          "page": 2,
+          "left": 40,
+          "right": 50.3,
+          "top": 609,
+          "text": "14"
+        },
+        {
+          "field": "items[13].itemNumber",
+          "page": 2,
+          "left": 70,
+          "right": 100.9,
+          "top": 609,
+          "text": "100102"
+        },
+        {
+          "field": "items[13].description",
+          "page": 2,
+          "left": 125,
+          "right": 273.3,
+          "top": 609,
+          "text": "Wandregal MUSTER, 40 x 9 x 16 cm"
+        },
+        {
+          "field": "items[13].quantity",
+          "page": 2,
+          "left": 385,
+          "right": 395.3,
+          "top": 609,
+          "text": "14"
+        },
+        {
+          "field": "items[13].value",
+          "page": 2,
+          "left": 430,
+          "right": 458.2,
+          "top": 609,
+          "text": "392,00"
+        },
+        {
+          "field": "items[13].hsCode",
+          "page": 2,
+          "left": 518.8,
+          "right": 560,
+          "top": 609,
+          "text": "94036090"
+        },
+        {
+          "field": "items[13].description",
+          "page": 2,
+          "left": 125,
+          "right": 205,
+          "top": 620,
+          "text": "Eiche massiv, geölt"
+        },
+        {
+          "field": "items[13].preferenceMark",
+          "page": 2,
+          "left": 548.4,
+          "right": 560,
+          "top": 664,
+          "text": "EU"
+        },
+        {
+          "field": "items[13].netMass",
+          "page": 2,
+          "left": 300,
+          "right": 323,
+          "top": 631,
+          "text": "18.20"
+        },
+        {
+          "field": "items[13].grossMass",
+          "page": 2,
+          "left": 385,
+          "right": 408,
+          "top": 631,
+          "text": "25.20"
+        },
+        {
+          "field": "items[13].origin",
+          "page": 2,
+          "left": 391.7,
+          "right": 540,
+          "top": 653,
+          "text": "Deutschland (Baden-Württemberg)"
+        },
+        {
+          "field": "importer",
+          "page": 1,
+          "left": 40,
+          "right": 120.3,
+          "top": 133,
+          "text": "Nordlys Interiør AS"
+        },
+        {
+          "field": "importer",
+          "page": 1,
+          "left": 40,
+          "right": 110.6,
+          "top": 144,
+          "text": "Eksempelveien 1"
+        },
+        {
+          "field": "importer",
+          "page": 1,
+          "left": 40,
+          "right": 98.8,
+          "top": 155,
+          "text": "NO-0001 Oslo"
+        },
+        {
+          "field": "deliveryNoteNumber",
+          "page": 1,
+          "left": 111.2,
+          "right": 155.6,
+          "top": 96,
+          "text": "LIA900801"
+        },
+        {
+          "field": "date",
+          "page": 1,
+          "left": 463.6,
+          "right": 509.6,
+          "top": 96,
+          "text": "20.01.2027"
+        },
+        {
+          "field": "incoterm",
+          "page": 3,
+          "left": 86.1,
+          "right": 103.9,
+          "top": 81,
+          "text": "DAP"
+        },
+        {
+          "field": "totalValue",
+          "page": 3,
+          "left": 136.6,
+          "right": 172.3,
+          "top": 103,
+          "text": "8.507,80"
+        },
+        {
+          "field": "totalGrossMass",
+          "page": 3,
+          "left": 149.1,
+          "right": 177.2,
+          "top": 114,
+          "text": "582,20"
+        },
+        {
+          "field": "totalNetMass",
+          "page": 3,
+          "left": 144.9,
+          "right": 173,
+          "top": 125,
+          "text": "502,30"
+        },
+        {
+          "field": "grossMassIncludingLoadCarriers",
+          "page": 3,
+          "left": 189.7,
+          "right": 225.4,
+          "top": 136,
+          "text": "1.250,00"
+        },
+        {
+          "field": "packages",
+          "page": 3,
+          "left": 62.9,
+          "right": 68,
+          "top": 147,
+          "text": "9"
+        },
+        {
+          "field": "preferenceStatement",
+          "page": 3,
+          "left": 300,
+          "right": 533.5,
+          "top": 114,
+          "text": "The exporter of the products covered by this document"
+        },
+        {
+          "field": "preferenceStatement",
+          "page": 3,
+          "left": 300,
+          "right": 490.4,
+          "top": 125,
+          "text": "declares that, except where otherwise clearly"
+        },
+        {
+          "field": "preferenceStatement",
+          "page": 3,
+          "left": 300,
+          "right": 500.1,
+          "top": 136,
+          "text": "indicated, these products are of EU preferential"
+        },
+        {
+          "field": "preferenceStatement",
+          "page": 3,
+          "left": 300,
+          "right": 327.3,
+          "top": 147,
+          "text": "origin."
+        }
+      ]
+    }
+  ],
+  "issues": []
+}

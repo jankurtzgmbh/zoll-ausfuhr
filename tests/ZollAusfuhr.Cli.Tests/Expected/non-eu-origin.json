@@ -1,0 +1,455 @@
+{
+  "layout": "standard-invoice-v1",
+  "invoices": [
+    {
+      "number": "900501-15012027",
+      "firstPage": 1,
+      "deliveryNoteNumber": "LIA900501",
+      "date": "2027-01-15",
+      "incoterm": "DAP",
+      "importer": {
+        "name": "Beispiel Wohnen AG",
+        "addition": "",
+        "street": "Musterweg 5",
+        "postalCode": "8000",
+        "city": "Zürich",
+        "country": "CH"
+      },
+      "deliveryAddress": null,
+      "totalValue": 838.80,
+      "currency": "EUR",
+      "freight": null,
+      "totalGrossMassKg": 42.40,
+      "totalNetMassKg": 34.60,
+      "grossMassIncludingLoadCarriersKg": null,
+      "packages": null,
+      "preferenceStatement": "Der Ausführer der Waren, auf die sich dieses Handelspapier bezieht, erklärt, dass diese Waren, soweit nicht anders angegeben, präferenzbegünstigte EU Ursprungswaren sind.",
+      "items": [
+        {
+          "position": "1",
+          "itemNumber": "100101",
+          "description": "Wandregal MUSTER, 60 x 9 x 16 cm Eiche massiv, geölt",
+          "quantity": 6,
+          "unit": "Stk",
+          "value": 192.00,
+          "currency": "EUR",
+          "netMassKg": 10.20,
+          "grossMassKg": 13.20,
+          "hsCode": "94036090",
+          "origin": "DE",
+          "federalStateOfOrigin": "06",
+          "preferenceMark": "Preferential"
+        },
+        {
+          "position": "2",
+          "itemNumber": "300522",
+          "description": "Tischleuchte EXEMPEL, Metall schwarz Höhe 45 cm",
+          "quantity": 4,
+          "unit": "Stk",
+          "value": 359.60,
+          "currency": "EUR",
+          "netMassKg": 8.40,
+          "grossMassKg": 11.20,
+          "hsCode": "94052100",
+          "origin": "CN",
+          "federalStateOfOrigin": null,
+          "preferenceMark": "NonPreferential"
+        },
+        {
+          "position": "3",
+          "itemNumber": "300410",
+          "description": "Hocker TESTA, Teak massiv, 50 x 40 x 45 cm",
+          "quantity": 2,
+          "unit": "Stk",
+          "value": 287.20,
+          "currency": "EUR",
+          "netMassKg": 16.00,
+          "grossMassKg": 18.00,
+          "hsCode": "94016900",
+          "origin": "ID",
+          "federalStateOfOrigin": null,
+          "preferenceMark": "Preferential"
+        }
+      ],
+      "sources": [
+        {
+          "field": "number",
+          "page": 1,
+          "left": 152.3,
+          "right": 260.6,
+          "top": 70,
+          "text": "900501-15012027"
+        },
+        {
+          "field": "items[0].position",
+          "page": 1,
+          "left": 40,
+          "right": 45.1,
+          "top": 250,
+          "text": "1"
+        },
+        {
+          "field": "items[0].itemNumber",
+          "page": 1,
+          "left": 70,
+          "right": 100.9,
+          "top": 250,
+          "text": "100101"
+        },
+        {
+          "field": "items[0].description",
+          "page": 1,
+          "left": 125,
+          "right": 273.3,
+          "top": 250,
+          "text": "Wandregal MUSTER, 60 x 9 x 16 cm"
+        },
+        {
+          "field": "items[0].quantity",
+          "page": 1,
+          "left": 385,
+          "right": 390.1,
+          "top": 250,
+          "text": "6"
+        },
+        {
+          "field": "items[0].value",
+          "page": 1,
+          "left": 430,
+          "right": 458.2,
+          "top": 250,
+          "text": "192,00"
+        },
+        {
+          "field": "items[0].hsCode",
+          "page": 1,
+          "left": 518.8,
+          "right": 560,
+          "top": 250,
+          "text": "94036090"
+        },
+        {
+          "field": "items[0].description",
+          "page": 1,
+          "left": 125,
+          "right": 205,
+          "top": 261,
+          "text": "Eiche massiv, geölt"
+        },
+        {
+          "field": "items[0].preferenceMark",
+          "page": 1,
+          "left": 548.4,
+          "right": 560,
+          "top": 305,
+          "text": "EU"
+        },
+        {
+          "field": "items[0].netMass",
+          "page": 1,
+          "left": 300,
+          "right": 323,
+          "top": 272,
+          "text": "10.20"
+        },
+        {
+          "field": "items[0].grossMass",
+          "page": 1,
+          "left": 385,
+          "right": 408,
+          "top": 272,
+          "text": "13.20"
+        },
+        {
+          "field": "items[0].origin",
+          "page": 1,
+          "left": 448.1,
+          "right": 540,
+          "top": 294,
+          "text": "Deutschland (Hessen)"
+        },
+        {
+          "field": "items[1].position",
+          "page": 1,
+          "left": 40,
+          "right": 45.1,
+          "top": 327,
+          "text": "2"
+        },
+        {
+          "field": "items[1].itemNumber",
+          "page": 1,
+          "left": 70,
+          "right": 100.9,
+          "top": 327,
+          "text": "300522"
+        },
+        {
+          "field": "items[1].description",
+          "page": 1,
+          "left": 125,
+          "right": 286.2,
+          "top": 327,
+          "text": "Tischleuchte EXEMPEL, Metall schwarz"
+        },
+        {
+          "field": "items[1].quantity",
+          "page": 1,
+          "left": 385,
+          "right": 390.1,
+          "top": 327,
+          "text": "4"
+        },
+        {
+          "field": "items[1].value",
+          "page": 1,
+          "left": 430,
+          "right": 458.2,
+          "top": 327,
+          "text": "359,60"
+        },
+        {
+          "field": "items[1].hsCode",
+          "page": 1,
+          "left": 518.8,
+          "right": 560,
+          "top": 327,
+          "text": "94052100"
+        },
+        {
+          "field": "items[1].description",
+          "page": 1,
+          "left": 125,
+          "right": 175.5,
+          "top": 338,
+          "text": "Höhe 45 cm"
+        },
+        {
+          "field": "items[1].preferenceMark",
+          "page": 1,
+          "left": 546.6,
+          "right": 560,
+          "top": 382,
+          "text": "NU"
+        },
+        {
+          "field": "items[1].netMass",
+          "page": 1,
+          "left": 300,
+          "right": 317.9,
+          "top": 349,
+          "text": "8.40"
+        },
+        {
+          "field": "items[1].grossMass",
+          "page": 1,
+          "left": 385,
+          "right": 408,
+          "top": 349,
+          "text": "11.20"
+        },
+        {
+          "field": "items[1].origin",
+          "page": 1,
+          "left": 515.8,
+          "right": 540,
+          "top": 371,
+          "text": "China"
+        },
+        {
+          "field": "items[2].position",
+          "page": 1,
+          "left": 40,
+          "right": 45.1,
+          "top": 404,
+          "text": "3"
+        },
+        {
+          "field": "items[2].itemNumber",
+          "page": 1,
+          "left": 70,
+          "right": 100.9,
+          "top": 404,
+          "text": "300410"
+        },
+        {
+          "field": "items[2].description",
+          "page": 1,
+          "left": 125,
+          "right": 241.5,
+          "top": 404,
+          "text": "Hocker TESTA, Teak massiv,"
+        },
+        {
+          "field": "items[2].quantity",
+          "page": 1,
+          "left": 385,
+          "right": 390.1,
+          "top": 404,
+          "text": "2"
+        },
+        {
+          "field": "items[2].value",
+          "page": 1,
+          "left": 430,
+          "right": 458.2,
+          "top": 404,
+          "text": "287,20"
+        },
+        {
+          "field": "items[2].hsCode",
+          "page": 1,
+          "left": 518.8,
+          "right": 560,
+          "top": 404,
+          "text": "94016900"
+        },
+        {
+          "field": "items[2].description",
+          "page": 1,
+          "left": 125,
+          "right": 189.8,
+          "top": 415,
+          "text": "50 x 40 x 45 cm"
+        },
+        {
+          "field": "items[2].preferenceMark",
+          "page": 1,
+          "left": 548.4,
+          "right": 560,
+          "top": 459,
+          "text": "EU"
+        },
+        {
+          "field": "items[2].netMass",
+          "page": 1,
+          "left": 300,
+          "right": 323,
+          "top": 426,
+          "text": "16.00"
+        },
+        {
+          "field": "items[2].grossMass",
+          "page": 1,
+          "left": 385,
+          "right": 408,
+          "top": 426,
+          "text": "18.00"
+        },
+        {
+          "field": "items[2].origin",
+          "page": 1,
+          "left": 492.5,
+          "right": 540,
+          "top": 448,
+          "text": "Indonesien"
+        },
+        {
+          "field": "importer",
+          "page": 1,
+          "left": 40,
+          "right": 125.4,
+          "top": 133,
+          "text": "Beispiel Wohnen AG"
+        },
+        {
+          "field": "importer",
+          "page": 1,
+          "left": 40,
+          "right": 95.3,
+          "top": 144,
+          "text": "Musterweg 5"
+        },
+        {
+          "field": "importer",
+          "page": 1,
+          "left": 40,
+          "right": 104.8,
+          "top": 155,
+          "text": "CH-8000 Zürich"
+        },
+        {
+          "field": "deliveryNoteNumber",
+          "page": 1,
+          "left": 111.2,
+          "right": 155.6,
+          "top": 96,
+          "text": "LIA900501"
+        },
+        {
+          "field": "date",
+          "page": 1,
+          "left": 463.6,
+          "right": 509.6,
+          "top": 96,
+          "text": "15.01.2027"
+        },
+        {
+          "field": "incoterm",
+          "page": 1,
+          "left": 86.1,
+          "right": 103.9,
+          "top": 492,
+          "text": "DAP"
+        },
+        {
+          "field": "totalValue",
+          "page": 1,
+          "left": 136.6,
+          "right": 164.8,
+          "top": 514,
+          "text": "838,80"
+        },
+        {
+          "field": "totalGrossMass",
+          "page": 1,
+          "left": 149.1,
+          "right": 172.1,
+          "top": 525,
+          "text": "42,40"
+        },
+        {
+          "field": "totalNetMass",
+          "page": 1,
+          "left": 144.9,
+          "right": 167.9,
+          "top": 536,
+          "text": "34,60"
+        },
+        {
+          "field": "preferenceStatement",
+          "page": 1,
+          "left": 300,
+          "right": 488.4,
+          "top": 525,
+          "text": "Der Ausführer der Waren, auf die sich dieses"
+        },
+        {
+          "field": "preferenceStatement",
+          "page": 1,
+          "left": 300,
+          "right": 509,
+          "top": 536,
+          "text": "Handelspapier bezieht, erklärt, dass diese Waren,"
+        },
+        {
+          "field": "preferenceStatement",
+          "page": 1,
+          "left": 300,
+          "right": 543.5,
+          "top": 547,
+          "text": "soweit nicht anders angegeben, präferenzbegünstigte EU"
+        },
+        {
+          "field": "preferenceStatement",
+          "page": 1,
+          "left": 300,
+          "right": 393.8,
+          "top": 558,
+          "text": "Ursprungswaren sind."
+        }
+      ]
+    }
+  ],
+  "issues": []
+}
