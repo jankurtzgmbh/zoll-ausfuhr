@@ -9,4 +9,4 @@ One file per decision: `NNNN-short-title.md`, sections *Context*, *Decision*, *C
 | [0003](0003-declarative-layout-profiles.md) | Declarative, teachable layout profiles | Accepted |
 | [0004](0004-json-configuration-storage.md) | JSON configuration storage | Accepted |
 | [0005](0005-architecture-test-tooling.md) | Architecture test tooling | Accepted |
-| [0006](0006-tenant-settings-as-editable-draft.md) | Tenant settings as editable draft | Proposed |
+| [0006](0006-tenant-settings-as-editable-draft.md) | Tenant settings as editable draft | Accepted |

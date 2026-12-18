@@ -1,5 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <RootNamespace>ZollAusfuhr.Tools.SampleInvoiceGenerator</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="PdfPig" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SampleInvoiceGenerator.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Fonts\NotoSans-Regular.ttf" LogicalName="NotoSans-Regular.ttf" />
+  </ItemGroup>
 </Project>

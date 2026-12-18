@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>ZollAusfuhr.Tools.SampleInvoiceGenerator.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="PdfPig" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\tools\SampleInvoiceGenerator\SampleInvoiceGenerator.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\samples\invoices\*.pdf" LinkBase="samples\invoices" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
