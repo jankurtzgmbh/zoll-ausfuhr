@@ -27,6 +27,9 @@ public static class StorageMessageKeys
     /// <summary>The tenant ID in the file differs from its folder. Arguments: folder, ID in file.</summary>
     public const string TenantIdMismatch = "Storage_TenantIdMismatch";
 
+    /// <summary>The profile ID in the file differs from its file name. Arguments: item name, ID in file.</summary>
+    public const string LayoutIdMismatch = "Storage_LayoutIdMismatch";
+
     /// <summary>Reading or writing failed. Arguments: item name, technical detail.</summary>
     public const string Failure = "Storage_Failure";
 }

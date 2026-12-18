@@ -108,7 +108,7 @@ public static class SampleCatalog
                 [
                     SampleItems.SideTable("1", 4),
                     SampleItems.StepStool("2", 6),
-                    SampleItems.Freight(85.00m),
+                    SampleItems.Freight("3", 85.00m),
                 ],
             },
         ],

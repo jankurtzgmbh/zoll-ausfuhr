@@ -3,7 +3,7 @@ namespace ZollAusfuhr.Tools.SampleInvoiceGenerator;
 /// <summary>One row of the item table of a synthetic invoice.</summary>
 public sealed record SampleLine
 {
-    /// <summary>Text in the position column; freight rows carry the freight keyword here.</summary>
+    /// <summary>Text in the position column.</summary>
     public required string Position { get; init; }
 
     public string ItemNumber { get; init; } = string.Empty;
@@ -26,7 +26,7 @@ public sealed record SampleLine
 
     public string PreferenceMark { get; init; } = string.Empty;
 
-    /// <summary>Freight rows have no weights, HS code, origin or preference mark.</summary>
+    /// <summary>Freight rows carry the freight keyword as item number and have no weights, HS code, origin or preference mark.</summary>
     public bool IsFreight { get; init; }
 
     public decimal Total => UnitPrice * Quantity;

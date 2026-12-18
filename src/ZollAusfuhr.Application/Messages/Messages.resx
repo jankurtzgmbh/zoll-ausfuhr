@@ -80,4 +80,19 @@
   <data name="Document_Damaged" xml:space="preserve"><value>Die Datei „{0}“ ist beschädigt oder keine PDF-Datei. Bitte erzeugen Sie die Rechnung neu.</value></data>
   <data name="Document_Timeout" xml:space="preserve"><value>Das Einlesen der Datei „{0}“ wurde nach {1} Sekunden abgebrochen. Bitte erzeugen Sie die Rechnung neu.</value></data>
   <data name="Document_Unreadable" xml:space="preserve"><value>Die Datei „{0}“ konnte nicht geöffnet werden. Bitte prüfen Sie, ob sie in einem anderen Programm geöffnet ist und Sie Zugriff darauf haben.</value></data>
+  <data name="Value_LayoutProfileIdInvalid" xml:space="preserve"><value>Der Name „{0}“ für ein Rechnungslayout ist ungültig. Erlaubt sind bis zu 64 Buchstaben, Ziffern, „_“ und „-“.</value></data>
+  <data name="Validation_LayoutDisplayNameMissing" xml:space="preserve"><value>Das Rechnungslayout hat keine Bezeichnung.</value></data>
+  <data name="Validation_LayoutPatternMissing" xml:space="preserve"><value>Im Rechnungslayout fehlt ein Suchmuster.</value></data>
+  <data name="Validation_LayoutPatternInvalid" xml:space="preserve"><value>Ein Suchmuster im Rechnungslayout ist kein gültiger regulärer Ausdruck.</value></data>
+  <data name="Validation_LayoutPatternGroupMissing" xml:space="preserve"><value>Einem Suchmuster im Rechnungslayout fehlt die benannte Gruppe „{0}“.</value></data>
+  <data name="Validation_LayoutPatternTooLong" xml:space="preserve"><value>Ein Suchmuster im Rechnungslayout ist länger als die zulässigen {0} Zeichen.</value></data>
+  <data name="Validation_LayoutPatternTooSlow" xml:space="preserve"><value>Ein Suchmuster im Rechnungslayout braucht zu lange und wird deshalb nicht verwendet. Bitte vereinfachen Sie das Muster.</value></data>
+  <data name="Validation_LayoutInvoiceNumberRuleMissing" xml:space="preserve"><value>Im Rechnungslayout fehlt die Regel für die Rechnungsnummer.</value></data>
+  <data name="Validation_LayoutHeaderFieldDuplicate" xml:space="preserve"><value>Das Feld „{0}“ ist im Rechnungslayout mehrfach definiert.</value></data>
+  <data name="Validation_LayoutLimitNotPositive" xml:space="preserve"><value>Ein Positions- oder Zeilenwert im Rechnungslayout muss größer als 0 sein.</value></data>
+  <data name="Validation_LayoutDateFormatInvalid" xml:space="preserve"><value>Das Datumsformat im Rechnungslayout fehlt oder ist ungültig.</value></data>
+  <data name="Validation_LayoutFingerprintMissing" xml:space="preserve"><value>Das Rechnungslayout hat keine Erkennungstexte und kann einer Rechnung nicht automatisch zugeordnet werden.</value></data>
+  <data name="Validation_LayoutPreferenceMarksInvalid" xml:space="preserve"><value>Die Kennzeichen für „präferenzbegünstigt“ und „nicht präferenzbegünstigt“ müssen beide angegeben und verschieden sein.</value></data>
+  <data name="Validation_LayoutTextContainsControlCharacters" xml:space="preserve"><value>Ein Text im Rechnungslayout enthält Steuerzeichen wie Zeilenumbrüche.</value></data>
+  <data name="Storage_LayoutIdMismatch" xml:space="preserve"><value>Die Datei „{0}“ enthält das Rechnungslayout „{1}“. Bitte prüfen Sie den Dateinamen und den Namen in der Datei.</value></data>
 </root>

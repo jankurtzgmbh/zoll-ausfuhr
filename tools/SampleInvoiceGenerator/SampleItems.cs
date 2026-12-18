@@ -93,9 +93,10 @@ internal static class SampleItems
         PreferenceMark = "NU",
     };
 
-    public static SampleLine Freight(decimal amount) => new()
+    public static SampleLine Freight(string position, decimal amount) => new()
     {
-        Position = "FRACHT",
+        Position = position,
+        ItemNumber = "FRACHT",
         Description = "Frachtkosten",
         UnitPrice = amount,
         Quantity = 1,
