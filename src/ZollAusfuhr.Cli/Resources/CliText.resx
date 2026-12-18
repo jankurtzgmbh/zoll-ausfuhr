@@ -23,10 +23,11 @@
   <data name="Output_LoadErrorLine" xml:space="preserve"><value>  [Fehler] {0}</value></data>
   <data name="Output_NoIssues" xml:space="preserve"><value>  Keine Befunde.</value></data>
   <data name="Output_NoTenants" xml:space="preserve"><value>Es sind keine Mandanten angelegt.</value></data>
-  <data name="Output_StatusIncomplete" xml:space="preserve"><value>unvollständig</value></data>
+  <data name="Output_StatusIncomplete" xml:space="preserve"><value>Daten fehlen</value></data>
+  <data name="Output_StatusCheck" xml:space="preserve"><value>prüfen</value></data>
   <data name="Output_StatusLoadError" xml:space="preserve"><value>nicht lesbar</value></data>
   <data name="Output_StatusReady" xml:space="preserve"><value>bereit</value></data>
-  <data name="Output_Summary" xml:space="preserve"><value>Geprüfte Mandanten: {0}, davon bereit: {1}.</value></data>
+  <data name="Output_Summary" xml:space="preserve"><value>Geprüfte Mandanten: {0}, davon verwendbar: {1}.</value></data>
   <data name="Output_TenantLine" xml:space="preserve"><value>{0,-12} {1,-40} {2}</value></data>
   <data name="Root_Description" xml:space="preserve"><value>Zoll-Ausfuhr: Ausfuhranmeldungen aus Handelsrechnungen erstellen (Kommandozeile).</value></data>
   <data name="Severity_Error" xml:space="preserve"><value>Fehler</value></data>

@@ -131,8 +131,9 @@ internal sealed class TenantCommands(TenantService service, MessageCatalog messa
 
     private static string Status(TenantReport report) =>
         report.LoadError is not null ? CliText.Get("Output_StatusLoadError")
-        : report.IsUsable ? CliText.Get("Output_StatusReady")
-        : CliText.Get("Output_StatusIncomplete");
+        : !report.IsUsable ? CliText.Get("Output_StatusIncomplete")
+        : report.Issues.Any(i => i.Severity == Severity.Warning) ? CliText.Get("Output_StatusCheck")
+        : CliText.Get("Output_StatusReady");
 
     private static string SeverityText(Severity severity) => severity switch
     {

@@ -75,7 +75,7 @@ Phase 1: JSON files in a shared folder.
 
 1. Select tenant.
 2. Load one or more PDFs (drag & drop, "Send to", file dialog). One PDF may contain several invoices (consolidated shipment).
-3. Left: list with status per invoice (OK / warning / error / exported). Right: header, line items, validation result.
+3. Left: list with status per invoice (bereit / prüfen / Daten fehlen / erzeugt, see UI guidelines). Right: header, line items, validation result.
 4. Missing data is requested field by field with pick lists; new values can be stored in tenant settings.
 5. Before export the user confirms: number of packages and whether goods were repacked, load carriers, presentation date (proposed automatically, see 6.1), goods location.
 6. Export: declaration file to the tenant output folder, corrected invoice to the invoice folder, entry in the export log. Duplicate warning if the invoice number was already exported for this tenant.

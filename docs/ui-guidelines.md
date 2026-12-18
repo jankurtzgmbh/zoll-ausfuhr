@@ -11,7 +11,7 @@ The user interface is German. These guidelines describe layout, behaviour and wo
 ## 2. Look
 
 - One fixed, neutral colour scheme for all tenants: system font Segoe UI 9 pt, light grey/white surfaces, dark grey text, one neutral blue for primary actions and focus. No tenant colours, no tenant fonts.
-- Status colours with icon **and** text (never colour alone): OK, Warnung, Fehler, Exportiert.
+- Status colours with icon **and** text (never colour alone). Status words as in the previous tool: „bereit“ (no findings), „prüfen“ (warnings), „Daten fehlen“ (errors), „erzeugt“ (declaration created). The command line uses the same words.
 - The only tenant-specific visual element is the **logo** (see 2.1).
 
 ### 2.1 Tenant logo

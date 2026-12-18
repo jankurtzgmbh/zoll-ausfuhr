@@ -37,7 +37,7 @@ public sealed class CliApplicationTests : IDisposable
         exitCode.ShouldBe(ExitCodes.Ok);
         _out.ToString().ShouldContain("MUSTER");
         _out.ToString().ShouldContain("bereit");
-        _out.ToString().ShouldContain("Geprüfte Mandanten: 1, davon bereit: 1.");
+        _out.ToString().ShouldContain("Geprüfte Mandanten: 1, davon verwendbar: 1.");
     }
 
     [Fact]
@@ -50,6 +50,20 @@ public sealed class CliApplicationTests : IDisposable
     }
 
     [Fact]
+    public async Task TenantWithWarningsOnlyIsShownAsToCheckAndUsable()
+    {
+        var file = Path.Combine(_config, "tenants", "MUSTER", "tenant.json");
+        var json = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken))!;
+        json["layouts"] = new System.Text.Json.Nodes.JsonArray();
+        await File.WriteAllTextAsync(file, json.ToJsonString(), TestContext.Current.CancellationToken);
+
+        var exitCode = await Run("tenants", "list", "--config", _config);
+
+        exitCode.ShouldBe(ExitCodes.Ok);
+        _out.ToString().ShouldContain("prüfen");
+    }
+
+    [Fact]
     public async Task InvalidTenantReturnsValidationErrorsWithGermanMessages()
     {
         var file = Path.Combine(_config, "tenants", "MUSTER", "tenant.json");
@@ -59,7 +73,7 @@ public sealed class CliApplicationTests : IDisposable
 
         exitCode.ShouldBe(ExitCodes.ValidationErrors);
         _out.ToString().ShouldContain("[Fehler] TEN002 customsSoftware.eori: Der Wert ist noch ein Platzhalter.");
-        _out.ToString().ShouldContain("unvollständig");
+        _out.ToString().ShouldContain("Daten fehlen");
     }
 
     [Fact]

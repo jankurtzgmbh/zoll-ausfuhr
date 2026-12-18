@@ -29,4 +29,5 @@ All notable changes to this project are documented in this file. The format foll
 - German texts use the customs terms Rohmasse, Eigenmasse, Colli and Rechnungslayout
 - Message arguments stay typed (numbers, dates) and are formatted in German by the message catalogue
 - ADR 0006: tenant settings as editable draft
+- Status words as in the previous tool: bereit, prüfen, Daten fehlen, erzeugt (command line uses the same)
 - Specification: non-EU origin warnings only when a preference statement applies; cut-off compared in whole minutes; configurable limit for presentation dates far ahead; tenant setting for consolidated shipments (Q3)
