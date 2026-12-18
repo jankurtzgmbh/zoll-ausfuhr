@@ -111,7 +111,10 @@ internal static class TenantMapper
             ? null
             : new DestinationPreference(
                 dto.Preference.Mode ?? throw new MappingException("destinationCountries.preference.mode"),
-                dto.Preference.Language ?? string.Empty),
+                dto.Preference.Language ?? string.Empty)
+            {
+                Statement = string.IsNullOrWhiteSpace(dto.Preference.Statement) ? null : dto.Preference.Statement,
+            },
         Remark = dto.Remark ?? string.Empty,
     };
 
@@ -123,7 +126,12 @@ internal static class TenantMapper
         TransportMode = destination.TransportMode,
         Preference = destination.Preference is null
             ? null
-            : new DestinationPreferenceDto { Mode = destination.Preference.Mode, Language = destination.Preference.Language },
+            : new DestinationPreferenceDto
+            {
+                Mode = destination.Preference.Mode,
+                Language = destination.Preference.Language,
+                Statement = destination.Preference.Statement,
+            },
         Remark = destination.Remark,
     };
 

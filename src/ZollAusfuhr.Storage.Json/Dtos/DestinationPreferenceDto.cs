@@ -7,4 +7,6 @@ internal sealed record DestinationPreferenceDto
     public PreferenceMode? Mode { get; init; }
 
     public string? Language { get; init; }
+
+    public string? Statement { get; init; }
 }

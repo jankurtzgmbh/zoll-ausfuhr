@@ -54,4 +54,10 @@ public sealed record Invoice
 
     /// <summary>Gets the number of packages, if printed.</summary>
     public int? Packages { get; init; }
+
+    /// <summary>
+    /// Gets the preference statement chosen by the user for this invoice, replacing the destination country's
+    /// default (see <see cref="Tenants.PreferenceStatementDefaults"/>); <see langword="null"/> keeps the default.
+    /// </summary>
+    public string? PreferenceStatementOverride { get; init; }
 }

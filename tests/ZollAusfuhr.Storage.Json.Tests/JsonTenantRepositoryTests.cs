@@ -50,6 +50,23 @@ public sealed class JsonTenantRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task DestinationStatementRoundTrips()
+    {
+        var repository = Repository();
+        var tenant = (await repository.LoadAsync(Muster, CancellationToken.None)).Value.Value;
+        var first = tenant.DestinationCountries[0];
+        var changed = tenant with
+        {
+            DestinationCountries = [first with { Preference = first.Preference! with { Statement = "Eigener Text" } }],
+        };
+
+        (await repository.SaveAsync(changed, 1, CancellationToken.None)).IsSuccess.ShouldBeTrue();
+        var reloaded = (await repository.LoadAsync(Muster, CancellationToken.None)).Value.Value;
+
+        reloaded.DestinationCountries[0].Preference!.Statement.ShouldBe("Eigener Text");
+    }
+
+    [Fact]
     public async Task SaveWithStaleRevisionIsAConflict()
     {
         var repository = Repository();

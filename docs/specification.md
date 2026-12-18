@@ -40,12 +40,12 @@ The application is **neutral**: no company, layout or customs setting is hard-co
 | Area | Settings |
 |------|----------|
 | Identity | ID, display name, legal name, logo (optional), marker texts |
-| Customs software | `firmenNr`, `partnerNr`, `kundenNr`, EORI, branch number |
+| Customs software | company number, partner number, customer number (import format: `firmenNr`, `partnerNr`, `kundenNr`), EORI, branch number |
 | Contact | default contact (name, phone, e-mail), overridable per user |
 | Storage | output folder for declarations, folder for corrected invoices, file name pattern (`{InvoiceNo}_HR`); placeholders `%DOCUMENTS%`, `%TENANT%` |
 | Goods locations | name, address, export customs office, default flag |
 | Destination countries | country, exit customs office, transit countries, mode of transport, preference rule, remark |
-| Preference | mode per country (see 8.), statements DE/EN, value threshold |
+| Preference | mode and optional statement text per country (see 8.), statements DE/EN, value threshold |
 | Layouts | one or more layout profiles (see 5.) |
 | Rules | freight item pattern, pallet weight, package texts, special unit HS prefixes, default federal state of origin, Incoterm fallback, default consignee, declarations per consolidated shipment (Q3), tolerances (value, weight) |
 
@@ -173,7 +173,9 @@ Preference mode per tenant and destination country:
 | `MovementCertificate` | no statement on the invoice; movement certificate EUR.1 required |
 | `None` | no preference |
 
-- Statement texts per tenant and language (DE/EN).
+- Statement texts per tenant and language (DE/EN). A destination country can define its own text; it is the default statement for that country.
+- The user can change the statement for a single invoice; the change applies only to that invoice.
+- The value threshold for `WithoutAuthorisation` is a tenant setting.
 - `WithoutAuthorisation` above the threshold switches to `MovementCertificate` with a clear warning; any statement text is removed from the invoice.
 - Items marked non-preferential must be identifiable on the invoice ("unless otherwise indicated").
 
@@ -274,7 +276,7 @@ These are answered outside the code. The implementation must not hard-code an as
 | # | Question | Handling until answered |
 |---|----------|-------------------------|
 | Q1 | Does the customs software route imports by `firmenNr`, or always into the opened company? | Output folder per tenant |
-| Q2 | Value threshold and exact wording for preference statements without authorisation per agreement | Threshold and texts per tenant/country |
+| Q2 | Value threshold and exact wording for preference statements without authorisation per agreement | Decided: threshold per tenant; text default per destination country, changeable per invoice |
 | Q3 | Consolidated shipments: one declaration with several invoices, or one per invoice? | Tenant setting `rules.shipmentDeclaration`, default: one declaration |
 | Q4 | Field layout and printing of EUR.1 | Phase 7 |
 | Q5 | Shared configuration location (file share vs. database) | Repository interface, JSON first |

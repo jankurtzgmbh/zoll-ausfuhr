@@ -44,6 +44,11 @@ internal static class PreferenceRules
 
     private static void ValidateRule(DestinationPreference rule, string field, PreferenceSettings preference, IssueCollector issues)
     {
+        if (rule.Statement is not null && !issues.CheckText(rule.Statement, $"{field}.statement"))
+        {
+            return;
+        }
+
         if (!PreferenceSettings.RequiresStatement(rule.Mode))
         {
             return;
@@ -55,8 +60,9 @@ internal static class PreferenceRules
             return;
         }
 
+        // A destination with its own text does not need the tenant's text for its mode and language.
         issues.AddIf(
-            string.IsNullOrWhiteSpace(preference.StatementFor(rule.Mode, rule.Language)),
+            string.IsNullOrWhiteSpace(rule.Statement) && string.IsNullOrWhiteSpace(preference.StatementFor(rule.Mode, rule.Language)),
             TenantIssues.PreferenceStatementMissing,
             field,
             PreferenceSettings.StatementKey(rule.Mode, rule.Language));

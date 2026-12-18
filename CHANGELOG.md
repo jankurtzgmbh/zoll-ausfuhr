@@ -24,4 +24,7 @@ All notable changes to this project are documented in this file. The format foll
 - Text settings with control characters are rejected (`TEN039`); command line output masks control characters
 - Command line: German texts on every system, no stack traces, own exit codes for unexpected errors (70) and cancellation (130)
 - Presentation dates far in the future are reported instead of failing
+- Configuration: customs software numbers are stored as `companyNumber`, `partnerNumber` and `customerNumber`
+- Preference statement: a destination country can define its own default text; an invoice can override it
+- German texts use the customs terms Rohmasse, Eigenmasse, Colli and Rechnungslayout
 - Specification: non-EU origin warnings only when a preference statement applies; cut-off compared in whole minutes; configurable limit for presentation dates far ahead; tenant setting for consolidated shipments (Q3)
