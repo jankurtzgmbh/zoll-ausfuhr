@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      CI: true
+      DOTNET_NOLOGO: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Check for solution
+        id: sln
+        shell: pwsh
+        run: |
+          $sln = Get-ChildItem -Recurse -Include *.sln, *.slnx | Select-Object -First 1
+          "exists=$([bool]$sln)".ToLower() >> $env:GITHUB_OUTPUT
+      - name: Restore
+        if: steps.sln.outputs.exists == 'true'
+        run: dotnet restore
+      - name: Format
+        if: steps.sln.outputs.exists == 'true'
+        run: dotnet format --verify-no-changes --no-restore
+      - name: Build
+        if: steps.sln.outputs.exists == 'true'
+        run: dotnet build --no-restore -c Release
+      - name: Test
+        if: steps.sln.outputs.exists == 'true'
+        run: dotnet test --no-build -c Release --collect:"XPlat Code Coverage"
+      - name: Vulnerable packages
+        if: steps.sln.outputs.exists == 'true'
+        shell: pwsh
+        run: |
+          $out = dotnet list package --vulnerable --include-transitive 2>&1 | Out-String
+          Write-Output $out
+          if ($out -match 'has the following vulnerable packages') { exit 1 }
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: low
+          allow-licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, MS-PL

@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "MUSTER",
+  "displayName": "Muster Möbel GmbH",
+  "logo": "logo.png",
+  "markerTexts": [
+    "Muster Möbel GmbH"
+  ],
+  "customsSoftware": {
+    "firmenNr": "001",
+    "partnerNr": "00000",
+    "kundenNr": "00000",
+    "eori": "DE0000000",
+    "branch": "0000"
+  },
+  "contact": {
+    "name": "Max Mustermann",
+    "phone": "0711000000",
+    "email": "zoll@example.com"
+  },
+  "storage": {
+    "declarations": "%DOCUMENTS%\\Zoll\\%TENANT%\\XML",
+    "invoices": "%DOCUMENTS%\\Zoll\\%TENANT%\\HR",
+    "invoiceFileName": "{InvoiceNo}_HR"
+  },
+  "goodsLocations": [
+    {
+      "name": "Hauptlager",
+      "addition": "",
+      "street": "Musterstraße 1",
+      "postalCode": "70000",
+      "city": "Musterstadt",
+      "exportCustomsOffice": "DE000000",
+      "isDefault": true,
+      "holidayRegion": "DE-BW"
+    }
+  ],
+  "destinationCountries": [
+    {
+      "country": "CH",
+      "exitCustomsOffice": "DE004055",
+      "transit": [],
+      "transportMode": "3",
+      "preference": {
+        "mode": "WithoutAuthorisation",
+        "language": "de"
+      },
+      "remark": "Weil am Rhein-Autobahn"
+    },
+    {
+      "country": "NO",
+      "exitCustomsOffice": "SE060340",
+      "transit": [
+        "DK",
+        "SE"
+      ],
+      "transportMode": "3",
+      "preference": {
+        "mode": "WithoutAuthorisation",
+        "language": "en"
+      },
+      "remark": ""
+    }
+  ],
+  "presentation": {
+    "cutoffTime": "11:30",
+    "workingDaysBeforeCutoff": 1,
+    "workingDaysAfterCutoff": 2,
+    "timeWindow": {
+      "from": "08:00",
+      "to": "10:00"
+    },
+    "closureDays": [
+      "2027-12-24",
+      "2027-12-31"
+    ]
+  },
+  "preference": {
+    "defaultMode": "WithoutAuthorisation",
+    "valueThresholdEur": 6000,
+    "aboveThresholdMode": "MovementCertificate",
+    "statements": {
+      "WithoutAuthorisation.de": "Der Ausführer der Waren, auf die sich dieses Handelspapier bezieht, erklärt, dass diese Waren, soweit nicht anders angegeben, präferenzbegünstigte EU Ursprungswaren sind.",
+      "WithoutAuthorisation.en": "The exporter of the products covered by this document declares that, except where otherwise clearly indicated, these products are of EU preferential origin."
+    }
+  },
+  "layouts": [
+    "standard-invoice-v1"
+  ],
+  "rules": {
+    "freightItemPattern": "^FRACHT",
+    "loadCarrierWeightKg": 20,
+    "packagesText": "Colli: {0} Col.",
+    "packagesTextRepacked": "Colli: umverpackt in {0} Col.",
+    "specialUnitHsPrefixes": [],
+    "defaultFederalStateOfOrigin": "08",
+    "incotermFallback": "DAP",
+    "defaultConsignee": "DeliveryAddress",
+    "valueToleranceEur": 0.05,
+    "weightTolerancePercent": 1.0
+  }
+}

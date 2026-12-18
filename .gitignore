@@ -1,0 +1,10 @@
+bin/
+obj/
+out/
+artifacts/
+TestResults/
+.vs/
+*.user
+*.pfx
+*.p12
+*.snk

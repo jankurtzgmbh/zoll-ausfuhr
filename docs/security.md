@@ -1,0 +1,38 @@
+# Security
+
+## 1. Assets
+
+- Customs declarations (legal effect, liability of the declarant)
+- Invoices and addresses (business secrets, personal data of private consignees – GDPR)
+- Tenant configuration (EORI, authorisation numbers, customs offices)
+- Code signing certificate and update feed (integrity of the distributed application)
+
+## 2. Threat model (summary)
+
+| # | Threat | Mitigation |
+|---|--------|------------|
+| T1 | Malformed or malicious PDF (parser crash, decompression bomb, huge object count, endless loops) | File size limit (default 20 MB), page limit, decompressed stream limit, extraction timeout per document, parser runs with cancellation; fuzz tests with corrupted samples |
+| T2 | File names built from document content (invoice number) → path traversal or invalid names | Sanitise to `[A-Za-z0-9._-]`, reject `..`, build paths only with `Path.Combine` + check that the result stays in the target folder |
+| T3 | XML injection / malformed output | Generate with `XmlWriter` only, never string concatenation; validate against XSD before writing |
+| T4 | XXE / DTD attacks when reading XML (XSD, responses from customs software) | `DtdProcessing.Prohibit`, `XmlResolver = null` |
+| T5 | ReDoS through regular expressions in layout profiles | Every regex with timeout; profile validation rejects patterns that time out on test input |
+| T6 | Tampered shared configuration (wrong customs office, foreign EORI) | Shared folder with ACL (write only for admin group); settings changes audited; checksum/revision check on load; plausibility checks on EORI and customs office formats |
+| T7 | Unsafe deserialisation | `System.Text.Json` with explicit types only, no polymorphic type names from input, size limit |
+| T8 | Tenant mix-up (declaration under wrong company) | Explicit tenant selection, tenant always visible, tenant ID in every log entry and output file name, marker-text warning |
+| T9 | Supply chain (malicious or vulnerable packages) | Central package management, lock files, NuGet audit, Dependabot, licence check, minimal dependencies |
+| T10 | Tampered update or installer | Authenticode signing with timestamp, Velopack feed over HTTPS, signature check before applying updates |
+| T11 | Secrets in repository | No secrets needed in code; GitHub secret scanning + push protection; signing certificate only in CI secrets or on a hardware token |
+| T12 | Personal data in logs or crash reports | Logging rules (coding guidelines §5), no telemetry, retention limits |
+
+## 3. Security gates
+
+| When | Check |
+|------|-------|
+| Every pull request | CI build + tests, CodeQL, dependency review, `dotnet list package --vulnerable` |
+| End of every phase | Security review against this threat model (findings as issues, high findings block the phase) |
+| Before every release | Full review: threat model up to date, dependencies and licences, signing, update path, fuzz test run |
+| Weekly | Dependabot updates, CodeQL scheduled scan |
+
+## 4. Reporting
+
+See [SECURITY.md](../SECURITY.md).
