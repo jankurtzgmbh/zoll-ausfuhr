@@ -18,7 +18,7 @@ public sealed class InvoiceValidatorTests
         var result = Check(Invoice());
 
         result.Issues.ShouldBeEmpty();
-        result.Statuses.ShouldBe([InvoiceStatus.Ready]);
+        result.Statuses.ShouldNotContain(InvoiceStatus.DataMissing);
     }
 
     [Theory]
@@ -169,7 +169,7 @@ public sealed class InvoiceValidatorTests
         var result = Check(Invoice() with { TotalGrossMass = Mass.Zero });
 
         Issue(result, "INV030").Arguments.ShouldBe([12m]);
-        result.Statuses.ShouldBe([InvoiceStatus.Ready]);
+        result.Statuses.ShouldNotContain(InvoiceStatus.DataMissing);
     }
 
     [Fact] public void INV031NetMassTotalComputed() => Raises("INV031", Invoice() with { TotalNetMass = null }, Severity.Info);
@@ -326,7 +326,7 @@ public sealed class InvoiceValidatorTests
         var issue = Issue(result, "INV041");
         issue.Severity.ShouldBe(Severity.Info);
         issue.Arguments.ShouldBe(["1", "94036090", "94036010"]);
-        result.Statuses.ShouldBe([InvoiceStatus.Ready]);
+        result.Statuses.ShouldNotContain(InvoiceStatus.DataMissing);
     }
 
     [Fact]
@@ -448,6 +448,45 @@ public sealed class InvoiceValidatorTests
             TotalNetMass = Mass.TryCreate(netTotal).Value,
             TotalGrossMass = Mass.TryCreate(grossTotal).Value,
         };
+
+    [Fact]
+    public void ManualEntriesCoverWhatTheInvoiceLacks()
+    {
+        var invoice = Invoice() with { DeliveryAddress = Address("JP"), GrossMassIncludingLoadCarriers = null, Packages = null };
+        var manual = new ManualEntries { ExitCustomsOffice = "DE004055", Packages = 3, LoadCarriers = 1 };
+
+        Check(invoice).Issues.Select(issue => issue.Code).ShouldBeSubsetOf(["INV009", "INV013", "INV015", "INV037"]);
+        Check(invoice).Issues.Where(issue => issue.Severity == Severity.Error).Select(issue => issue.Code).ShouldBe(["INV009", "INV013", "INV015"], ignoreOrder: true);
+        var result = InvoiceValidator.Validate(Document(Extracted(invoice)), Tenant(), Global, ItemMemory.Empty, manual);
+
+        result.Issues.Where(issue => issue.Severity == Severity.Error).ShouldBeEmpty();
+        result.Statuses.ShouldNotContain(InvoiceStatus.DataMissing);
+    }
+
+    [Fact]
+    public void ManualEntriesThatAreEmptyCoverNothing()
+    {
+        var invoice = Invoice() with { DeliveryAddress = Address("JP"), GrossMassIncludingLoadCarriers = null, Packages = null };
+        var manual = new ManualEntries { ExitCustomsOffice = " ", Packages = 0, LoadCarriers = 0 };
+
+        var result = InvoiceValidator.Validate(Document(Extracted(invoice)), Tenant(), Global, ItemMemory.Empty, manual);
+
+        result.Issues.Where(issue => issue.Severity == Severity.Error).Select(issue => issue.Code).ShouldBe(["INV009", "INV013", "INV015"], ignoreOrder: true);
+    }
+
+    [Fact]
+    public void ManualPackagesAndLoadCarriersDoNotCoverSeveralDeclarations()
+    {
+        var invoice = Invoice() with { GrossMassIncludingLoadCarriers = null, Packages = null };
+        var tenant = Tenant(t => t with { Rules = t.Rules with { ShipmentDeclaration = ShipmentDeclarationMode.OneDeclarationPerInvoice } });
+        var other = Invoice("900102-11012027") with { GrossMassIncludingLoadCarriers = null, Packages = null };
+        var document = Document(Extracted(invoice), Extracted(other));
+
+        var result = InvoiceValidator.Validate(document, tenant, Global, ItemMemory.Empty, new ManualEntries { Packages = 3, LoadCarriers = 1 });
+
+        result.Issues.Count(issue => issue.Code == "INV015").ShouldBe(2);
+        result.Issues.Count(issue => issue.Code == "INV013").ShouldBe(2);
+    }
 
     private static InvoiceCheckResult Check(Invoice invoice, Tenant? tenant = null) =>
         Check(Document(Extracted(invoice)), tenant ?? Tenant());

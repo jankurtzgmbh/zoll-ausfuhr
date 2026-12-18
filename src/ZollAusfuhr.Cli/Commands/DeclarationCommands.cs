@@ -7,7 +7,7 @@ using ZollAusfuhr.Domain.ValueObjects;
 namespace ZollAusfuhr.Cli.Commands;
 
 /// <summary>Implements the <c>declaration</c> commands. Returns exit codes; writes German text.</summary>
-internal sealed class DeclarationCommands(DeclarationExportService service, MessageCatalog messages, TimeProvider time, CliConsole console)
+internal sealed class DeclarationCommands(DeclarationExportService service, MessageCatalog messages, CliConsole console)
 {
     public async Task<int> ExportAsync(string path, string tenant, ExportOptions options, CancellationToken cancellationToken)
     {
@@ -18,15 +18,17 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Mess
             return ExitCodes.Usage;
         }
 
-        DateOnly date;
-        if (options.Date is null)
+        // Without --date the service proposes the next working day (cut-off time, holidays); a date given is checked there.
+        DateOnly? date = null;
+        if (options.Date is not null)
         {
-            date = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
-        }
-        else if (!DateOnly.TryParseExact(options.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date))
-        {
-            await ErrorAsync(CliText.Format("Error_DateInvalid", options.Date)).ConfigureAwait(false);
-            return ExitCodes.Usage;
+            if (!DateOnly.TryParseExact(options.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+            {
+                await ErrorAsync(CliText.Format("Error_DateInvalid", options.Date)).ConfigureAwait(false);
+                return ExitCodes.Usage;
+            }
+
+            date = parsed;
         }
 
         var input = new ExportInput

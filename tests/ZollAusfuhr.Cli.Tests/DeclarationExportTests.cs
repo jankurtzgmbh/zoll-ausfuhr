@@ -12,6 +12,9 @@ public sealed class DeclarationExportTests : IDisposable
     private readonly string _root;
     private readonly string _config;
 
+    // Monday 2026-03-09, 10:00 in Germany: before the sample tenant's cut-off time (11:30).
+    private DateTimeOffset _now = new(2026, 3, 9, 9, 0, 0, TimeSpan.Zero);
+
     public DeclarationExportTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "zollausfuhr-tests", Guid.NewGuid().ToString("N"));
@@ -69,6 +72,88 @@ public sealed class DeclarationExportTests : IDisposable
     }
 
     [Fact]
+    public async Task ManualEntriesCoverWhatAnInvoiceLacks()
+    {
+        // The sample invoice for an unknown destination lacks the exit customs office, the packages and the load carriers.
+        var exitCode = await Run(Pdf("unknown-destination"), "--date", "2026-03-10", "--exit-customs-office", "DE004055", "--packages", "3", "--load-carriers", "1");
+
+        _error.ToString().ShouldBeEmpty();
+        exitCode.ShouldBe(ExitCodes.Ok);
+        var file = Directory.GetFiles(OutputFolder).ShouldHaveSingleItem();
+        var xml = await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken);
+        xml.ShouldContain("DE004055");
+        ExpDatSchema.Validate(await File.ReadAllBytesAsync(file, TestContext.Current.CancellationToken)).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("--exit-customs-office", "DE004055")]
+    [InlineData("--packages", "3")]
+    [InlineData("--load-carriers", "1")]
+    public async Task OneManualEntryDoesNotCoverTheOthers(string option, string value)
+    {
+        (await Run(Pdf("unknown-destination"), "--date", "2026-03-10", option, value)).ShouldBe(ExitCodes.ValidationErrors);
+
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+        _error.ToString().ShouldContain("Nicht exportiert");
+    }
+
+    [Fact]
+    public async Task MalformedManualExitCustomsOfficeIsReportedOnTheDeclaration()
+    {
+        (await Run(Pdf("unknown-destination"), "--date", "2026-03-10", "--exit-customs-office", "12", "--packages", "3", "--load-carriers", "1")).ShouldBe(ExitCodes.ValidationErrors);
+
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+        _out.ToString().ShouldContain("EXP003");
+    }
+
+    [Fact]
+    public async Task ManualEntriesCoverWhatTheLastInvoiceOfAConsolidatedShipmentLacks()
+    {
+        (await Run(Pdf("consolidated-two-invoices"), "--date", "2026-03-10", "--packages", "5", "--load-carriers", "2")).ShouldBe(ExitCodes.Ok);
+
+        Directory.GetFiles(OutputFolder).ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task WithoutADateTheNextWorkingDayAfterTheCutOffIsProposed()
+    {
+        // Friday 2026-03-13, 15:00 in Germany: after the cut-off time, so two working days ahead: Tuesday 2026-03-17.
+        _now = new DateTimeOffset(2026, 3, 13, 14, 0, 0, TimeSpan.Zero);
+
+        (await Run(Pdf("standard-single-invoice"))).ShouldBe(ExitCodes.Ok);
+
+        var xml = await File.ReadAllTextAsync(Directory.GetFiles(OutputFolder).ShouldHaveSingleItem(), TestContext.Current.CancellationToken);
+        xml.ShouldContain("<ja10GestAnfang>20260317080000</ja10GestAnfang>");
+        xml.ShouldContain("<ja10GestEnde>20260317100000</ja10GestEnde>");
+    }
+
+    [Fact]
+    public async Task WithoutADateTheNextWorkingDayBeforeTheCutOffIsProposed()
+    {
+        (await Run(Pdf("standard-single-invoice"))).ShouldBe(ExitCodes.Ok);
+
+        var xml = await File.ReadAllTextAsync(Directory.GetFiles(OutputFolder).ShouldHaveSingleItem(), TestContext.Current.CancellationToken);
+        xml.ShouldContain("<ja10GestAnfang>20260310080000</ja10GestAnfang>");
+    }
+
+    [Fact]
+    public async Task DateInThePastIsNotExported()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-06")).ShouldBe(ExitCodes.ValidationErrors);
+
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+        _out.ToString().ShouldContain("PRES001");
+    }
+
+    [Fact]
+    public async Task DateWithoutWorkingDayIsReportedAsAWarning()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-14")).ShouldBe(ExitCodes.Ok);
+
+        _out.ToString().ShouldContain("[Warnung] PRES002");
+    }
+
+    [Fact]
     public async Task InvalidDateIsAUsageError()
     {
         (await Run(Pdf("standard-single-invoice"), "--date", "10.03.2026")).ShouldBe(ExitCodes.Usage);
@@ -94,6 +179,6 @@ public sealed class DeclarationExportTests : IDisposable
     private Task<int> Run(string pdf, params string[] options) =>
         CliApplication.RunAsync(
             ["declaration", "export", pdf, "--tenant", "MUSTER", .. options, "--config", _config],
-            new CliConsole(_out, _error, _ => null),
+            new CliConsole(_out, _error, _ => null, new FixedTimeProvider(_now)),
             CancellationToken.None);
 }

@@ -8,7 +8,7 @@ namespace ZollAusfuhr.Application.Validation;
 /// <summary>Checks the header data of one invoice: numbers, consignee, destination and delivery terms.</summary>
 internal static class HeaderRules
 {
-    public static void Check(Invoice invoice, int index, Tenant tenant, GlobalSettings global, Findings findings)
+    public static void Check(Invoice invoice, int index, Tenant tenant, GlobalSettings global, ManualEntries manual, Findings findings)
     {
         if (string.IsNullOrWhiteSpace(invoice.DeliveryNoteNumber))
         {
@@ -29,7 +29,7 @@ internal static class HeaderRules
 
         var consignee = Consignee(invoice, tenant);
         CheckConsignee(consignee.Address, consignee.Block, index, findings);
-        CheckDestination(consignee.Address, $"{consignee.Block}.country", index, tenant, global, findings);
+        CheckDestination(consignee.Address, $"{consignee.Block}.country", index, tenant, global, manual, findings);
         CheckIncoterm(invoice, consignee.Address, index, tenant, findings);
         CheckCountriesDiffer(invoice, index, findings);
         if (invoice.Freight is { Amount: < 0m })
@@ -67,7 +67,7 @@ internal static class HeaderRules
         }
     }
 
-    private static void CheckDestination(Address? consignee, string field, int index, Tenant tenant, GlobalSettings global, Findings findings)
+    private static void CheckDestination(Address? consignee, string field, int index, Tenant tenant, GlobalSettings global, ManualEntries manual, Findings findings)
     {
         var country = consignee?.Country;
         if (country is null)
@@ -83,7 +83,8 @@ internal static class HeaderRules
         }
 
         var configured = tenant.DestinationCountries.FirstOrDefault(d => string.Equals(d.Country, country.Value, StringComparison.OrdinalIgnoreCase));
-        if (string.IsNullOrWhiteSpace(configured?.ExitCustomsOffice))
+        // A manual office takes the place of the configured one; if its format is wrong, the declaration reports that.
+        if (string.IsNullOrWhiteSpace(configured?.ExitCustomsOffice) && !manual.HasExitCustomsOffice)
         {
             findings.Add(InvoiceIssues.ExitCustomsOfficeMissing, index, field, country.Value);
         }
