@@ -15,13 +15,11 @@ namespace ZollAusfuhr.Application.Declarations;
 /// <param name="checker">Reads and validates the document.</param>
 /// <param name="serializer">Creates the file content.</param>
 /// <param name="store">Writes the files.</param>
-/// <param name="folders">Where the placeholders of the output folder point.</param>
 /// <param name="time">The clock; the local time is part of the file name.</param>
 public sealed class DeclarationExportService(
     InvoiceCheckService checker,
     IDeclarationSerializer serializer,
     IDeclarationFileStore store,
-    ExportFolderOptions folders,
     TimeProvider time)
 {
     /// <summary>Exports the declaration(s) of a document.</summary>
@@ -97,16 +95,11 @@ public sealed class DeclarationExportService(
 
     private async Task<Result<IReadOnlyList<string>>> WriteAsync(Tenant tenant, List<SerializedDeclaration> files, CancellationToken cancellationToken)
     {
-        var folder = ResolveFolder(tenant);
-        if (folder is null)
-        {
-            return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.FolderInvalid, tenant.Storage.DeclarationsFolder);
-        }
-
         var written = new List<string>();
         foreach (var file in files)
         {
-            var saved = await store.SaveNewAsync(folder, file.FileName, file.Content, cancellationToken).ConfigureAwait(false);
+            var saved = await store
+                .SaveNewAsync(tenant.Storage.DeclarationsFolder, tenant.Id.Value, file.FileName, file.Content, cancellationToken).ConfigureAwait(false);
             if (!saved.IsSuccess)
             {
                 written.ForEach(store.Remove);
@@ -117,20 +110,5 @@ public sealed class DeclarationExportService(
         }
 
         return written;
-    }
-
-    /// <summary>Resolves <c>%DOCUMENTS%</c> and <c>%TENANT%</c>; a relative result is not accepted because it would depend on the working folder.</summary>
-    private string? ResolveFolder(Tenant tenant)
-    {
-        var pattern = tenant.Storage.DeclarationsFolder;
-        if (string.IsNullOrWhiteSpace(pattern))
-        {
-            return null;
-        }
-
-        var folder = pattern
-            .Replace("%DOCUMENTS%", folders.DocumentsFolder, StringComparison.OrdinalIgnoreCase)
-            .Replace("%TENANT%", tenant.Id.Value, StringComparison.OrdinalIgnoreCase);
-        return Path.IsPathFullyQualified(folder) ? folder : null;
     }
 }

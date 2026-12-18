@@ -29,8 +29,7 @@ internal static class ServiceRegistration
         services.AddSingleton<InvoiceCheckService>();
         services.AddSingleton<ItemMemoryService>();
         services.AddSingleton<IDeclarationSerializer, ExpDatSerializer>();
-        services.AddSingleton<IDeclarationFileStore, DeclarationFileStore>();
-        services.AddSingleton(new ExportFolderOptions(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)));
+        services.AddSingleton<IDeclarationFileStore>(new DeclarationFileStore(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)));
         services.AddSingleton<DeclarationExportService>();
         services.AddSingleton<MessageCatalog>();
         return services;

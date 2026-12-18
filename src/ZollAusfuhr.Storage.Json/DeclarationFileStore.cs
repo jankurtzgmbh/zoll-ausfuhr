@@ -4,14 +4,26 @@ using ZollAusfuhr.Domain.Common;
 namespace ZollAusfuhr.Storage.Json;
 
 /// <summary>Writes declaration files into the output folder: temporary file first, then moved; never replaces a file.</summary>
-public sealed class DeclarationFileStore : IDeclarationFileStore
+/// <param name="documentsFolder">The documents folder of the user (<c>%DOCUMENTS%</c>).</param>
+public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationFileStore
 {
     /// <inheritdoc/>
-    public async Task<Result<string>> SaveNewAsync(string folder, string fileName, byte[] content, CancellationToken cancellationToken)
+    public async Task<Result<string>> SaveNewAsync(string folderPattern, string tenantId, string fileName, byte[] content, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(folder);
+        ArgumentNullException.ThrowIfNull(folderPattern);
+        ArgumentNullException.ThrowIfNull(tenantId);
         ArgumentNullException.ThrowIfNull(fileName);
         ArgumentNullException.ThrowIfNull(content);
+
+        var folder = folderPattern
+            .Replace("%DOCUMENTS%", documentsFolder, StringComparison.OrdinalIgnoreCase)
+            .Replace("%TENANT%", tenantId, StringComparison.OrdinalIgnoreCase);
+
+        // A relative folder would depend on the working folder of the process.
+        if (string.IsNullOrWhiteSpace(folderPattern) || !Path.IsPathFullyQualified(folder))
+        {
+            return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.FolderInvalid, folderPattern);
+        }
 
         var root = Path.GetFullPath(folder);
         var target = Path.GetFullPath(Path.Combine(root, fileName));
