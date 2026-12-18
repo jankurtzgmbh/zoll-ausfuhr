@@ -75,6 +75,12 @@ public sealed class PdfTextReader(PdfReaderOptions options, TimeProvider timePro
                     ErrorKind.TooLarge, DocumentMessageKeys.TooManyPages, name, document.NumberOfPages, options.MaxPages);
             }
 
+            var streamError = StreamLimitCheck.Check(document, name, options, cancellationToken);
+            if (streamError is not null)
+            {
+                return streamError;
+            }
+
             var pages = new List<TextPage>(document.NumberOfPages);
             foreach (var page in document.GetPages())
             {

@@ -11,7 +11,7 @@
 
 | # | Threat | Mitigation |
 |---|--------|------------|
-| T1 | Malformed or malicious PDF (parser crash, decompression bomb, huge object count, endless loops) | File size limit (default 20 MB), page limit, decompressed stream limit, extraction timeout per document, parser runs with cancellation; fuzz tests with corrupted samples |
+| T1 | Malformed or malicious PDF (parser crash, decompression bomb, huge object count, endless loops) | File size limit (default 20 MB), page limit, unpacked size limit per stream (50 MB) and per document (200 MB), checked before any page is read, extraction timeout per document, parser runs with cancellation; fuzz tests with corrupted samples |
 | T2 | File names built from document content (invoice number) → path traversal or invalid names | Sanitise to `[A-Za-z0-9._-]`, reject `..`, build paths only with `Path.Combine` + check that the result stays in the target folder |
 | T3 | XML injection / malformed output | Generate with `XmlWriter` only, never string concatenation; validate against XSD before writing |
 | T4 | XXE / DTD attacks when reading XML (XSD, responses from customs software) | `DtdProcessing.Prohibit`, `XmlResolver = null` |

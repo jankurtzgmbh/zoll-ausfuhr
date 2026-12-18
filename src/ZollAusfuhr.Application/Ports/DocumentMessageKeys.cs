@@ -12,6 +12,15 @@ public static class DocumentMessageKeys
     /// <summary>The document has more pages than allowed. Arguments: file name, page count, limit.</summary>
     public const string TooManyPages = "Document_TooManyPages";
 
+    /// <summary>A stream of the document is larger than allowed once unpacked. Arguments: file name, object number, limit in megabytes.</summary>
+    public const string StreamTooLarge = "Document_StreamTooLarge";
+
+    /// <summary>All streams of the document together are larger than allowed once unpacked. Arguments: file name, limit in megabytes.</summary>
+    public const string UnpackedTooLarge = "Document_UnpackedTooLarge";
+
+    /// <summary>A stream uses a compression that cannot be checked. Arguments: file name, filter name.</summary>
+    public const string StreamFilterUnsupported = "Document_StreamFilterUnsupported";
+
     /// <summary>The document is password protected. Argument: file name.</summary>
     public const string Protected = "Document_Protected";
 
