@@ -133,4 +133,7 @@ public static class InvoiceIssues
 
     /// <summary>The printed total value is missing or zero; the sum of the items and the freight cannot be compared with it.</summary>
     public static readonly IssueDefinition TotalValueMissing = new("INV043", Severity.Warning, "Validation_InvoiceTotalValueMissing");
+
+    /// <summary>The invoice is in a foreign currency for which no customs exchange rate is available (no connection, or the currency is not published); the value in euros cannot be determined.</summary>
+    public static readonly IssueDefinition ExchangeRateMissing = new("INV044", Severity.Error, "Validation_InvoiceExchangeRateMissing");
 }

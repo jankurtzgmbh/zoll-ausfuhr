@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using ZollAusfuhr.Application.Currency;
 using ZollAusfuhr.Application.Declarations;
 using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Application.Items;
@@ -9,6 +10,7 @@ using ZollAusfuhr.Application.Tenants;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Export.ZAtlas.ExpDat;
 using ZollAusfuhr.Pdf.Text;
+using ZollAusfuhr.Rates.Zoll;
 using ZollAusfuhr.Storage.Json;
 
 namespace ZollAusfuhr.Cli;
@@ -27,6 +29,9 @@ internal static class ServiceRegistration
         services.AddSingleton<IDocumentTextReader>(p => new PdfTextReader(new PdfReaderOptions(), p.GetRequiredService<TimeProvider>()));
         services.AddSingleton<TenantService>();
         services.AddSingleton<InvoiceReadService>();
+        // The customs exchange rates are fetched online at every check and export of an invoice in a foreign currency (nothing is stored).
+        services.AddSingleton<IExchangeRateProvider>(_ => new ZollExchangeRateProvider(CreateRatesClient()));
+        services.AddSingleton<CurrencyConversionService>();
         services.AddSingleton<InvoiceCheckService>();
         services.AddSingleton<ItemMemoryService>();
         services.AddSingleton<IExportLog>(p => new JsonExportLog(p.GetRequiredService<JsonStorageOptions>()));
@@ -41,5 +46,12 @@ internal static class ServiceRegistration
         services.AddSingleton<DeclarationReplayService>();
         services.AddSingleton<MessageCatalog>();
         return services;
+    }
+
+    private static HttpClient CreateRatesClient()
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("ZollAusfuhr");
+        return client;
     }
 }

@@ -1,5 +1,6 @@
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.Configuration;
+using ZollAusfuhr.Domain.Currency;
 using ZollAusfuhr.Domain.Declarations;
 using ZollAusfuhr.Domain.Invoices;
 using ZollAusfuhr.Domain.Tenants;
@@ -21,9 +22,12 @@ public static class DeclarationBuilder
     /// <param name="tenant">The tenant whose settings apply.</param>
     /// <param name="global">The global settings.</param>
     /// <param name="input">What the user confirmed.</param>
+    /// <param name="converter">Converts foreign currencies to euros for the statistical value; <see langword="null"/> converts euros only.</param>
     /// <returns>The declaration (only if there is no finding of severity error) and the findings.</returns>
-    public static DeclarationBuildResult Build(IReadOnlyList<Invoice> invoices, Tenant tenant, GlobalSettings global, ExportInput input)
+    public static DeclarationBuildResult Build(
+        IReadOnlyList<Invoice> invoices, Tenant tenant, GlobalSettings global, ExportInput input, EuroConverter? converter = null)
     {
+        converter ??= EuroConverter.EuroOnly;
         ArgumentNullException.ThrowIfNull(invoices);
         ArgumentNullException.ThrowIfNull(tenant);
         ArgumentNullException.ThrowIfNull(global);
@@ -43,6 +47,12 @@ public static class DeclarationBuilder
 
         var parties = PartyReader.Read(invoices, tenant, global, input, issues);
         var currency = CurrencyOf(invoices, issues);
+        if (currency is not null && converter.TryToEuro(currency, 0m) is null)
+        {
+            issues.Add(DeclarationIssues.ExchangeRateMissing.For("declaration.invoiceValue", currency));
+            return new DeclarationBuildResult(null, issues);
+        }
+
         var groups = ItemGrouper.Group(invoices, issues);
         var goods = ReadGoods(invoices, groups.Count, tenant, global, input, issues);
         if (parties is null || goods is null || currency is null || issues.Any(issue => issue.Severity == Severity.Error))
@@ -50,7 +60,7 @@ public static class DeclarationBuilder
             return new DeclarationBuildResult(null, issues);
         }
 
-        var declaration = Compose(new Context(invoices, tenant, global, input), parties, goods, groups, currency);
+        var declaration = Compose(new Context(invoices, tenant, global, input), parties, goods, groups, currency, converter);
         return new DeclarationBuildResult(declaration, issues);
     }
 
@@ -98,10 +108,11 @@ public static class DeclarationBuilder
         return packages > 0 && gross > 0m ? new Goods(packages, gross) : null;
     }
 
-    private static ExportDeclaration Compose(Context context, Parties parties, Goods goods, IReadOnlyList<ItemGroup> groups, string currency)
+    private static ExportDeclaration Compose(
+        Context context, Parties parties, Goods goods, IReadOnlyList<ItemGroup> groups, string currency, EuroConverter converter)
     {
         var (invoices, tenant, global, input) = context;
-        var items = groups.Select((group, index) => ToItem(group, index + 1, goods, currency, context)).ToList();
+        var items = groups.Select((group, index) => ToItem(group, index + 1, goods, currency, converter, context)).ToList();
         var freight = invoices.Sum(invoice => invoice.Freight?.Amount ?? 0m);
         var deliveryNotes = invoices
             .Select(invoice => invoice.DeliveryNoteNumber?.Trim())
@@ -133,7 +144,7 @@ public static class DeclarationBuilder
         };
     }
 
-    private static DeclarationItem ToItem(ItemGroup group, int number, Goods goods, string currency, Context context)
+    private static DeclarationItem ToItem(ItemGroup group, int number, Goods goods, string currency, EuroConverter converter, Context context)
     {
         var (_, tenant, global, _) = context;
         var first = number == 1;
@@ -147,7 +158,8 @@ public static class DeclarationBuilder
             FederalState = group.FederalState,
             Description = description.Length > limit ? description[..limit] : description,
             Value = Money.TryCreate(group.Value, currency).Value,
-            StatisticalValue = (int)Math.Round(group.Value, 0, MidpointRounding.AwayFromZero),
+            // The statistical value is declared in whole euros (§ 12 AHStatDV); a foreign currency is converted with the customs rate first.
+            StatisticalValue = (int)Math.Round(converter.TryToEuro(currency, group.Value) ?? group.Value, 0, MidpointRounding.AwayFromZero),
             PreviousProcedure = IsEu(group.Origin, global) ? "00" : "40",
             NetMass = Mass.TryCreate(group.NetMass).Value,
             GrossMass = first ? Mass.TryCreate(goods.GrossMass).Value : Mass.Zero,

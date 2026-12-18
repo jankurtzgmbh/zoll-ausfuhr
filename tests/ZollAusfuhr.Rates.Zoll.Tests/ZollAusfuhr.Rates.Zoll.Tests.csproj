@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ZollAusfuhr.Rates.Zoll\ZollAusfuhr.Rates.Zoll.csproj" />
+  </ItemGroup>
+</Project>

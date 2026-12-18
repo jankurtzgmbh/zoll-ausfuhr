@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>ZollAusfuhr.Rates.Zoll</RootNamespace>
+    <AssemblyName>ZollAusfuhr.Rates.Zoll</AssemblyName>
+    <!-- XML documentation is required for Domain and Application only (coding guidelines); adapters, hosts and tests document where useful. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ZollAusfuhr.Application\ZollAusfuhr.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ZollAusfuhr.Rates.Zoll.Tests" />
+  </ItemGroup>
+</Project>

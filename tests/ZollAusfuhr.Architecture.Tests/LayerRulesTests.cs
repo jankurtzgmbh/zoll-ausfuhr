@@ -14,6 +14,7 @@ public sealed class LayerRulesTests
     private static readonly Assembly Application = ZollAusfuhr.Application.AssemblyReference.Assembly;
     private static readonly Assembly Pdf = ZollAusfuhr.Pdf.AssemblyReference.Assembly;
     private static readonly Assembly Export = ZollAusfuhr.Export.ZAtlas.AssemblyReference.Assembly;
+    private static readonly Assembly Rates = ZollAusfuhr.Rates.Zoll.AssemblyReference.Assembly;
     private static readonly Assembly Storage = ZollAusfuhr.Storage.Json.AssemblyReference.Assembly;
     private static readonly Assembly Desktop = ZollAusfuhr.Desktop.AssemblyReference.Assembly;
     private static readonly Assembly Cli = ZollAusfuhr.Cli.AssemblyReference.Assembly;
@@ -25,18 +26,19 @@ public sealed class LayerRulesTests
         { Pdf, ["ZollAusfuhr.Application", "ZollAusfuhr.Domain"] },
         { Export, ["ZollAusfuhr.Application", "ZollAusfuhr.Domain"] },
         { Storage, ["ZollAusfuhr.Application", "ZollAusfuhr.Domain"] },
+        { Rates, ["ZollAusfuhr.Application", "ZollAusfuhr.Domain"] },
         {
             Desktop,
             [
                 "ZollAusfuhr.Application", "ZollAusfuhr.Domain", "ZollAusfuhr.Pdf",
-                "ZollAusfuhr.Export.ZAtlas", "ZollAusfuhr.Storage.Json",
+                "ZollAusfuhr.Export.ZAtlas", "ZollAusfuhr.Storage.Json", "ZollAusfuhr.Rates.Zoll",
             ]
         },
         {
             Cli,
             [
                 "ZollAusfuhr.Application", "ZollAusfuhr.Domain", "ZollAusfuhr.Pdf",
-                "ZollAusfuhr.Export.ZAtlas", "ZollAusfuhr.Storage.Json",
+                "ZollAusfuhr.Export.ZAtlas", "ZollAusfuhr.Storage.Json", "ZollAusfuhr.Rates.Zoll",
             ]
         },
     };

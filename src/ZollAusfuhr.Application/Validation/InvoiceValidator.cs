@@ -1,6 +1,7 @@
 using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.Configuration;
+using ZollAusfuhr.Domain.Currency;
 using ZollAusfuhr.Domain.Invoices;
 using ZollAusfuhr.Domain.Items;
 using ZollAusfuhr.Domain.Tenants;
@@ -39,8 +40,21 @@ public static class InvoiceValidator
     /// <param name="manual">Data the user gives by hand; what they cover is not reported as missing.</param>
     /// <returns>The findings and the status of every invoice.</returns>
     public static InvoiceCheckResult Validate(
-        ExtractedDocument document, Tenant tenant, GlobalSettings global, ItemMemory memory, ManualEntries manual)
+        ExtractedDocument document, Tenant tenant, GlobalSettings global, ItemMemory memory, ManualEntries manual) =>
+        Validate(document, tenant, global, memory, manual, EuroConverter.EuroOnly);
+
+    /// <summary>Validates the invoices of a document; values in a foreign currency are compared in euros with the customs exchange rate.</summary>
+    /// <param name="document">The invoices as read.</param>
+    /// <param name="tenant">The tenant settings.</param>
+    /// <param name="global">The global settings.</param>
+    /// <param name="memory">The commodity codes and origins remembered for the tenant.</param>
+    /// <param name="manual">Data the user gives by hand; what they cover is not reported as missing.</param>
+    /// <param name="converter">Converts foreign currencies to euros; a currency without a rate is reported as <c>INV044</c>.</param>
+    /// <returns>The findings and the status of every invoice.</returns>
+    public static InvoiceCheckResult Validate(
+        ExtractedDocument document, Tenant tenant, GlobalSettings global, ItemMemory memory, ManualEntries manual, EuroConverter converter)
     {
+        ArgumentNullException.ThrowIfNull(converter);
         ArgumentNullException.ThrowIfNull(manual);
         ArgumentNullException.ThrowIfNull(memory);
         ArgumentNullException.ThrowIfNull(document);
@@ -53,6 +67,7 @@ public static class InvoiceValidator
             var invoice = document.Invoices[index].Invoice;
             HeaderRules.Check(invoice, index, tenant, global, manual, findings);
             ItemRules.Check(invoice, index, tenant, memory, findings);
+            CurrencyRules.Check(invoice, index, converter, findings);
         }
 
         CheckDuplicateNumbers(document, findings);
@@ -61,8 +76,8 @@ public static class InvoiceValidator
         var perDeclaration = declarations.Count == 1 ? manual : ManualEntries.None;
         foreach (var declaration in declarations)
         {
-            TotalsRules.Check(declaration, tenant, global, perDeclaration, findings);
-            PreferenceRules.Check(declaration, tenant, global, findings);
+            TotalsRules.Check(declaration, tenant, global, perDeclaration, converter, findings);
+            PreferenceRules.Check(declaration, tenant, global, converter, findings);
         }
 
         var issues = document.Issues.Concat(findings.Issues).ToList();

@@ -1,5 +1,6 @@
 using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Domain.Configuration;
+using ZollAusfuhr.Domain.Currency;
 using ZollAusfuhr.Domain.Invoices;
 using ZollAusfuhr.Domain.Tenants;
 
@@ -11,9 +12,10 @@ namespace ZollAusfuhr.Application.Validation;
 /// </summary>
 internal static class PreferenceRules
 {
-    public static void Check(Declaration declaration, Tenant tenant, GlobalSettings global, Findings findings)
+    public static void Check(Declaration declaration, Tenant tenant, GlobalSettings global, EuroConverter converter, Findings findings)
     {
-        var value = TotalsRules.Value(declaration);
+        // The threshold is in euros. Without a rate (reported as INV044) the value is unknown and the threshold is not checked.
+        var value = TotalsRules.ValueInEuro(declaration, converter);
         for (var position = 0; position < declaration.Indices.Count; position++)
         {
             var index = declaration.Indices[position];
@@ -32,7 +34,7 @@ internal static class PreferenceRules
         }
     }
 
-    private static bool StatementApplies(ExtractedInvoice extracted, string country, decimal value, Tenant tenant, int index, Findings findings)
+    private static bool StatementApplies(ExtractedInvoice extracted, string country, decimal? value, Tenant tenant, int index, Findings findings)
     {
         var (mode, _, _) = PreferenceStatementDefaults.For(tenant, country);
         var printed = extracted.PrintedPreferenceStatement is not null;
@@ -40,7 +42,7 @@ internal static class PreferenceRules
         if (mode == PreferenceMode.WithoutAuthorisation && threshold is > 0m && value > threshold)
         {
             // Above the threshold the statement is replaced by a movement certificate (specification 8).
-            findings.Add(InvoiceIssues.PreferenceAboveThreshold, index, InvoiceFieldNames.PreferenceStatement, value, threshold.Value);
+            findings.Add(InvoiceIssues.PreferenceAboveThreshold, index, InvoiceFieldNames.PreferenceStatement, value.Value, threshold.Value);
             if (printed)
             {
                 findings.Add(InvoiceIssues.PreferenceStatementWillBeRemoved, index, InvoiceFieldNames.PreferenceStatement);

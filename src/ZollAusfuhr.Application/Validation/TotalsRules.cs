@@ -1,5 +1,6 @@
 using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Domain.Configuration;
+using ZollAusfuhr.Domain.Currency;
 using ZollAusfuhr.Domain.Invoices;
 using ZollAusfuhr.Domain.Tenants;
 
@@ -8,7 +9,7 @@ namespace ZollAusfuhr.Application.Validation;
 /// <summary>Checks the sums, weights and package count of one declaration against the printed totals.</summary>
 internal static class TotalsRules
 {
-    public static void Check(Declaration declaration, Tenant tenant, GlobalSettings global, ManualEntries manual, Findings findings)
+    public static void Check(Declaration declaration, Tenant tenant, GlobalSettings global, ManualEntries manual, EuroConverter converter, Findings findings)
     {
         var items = declaration.Items.ToList();
         if (items.Count > global.Limits.MaxDeclarationItems)
@@ -16,7 +17,7 @@ internal static class TotalsRules
             findings.Add(InvoiceIssues.TooManyItems, declaration.Carrier, InvoiceFieldNames.Items, items.Count, global.Limits.MaxDeclarationItems);
         }
 
-        CheckValues(declaration, items, tenant, findings);
+        CheckValues(declaration, items, tenant, converter, findings);
         var gross = CheckWeights(declaration, items, tenant, findings);
         CheckLoadCarriers(declaration, gross, manual, findings);
         if (declaration.Invoices.Sum(extracted => extracted.Invoice.Packages ?? 0) <= 0 && !manual.HasPackages)
@@ -27,13 +28,38 @@ internal static class TotalsRules
         CheckSimplified(declaration, gross, global, findings);
     }
 
+    /// <summary>Returns the value of the declaration in euros: items plus freight, each converted with the rate of its currency.</summary>
+    /// <param name="declaration">The declaration.</param>
+    /// <param name="converter">Converts foreign currencies.</param>
+    /// <returns>The sum, or <see langword="null"/> if a currency has no rate.</returns>
+    public static decimal? ValueInEuro(Declaration declaration, EuroConverter converter)
+    {
+        var sum = 0m;
+        foreach (var amount in declaration.Items.Select(item => item.Value).Concat(declaration.Invoices.Select(extracted => extracted.Invoice.Freight)))
+        {
+            if (amount is null)
+            {
+                continue;
+            }
+
+            if (converter.TryToEuro(amount) is not { } euro)
+            {
+                return null;
+            }
+
+            sum += euro;
+        }
+
+        return sum;
+    }
+
     /// <summary>Returns the value of the declaration: items plus freight.</summary>
     /// <param name="declaration">The declaration.</param>
     /// <returns>The sum; the currencies are not compared here.</returns>
     public static decimal Value(Declaration declaration) =>
         declaration.Items.Sum(item => item.Value?.Amount ?? 0m) + declaration.Invoices.Sum(extracted => extracted.Invoice.Freight?.Amount ?? 0m);
 
-    private static void CheckValues(Declaration declaration, IReadOnlyList<LineItem> items, Tenant tenant, Findings findings)
+    private static void CheckValues(Declaration declaration, IReadOnlyList<LineItem> items, Tenant tenant, EuroConverter converter, Findings findings)
     {
         var printed = declaration.Invoices.Sum(extracted => extracted.Invoice.TotalValue?.Amount ?? 0m);
         if (printed <= 0m)
@@ -60,7 +86,10 @@ internal static class TotalsRules
         }
 
         var sum = Value(declaration);
-        if (Math.Abs(sum - printed) > tenant.Rules.ValueToleranceEur)
+        // The tolerance is an amount in euros; the difference is in the currency of the invoice. Without a rate the check is skipped
+        // (INV044 reports the missing rate).
+        var difference = converter.TryToEuro(currencies.FirstOrDefault(), Math.Abs(sum - printed));
+        if (difference > tenant.Rules.ValueToleranceEur)
         {
             findings.Add(InvoiceIssues.ValueSumDiffers, declaration.Carrier, InvoiceFieldNames.TotalValue, sum, printed, currencies.FirstOrDefault() ?? "EUR");
         }

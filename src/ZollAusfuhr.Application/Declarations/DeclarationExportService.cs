@@ -82,7 +82,7 @@ public sealed class DeclarationExportService(
     {
         ArgumentNullException.ThrowIfNull(tenantId);
         ArgumentNullException.ThrowIfNull(input);
-        var checkedDocument = await checker.CheckAsync(tenantId, path, input.Manual, cancellationToken).ConfigureAwait(false);
+        var checkedDocument = await checker.CheckAsync(tenantId, path, input.Manual, input.RateDay, cancellationToken).ConfigureAwait(false);
         if (!checkedDocument.IsSuccess)
         {
             return checkedDocument.Error!;
@@ -120,7 +120,7 @@ public sealed class DeclarationExportService(
         var declarations = new List<ExportDeclaration>();
         foreach (var group in groups)
         {
-            var built = DeclarationBuilder.Build(group, tenant, report.Read.Global, input);
+            var built = DeclarationBuilder.Build(group, tenant, report.Read.Global, input, report.Converter);
             issues.AddRange(built.Issues);
             if (built.Declaration is not null)
             {
