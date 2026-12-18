@@ -38,7 +38,8 @@ internal static class TotalsRules
         var printed = declaration.Invoices.Sum(extracted => extracted.Invoice.TotalValue?.Amount ?? 0m);
         if (printed <= 0m)
         {
-            return;
+            // Without a printed control value the sums cannot be compared; the user has to confirm the invoice on purpose.
+            findings.Add(InvoiceIssues.TotalValueMissing, declaration.Carrier, InvoiceFieldNames.TotalValue);
         }
 
         var currencies = items.Select(item => item.Value?.Currency)
@@ -50,6 +51,11 @@ internal static class TotalsRules
         if (currencies.Count > 1)
         {
             findings.Add(InvoiceIssues.CurrenciesMixed, declaration.Carrier, InvoiceFieldNames.TotalValue);
+            return;
+        }
+
+        if (printed <= 0m)
+        {
             return;
         }
 

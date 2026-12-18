@@ -66,6 +66,7 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | INV040 | Error | The declaration has more items than the target format allows. |
 | INV041 | Info | The commodity code printed for an item differs from the one remembered for its item number. |
 | INV042 | Info | The country of origin printed for an item differs from the one remembered for its item number. |
+| INV043 | Warning | The printed total value is missing or zero; the sum of the items and the freight cannot be compared with it. |
 | LAY001 | Error | The display name is missing. |
 | LAY002 | Error | A required pattern is missing. |
 | LAY003 | Error | A pattern is not a valid regular expression. |
