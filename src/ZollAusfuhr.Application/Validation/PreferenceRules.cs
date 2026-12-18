@@ -1,0 +1,85 @@
+using ZollAusfuhr.Application.Extraction;
+using ZollAusfuhr.Domain.Configuration;
+using ZollAusfuhr.Domain.Invoices;
+using ZollAusfuhr.Domain.Tenants;
+
+namespace ZollAusfuhr.Application.Validation;
+
+/// <summary>
+/// Checks origin and preference marks against the preference statement that applies (specification 6, 8). Without
+/// a statement neither warning is raised, as in the previous solution.
+/// </summary>
+internal static class PreferenceRules
+{
+    public static void Check(Declaration declaration, Tenant tenant, GlobalSettings global, Findings findings)
+    {
+        var value = TotalsRules.Value(declaration);
+        for (var position = 0; position < declaration.Indices.Count; position++)
+        {
+            var index = declaration.Indices[position];
+            var extracted = declaration.Invoices[position];
+            var country = HeaderRules.Consignee(extracted.Invoice, tenant).Address?.Country;
+            if (country is null)
+            {
+                continue;
+            }
+
+            var applies = StatementApplies(extracted, country.Value, value, tenant, index, findings);
+            if (applies)
+            {
+                CheckItems(extracted.Invoice, index, global, findings);
+            }
+        }
+    }
+
+    private static bool StatementApplies(ExtractedInvoice extracted, string country, decimal value, Tenant tenant, int index, Findings findings)
+    {
+        var (mode, _, _) = PreferenceStatementDefaults.For(tenant, country);
+        var printed = extracted.PrintedPreferenceStatement is not null;
+        var threshold = tenant.Preference.ValueThresholdEur;
+        if (mode == PreferenceMode.WithoutAuthorisation && threshold is > 0m && value > threshold)
+        {
+            // Above the threshold the statement is replaced by a movement certificate (specification 8).
+            findings.Add(InvoiceIssues.PreferenceAboveThreshold, index, InvoiceFieldNames.PreferenceStatement, value, threshold.Value);
+            if (printed)
+            {
+                findings.Add(InvoiceIssues.PreferenceStatementWillBeRemoved, index, InvoiceFieldNames.PreferenceStatement);
+            }
+
+            return false;
+        }
+
+        var applies = PreferenceSettings.RequiresStatement(mode);
+        if (applies && !printed)
+        {
+            findings.Add(InvoiceIssues.PreferenceStatementNotPrinted, index, InvoiceFieldNames.PreferenceStatement);
+        }
+
+        return applies || printed;
+    }
+
+    private static void CheckItems(Invoice invoice, int index, GlobalSettings global, Findings findings)
+    {
+        for (var item = 0; item < invoice.Items.Count; item++)
+        {
+            var row = invoice.Items[item];
+            if (row.Origin is null || row.Value is not { Amount: > 0m } || global.IsEuMember(row.Origin))
+            {
+                continue;
+            }
+
+            var field = InvoiceFieldNames.Item(item, InvoiceFieldNames.PreferenceMark);
+            switch (row.PreferenceMark)
+            {
+                case PreferenceMark.Preferential:
+                    findings.Add(InvoiceIssues.PreferentialMarkWithNonEuOrigin, index, field, row.Position, row.Origin.Value);
+                    break;
+                case PreferenceMark.Unspecified:
+                    findings.Add(InvoiceIssues.NonEuOriginWithoutMark, index, field, row.Position, row.Origin.Value);
+                    break;
+                case PreferenceMark.NonPreferential:
+                    break;
+            }
+        }
+    }
+}

@@ -1,0 +1,59 @@
+{
+  "layout": "standard-invoice-v1",
+  "invoices": [
+    {
+      "number": "900201-12012027",
+      "firstPage": 1,
+      "status": "Ready"
+    },
+    {
+      "number": "900202-12012027",
+      "firstPage": 2,
+      "status": "DataMissing"
+    }
+  ],
+  "issues": [
+    {
+      "severity": "Info",
+      "code": "INV010",
+      "field": "invoices[0].incoterm",
+      "message": "Die Rechnung nennt keine Lieferbedingung. Es wird DAP verwendet.",
+      "suggestion": null
+    },
+    {
+      "severity": "Info",
+      "code": "INV031",
+      "field": "invoices[1].totalNetMass",
+      "message": "Die Eigenmasse der Rechnung fehlt oder ist 0. Sie wird aus den Positionen berechnet (151,90 kg).",
+      "suggestion": null
+    },
+    {
+      "severity": "Info",
+      "code": "INV030",
+      "field": "invoices[1].totalGrossMass",
+      "message": "Die Rohmasse der Rechnung fehlt oder ist 0. Sie wird aus den Positionen berechnet (177,40 kg).",
+      "suggestion": null
+    },
+    {
+      "severity": "Error",
+      "code": "INV013",
+      "field": "invoices[1].grossMassIncludingLoadCarriers",
+      "message": "Die Rohmasse einschließlich Ladungsträger fehlt. Bitte geben Sie die Anzahl der Paletten an.",
+      "suggestion": null
+    },
+    {
+      "severity": "Error",
+      "code": "INV015",
+      "field": "invoices[1].packages",
+      "message": "Die Anzahl der Colli fehlt.",
+      "suggestion": null
+    },
+    {
+      "severity": "Info",
+      "code": "INV034",
+      "field": "invoices[0].preferenceStatement",
+      "message": "Es gilt eine Präferenzerklärung, die Rechnung enthält aber keine. Sie wird bei der Korrektur der Rechnung ergänzt.",
+      "suggestion": null
+    }
+  ]
+}

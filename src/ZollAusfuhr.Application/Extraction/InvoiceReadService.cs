@@ -55,7 +55,7 @@ public sealed class InvoiceReadService(
 
         var settings = new ExtractionSettings(global.Value.Value) { FreightItemPattern = tenant.Value.Value.Rules.FreightItemPattern };
         var document = InvoiceExtractor.Extract(text.Value, profile.Value, settings);
-        return document.IsSuccess ? new InvoiceReadResult(profile.Value.Id, document.Value) : document.Error!;
+        return document.IsSuccess ? new InvoiceReadResult(profile.Value.Id, document.Value, tenant.Value.Value, global.Value.Value) : document.Error!;
     }
 
     private async Task<Result<LayoutProfile>> FindProfileAsync(Tenant tenant, DocumentText text, CancellationToken cancellationToken)

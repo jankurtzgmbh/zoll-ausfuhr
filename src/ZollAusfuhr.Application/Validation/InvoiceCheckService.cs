@@ -1,0 +1,27 @@
+using ZollAusfuhr.Application.Extraction;
+using ZollAusfuhr.Domain.Common;
+using ZollAusfuhr.Domain.ValueObjects;
+
+namespace ZollAusfuhr.Application.Validation;
+
+/// <summary>Reads a document and validates its invoices with the rules of the tenant.</summary>
+/// <param name="reader">Reads the invoices of the document.</param>
+public sealed class InvoiceCheckService(InvoiceReadService reader)
+{
+    /// <summary>Reads and validates a document.</summary>
+    /// <param name="tenantId">The tenant.</param>
+    /// <param name="path">The path of the document.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The invoices with their findings and statuses, or the error of reading the document.</returns>
+    public async Task<Result<InvoiceCheckReport>> CheckAsync(TenantId tenantId, string path, CancellationToken cancellationToken)
+    {
+        var read = await reader.ReadAsync(tenantId, path, cancellationToken).ConfigureAwait(false);
+        if (!read.IsSuccess)
+        {
+            return read.Error!;
+        }
+
+        var check = InvoiceValidator.Validate(read.Value.Document, read.Value.Tenant, read.Value.Global);
+        return new InvoiceCheckReport(read.Value, check);
+    }
+}

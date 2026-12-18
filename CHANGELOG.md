@@ -23,6 +23,8 @@ All notable changes to this project are documented in this file. The format foll
 - Invoice extraction: generic engine that reads header, addresses, items, freight, origin, preference marks and the printed preference statement from a document with a layout profile, records the source position of every value and reports findings (`EXT001`–`EXT005`)
 - Command line: `invoice read <pdf> --tenant <id>` reads a document with the tenant's layout profile and prints the invoices as German text or JSON (`--json`, `--sources`)
 - Golden files for all synthetic sample invoices (`tests/ZollAusfuhr.Cli.Tests/Expected`)
+- Invoice validation with the rules of the previous solution and specification 6 and 8 (`INV001`–`INV040`): header, consignee and destination, items, sums and weights per declaration, preference marks; status per invoice (bereit / prüfen / Daten fehlen)
+- Command line: `invoice check <pdf> --tenant <id>` reads and validates a document (text or `--json`); golden files in `tests/ZollAusfuhr.Cli.Tests/ExpectedCheck`
 
 ### Changed
 - Configuration files reject duplicate keys, null list entries, missing destination preference modes and enum values that are not exact member names

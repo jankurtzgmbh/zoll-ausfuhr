@@ -1,0 +1,366 @@
+using Shouldly;
+using Xunit;
+using ZollAusfuhr.Application.Validation;
+using ZollAusfuhr.Domain.Common;
+using ZollAusfuhr.Domain.Invoices;
+using ZollAusfuhr.Domain.Tenants;
+using ZollAusfuhr.Domain.ValueObjects;
+using static ZollAusfuhr.Application.Tests.Validation.ValidationFixtures;
+
+namespace ZollAusfuhr.Application.Tests.Validation;
+
+public sealed class InvoiceValidatorTests
+{
+    [Fact]
+    public void CompleteInvoiceIsReady()
+    {
+        var result = Check(Invoice());
+
+        result.Issues.ShouldBeEmpty();
+        result.Statuses.ShouldBe([InvoiceStatus.Ready]);
+    }
+
+    [Fact]
+    public void EveryCodeHasATest()
+    {
+        var codes = typeof(InvoiceIssues).GetFields().Select(field => ((IssueDefinition)field.GetValue(null)!).Code).ToList();
+        var tested = typeof(InvoiceValidatorTests).GetMethods().Select(method => method.Name).ToList();
+
+        codes.Count.ShouldBe(40);
+        codes.Distinct().Count().ShouldBe(40);
+        foreach (var code in codes)
+        {
+            tested.ShouldContain(name => name.StartsWith(code, StringComparison.Ordinal), code);
+        }
+    }
+
+    [Fact] public void INV001DeliveryNoteMissing() => Raises("INV001", Invoice() with { DeliveryNoteNumber = null });
+
+    [Fact]
+    public void INV002InvoiceNumberTooLong()
+    {
+        var result = Check(Invoice("1234567890123456789012345"));
+
+        Issue(result, "INV002").Suggestion.ShouldBe("1234567890123456789012");
+    }
+
+    [Fact] public void INV003ConsigneeNameMissing() => Raises("INV003", Invoice() with { DeliveryAddress = Address() with { Name = " " } });
+
+    [Fact] public void INV004ConsigneeStreetMissing() => Raises("INV004", Invoice() with { DeliveryAddress = Address() with { Street = string.Empty } });
+
+    [Fact] public void INV005ConsigneePostalCodeMissing() => Raises("INV005", Invoice() with { DeliveryAddress = Address() with { PostalCode = string.Empty } });
+
+    [Fact] public void INV006ConsigneeCityMissing() => Raises("INV006", Invoice() with { DeliveryAddress = Address() with { City = string.Empty }, IncotermPlace = "Basel" });
+
+    [Fact] public void INV007DestinationMissing() => Raises("INV007", Invoice() with { DeliveryAddress = Address() with { Country = null } });
+
+    [Fact] public void INV008DestinationIsEuMember() => Raises("INV008", Invoice() with { DeliveryAddress = Address("FR") });
+
+    [Fact] public void INV009ExitCustomsOfficeMissing() => Raises("INV009", Invoice() with { DeliveryAddress = Address("JP") });
+
+    [Fact] public void INV010IncotermFallbackUsed() => Raises("INV010", Invoice() with { Incoterm = null }, Severity.Info);
+
+    [Fact]
+    public void INV011IncotermPlaceMissing()
+    {
+        var noAddress = Invoice() with { IncotermPlace = null, DeliveryAddress = null, Importer = Address() with { City = string.Empty } };
+
+        Raises("INV011", noAddress);
+    }
+
+    [Fact]
+    public void IncotermPlaceFallsBackToTheCityOfTheDeliveryAddress()
+    {
+        Check(Invoice() with { IncotermPlace = null }).Issues.ShouldBeEmpty();
+    }
+
+    [Fact] public void INV012NoItems() => Raises("INV012", Invoice() with { Items = [], TotalValue = null });
+
+    [Fact] public void INV013GrossMassWithLoadCarriersMissing() => Raises("INV013", Invoice() with { GrossMassIncludingLoadCarriers = null });
+
+    [Fact] public void INV014GrossMassWithLoadCarriersTooSmall() => Raises("INV014", Invoice() with { GrossMassIncludingLoadCarriers = Mass.TryCreate(5m).Value });
+
+    [Fact] public void INV015PackagesMissing() => Raises("INV015", Invoice() with { Packages = null });
+
+    [Fact] public void INV016FreightNegative() => Raises("INV016", Invoice() with { Freight = Money.Euro(-1m), TotalValue = Money.Euro(99m) });
+
+    [Fact] public void INV017HsCodeMissing() => Raises("INV017", WithItem(Item() with { HsCode = null }));
+
+    [Fact] public void INV018OriginMissing() => Raises("INV018", WithItem(Item() with { Origin = null }));
+
+    [Fact]
+    public void INV019FederalStateMissingProposesTheTenantDefault()
+    {
+        var result = Check(WithItem(Item() with { FederalStateOfOrigin = null }));
+
+        Issue(result, "INV019").Suggestion.ShouldBe("08");
+    }
+
+    [Fact] public void INV020QuantityMissing() => Raises("INV020", WithItem(Item() with { Quantity = null }));
+
+    [Fact] public void INV021NetMassMissing() => Raises("INV021", WithItem(Item() with { NetMass = Mass.Zero }, netTotal: 0m));
+
+    [Fact] public void INV022DescriptionMissing() => Raises("INV022", WithItem(Item() with { Description = string.Empty }));
+
+    [Fact] public void INV023ValueMissing() => Raises("INV023", WithItem(Item() with { Value = null }, valueTotal: 0m));
+
+    [Fact]
+    public void INV024ZeroValueLineBelongsToTheMainItem()
+    {
+        var invoice = Invoice() with { Items = [Item("1"), Item("1-1", 0m)] };
+
+        var result = Check(invoice);
+
+        Issue(result, "INV024").Severity.ShouldBe(Severity.Info);
+        result.Issues.ShouldNotContain(issue => issue.Code == "INV023");
+    }
+
+    [Fact]
+    public void AZeroValueLineWithoutMainItemIsMissingData()
+    {
+        Raises("INV023", Invoice() with { Items = [Item("1"), Item("2", 0m)] });
+    }
+
+    [Fact] public void INV025NetMassAboveGross() => Raises("INV025", WithItem(Item() with { GrossMass = Mass.TryCreate(8m).Value }, grossTotal: 8m));
+
+    [Fact] public void INV026ValueSumDiffers() => Raises("INV026", Invoice() with { TotalValue = Money.Euro(150m) });
+
+    [Fact]
+    public void ValueSumWithinTheToleranceIsFine()
+    {
+        Check(Invoice() with { TotalValue = Money.Euro(100.5m) }).Issues.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void FreightCountsTowardsTheTotalValue()
+    {
+        Check(Invoice() with { Freight = Money.Euro(20m), TotalValue = Money.Euro(120m) }).Issues.ShouldBeEmpty();
+    }
+
+    [Fact] public void INV027NetMassSumDiffers() => Raises("INV027", Invoice() with { TotalNetMass = Mass.TryCreate(20m).Value });
+
+    [Fact] public void INV028GrossMassSumDiffers() => Raises("INV028", Invoice() with { TotalGrossMass = Mass.TryCreate(30m).Value });
+
+    [Fact]
+    public void INV029CurrenciesMixed()
+    {
+        var dollar = Item() with { Value = Money.TryCreate(100m, "USD").Value };
+
+        Raises("INV029", Invoice() with { Items = [dollar], TotalValue = Money.Euro(100m) });
+    }
+
+    [Fact]
+    public void INV030GrossMassTotalComputed()
+    {
+        var result = Check(Invoice() with { TotalGrossMass = Mass.Zero });
+
+        Issue(result, "INV030").Arguments.ShouldBe([12m]);
+        result.Statuses.ShouldBe([InvoiceStatus.Ready]);
+    }
+
+    [Fact] public void INV031NetMassTotalComputed() => Raises("INV031", Invoice() with { TotalNetMass = null }, Severity.Info);
+
+    [Fact]
+    public void INV032NonEuOriginWithoutMark()
+    {
+        Raises("INV032", WithItem(Item() with { Origin = CountryCode.TryCreate("ID").Value, FederalStateOfOrigin = null }), tenant: WithPreference());
+    }
+
+    [Fact]
+    public void INV033PreferentialMarkWithNonEuOrigin()
+    {
+        var item = Item() with { Origin = CountryCode.TryCreate("ID").Value, FederalStateOfOrigin = null, PreferenceMark = PreferenceMark.Preferential };
+
+        var result = Check(WithItem(item), WithPreference());
+
+        Issue(result, "INV033");
+        result.Issues.ShouldNotContain(issue => issue.Code == "INV032");
+    }
+
+    [Fact]
+    public void NonEuOriginMarkedAsNonPreferentialIsFine()
+    {
+        var item = Item() with { Origin = CountryCode.TryCreate("ID").Value, FederalStateOfOrigin = null, PreferenceMark = PreferenceMark.NonPreferential };
+
+        Check(WithItem(item), WithPreference()).Issues.ShouldNotContain(issue => issue.Code == "INV032" || issue.Code == "INV033");
+    }
+
+    [Fact]
+    public void WithoutAPreferenceStatementNonEuOriginIsNotWarnedAbout()
+    {
+        var item = Item() with { Origin = CountryCode.TryCreate("ID").Value, FederalStateOfOrigin = null, PreferenceMark = PreferenceMark.Preferential };
+
+        Check(WithItem(item)).Issues.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void APrintedStatementMakesThePreferenceWarningsApplyEvenWithoutConfiguredMode()
+    {
+        var item = Item() with { Origin = CountryCode.TryCreate("ID").Value, FederalStateOfOrigin = null };
+
+        var result = Check(Document(Extracted(WithItem(item), "statement")), Tenant());
+
+        Issue(result, "INV032");
+    }
+
+    [Fact] public void INV034PreferenceStatementNotPrinted() => Raises("INV034", Invoice(), Severity.Info, WithPreference());
+
+    [Fact]
+    public void APrintedStatementIsNotReportedMissing()
+    {
+        Check(Document(Extracted(Invoice(), "statement")), WithPreference()).Issues.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void INV035PreferenceAboveThreshold()
+    {
+        var invoice = Invoice() with { Items = [Item(value: 7000m)], TotalValue = Money.Euro(7000m) };
+
+        var result = Check(invoice, WithPreference());
+
+        Issue(result, "INV035").Arguments.ShouldBe([7000m, 6000m]);
+        result.Issues.ShouldNotContain(issue => issue.Code == "INV034");
+        result.Statuses.ShouldBe([InvoiceStatus.Review]);
+    }
+
+    [Fact]
+    public void INV036PreferenceStatementWillBeRemoved()
+    {
+        var invoice = Invoice() with { Items = [Item(value: 7000m)], TotalValue = Money.Euro(7000m) };
+
+        var result = Check(Document(Extracted(invoice, "statement")), WithPreference());
+
+        Issue(result, "INV036").Severity.ShouldBe(Severity.Info);
+    }
+
+    [Fact]
+    public void INV037CountriesDiffer()
+    {
+        Raises("INV037", Invoice() with { Importer = Address("DE") });
+    }
+
+    [Fact]
+    public void INV038SimplifiedProcedurePossible()
+    {
+        var result = InvoiceValidator.Validate(Document(Extracted(Invoice())), Tenant(), Fakes.Samples.Global());
+
+        Issue(result, "INV038").Severity.ShouldBe(Severity.Info);
+    }
+
+    [Fact]
+    public void LargeShipmentsGetNoHintAboutTheSimplifiedProcedure()
+    {
+        var invoice = Invoice() with { Items = [Item(value: 2000m)], TotalValue = Money.Euro(2000m) };
+
+        InvoiceValidator.Validate(Document(Extracted(invoice)), Tenant(), Fakes.Samples.Global()).Issues
+            .ShouldNotContain(issue => issue.Code == "INV038");
+    }
+
+    [Fact]
+    public void INV039DuplicateInvoiceNumber()
+    {
+        var result = Check(Document(Extracted(Invoice()), Extracted(Invoice())), Tenant());
+
+        Issue(result, "INV039").Field.ShouldBe("invoices[1].number");
+    }
+
+    [Fact]
+    public void INV040TooManyItems()
+    {
+        var global = Global with { Limits = Global.Limits with { MaxDeclarationItems = 1 } };
+        var invoice = Invoice() with { Items = [Item("1"), Item("2")], TotalValue = Money.Euro(200m), TotalNetMass = Mass.TryCreate(20m).Value, TotalGrossMass = Mass.TryCreate(24m).Value };
+
+        var result = InvoiceValidator.Validate(Document(Extracted(invoice)), Tenant(), global);
+
+        Issue(result, "INV040");
+    }
+
+    [Fact]
+    public void ErrorsGiveDataMissingAndWarningsGiveReview()
+    {
+        Check(Invoice() with { Packages = null }).Statuses.ShouldBe([InvoiceStatus.DataMissing]);
+        Check(Invoice() with { DeliveryNoteNumber = null }).Statuses.ShouldBe([InvoiceStatus.Review]);
+    }
+
+    [Fact]
+    public void ExtractionFindingsCountTowardsTheStatus()
+    {
+        var warning = ZollAusfuhr.Domain.Layouts.ExtractionIssues.OriginUnknown.For("invoices[0].items[0].origin", "Atlantis");
+        var document = new Application.Extraction.ExtractedDocument([Extracted(Invoice())], [warning]);
+
+        var result = InvoiceValidator.Validate(document, Tenant(), Global);
+
+        result.Statuses.ShouldBe([InvoiceStatus.Review]);
+        result.Issues.ShouldContain(warning);
+    }
+
+    [Fact]
+    public void TotalsOfAConsolidatedShipmentAreCheckedOnceAndReportedAtTheLastInvoice()
+    {
+        var first = Invoice("1001") with { TotalValue = null, TotalNetMass = null, TotalGrossMass = null, GrossMassIncludingLoadCarriers = null, Packages = null };
+        var second = Invoice("1002") with
+        {
+            Items = [Item("1", 50m)],
+            TotalValue = Money.Euro(150m),
+            TotalNetMass = Mass.TryCreate(20m).Value,
+            TotalGrossMass = Mass.TryCreate(24m).Value,
+            GrossMassIncludingLoadCarriers = Mass.TryCreate(30m).Value,
+        };
+
+        var result = Check(Document(Extracted(first), Extracted(second)), Tenant());
+
+        result.Issues.ShouldBeEmpty();
+        result.Statuses.ShouldBe([InvoiceStatus.Ready, InvoiceStatus.Ready]);
+    }
+
+    [Fact]
+    public void ADifferingSumOfAConsolidatedShipmentIsReportedAtTheLastInvoice()
+    {
+        var first = Invoice("1001") with { TotalValue = null, TotalNetMass = null, TotalGrossMass = null, GrossMassIncludingLoadCarriers = null, Packages = null };
+        var second = Invoice("1002") with { TotalValue = Money.Euro(500m), TotalNetMass = null, TotalGrossMass = null, GrossMassIncludingLoadCarriers = Mass.TryCreate(30m).Value };
+
+        var result = Check(Document(Extracted(first), Extracted(second)), Tenant());
+
+        Issue(result, "INV026").Field.ShouldBe("invoices[1].totalValue");
+        result.Statuses.ShouldBe([InvoiceStatus.Ready, InvoiceStatus.Review]);
+    }
+
+    [Fact]
+    public void EachInvoiceNeedsItsOwnTotalsWhenDeclaredSeparately()
+    {
+        var tenant = Tenant(t => t with { Rules = t.Rules with { ShipmentDeclaration = ShipmentDeclarationMode.OneDeclarationPerInvoice } });
+        var first = Invoice("1001") with { Packages = null };
+
+        var result = Check(Document(Extracted(first), Extracted(Invoice("1002"))), tenant);
+
+        Issue(result, "INV015").Field.ShouldBe("invoices[0].packages");
+        result.Statuses.ShouldBe([InvoiceStatus.DataMissing, InvoiceStatus.Ready]);
+    }
+
+    private static Invoice WithItem(LineItem item, decimal valueTotal = 100m, decimal netTotal = 10m, decimal grossTotal = 12m) =>
+        Invoice() with
+        {
+            Items = [item],
+            TotalValue = Money.Euro(valueTotal),
+            TotalNetMass = Mass.TryCreate(netTotal).Value,
+            TotalGrossMass = Mass.TryCreate(grossTotal).Value,
+        };
+
+    private static InvoiceCheckResult Check(Invoice invoice, Tenant? tenant = null) =>
+        Check(Document(Extracted(invoice)), tenant ?? Tenant());
+
+    private static InvoiceCheckResult Check(Application.Extraction.ExtractedDocument document, Tenant? tenant = null) =>
+        InvoiceValidator.Validate(document, tenant ?? Tenant(), Global);
+
+    private static ValidationIssue Issue(InvoiceCheckResult result, string code) =>
+        result.Issues.FirstOrDefault(issue => issue.Code == code) ?? throw new Xunit.Sdk.XunitException($"{code} not raised; got: {string.Join(", ", result.Issues.Select(i => i.Code))}");
+
+    private static void Raises(string code, Invoice invoice, Severity? severity = null, Tenant? tenant = null)
+    {
+        var issue = Issue(Check(invoice, tenant), code);
+        if (severity is { } expected)
+        {
+            issue.Severity.ShouldBe(expected);
+        }
+    }
+}
