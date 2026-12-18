@@ -5,6 +5,12 @@
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="PdfPig" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ZollAusfuhr.Pdf.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\ZollAusfuhr.Application\ZollAusfuhr.Application.csproj" />
   </ItemGroup>
 </Project>

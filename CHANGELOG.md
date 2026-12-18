@@ -18,6 +18,7 @@ All notable changes to this project are documented in this file. The format foll
 - Sample configuration root (`samples/config`) with a fictitious tenant
 - Command line: `tenants list`, `tenants validate`, `invoice read` (placeholder)
 - Sample invoice generator and synthetic sample invoices (`samples/invoices`) covering the known edge cases
+- PDF text reader: words and lines with positions; size, page and time limits; clear errors for missing, protected and damaged files
 
 ### Changed
 - Configuration files reject duplicate keys, null list entries, missing destination preference modes and enum values that are not exact member names
