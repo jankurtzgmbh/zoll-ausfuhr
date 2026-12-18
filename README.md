@@ -16,6 +16,10 @@ Windows desktop application that turns commercial invoices (PDF) into export dec
 - [Architecture decisions](docs/adr/)
 - [Changelog](CHANGELOG.md)
 
+## Development and review
+
+AI tools are used in the development of this project. Every domain decision, such as customs rules, field mappings, codes and thresholds, is reviewed and approved by the company's customs officer before it is merged; pull requests record this in the section "Fachliche Entscheidungen" (see [pull request template](.github/pull_request_template.md)).
+
 ## Status
 
 Early development.
