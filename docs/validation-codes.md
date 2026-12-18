@@ -8,10 +8,16 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | `PRES` | Presentation date |
 | `TEN` | Tenant settings |
 | `LAY` | Layout profiles |
+| `EXT` | Reading invoices from documents |
 | `INV` | Invoice data (Phase 2) |
 
 | Code | Severity | Rule |
 |------|----------|------|
+| EXT001 | Warning | A text at the place of a value is not a valid value (number, date, code). |
+| EXT002 | Error | An invoice starts on a page but its number was not found; the invoice is skipped. |
+| EXT003 | Warning | A line in the item table matches no rule of the layout profile. |
+| EXT004 | Warning | The printed origin is not a known country or federal state. |
+| EXT005 | Warning | An address has no line with country, postal code and city. |
 | GLB001 | Error | An EU member state code is not a valid ISO country code. |
 | GLB002 | Error | A country name maps to an invalid ISO country code. |
 | GLB003 | Error | A federal state entry has an invalid code or no name. |

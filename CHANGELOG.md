@@ -20,6 +20,7 @@ All notable changes to this project are documented in this file. The format foll
 - Sample invoice generator and synthetic sample invoices (`samples/invoices`) covering the known edge cases
 - PDF text reader: words and lines with positions; size, page and time limits; clear errors for missing, protected and damaged files
 - Layout profiles: declarative model, validation (`LAY001`–`LAY013`) including a check for slow patterns, JSON storage per tenant, sample profile for the synthetic invoices
+- Invoice extraction: generic engine that reads header, addresses, items, freight, origin, preference marks and the printed preference statement from a document with a layout profile, records the source position of every value and reports findings (`EXT001`–`EXT005`)
 
 ### Changed
 - Configuration files reject duplicate keys, null list entries, missing destination preference modes and enum values that are not exact member names
