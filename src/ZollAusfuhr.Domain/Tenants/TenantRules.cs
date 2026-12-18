@@ -3,7 +3,7 @@ namespace ZollAusfuhr.Domain.Tenants;
 /// <summary>Business rules that differ between tenants (specification 3.2 "Rules").</summary>
 public sealed record TenantRules
 {
-    /// <summary>Gets the regular expression that identifies freight items by item number.</summary>
+    /// <summary>Gets the regular expression that identifies freight items by item number or description.</summary>
     public string FreightItemPattern { get; init; } = string.Empty;
 
     /// <summary>Gets the weight of one load carrier (pallet) in kilograms.</summary>

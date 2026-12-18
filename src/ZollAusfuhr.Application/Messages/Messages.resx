@@ -95,4 +95,12 @@
   <data name="Validation_LayoutPreferenceMarksInvalid" xml:space="preserve"><value>Die Kennzeichen für „präferenzbegünstigt“ und „nicht präferenzbegünstigt“ müssen beide angegeben und verschieden sein.</value></data>
   <data name="Validation_LayoutTextContainsControlCharacters" xml:space="preserve"><value>Ein Text im Rechnungslayout enthält Steuerzeichen wie Zeilenumbrüche.</value></data>
   <data name="Storage_LayoutIdMismatch" xml:space="preserve"><value>Die Datei „{0}“ enthält das Rechnungslayout „{1}“. Bitte prüfen Sie den Dateinamen und den Namen in der Datei.</value></data>
+  <data name="Validation_ExtractionValueUnreadable" xml:space="preserve"><value>Der Text „{0}“ in der Rechnung konnte nicht als Wert gelesen werden. Bitte prüfen Sie die Angabe.</value></data>
+  <data name="Validation_ExtractionInvoiceNumberMissing" xml:space="preserve"><value>Auf Seite {0} beginnt eine Rechnung, deren Rechnungsnummer nicht gefunden wurde. Diese Rechnung wurde nicht eingelesen.</value></data>
+  <data name="Validation_ExtractionTableLineNotUnderstood" xml:space="preserve"><value>Die Zeile „{1}“ in der Positionstabelle auf Seite {0} wurde nicht erkannt. Bitte prüfen Sie, ob eine Position fehlt.</value></data>
+  <data name="Validation_ExtractionOriginUnknown" xml:space="preserve"><value>Der Ursprung „{0}“ ist nicht bekannt. Bitte prüfen Sie Ursprungsland und Bundesland.</value></data>
+  <data name="Validation_ExtractionAddressIncomplete" xml:space="preserve"><value>In der Adresse wurde keine Zeile mit Land, Postleitzahl und Ort gefunden. Bitte prüfen Sie die Adresse.</value></data>
+  <data name="Extraction_NoInvoiceFound" xml:space="preserve"><value>Im Dokument wurde mit dem Rechnungslayout „{0}“ keine Rechnung gefunden. Bitte prüfen Sie, ob das Layout zum Dokument passt.</value></data>
+  <data name="Extraction_PatternInvalid" xml:space="preserve"><value>Ein Suchmuster im Rechnungslayout „{0}“ oder das Frachtmuster des Mandanten ist ungültig. Bitte prüfen Sie die Einstellungen.</value></data>
+  <data name="Extraction_PatternTimeout" xml:space="preserve"><value>Ein Suchmuster im Rechnungslayout „{0}“ braucht für dieses Dokument zu lange. Das Einlesen wurde abgebrochen.</value></data>
 </root>

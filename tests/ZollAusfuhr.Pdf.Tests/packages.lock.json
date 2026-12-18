@@ -281,6 +281,12 @@
           "ZollAusfuhr.Application": "[0.1.0, )"
         }
       },
+      "zollausfuhr.storage.json": {
+        "type": "Project",
+        "dependencies": {
+          "ZollAusfuhr.Application": "[0.1.0, )"
+        }
+      },
       "PdfPig": {
         "type": "CentralTransitive",
         "requested": "[0.1.16, )",

@@ -1,9 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\..\src\ZollAusfuhr.Pdf\ZollAusfuhr.Pdf.csproj" />
+    <ProjectReference Include="..\..\src\ZollAusfuhr.Storage.Json\ZollAusfuhr.Storage.Json.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\samples\invoices\*.pdf" LinkBase="samples\invoices" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\samples\config\**\*.json" LinkBase="samples\config" CopyToOutputDirectory="PreserveNewest" />
     <None Include="TestData\*.pdf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
