@@ -80,6 +80,7 @@ class Allowlist:
         self.files: list[str] = []
         self.strip: list[str] = []  # text removed from a line before stage 2 (public-by-design strings)
         self.block_files: list[str] = []  # files that stage 2 skips (for example the copyright holder in LICENSE)
+        self.author_emails: set[str] = set()  # commit identities whose name stage 2 does not check (the repository owner's account)
         for raw in lines or []:
             line = raw.split("#", 1)[0].strip()
             if not line:
@@ -92,6 +93,8 @@ class Allowlist:
                 self.strip.append(line[17:].strip())
             elif line.startswith("blocklist-skip-file:"):
                 self.block_files.append(line[20:].strip())
+            elif line.startswith("blocklist-author-email:"):
+                self.author_emails.add(line[23:].strip().lower())
             else:
                 self.values.add(re.sub(r"\s+", "", line).lower())
 
@@ -112,6 +115,10 @@ class Allowlist:
         for text in self.strip:
             line = re.sub(re.escape(text), " ", line, flags=re.IGNORECASE)
         return line
+
+    def allows_author_name(self, email: str) -> bool:
+        """The name of a commit identity is exempt from stage 2 if its e-mail address is listed (identified by address, so the name need not be written down)."""
+        return email.strip().lower() in self.author_emails
 
     def skips_blocklist(self, path: str) -> bool:
         return any(fnmatch(path, g) for g in self.block_files)
@@ -175,7 +182,7 @@ class Scanner:
         self.allow, self.block = allow, block
         self.findings: list[Finding] = []
 
-    def scan_line(self, place: str, number: int, line: str, path: str = "") -> None:
+    def scan_line(self, place: str, number: int, line: str, path: str = "", use_blocklist: bool = True) -> None:
         for m in IBAN_CANDIDATE.finditer(line):
             if iban_valid(m.group()) and not self.allow.allows_value(m.group()):
                 self.findings.append(Finding(place, number, "IBAN", mask(m.group())))
@@ -189,7 +196,7 @@ class Scanner:
             digits = re.sub(r"\D", "", m.group())
             if len(digits) >= 8 and not self.allow.allows_value(m.group()):
                 self.findings.append(Finding(place, number, "Phone number", mask(m.group())))
-        if self.block and not (path and self.allow.skips_blocklist(path)):
+        if self.block and use_blocklist and not (path and self.allow.skips_blocklist(path)):
             for entry in self.block.match(self.allow.strip_public(line)):
                 self.findings.append(Finding(place, number, f"Blocklist entry no. {entry}"))
 
@@ -242,7 +249,18 @@ def scan_history(scanner: Scanner, root: Path, rev_range: str) -> int:
     for sha in shas:
         short = sha[:9]
         message = git("show", "-s", "--format=%an%n%ae%n%cn%n%ce%n%B", sha, root=root).decode("utf-8", "replace")
-        scanner.scan_text(f"commit {short} (message/author)", message, ai_trace=True)
+        place = f"commit {short} (message/author)"
+        head = message.split("\n", 4)
+        if len(head) == 5:
+            # The names of author and committer are exempt from stage 2 if their address is allowed (the owner's GitHub account,
+            # whose squash commits carry the real name). The addresses, the message and stage 1 are checked as always.
+            an, ae, cn, ce, body = head
+            for number, (text, exempt) in enumerate(((an, scanner.allow.allows_author_name(ae)), (ae, False),
+                                                      (cn, scanner.allow.allows_author_name(ce)), (ce, False)), 1):
+                scanner.scan_line(place, number, text, use_blocklist=not exempt)
+            scanner.scan_text(place, body, ai_trace=True)
+        else:
+            scanner.scan_text(place, message, ai_trace=True)
         patch = git("show", "--format=", "--unified=0", "--no-color", "--no-ext-diff", sha, root=root)
         current = ""
         for raw in patch.decode("utf-8", "replace").splitlines():

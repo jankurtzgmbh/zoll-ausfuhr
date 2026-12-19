@@ -16,7 +16,7 @@ def iban(country="DE", bban="370400440532013000"):
     return f"{country}{check:02d}{bban}"
 
 
-def run_check(files, extra=(), env=None, commits=None):
+def run_check(files, extra=(), env=None, commits=None, author=("t", "t@example.com")):
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
         subprocess.run(["git", "init", "-q"], cwd=root, check=True)
@@ -27,6 +27,7 @@ def run_check(files, extra=(), env=None, commits=None):
         git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com"]
         subprocess.run(["git", "add", "-A"], cwd=root, check=True)
         subprocess.run([*git, "commit", "-qm", "base"], cwd=root, check=True)
+        git = ["git", "-c", f"user.name={author[0]}", "-c", f"user.email={author[1]}"]
         for message, name, content in commits or []:
             (root / name).write_text(content, encoding="utf-8")
             subprocess.run(["git", "add", "-A"], cwd=root, check=True)
@@ -155,6 +156,27 @@ class Stage2(unittest.TestCase):
                               commits=[("add", "b.txt", self.SECRET), ("remove", "b.txt", "clean")])
         self.assertEqual(code, 1)
         self.assertIn("b.txt", out)
+
+    def test_author_name_is_exempt_only_for_a_listed_address(self):
+        email = "1+owner@users.noreply.github.com"
+        allow = {"tools/hygiene/allowlist.txt": f"blocklist-author-email:{email}\n"}
+        env = {"HYGIENE_DENYLIST": "word:" + self.SECRET}
+        extra = ["--range", "HEAD~1..HEAD"]
+        # listed address: the name of the author is not checked against the blocklist
+        code, out = run_check(allow, extra=extra, env=env, author=(self.SECRET, email), commits=[("msg", "b.txt", "y")])
+        self.assertEqual(code, 0, out)
+        # same name with another address: found
+        code, out = run_check(allow, extra=extra, env=env, author=(self.SECRET, "2+other@users.noreply.github.com"),
+                              commits=[("msg", "b.txt", "y")])
+        self.assertEqual(code, 1)
+        # listed address, but the name is in the commit message: found
+        code, out = run_check(allow, extra=extra, env=env, author=("owner", email),
+                              commits=[("by " + self.SECRET, "b.txt", "y")])
+        self.assertEqual(code, 1)
+        # listed address, but the name is in a committed line: found
+        code, out = run_check(allow, extra=extra, env=env, author=(self.SECRET, email),
+                              commits=[("msg", "b.txt", self.SECRET)])
+        self.assertEqual(code, 1)
 
     def test_public_strings_and_files_are_exempt_from_the_blocklist(self):
         name = self.SECRET
