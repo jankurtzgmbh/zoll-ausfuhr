@@ -46,6 +46,7 @@ public sealed class DeclarationBuilderTests
     {
         var invoice = Invoice() with
         {
+            GrossMassIncludingLoadCarriers = Mass.TryCreate(100m).Value,
             Items =
             [
                 Item("1", 100m),
@@ -69,6 +70,7 @@ public sealed class DeclarationBuilderTests
     {
         var invoice = Invoice() with
         {
+            GrossMassIncludingLoadCarriers = Mass.TryCreate(100m).Value,
             Items =
             [
                 Item("1"),
@@ -87,6 +89,7 @@ public sealed class DeclarationBuilderTests
     {
         var invoice = Invoice() with
         {
+            GrossMassIncludingLoadCarriers = Mass.TryCreate(100m).Value,
             Items =
             [
                 Item("10", 100m),
@@ -194,9 +197,9 @@ public sealed class DeclarationBuilderTests
     }
 
     [Fact]
-    public void PackagesFromTheUserReplaceThePrintedOnes()
+    public void PackagesFromTheUserCountWhenTheInvoicePrintsNone()
     {
-        var declaration = Build([Invoice()], input: Input with { Packages = 7, Repacked = true }).Declaration.ShouldNotBeNull();
+        var declaration = Build([Invoice() with { Packages = null }], input: Input with { Packages = 7, Repacked = true }).Declaration.ShouldNotBeNull();
 
         declaration.Packages.ShouldBe(7);
         declaration.Repacked.ShouldBeTrue();
@@ -387,7 +390,56 @@ public sealed class DeclarationBuilderTests
         var items = Enumerable.Range(1, 3).Select(number => Item(number.ToString(System.Globalization.CultureInfo.InvariantCulture)) with { HsCode = Hs($"9403609{number}") }).ToList();
         var global = Global with { Limits = Global.Limits with { MaxDeclarationItems = 2 } };
 
-        AssertOnly("EXP008", DeclarationBuilder.Build([Invoice() with { Items = items }], Tenant(), global, Input));
+        AssertOnly("EXP008", DeclarationBuilder.Build([Invoice() with { Items = items, GrossMassIncludingLoadCarriers = Mass.TryCreate(100m).Value }], Tenant(), global, Input));
+    }
+
+    [Fact]
+    public void EXP015NegativeValue()
+    {
+        var discount = Item("1-1", -20m);
+
+        AssertOnly("EXP015", Build([Invoice() with { Items = [Item("1"), discount] }]));
+    }
+
+    [Fact]
+    public void EXP016GrossMassBelowNetMass()
+    {
+        // 10 kg net per line, three lines; the invoice prints 20 kg including load carriers.
+        var invoice = Invoice() with { Items = [Item("1"), Item("2"), Item("3")] };
+
+        AssertOnly("EXP016", Build([invoice]));
+    }
+
+    [Fact]
+    public void EXP017PackagesDiffer()
+    {
+        AssertOnly("EXP017", Build([Invoice() with { Packages = 2 }], input: Input with { Packages = 7 }));
+    }
+
+    [Fact]
+    public void PackagesGivenByHandThatMatchThePrintedOnesAreAccepted()
+    {
+        Build([Invoice() with { Packages = 2 }], input: Input with { Packages = 2 }).Declaration.ShouldNotBeNull().Packages.ShouldBe(2);
+    }
+
+    [Fact]
+    public void GrossMassEqualToNetMassIsAccepted()
+    {
+        var invoice = Invoice() with { Items = [Item("1"), Item("2")], GrossMassIncludingLoadCarriers = Mass.TryCreate(20m).Value };
+
+        Build([invoice]).Issues.ShouldNotContain(issue => issue.Code == "EXP016");
+    }
+
+    [Fact]
+    public void ZeroLoadCarriersMeanLoosePackagesAndTheGoodsGrossMassCounts()
+    {
+        // "Colli lose" (e.g. parcels): no load carriers, so the gross mass of the goods is the gross mass of the declaration.
+        var invoice = Invoice() with { GrossMassIncludingLoadCarriers = null };
+
+        var declaration = Build([invoice], input: Input with { LoadCarriers = 0 }).Declaration.ShouldNotBeNull();
+
+        declaration.GrossMass.Kilograms.ShouldBe(12m);
+        declaration.LoadCarriers.ShouldBe(0);
     }
 
     [Fact]
@@ -452,7 +504,7 @@ public sealed class DeclarationBuilderTests
         var codes = typeof(DeclarationIssues).GetFields().Select(field => ((IssueDefinition)field.GetValue(null)!).Code).ToList();
         var tested = typeof(DeclarationBuilderTests).GetMethods().Select(method => method.Name).ToList();
 
-        codes.Count.ShouldBe(13);
+        codes.Count.ShouldBe(16);
         foreach (var code in codes)
         {
             tested.ShouldContain(name => name.StartsWith(code, StringComparison.Ordinal), code);

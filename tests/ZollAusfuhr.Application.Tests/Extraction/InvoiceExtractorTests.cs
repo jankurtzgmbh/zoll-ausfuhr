@@ -323,16 +323,30 @@ public sealed class InvoiceExtractorTests
     [InlineData("10,00 USD", "USD", 10)]
     [InlineData("10,00", "CHF", 10)]
     [InlineData("-10,00 EUR", "EUR", -10)]
-    public void CurrencyComesFromTheRowOrTheDefault(string total, string currency, int amount)
+    public void CurrencyComesFromTheRowOrTheDefaultOfTheProfile(string total, string currency, int amount)
     {
         var text = new TextBuilder().Header().Add(40, 160, $"1 A-1 Oak shelf 2 pcs {total}").Add(40, 200, "Total: 10,00").Build();
 
-        var invoice = InvoiceExtractor.Extract(text, TestLayout.Profile, TestLayout.Settings with { DefaultCurrency = "CHF" })
+        var invoice = InvoiceExtractor.Extract(text, TestLayout.Profile with { DefaultCurrency = "CHF" }, TestLayout.Settings)
             .Value.Invoices[0].Invoice;
 
         invoice.Items[0].Value!.Currency.ShouldBe(currency);
         invoice.Items[0].Value!.Amount.ShouldBe(amount);
         invoice.TotalValue!.Currency.ShouldBe(currency);
+    }
+
+    [Fact]
+    public void AnAmountWithoutCurrencyIsUnreadableWhenTheProfileNamesNoDefault()
+    {
+        // A foreign currency read as euros would bypass the conversion: without a printed currency and without a default of the
+        // profile the amount is not read, and the invoice cannot be exported.
+        var text = new TextBuilder().Header().Add(40, 160, "1 A-1 Oak shelf 2 pcs 10,00").Add(40, 200, "Total: 10,00").Build();
+
+        var extracted = InvoiceExtractor.Extract(text, TestLayout.Profile with { DefaultCurrency = null }, TestLayout.Settings)
+            .Value.Invoices[0];
+
+        extracted.Invoice.Items[0].Value.ShouldBeNull();
+        extracted.Invoice.TotalValue.ShouldBeNull();
     }
 
     [Fact]

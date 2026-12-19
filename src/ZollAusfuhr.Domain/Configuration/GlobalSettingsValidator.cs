@@ -72,6 +72,11 @@ public static class GlobalSettingsValidator
         AddIfNotPositive(limits.InvoiceNumberMaxLength, "invoiceNumberMaxLength", issues);
         AddIfNotPositive(limits.DescriptionMaxLength, "descriptionMaxLength", issues);
         AddIfNotPositive(limits.MaxDeclarationItems, "maxDeclarationItems", issues);
+        if (limits.MaxDeclarationItems > FormatLimits.FormatMaxDeclarationItems)
+        {
+            issues.Add(GlobalSettingsIssues.MaxItemsAboveFormat.For("limits.maxDeclarationItems", limits.MaxDeclarationItems, FormatLimits.FormatMaxDeclarationItems));
+        }
+
         AddIfNotPositive(limits.CompanyNumberMaxDigits, "companyNumberMaxDigits", issues);
         AddIfNotPositive(limits.BranchMaxDigits, "branchMaxDigits", issues);
         AddIfNotPositive(limits.ContactNameMaxLength, "contactNameMaxLength", issues);

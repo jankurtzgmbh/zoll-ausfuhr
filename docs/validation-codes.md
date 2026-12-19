@@ -29,6 +29,9 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | EXP012 | Error | The invoices of one declaration name different consignees, Incoterms or places of delivery. |
 | EXP013 | Warning | An invoice of the declaration was exported before (its number is in the export log of the tenant). |
 | EXP014 | Error | The invoices are in a foreign currency for which the declaration has no customs exchange rate; the statistical value in euros is unknown. |
+| EXP015 | Error | A line has a negative value (discount, credit); it would drop out of the declaration although it counts in the invoice total. |
+| EXP016 | Error | The gross mass of the declaration is smaller than the sum of the net masses of its items. |
+| EXP017 | Error | The packages given by hand differ from the packages the invoices print; the invoice keeps its printed number, so invoice and declaration would disagree. |
 | COR001 | Warning | The invoice shows no place next to which a missing entry (gross mass with load carriers, packages, statement) can be written; the entry is skipped. |
 | COR002 | Warning | The preference statement needs more lines than the invoice has room for, even in the smallest font size; the lines extend below the old text. |
 | COR003 | Warning | A preference statement applies but no text exists for it (destination country, tenant, invoice); the invoice stays as printed. |
@@ -43,6 +46,7 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | GLB004 | Error | A customs office entry has an invalid number. |
 | GLB005 | Error | A format limit is not positive. |
 | GLB006 | Error | The list of EU member states is empty. |
+| GLB007 | Error | The maximum number of items of a declaration is above what the target format allows (999). |
 | INV001 | Warning | The delivery note number was not found; the field stays empty. |
 | INV002 | Error | The invoice number is longer than the reference number of the declaration allows. |
 | INV003 | Error | The name of the consignee is missing. |
@@ -82,11 +86,12 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | INV037 | Warning | Importer and delivery address are in different countries. |
 | INV038 | Info | Value and gross mass are small enough for a simplified procedure. |
 | INV039 | Warning | The invoice number occurs more than once in the document. |
-| INV040 | Error | The declaration has more items than the target format allows. |
+| INV040 | Error | The declaration has more items (lines grouped by commodity code, origin and federal state) than the target format allows. |
 | INV041 | Info | The commodity code printed for an item differs from the one remembered for its item number. |
 | INV042 | Info | The country of origin printed for an item differs from the one remembered for its item number. |
 | INV043 | Warning | The printed total value is missing or zero; the sum of the items and the freight cannot be compared with it. |
 | INV044 | Error | The invoice is in a foreign currency for which no customs exchange rate is available (no connection, or the currency is not published). |
+| INV045 | Error | The value of an item is negative (discount or credit line); such lines do not occur in an export invoice. |
 | LAY001 | Error | The display name is missing. |
 | LAY002 | Error | A required pattern is missing. |
 | LAY003 | Error | A pattern is not a valid regular expression. |
@@ -100,6 +105,7 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | LAY011 | Warning | The profile has no fingerprint texts and cannot be chosen automatically. |
 | LAY012 | Error | The preference marks are missing or identical. |
 | LAY013 | Error | A text contains control characters. |
+| LAY014 | Error | The default currency of the item table is not a three-letter ISO 4217 code. |
 | PRES001 | Error | The presentation date lies in the past. |
 | PRES002 | Warning | The presentation date is not a working day. |
 | PRES003 | Warning | The presentation date lies unusually far ahead. |

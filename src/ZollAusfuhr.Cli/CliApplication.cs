@@ -101,7 +101,7 @@ public static class CliApplication
         var date = new Option<string?>("--date") { Description = CliText.Get("Option_Date") };
         var packages = new Option<int?>("--packages") { Description = CliText.Get("Option_Packages") };
         var repacked = new Option<bool>("--repacked") { Description = CliText.Get("Option_Repacked") };
-        var loadCarriers = new Option<int>("--load-carriers") { Description = CliText.Get("Option_LoadCarriers") };
+        var loadCarriers = new Option<int?>("--load-carriers") { Description = CliText.Get("Option_LoadCarriers") };
         var goodsLocation = new Option<string?>("--goods-location") { Description = CliText.Get("Option_GoodsLocation") };
         var exitCustomsOffice = new Option<string?>("--exit-customs-office") { Description = CliText.Get("Option_ExitCustomsOffice") };
         var acceptWarnings = new Option<bool>("--accept-warnings") { Description = CliText.Get("Option_AcceptWarnings") };

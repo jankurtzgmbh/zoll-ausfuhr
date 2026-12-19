@@ -73,6 +73,14 @@ public sealed class GlobalSettingsTests
     }
 
     [Fact]
+    public void MoreItemsThanTheFormatAllowsAreReported()
+    {
+        var settings = new GlobalSettings { EuMemberStates = ["DE"], Limits = new FormatLimits { MaxDeclarationItems = 1000 } };
+
+        GlobalSettingsValidator.Validate(settings).Select(i => i.Code).ShouldBe(["GLB007"]);
+    }
+
+    [Fact]
     public void EmptyEuListIsReported()
     {
         GlobalSettingsValidator.Validate(new GlobalSettings()).Select(i => i.Code).ShouldBe(["GLB006"]);

@@ -34,15 +34,34 @@ internal static class PreferenceRules
         }
     }
 
+    /// <summary>
+    /// Returns whether the value of a declaration is above the threshold of the statement without authorisation, so that a movement
+    /// certificate replaces the statement (specification 8). The check, the correction plan and the export log use this one rule.
+    /// </summary>
+    /// <param name="mode">The preference mode of the destination country.</param>
+    /// <param name="valueInEuro">The value of the declaration in euros; <see langword="null"/> if unknown (no rate).</param>
+    /// <param name="tenant">The tenant with the threshold.</param>
+    /// <returns><see langword="true"/> if the threshold applies and is exceeded.</returns>
+    internal static bool AboveThreshold(PreferenceMode mode, decimal? valueInEuro, Tenant tenant) =>
+        mode == PreferenceMode.WithoutAuthorisation && tenant.Preference.ValueThresholdEur is > 0m && valueInEuro > tenant.Preference.ValueThresholdEur;
+
+    /// <summary>Returns the preference mode that applies to a declaration: the mode of the country, or a movement certificate above the threshold.</summary>
+    /// <param name="mode">The preference mode of the destination country.</param>
+    /// <param name="valueInEuro">The value of the declaration in euros; <see langword="null"/> if unknown.</param>
+    /// <param name="tenant">The tenant with the threshold.</param>
+    /// <returns>The mode in effect.</returns>
+    internal static PreferenceMode Effective(PreferenceMode mode, decimal? valueInEuro, Tenant tenant) =>
+        AboveThreshold(mode, valueInEuro, tenant) ? PreferenceMode.MovementCertificate : mode;
+
     private static bool StatementApplies(ExtractedInvoice extracted, string country, decimal? value, Tenant tenant, int index, Findings findings)
     {
         var (mode, _, _) = PreferenceStatementDefaults.For(tenant, country);
         var printed = extracted.PrintedPreferenceStatement is not null;
         var threshold = tenant.Preference.ValueThresholdEur;
-        if (mode == PreferenceMode.WithoutAuthorisation && threshold is > 0m && value > threshold)
+        if (AboveThreshold(mode, value, tenant))
         {
             // Above the threshold the statement is replaced by a movement certificate (specification 8).
-            findings.Add(InvoiceIssues.PreferenceAboveThreshold, index, InvoiceFieldNames.PreferenceStatement, value.Value, threshold.Value);
+            findings.Add(InvoiceIssues.PreferenceAboveThreshold, index, InvoiceFieldNames.PreferenceStatement, value!.Value, threshold!.Value);
             if (printed)
             {
                 findings.Add(InvoiceIssues.PreferenceStatementWillBeRemoved, index, InvoiceFieldNames.PreferenceStatement);

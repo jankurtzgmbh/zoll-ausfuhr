@@ -43,4 +43,7 @@ public static class LayoutIssues
 
     /// <summary>LAY013: a text contains control characters.</summary>
     public static readonly IssueDefinition TextContainsControlCharacters = new("LAY013", Severity.Error, "Validation_LayoutTextContainsControlCharacters");
+
+    /// <summary>LAY014: the default currency is not a three-letter ISO 4217 code.</summary>
+    public static readonly IssueDefinition DefaultCurrencyInvalid = new("LAY014", Severity.Error, "Validation_LayoutDefaultCurrencyInvalid");
 }

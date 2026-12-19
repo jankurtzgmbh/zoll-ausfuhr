@@ -1,3 +1,4 @@
+using ZollAusfuhr.Application.Declarations;
 using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Domain.Configuration;
 using ZollAusfuhr.Domain.Currency;
@@ -12,9 +13,17 @@ internal static class TotalsRules
     public static void Check(Declaration declaration, Tenant tenant, GlobalSettings global, ManualEntries manual, EuroConverter converter, Findings findings)
     {
         var items = declaration.Items.ToList();
-        if (items.Count > global.Limits.MaxDeclarationItems)
+
+        // The limit is on the items of the declaration: lines with a value grouped by commodity code, origin and federal state,
+        // as the declaration groups them; lines without a value join their main item.
+        var customsItems = items
+            .Where(item => item.Value is { Amount: > 0m } && item.HsCode is not null && item.Origin is not null)
+            .Select(item => (item.HsCode!.Value, item.Origin!.Value, item.Origin.Value == "DE" ? item.FederalStateOfOrigin?.Value : null))
+            .Distinct()
+            .Count();
+        if (customsItems > global.Limits.MaxDeclarationItems)
         {
-            findings.Add(InvoiceIssues.TooManyItems, declaration.Carrier, InvoiceFieldNames.Items, items.Count, global.Limits.MaxDeclarationItems);
+            findings.Add(InvoiceIssues.TooManyItems, declaration.Carrier, InvoiceFieldNames.Items, customsItems, global.Limits.MaxDeclarationItems);
         }
 
         CheckValues(declaration, items, tenant, converter, findings);
@@ -25,7 +34,7 @@ internal static class TotalsRules
             findings.Add(InvoiceIssues.PackagesMissing, declaration.Carrier, InvoiceFieldNames.Packages);
         }
 
-        CheckSimplified(declaration, gross, global, findings);
+        CheckSimplified(declaration, tenant, global, manual, converter, findings);
     }
 
     /// <summary>Returns the value of the declaration in euros: items plus freight, each converted with the rate of its currency.</summary>
@@ -154,11 +163,12 @@ internal static class TotalsRules
         }
     }
 
-    private static void CheckSimplified(Declaration declaration, decimal gross, GlobalSettings global, Findings findings)
+    // The limits are in euros and on the gross mass that the declaration will carry (load carriers given by hand included).
+    // Without a rate the value in euros is unknown and no hint is given.
+    private static void CheckSimplified(Declaration declaration, Tenant tenant, GlobalSettings global, ManualEntries manual, EuroConverter converter, Findings findings)
     {
-        var value = Value(declaration);
-        var withCarriers = declaration.Invoices.Sum(extracted => extracted.Invoice.GrossMassIncludingLoadCarriers?.Kilograms ?? 0m);
-        var mass = withCarriers > 0m ? withCarriers : gross;
+        var value = ValueInEuro(declaration, converter);
+        var mass = GrossMassRule.For([.. declaration.Invoices.Select(extracted => extracted.Invoice)], tenant, manual.LoadCarriers ?? 0);
         if (value > 0m && mass > 0m
             && value <= global.Limits.SimplifiedProcedureMaxValueEur
             && mass <= global.Limits.SimplifiedProcedureMaxGrossKg)

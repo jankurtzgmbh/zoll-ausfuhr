@@ -27,6 +27,7 @@ internal static class TestLayout
         DateFormat = "dd.MM.yyyy",
         AmountSeparator = DecimalSeparator.Comma,
         ItemWeightSeparator = DecimalSeparator.Point,
+        DefaultCurrency = "EUR",
         Addresses = new AddressRules
         {
             HeadingPattern = "^Importer",

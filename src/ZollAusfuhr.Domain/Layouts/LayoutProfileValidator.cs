@@ -23,6 +23,11 @@ public static class LayoutProfileValidator
         PatternCheck.Validate(profile.InvoiceStartPattern, "invoiceStartPattern", true, [], issues);
         ValidateHeaderFields(profile.HeaderFields, issues);
         ValidateDateFormat(profile.DateFormat, issues);
+        if (profile.DefaultCurrency is { } currency && !(currency.Length == 3 && currency.All(char.IsAsciiLetterUpper)))
+        {
+            issues.Add(LayoutIssues.DefaultCurrencyInvalid.For("defaultCurrency", currency));
+        }
+
         ValidateAddresses(profile.Addresses, issues);
         ValidateItemTable(profile.ItemTable, issues);
         PatternCheck.Validate(profile.Statement.StartPattern, "statement.startPattern", false, [], issues);

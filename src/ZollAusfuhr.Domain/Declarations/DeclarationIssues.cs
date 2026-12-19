@@ -43,4 +43,13 @@ public static class DeclarationIssues
 
     /// <summary>The invoices are in a foreign currency for which the declaration has no customs exchange rate, so the statistical value in euros is unknown.</summary>
     public static readonly IssueDefinition ExchangeRateMissing = new("EXP014", Severity.Error, "Validation_DeclarationExchangeRateMissing");
+
+    /// <summary>A line has a negative value; it would drop out of the declaration although it counts in the invoice total.</summary>
+    public static readonly IssueDefinition ValueNegative = new("EXP015", Severity.Error, "Validation_DeclarationValueNegative");
+
+    /// <summary>The gross mass of the declaration is smaller than the sum of the net masses of its items.</summary>
+    public static readonly IssueDefinition GrossMassBelowNetMass = new("EXP016", Severity.Error, "Validation_DeclarationGrossMassBelowNetMass");
+
+    /// <summary>The packages given by hand differ from the packages the invoices print; the corrected invoice would show other packages than the declaration.</summary>
+    public static readonly IssueDefinition PackagesDiffer = new("EXP017", Severity.Error, "Validation_DeclarationPackagesDiffer");
 }

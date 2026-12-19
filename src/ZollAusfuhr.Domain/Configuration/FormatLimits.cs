@@ -9,8 +9,11 @@ public sealed record FormatLimits
     /// <summary>Gets the maximum length of a goods description of a declaration item.</summary>
     public int DescriptionMaxLength { get; init; } = 280;
 
-    /// <summary>Gets the maximum number of items of one declaration.</summary>
-    public int MaxDeclarationItems { get; init; } = 999;
+    /// <summary>The most items one declaration of the target format can carry (item numbers have three digits).</summary>
+    public const int FormatMaxDeclarationItems = 999;
+
+    /// <summary>Gets the maximum number of items of one declaration; at most <see cref="FormatMaxDeclarationItems"/>.</summary>
+    public int MaxDeclarationItems { get; init; } = FormatMaxDeclarationItems;
 
     /// <summary>Gets the maximum number of digits of the company number in the customs software.</summary>
     public int CompanyNumberMaxDigits { get; init; } = 3;
