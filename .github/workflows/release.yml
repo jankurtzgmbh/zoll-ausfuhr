@@ -1,0 +1,74 @@
+name: Release
+
+# Builds the Windows binaries and signs them with Artifact Signing (Authenticode).
+# Runs only for version tags or by hand. The job waits in the "signing" environment
+# until a required reviewer approves it; the Azure sign-in uses OpenID Connect, so
+# no secret is stored in the repository.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    runs-on: windows-latest
+    environment: signing
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Publish desktop app
+        run: dotnet publish src/ZollAusfuhr.Desktop -c Release -r win-x64 --self-contained -o artifacts/ZollAusfuhr
+      - name: Publish command line tool
+        run: dotnet publish src/ZollAusfuhr.Cli -c Release -r win-x64 --self-contained -o artifacts/ZollAusfuhr-cli
+      - name: Sign in to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      # Only our own binaries are signed; the .NET runtime files are already signed by Microsoft.
+      - name: Sign binaries
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: https://neu.codesigning.azure.net/
+          signing-account-name: jankurtzgmbh
+          certificate-profile-name: zoll-ausfuhr-public
+          files-folder: ${{ github.workspace }}\artifacts
+          files-folder-filter: ZollAusfuhr.*.exe,ZollAusfuhr.*.dll
+          files-folder-recurse: true
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - name: Verify signatures
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem artifacts -Recurse -Include 'ZollAusfuhr.*.exe', 'ZollAusfuhr.*.dll'
+          if (-not $files) { throw 'No binaries found to verify.' }
+          $bad = $files | ForEach-Object { Get-AuthenticodeSignature $_.FullName } | Where-Object Status -ne 'Valid'
+          $files | ForEach-Object {
+            $s = Get-AuthenticodeSignature $_.FullName
+            "$($s.Status)  $($_.Name)  $($s.SignerCertificate.Subject)"
+          }
+          if ($bad) { throw "Unsigned or invalid binaries: $($bad.Path -join ', ')" }
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path artifacts/ZollAusfuhr/* -DestinationPath dist/ZollAusfuhr-win-x64.zip
+          Compress-Archive -Path artifacts/ZollAusfuhr-cli/* -DestinationPath dist/ZollAusfuhr-cli-win-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-binaries
+          path: dist/*.zip
+          if-no-files-found: error
