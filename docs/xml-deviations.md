@@ -12,6 +12,17 @@ The tools never hide a difference silently. Two kinds of non-differences are bui
 | DEV001 | The invoice numbers of all invoices of a consolidated shipment are entered as document `N380` at item 1; the previous solution entered only the first. | The declaration refers to every invoice it covers. |
 | DEV002 | If the invoice does not print a gross mass including load carriers, the gross mass of the goods (printed total, or the sum of the lines) plus load carriers counts, also for 0 load carriers. The previous solution declared 0 in `ja10GesamtRohmasse` and `ja12Rohmasse` of item 1 in that case. | A declaration without a mass is of no use; the goods' own mass is the best known value. |
 
+## "Intended" is not "value checked"
+
+A code says that the *kind* of difference was decided on purpose. It does not say that the new value is right for this invoice. The tools therefore also check, inside the new file only, that the value is plausible, and a difference that fails the check stays unexplained:
+
+| Code | Plausibility check (new file) |
+|------|-------------------------------|
+| DEV001 | The further invoice numbers at item 1 are not empty, differ from each other and from the first invoice number. |
+| DEV002 | `ja10GesamtRohmasse` equals `ja12Rohmasse` of item 1 and is not below the sum of all `ja12Eigenmasse`. |
+
+A plausible value is still not compared with the invoice. `declaration compare` and `declaration replay` print a note for every file with an intended difference, and the summary counts these files ("Werte stichprobenartig gegen die Rechnung prüfen"). Those values are checked by hand against the invoice during the parallel run.
+
 The code is `ExpDatDeviations` (`src/ZollAusfuhr.Export.ZAtlas/ExpDat/ExpDatDeviations.cs`). A deviation is recognised by element and kind of difference, not by value alone, so it cannot explain a difference elsewhere.
 
 ## Invoices in a foreign currency
