@@ -12,7 +12,7 @@ Per page with removals:
 4. **Matching** – `GlyphMatcher` finds the glyphs of a `TextRemoval`: inside its place (±0.5 pt) and, in content order, spelling its text (white space ignored). Place alone is not enough because printed text can overlap (sample `long-item-number.pdf`).
 5. **Editing** – `ContentStreamEditor` rewrites only the operations that lose glyphs. Each removed glyph becomes a `TJ` adjustment that moves the text position by exactly its width (including character and word spacing), so all following glyphs stay where they were. `'` and `"` become `T*` (and `Tw`/`Tc`) plus `TJ`. All other bytes are copied unchanged.
 6. **New text** – see below.
-7. **Update** – `IncrementalUpdate` appends the new content stream and the changed page object behind the original bytes, with a cross-reference table, or a cross-reference stream if the original file uses one, pointing back with `/Prev`.
+7. **Update** – `IncrementalUpdate` appends the new content stream and the changed page object behind the original bytes, with a cross-reference table, or a cross-reference stream if the original file uses one, pointing back with `/Prev`. New objects are numbered from the larger of `/Size` and the highest object number of the file plus one, so a file with a too small `/Size` does not get two objects of the same number.
 8. **Check** – the result is opened again. On every changed page all letters except the removed ones must be there, in the same order, at the same place (±0.01 pt), and behind them the new letters, each where the writer meant to put it (±0.01 pt; white space is not compared). Otherwise `Document_CorrectionCheckFailed` and no file.
 
 ## How text is written
@@ -62,10 +62,16 @@ Anything else ends in `Document_CorrectionCheckFailed` with the findings as deta
 | A font resource name of a page to be changed contains `#` (the token writer would not write it back unchanged) | `Document_NotCorrectable` |
 | Text inside a form XObject or in a font that cannot be identified | `Document_TextNotFound` (the glyphs have no known position) |
 | Rotated page, broken structure, unexpected token | `Document_NotCorrectable` (detail names the reason) |
-| Password protection | `Document_Protected` |
-| Streams above the limits of the reader | the reader's messages (`StreamLimitCheck`) |
+| Password protection, also an encrypted file that opens without a password (the update would not be encrypted) | `Document_Protected` |
+| Streams above the limits of the reader, a `/Filter` that is circular, nested more than 4 levels or longer than 8 filters, page contents that name streams so often that together they unpack to more than the document limit | the reader's messages (`StreamLimitCheck`) |
+| The whole correction (opening, writing, both checks, reading again) takes longer than `PdfReaderOptions.CorrectionTimeout` (default 120 s) | `Document_CorrectionTimeout` |
+| The last `startxref` points neither to `xref` nor to an object with `/Type /XRef` | `Document_NotCorrectable` |
 
 A refused invoice is not corrected; the declaration is not affected.
+
+**Same file.** The export reads the invoice for the check and opens it again for the correction. The text reader records the SHA-256 hash of the bytes (`DocumentText.Fingerprint`); if the two reads differ, the export stops with `Export_DocumentChanged`, even if the text reads the same.
+
+**Time limit.** `PdfCorrectionEngine` measures the whole correction from opening the file. PdfPig cannot be cancelled, so each step runs on the thread pool and is abandoned when the time is up; it works on the bytes in memory and holds no file.
 
 ## Measuring text
 

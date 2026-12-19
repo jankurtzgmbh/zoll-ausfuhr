@@ -37,6 +37,13 @@ internal static class PdfTextWriter
         try
         {
             using var document = PdfDocument.Open(pdf);
+
+            // An encrypted file may open without a password, but the objects of the update would not be encrypted.
+            if (document.IsEncrypted)
+            {
+                return OperationError.Create(ErrorKind.Unsupported, DocumentMessageKeys.Protected, name);
+            }
+
             var limit = StreamLimitCheck.Check(document, name, options, CancellationToken.None);
             if (limit is not null)
             {
