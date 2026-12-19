@@ -118,6 +118,65 @@ public sealed class StreamLimitTests : IDisposable
     }
 
     [Fact]
+    public async Task AFilterThatRefersToItselfIsRefused()
+    {
+        // Object 5 is the stream, object 6 an array of filters that contains itself.
+        var path = await Write("zirkel.pdf", Pdf(new Stream("/Filter 6 0 R", [1, 2, 3]), Raw("[/FlateDecode 6 0 R]")));
+
+        var error = await ReadError(path, new PdfReaderOptions());
+
+        error.Kind.ShouldBe(ErrorKind.Unsupported);
+        error.MessageKey.ShouldBe(DocumentMessageKeys.StreamFilterChainInvalid);
+        error.Arguments.ShouldBe(["zirkel.pdf", 5L, 8]);
+    }
+
+    [Fact]
+    public async Task DeeplyNestedFiltersAreRefusedWithoutRecursion()
+    {
+        var nested = new string('[', 5000) + "/FlateDecode" + new string(']', 5000);
+        var path = await Write("tief.pdf", Pdf(new Stream($"/Filter {nested}", [1, 2, 3])));
+
+        var result = await Reader(new PdfReaderOptions()).ReadAsync(path, TestContext.Current.CancellationToken);
+
+        // PdfPig itself may already refuse the nesting; either way the result is an error, never a stack overflow.
+        result.IsSuccess.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task MoreThanEightFiltersAreRefused()
+    {
+        var filters = string.Join(' ', Enumerable.Repeat("/ASCIIHexDecode", 9));
+        var path = await Write("lang.pdf", Pdf(new Stream($"/Filter [{filters}]", Encoding.ASCII.GetBytes("41>"))));
+
+        var error = await ReadError(path, new PdfReaderOptions());
+
+        error.MessageKey.ShouldBe(DocumentMessageKeys.StreamFilterChainInvalid);
+    }
+
+    [Fact]
+    public async Task TheSameContentStreamNamedManyTimesCountsEveryTime()
+    {
+        // One stream of 1 MB, named 5 times by the page: PdfPig would unpack it 5 times.
+        var path = await Write("mehrfach.pdf", Pdf("[5 0 R 5 0 R 5 0 R 5 0 R 5 0 R]", Flate(Megabyte)));
+
+        var error = await ReadError(path, new PdfReaderOptions { MaxStreamBytes = 2 * Megabyte, MaxDocumentBytes = 4 * Megabyte });
+
+        error.MessageKey.ShouldBe(DocumentMessageKeys.UnpackedTooLarge);
+        error.Arguments.ShouldBe(["mehrfach.pdf", 4L]);
+    }
+
+    [Fact]
+    public async Task AContentStreamNamedOnceIsCountedOnce()
+    {
+        var path = await Write("einmal.pdf", Pdf("[5 0 R]", Flate(Megabyte)));
+
+        var result = await Reader(new PdfReaderOptions { MaxStreamBytes = 2 * Megabyte, MaxDocumentBytes = 3 * Megabyte })
+            .ReadAsync(path, TestContext.Current.CancellationToken);
+
+        result.IsSuccess.ShouldBeTrue(result.Error?.MessageKey);
+    }
+
+    [Fact]
     public async Task SampleInvoicesStayFarBelowTheDefaultLimits()
     {
         var sample = Path.Combine(AppContext.BaseDirectory, "samples", "invoices", "many-items.pdf");
@@ -147,8 +206,15 @@ public sealed class StreamLimitTests : IDisposable
         return output.ToArray();
     }
 
-    /// <summary>Builds a one-page document. Objects 1 to 3 are catalog, pages and page; the streams start at object 5.</summary>
-    private static byte[] Pdf(params Stream[] streams)
+    private static byte[] Pdf(params Stream[] streams) => Pdf("4 0 R", streams);
+
+    private static Stream Raw(string body) => new(body, null);
+
+    /// <summary>
+    /// Builds a one-page document. Objects 1 to 3 are catalog, pages and page; object 4 is an empty stream, the page's content
+    /// unless <paramref name="contents"/> says otherwise; the streams start at object 5. A stream without data is a plain object.
+    /// </summary>
+    private static byte[] Pdf(string contents, params Stream[] streams)
     {
         using var file = new MemoryStream();
         var offsets = new List<long>();
@@ -167,13 +233,19 @@ public sealed class StreamLimitTests : IDisposable
         StartObject(2);
         Write("<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
         StartObject(3);
-        Write("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R >>\nendobj\n");
+        Write($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents {contents} >>\nendobj\n");
         StartObject(4);
         Write("<< /Length 0 >>\nstream\n\nendstream\nendobj\n");
         var number = 5;
         foreach (var stream in streams)
         {
             StartObject(number++);
+            if (stream.Data is null)
+            {
+                Write($"{stream.Dictionary}\nendobj\n");
+                continue;
+            }
+
             Write($"<< {stream.Dictionary} /Length {stream.Data.Length} >>\nstream\n");
             file.Write(stream.Data);
             Write("\nendstream\nendobj\n");
@@ -204,5 +276,5 @@ public sealed class StreamLimitTests : IDisposable
         return result.Error!;
     }
 
-    private sealed record Stream(string Dictionary, byte[] Data);
+    private sealed record Stream(string Dictionary, byte[]? Data);
 }
