@@ -91,7 +91,7 @@ public sealed class DeclarationExportService(
             InvoiceFile = invoice is null ? null : files[^1],
             Corrections = invoice?.Kinds ?? [],
         };
-        return await RecordAsync(outcome, preparation, input, invoice is null ? string.Empty : Path.GetFileName(files[^1]), cancellationToken).ConfigureAwait(false);
+        return await RecordAsync(outcome, preparation, input, invoice is null ? string.Empty : LastSegment(files[^1]), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -373,10 +373,12 @@ public sealed class DeclarationExportService(
         return await store.SaveAllNewAsync(files, cancellationToken).ConfigureAwait(false);
     }
 
+    internal static string LastSegment(string path) => path[(path.LastIndexOfAny(['/', '\\']) + 1)..];
+
     // The name of the corrected invoice follows the pattern of the tenant; a document of several invoices carries the number of the first.
     private static string InvoiceFileName(Tenant tenant, string invoiceNumber)
     {
-        var safe = string.Concat(invoiceNumber.Select(character => Array.IndexOf(Path.GetInvalidFileNameChars(), character) >= 0 ? '_' : character));
+        var safe = string.Concat(invoiceNumber.Select(character => char.IsControl(character) || "\\/:*?\"<>|".Contains(character, StringComparison.Ordinal) ? '_' : character));
         return tenant.Storage.InvoiceFileNamePattern.Replace("{InvoiceNo}", safe, StringComparison.Ordinal) + ".pdf";
     }
 }

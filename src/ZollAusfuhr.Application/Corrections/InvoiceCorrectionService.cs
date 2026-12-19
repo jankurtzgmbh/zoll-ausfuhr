@@ -32,7 +32,7 @@ public sealed class InvoiceCorrectionService(IPdfCorrectionEngine engine)
             throw new InvalidOperationException("The correction needs the layout profile and text of the document and its declarations.");
         }
 
-        var name = Path.GetFileName(path);
+        var name = DeclarationExportService.LastSegment(path);
         var opened = await engine.OpenAsync(path, cancellationToken).ConfigureAwait(false);
         if (!opened.IsSuccess)
         {
