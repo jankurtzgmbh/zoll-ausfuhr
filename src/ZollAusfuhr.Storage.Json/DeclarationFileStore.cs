@@ -144,6 +144,19 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
             return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.FolderInvalid, file.FolderPattern);
         }
 
+        // Names that point elsewhere come first (Windows resolves "nul" or "a:b" to a device or a stream before any later check could see them).
+        if (file.FileName.Contains("..", StringComparison.Ordinal) || file.FileName.AsSpan().IndexOfAny('/', '\\') >= 0)
+        {
+            return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.OutsideFolder, file.FileName);
+        }
+
+        // The name comes from document content: a device name (CON, NUL, COM1, ...), a trailing dot or a colon would not create a file
+        // on Windows (or an alternate data stream), so it is refused before anything is written.
+        if (!FileNames.IsUsable(file.FileName))
+        {
+            return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.FileNameInvalid, file.FileName);
+        }
+
         string root;
         string target;
         try
@@ -162,13 +175,6 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
         if (!inside)
         {
             return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.OutsideFolder, file.FileName);
-        }
-
-        // The name comes from document content: a device name (CON, NUL, COM1, ...), a trailing dot or a colon would not create a file
-        // on Windows (or an alternate data stream), so it is refused before anything is written.
-        if (!FileNames.IsUsable(file.FileName))
-        {
-            return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.FileNameInvalid, file.FileName);
         }
 
         return (folder, root, target);
