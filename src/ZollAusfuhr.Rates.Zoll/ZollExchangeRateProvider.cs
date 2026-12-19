@@ -12,20 +12,24 @@ namespace ZollAusfuhr.Rates.Zoll;
 public sealed class ZollExchangeRateProvider : IExchangeRateProvider
 {
     private const long MaxBytes = 4_000_000;
+    private static readonly TimeSpan DefaultDeadline = TimeSpan.FromSeconds(30);
 
     private static readonly Uri DefaultBase = new("https://www.zoll.de/SiteGlobals/Functions/Kurse/KursExport.xml");
 
     private readonly HttpClient _client;
     private readonly Uri _endpoint;
+    private readonly TimeSpan _deadline;
 
     /// <summary>Initializes a new instance of the <see cref="ZollExchangeRateProvider"/> class.</summary>
     /// <param name="client">The HTTP client; its timeout limits how long an export waits for the rates.</param>
     /// <param name="endpoint">The address of the XML export; <see langword="null"/> takes the one of German customs.</param>
-    public ZollExchangeRateProvider(HttpClient client, Uri? endpoint = null)
+    /// <param name="deadline">How long the whole retrieval (connecting, waiting for the answer and reading it) may take; <see langword="null"/> takes 30 seconds. A slow server that sends a byte now and then cannot hold an export longer.</param>
+    public ZollExchangeRateProvider(HttpClient client, Uri? endpoint = null, TimeSpan? deadline = null)
     {
         ArgumentNullException.ThrowIfNull(client);
         _client = client;
         _endpoint = endpoint ?? DefaultBase;
+        _deadline = deadline ?? DefaultDeadline;
     }
 
     /// <summary>Builds the address that asks for the rates of the month of a day.</summary>
@@ -45,6 +49,12 @@ public sealed class ZollExchangeRateProvider : IExchangeRateProvider
     public async Task<Result<IReadOnlyList<ExchangeRate>>> GetRatesAsync(DateOnly day, CancellationToken cancellationToken)
     {
         var failure = OperationError.Create(ErrorKind.StorageFailure, ExportMessageKeys.RatesUnavailable, day);
+        var callerToken = cancellationToken;
+
+        // The timeout of the HTTP client ends with the response headers; reading the body needs the deadline as well.
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(_deadline);
+        cancellationToken = limit.Token;
         try
         {
             using var response = await _client.GetAsync(RequestUri(_endpoint, day), HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
@@ -76,7 +86,7 @@ public sealed class ZollExchangeRateProvider : IExchangeRateProvider
         {
             return failure with { Detail = exception.Message };
         }
-        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!callerToken.IsCancellationRequested)
         {
             return failure with { Detail = "timeout" };
         }

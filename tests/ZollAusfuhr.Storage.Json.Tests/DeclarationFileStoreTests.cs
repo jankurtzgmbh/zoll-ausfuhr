@@ -137,4 +137,54 @@ public sealed class DeclarationFileStoreTests : IDisposable
         File.ReadAllBytes(Path.Combine(Target, "a.pdf")).ShouldBe([1]);
         File.ReadAllBytes(Path.Combine(Target, "a_3.pdf")).ShouldBe([3]);
     }
+
+    [Theory]
+    [InlineData("CON.pdf")]
+    [InlineData("nul")]
+    [InlineData("com1.xml")]
+    [InlineData("LPT9.tar.gz")]
+    [InlineData("AUX .txt")]
+    [InlineData("rechnung.")]
+    [InlineData("rechnung ")]
+    [InlineData("a:b.xml")]
+    [InlineData("a:stream.xml")]
+    [InlineData("a?.xml")]
+    public async Task NameThatWindowsCannotCreateIsRefusedBeforeAnythingIsWritten(string name)
+    {
+        var result = await _store.SaveNewAsync(Target, "MUSTER", name, [1], TestContext.Current.CancellationToken);
+
+        result.Error!.MessageKey.ShouldBe(ExportMessageKeys.FileNameInvalid);
+        Directory.Exists(Target).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task FolderThatCannotBeResolvedIsAnErrorNotAnException()
+    {
+        var result = await _store.SaveNewAsync(Path.Combine(_folder.Path, "a\0b"), "MUSTER", "a.xml", [1], TestContext.Current.CancellationToken);
+
+        result.IsSuccess.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task FilesAreGivenTheirNamesInTheOrderOfTheListAndNoneIsLeftIfALaterOneFails()
+    {
+        var blocked = Path.Combine(Target, "z.xml");
+        Directory.CreateDirectory(blocked);
+
+        var result = await _store.SaveAllNewAsync(
+            [new NewFile(Target, "MUSTER", "a.pdf", [1]), new NewFile(Target, "MUSTER", "z.xml", [2])], TestContext.Current.CancellationToken);
+
+        result.IsSuccess.ShouldBeFalse();
+        File.Exists(Path.Combine(Target, "a.pdf")).ShouldBeFalse();
+        Directory.GetFiles(Target).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task SavedPathsFollowTheOrderOfTheList()
+    {
+        var result = await _store.SaveAllNewAsync(
+            [new NewFile(Target, "MUSTER", "b.pdf", [1]), new NewFile(Target, "MUSTER", "a.xml", [2])], TestContext.Current.CancellationToken);
+
+        result.Value.Select(Path.GetFileName).ShouldBe(["b.pdf", "a.xml"]);
+    }
 }

@@ -31,5 +31,21 @@ internal sealed record ExportLogEntryDto
 
     public List<string>? EmbeddedFonts { get; init; }
 
+    public string? RateDay { get; init; }
+
+    public List<ExportLogRateDto>? Rates { get; init; }
+
     public List<string>? AcceptedWarnings { get; init; }
+}
+
+/// <summary>A customs exchange rate in a line of the export log.</summary>
+internal sealed record ExportLogRateDto
+{
+    public string? Currency { get; init; }
+
+    public decimal? UnitsPerEuro { get; init; }
+
+    public string? ValidFrom { get; init; }
+
+    public string? ValidTo { get; init; }
 }

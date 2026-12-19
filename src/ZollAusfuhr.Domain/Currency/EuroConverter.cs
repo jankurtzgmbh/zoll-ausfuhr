@@ -19,12 +19,21 @@ public sealed class EuroConverter
     public EuroConverter(IEnumerable<ExchangeRate> rates, DateOnly referenceDay)
     {
         ArgumentNullException.ThrowIfNull(rates);
-        _rates = rates.Where(rate => rate.UnitsPerEuro > 0m).ToDictionary(rate => rate.Currency, StringComparer.Ordinal);
+        // A currency that appears more than once is taken once if the entries agree; if they contradict each other no rate is
+        // chosen (nothing is guessed, the caller reports the missing rate).
+        _rates = rates
+            .Where(rate => rate.UnitsPerEuro > 0m)
+            .GroupBy(rate => rate.Currency, StringComparer.Ordinal)
+            .Where(group => group.Distinct().Count() == 1)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         ReferenceDay = referenceDay;
     }
 
     /// <summary>Gets the day the rates were chosen for.</summary>
     public DateOnly ReferenceDay { get; }
+
+    /// <summary>Gets the rates that are in use.</summary>
+    public IEnumerable<ExchangeRate> Rates => _rates.Values;
 
     /// <summary>Gets the rate for a currency.</summary>
     /// <param name="currency">The ISO 4217 code.</param>

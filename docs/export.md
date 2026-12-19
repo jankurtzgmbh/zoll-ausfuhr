@@ -4,6 +4,7 @@
 
 ## Order
 
+0. **Reserve the tenant** (`IExportLog.ReserveAsync`): from the check of the export log to the entry in it only one export per tenant runs, in this and in any other process (lock file `tenants/<ID>/data/export.lock`, released by the operating system if the process ends). A second export waits up to about 30 seconds and then stops with `Export_TenantBusy`. So two exports of the same invoice cannot both find the log empty.
 1. **Check and prepare** (`PrepareAsync`): read and validate the invoices, put the declaration(s) together, create the XML (checked against the XSD). A missing datum, an error finding or a warning that was not accepted stops here, as before.
 2. **Make the corrected invoice** (`InvoiceCorrectionService`):
    1. Open the invoice file once more (`IPdfCorrectionEngine`) and compare its bytes (SHA-256, `DocumentText.Fingerprint`) with the file that was checked. If they differ the file changed in between: `Export_DocumentChanged`.
@@ -11,8 +12,19 @@
    3. Findings of the plan (`COR…`) are warnings: they need `--accept-warnings` like any other warning, and the invoice is then corrected without that entry.
    4. Carry out the plan, verify the file (writer and `CorrectedPdfVerifier`, see `pdf-writer.md`).
    5. Read the corrected file again with the same layout profile and compare **invoice values** with the original (`CorrectedInvoiceComparison`): what the plan writes reads as the value that was meant (sum of the lines, the declaration's gross mass, the packages the user gave, the statement as planned), and every other value of the invoice (items, value, addresses, dates, Incoterm) reads as before. A difference is `Export_CorrectedInvoiceDiffers` and nothing is written.
-3. **Write** (`IDeclarationFileStore.SaveAllNewAsync`): all files are written to temporary files first; only when every one is complete are they moved to their names. If anything fails, no file of the export remains. Existing files are never replaced.
+3. **Write** (`IDeclarationFileStore.SaveAllNewAsync`): all files are written to temporary files first; only when every one is complete are they moved to their names, **the corrected invoice first and the declaration file(s) last**: the XML is what the customs software picks up, so it never exists without its invoice. If anything fails, the files already named are removed again, last first. If one of them cannot be removed the error names it (`Export_RollbackFailed`) so that it is deleted by hand. Existing files are never replaced. File names that Windows cannot create (device names such as `CON`/`NUL`/`COM1`, a trailing dot or space, `:` and other forbidden characters) are refused (`Export_FileNameInvalid`); in the name of the corrected invoice a device name gets an underscore in front.
 4. **Record**: entry in the export log (with the name of the corrected invoice), learn the items, learn exit customs offices. These steps run after the files exist; a failure is reported (exit code 1) and the files stay.
+
+## Export log
+
+`tenants/<ID>/data/export-log.jsonl`, one JSON line per declaration, only appended to. Besides who, when and what it holds the customs exchange rate used for foreign currencies: `rateDay` and, per currency, `rates` (`currency`, `unitsPerEuro`, `validFrom`, `validTo`).
+
+- A damaged **last** line (what a crash while writing leaves) does not stop exports: it is left out and `EXP018` (warning) names it. The next entry is written on a line of its own. A damaged line in the middle still stops the export (`Export_LogUnreadable`): that is real damage.
+- A log that has reached 16 MiB (half of the 32 MiB limit) is moved to `export-log.<UTC time>.jsonl` and a new one is started when the next entry is written. Archive files are read with the log, so the check for invoices exported before sees all of them. A file above 32 MiB (for example grown by hand) is not read and named in `EXP018`.
+
+## Customs exchange rate
+
+The rate of a foreign currency is the customs rate of the month of the **day the goods are presented** (the presentation date of the export), not of the day of the export (decision of the customs officer, 19 December). `--rate-day YYYY-MM-DD` (`ExportInput.RateDay`) names another day. If the month of that day differs from the month of the export, `EXP019` (information) says so. Rate and validity go into the export log. A replay takes the presentation date of the old file. The clock of the application is always German time (`BerlinTimeProvider`, Europe/Berlin), whatever zone the computer uses; the retrieval of the rates has a total deadline (30 seconds) that includes reading the answer.
 
 ## Corrected invoice file
 
