@@ -28,6 +28,7 @@ internal sealed class TenantTile : Control
         AccessibleDescription = state.ToolTip;
         AccessibleRole = AccessibleRole.PushButton;
         Font = Theme.Body;
+        AutoSize = true;
         TabStop = true;
         Cursor = state.IsEnabled ? Cursors.Hand : Cursors.Default;
         Margin = Theme.All(Spacing.Small);

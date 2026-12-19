@@ -145,8 +145,12 @@ internal sealed class TenantSelectionForm : Form
         progress.Margin = Padding.Empty;
         message.Controls.Add(messageLine);
         message.Controls.Add(progress);
-        root.Controls.Add(tiles, 0, 2);
-        root.Controls.Add(message, 0, 2);
+
+        // Tiles and message share one cell: a layout panel gives every control its own cell, so they sit in a panel of their own.
+        var content = new Panel { Name = "content", AccessibleName = DesktopText.Get("Tenant_TilesName"), Dock = DockStyle.Fill, Margin = Padding.Empty };
+        content.Controls.Add(tiles);
+        content.Controls.Add(message);
+        root.Controls.Add(content, 0, 2);
 
         cancel.Name = "cancel";
         cancel.Anchor = AnchorStyles.Right;
@@ -203,6 +207,7 @@ internal sealed class TenantSelectionForm : Form
         heading.AccessibleName = state.Heading;
         text.Text = state.Text;
         text.AccessibleName = state.Text;
+        messageText.AccessibleName = state.Message ?? DesktopText.Get("Tenant_SelectStatusName");
         notice.Text = state.Notice ?? string.Empty;
         notice.AccessibleName = state.Notice ?? DesktopText.Get("Tenant_SelectStatusName");
         noticeSymbol.Parent!.Visible = state.Notice is not null;
@@ -231,7 +236,6 @@ internal sealed class TenantSelectionForm : Form
         else
         {
             messageText.Text = state.Message;
-            messageText.AccessibleName = state.Message;
             messageSymbol.Visible = state.MessageIsProblem;
             progress.Visible = state.IsLoading;
         }

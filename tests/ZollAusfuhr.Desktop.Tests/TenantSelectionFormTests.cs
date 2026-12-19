@@ -17,6 +17,8 @@ public sealed class TenantSelectionFormTests
             form.PerformLayout();
 
             ControlTree.All(form).OfType<TenantTile>().Select(t => t.TenantId).ShouldBe(["MUSTER", "STERN"]);
+            // Every tile has a size of its own: a control without one is invisible in a flow layout.
+            ControlTree.All(form).OfType<TenantTile>().ShouldAllBe(t => t.Width > 0 && t.Height > 0);
             ControlTree.All(form).Where(c => string.IsNullOrWhiteSpace(c.AccessibleName)).Select(c => c.Name).ShouldBeEmpty();
             form.Text.ShouldBe("Zoll-Ausfuhr 0.3.0 – Mandant wählen");
         });
@@ -27,8 +29,7 @@ public sealed class TenantSelectionFormTests
     {
         Sta.Run(() =>
         {
-            using var form = new TenantSelectionForm(TenantSelectionPresenter.Loading("0.3.0", switching: false));
-            form.CreateControl();
+            using var form = ControlTree.ShowInvisibly(new TenantSelectionForm(TenantSelectionPresenter.Loading("0.3.0", switching: false)));
 
             ControlTree.Find<Control>(form, "tiles").Visible.ShouldBeFalse();
             ControlTree.Find<Label>(form, "messageText").Text.ShouldBe("Mandanten werden gelesen …");
@@ -42,8 +43,7 @@ public sealed class TenantSelectionFormTests
     {
         Sta.Run(() =>
         {
-            using var form = new TenantSelectionForm(TenantSelectionPresenter.Loading("0.3.0", switching: true));
-            form.CreateControl();
+            using var form = ControlTree.ShowInvisibly(new TenantSelectionForm(TenantSelectionPresenter.Loading("0.3.0", switching: true)));
 
             form.SetState(State(Tile("MUSTER", "Muster"), Tile("STERN", "Stern")));
 
@@ -62,8 +62,9 @@ public sealed class TenantSelectionFormTests
     {
         Sta.Run(() =>
         {
-            using var without = new TenantSelectionForm(State(Tile("MUSTER", "Muster")));
-            using var with = new TenantSelectionForm(State(Tile("MUSTER", "Muster")) with { Notice = "Der Mandant „X“ kann nicht geöffnet werden." });
+            using var without = ControlTree.ShowInvisibly(new TenantSelectionForm(State(Tile("MUSTER", "Muster"))));
+            using var with = ControlTree.ShowInvisibly(
+                new TenantSelectionForm(State(Tile("MUSTER", "Muster")) with { Notice = "Der Mandant „X“ kann nicht geöffnet werden." }));
 
             ControlTree.Find<Control>(without, "noticeRow").Visible.ShouldBeFalse();
             ControlTree.Find<Control>(with, "noticeRow").Visible.ShouldBeTrue();

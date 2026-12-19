@@ -16,6 +16,8 @@ internal sealed class LogoBox : Control
         image = new LogoImage(logo);
         AccessibleName = accessibleName;
         AccessibleRole = AccessibleRole.Graphic;
+        // A plain control has no size of its own: it asks for the size of its logo, so that the header and tile layouts give it room.
+        AutoSize = true;
         TabStop = false;
         Margin = Padding.Empty;
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);

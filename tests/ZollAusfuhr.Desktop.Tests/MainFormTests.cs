@@ -72,17 +72,17 @@ public sealed class MainFormTests
     {
         Sta.Run(() =>
         {
-            var tenant = new ActiveTenant { Id = "MUSTER", DisplayName = "Muster Möbel GmbH", Logo = TestLogos.Png(400, 100) };
-            using var form = new MainForm(MainWindowPresenter.Initial(Found, "0.3.0", tenant));
-            form.CreateControl();
-            form.PerformLayout();
+            var tenant = new ActiveTenant { Id = "MUSTER", DisplayName = "Muster Möbel GmbH", Logo = TestLogos.Png(800, 100) };
+            using var form = ControlTree.ShowInvisibly(new MainForm(MainWindowPresenter.Initial(Found, "0.3.0", tenant)));
 
             Find(form, "headerTitle").Text.ShouldBe("Muster Möbel GmbH");
             Find(form, "headerSubtitle").Text.ShouldBe("MUSTER");
             var logo = (LogoBox)Find(form, "headerLogo");
             logo.IsDecoded.ShouldBeTrue();
-            // 400 × 100 is wide: limited by the width of 200 logical pixels, not by the height.
+            // 8:1 is wide: limited by the width of 200 logical pixels, not by the height of 48.
             logo.GetPreferredSize(Size.Empty).Width.ShouldBe(form.LogicalToDeviceUnits(200));
+            logo.Width.ShouldBeGreaterThan(0);
+            logo.Visible.ShouldBeTrue();
             Find(form, "switchTenant").Text.ShouldBe("Mandant wechseln …");
             AllControls(form).Where(c => string.IsNullOrWhiteSpace(c.AccessibleName)).ShouldBeEmpty();
         });
@@ -128,7 +128,8 @@ public sealed class MainFormTests
     {
         Sta.Run(() =>
         {
-            using var form = new MainForm(MainWindowPresenter.Initial(Found, "0.3.0", new ActiveTenant { Id = "MUSTER", DisplayName = "Muster" }));
+            using var form = ControlTree.ShowInvisibly(
+                new MainForm(MainWindowPresenter.Initial(Found, "0.3.0", new ActiveTenant { Id = "MUSTER", DisplayName = "Muster" })));
             var requests = 0;
             form.SwitchTenantRequested += (_, _) => requests++;
 
