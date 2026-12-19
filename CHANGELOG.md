@@ -4,6 +4,9 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+- Release workflow: a new job `gate` requires successful CI, CodeQL and Real-data check runs for exactly the tagged commit before anything is built, signed or released
+
 ### Fixed
 - Export state: an export is entered in the log as begun (`status: "started"`, `operationId`) before any file is published, and as `published` or `rolledBack` afterwards. An export that began and never ended (crash, power failure, log not writable after publishing) stops the next export of the invoice with `EXP020`/`EXP021`, which `--accept-warnings` does not lift; `declaration resolve` lists open exports and clears them (`--imported` / `--not-imported`). A failure after publishing now has exit code 4 ("do not repeat") instead of 1, which means nothing was published. Older log lines without a state count as published. The line `published` also names the archive copy of the declaration file (`archiveFileName`)
 - Archives of the export log rotated within the same second are read in the order they were written (`-2` sorted before the first archive)
