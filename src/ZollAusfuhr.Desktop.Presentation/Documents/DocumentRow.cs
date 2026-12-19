@@ -12,6 +12,12 @@ public sealed record DocumentRow
     /// <summary>Gets the status, which decides the colour of the symbol.</summary>
     public required DocumentStatus Status { get; init; }
 
+    /// <summary>Gets only the symbol of the status. The list shows it in a column of its own, so that all words start at the same edge.</summary>
+    public required string Symbol { get; init; }
+
+    /// <summary>Gets only the word of the status, for example „bereit“.</summary>
+    public required string StatusWord { get; init; }
+
     /// <summary>Gets symbol and word of the status, for example „✔ bereit“. Never colour alone.</summary>
     public required string StatusText { get; init; }
 

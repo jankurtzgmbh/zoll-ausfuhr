@@ -163,6 +163,8 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
             {
                 EntryIndex = index,
                 Status = entry.Status,
+                Symbol = Symbol(entry.Status),
+                StatusWord = StatusWord(entry.Status),
                 StatusText = StatusText(entry.Status),
                 Name = entry.FileName,
                 Findings = entry.Check is null ? string.Empty : FindingsText(entry.Check.Errors, entry.Check.Warnings, entry.Status),
@@ -175,6 +177,8 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
                     EntryIndex = index,
                     IsInvoice = true,
                     Status = invoice.Status,
+                    Symbol = Symbol(invoice.Status),
+                    StatusWord = StatusWord(invoice.Status),
                     StatusText = StatusText(invoice.Status),
                     Name = DesktopText.Format("Documents_InvoiceLine", invoice.Number, invoice.FirstPage),
                     Findings = FindingsText(invoice.Errors, invoice.Warnings, invoice.Status),

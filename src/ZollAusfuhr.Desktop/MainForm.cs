@@ -27,6 +27,7 @@ internal sealed class MainForm : Form
     private ProgressBar progress = null!;
     private Button cancelChecking = null!;
     private bool rebuilding;
+    private bool disposed;
 
     /// <summary>Gets the minimum window size of the guidelines in logical pixels. Windows lowers it on a screen that is smaller.</summary>
     public static Size MinimumLogicalSize { get; } = new(1280, 720);
@@ -128,8 +129,9 @@ internal sealed class MainForm : Form
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing && !disposed)
         {
+            disposed = true;
             closing.Cancel();
             closing.Dispose();
             toolTip.Dispose();
@@ -338,6 +340,7 @@ internal sealed class MainForm : Form
             Margin = Padding.Empty,
             Visible = false,
         };
+        view.Columns.Add(new ColumnHeader { Name = "colSymbol", Text = string.Empty });
         view.Columns.Add(new ColumnHeader { Name = "colStatus", Text = DesktopText.Get("Documents_ColumnStatus") });
         view.Columns.Add(new ColumnHeader { Name = "colDocument", Text = DesktopText.Get("Documents_ColumnDocument") });
         view.Columns.Add(new ColumnHeader { Name = "colFindings", Text = DesktopText.Get("Documents_ColumnFindings") });
@@ -358,11 +361,14 @@ internal sealed class MainForm : Form
     // Status and findings have a fixed width; the document name takes the rest and is cut with „…“ by the list.
     private void FitColumns()
     {
-        var status = LogicalToDeviceUnits(18 * Spacing.Unit);
+        // The symbol has a column of its own, so that the words of all statuses start at the same edge whatever the symbol is.
+        var symbol = LogicalToDeviceUnits(4 * Spacing.Unit);
+        var status = LogicalToDeviceUnits(14 * Spacing.Unit);
         var findings = LogicalToDeviceUnits(24 * Spacing.Unit);
-        list.Columns[0].Width = status;
-        list.Columns[2].Width = findings;
-        list.Columns[1].Width = Math.Max(LogicalToDeviceUnits(10 * Spacing.Unit), list.ClientSize.Width - status - findings);
+        list.Columns[0].Width = symbol;
+        list.Columns[1].Width = status;
+        list.Columns[3].Width = findings;
+        list.Columns[2].Width = Math.Max(LogicalToDeviceUnits(10 * Spacing.Unit), list.ClientSize.Width - symbol - status - findings);
     }
 
     // The empty state sits in the middle of the area, like in the first version of the window.
@@ -460,8 +466,9 @@ internal sealed class MainForm : Form
             foreach (var (row, index) in state.Rows.Select((row, index) => (row, index)))
             {
                 var name = row.IsInvoice ? "      " + row.Name : row.Name;
-                var item = new ListViewItem(row.StatusText) { UseItemStyleForSubItems = false, ToolTipText = row.ToolTip, Selected = selected.Contains(index) };
+                var item = new ListViewItem(row.Symbol) { UseItemStyleForSubItems = false, ToolTipText = row.ToolTip, Selected = selected.Contains(index) };
                 item.SubItems[0].ForeColor = Theme.StatusColor(row.Status);
+                item.SubItems.Add(new ListViewItem.ListViewSubItem(item, row.StatusWord) { ForeColor = Theme.StatusColor(row.Status) });
                 item.SubItems.Add(new ListViewItem.ListViewSubItem(item, name) { ForeColor = row.IsInvoice ? Theme.TextMuted : Theme.Text });
                 item.SubItems.Add(new ListViewItem.ListViewSubItem(item, row.Findings) { ForeColor = Theme.TextMuted });
                 item.Tag = row.EntryIndex;

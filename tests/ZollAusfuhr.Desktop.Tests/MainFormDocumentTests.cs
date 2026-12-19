@@ -45,7 +45,7 @@ public sealed class MainFormDocumentTests
             Find<Control>(form, "emptyState").Visible.ShouldBeFalse();
             Find<Control>(form, "documentToolbar").Visible.ShouldBeTrue();
             list.Items.Cast<ListViewItem>().Select(item => string.Join(" | ", item.SubItems.Cast<ListViewItem.ListViewSubItem>().Select(sub => sub.Text))).ShouldBe(
-                ["✔ bereit | a.pdf | keine", "✖ Daten fehlen | b.pdf | 2 Fehler"]);
+                ["✔ | bereit | a.pdf | keine", "✖ | Daten fehlen | b.pdf | 2 Fehler"]);
             Find<SingleLineLabel>(form, "statusText").Text.ShouldBe("2 Dokumente · 1 bereit · 1 Daten fehlen");
             form.OpenDocumentCount.ShouldBe(2);
         });
@@ -68,8 +68,8 @@ public sealed class MainFormDocumentTests
 
             var list = Find<ListView>(form, "documentList");
             list.Items.Count.ShouldBe(3);
-            list.Items[1].SubItems[1].Text.ShouldEndWith("Rechnung 11 (ab Seite 1)");
-            list.Items[1].SubItems[1].Text.ShouldStartWith(" ");
+            list.Items[1].SubItems[2].Text.ShouldEndWith("Rechnung 11 (ab Seite 1)");
+            list.Items[1].SubItems[2].Text.ShouldStartWith(" ");
             form.OpenDocumentCount.ShouldBe(1);
         });
     }
@@ -87,13 +87,13 @@ public sealed class MainFormDocumentTests
             Find<ProgressBar>(form, "checkProgress").Visible.ShouldBeTrue();
             Find<Button>(form, "cancelChecking").Visible.ShouldBeTrue();
             Find<SingleLineLabel>(form, "statusText").Text.ShouldBe("Prüfe Dokument 1 von 2 …");
-            Find<ListView>(form, "documentList").Items[0].SubItems[0].Text.ShouldBe("… wird geprüft");
+            Find<ListView>(form, "documentList").Items[0].SubItems[1].Text.ShouldBe("wird geprüft");
 
             Find<Button>(form, "cancelChecking").PerformClick();
             Pump();
 
             Find<ProgressBar>(form, "checkProgress").Visible.ShouldBeFalse();
-            Find<ListView>(form, "documentList").Items[0].SubItems[0].Text.ShouldBe("… nicht geprüft");
+            Find<ListView>(form, "documentList").Items[0].SubItems[1].Text.ShouldBe("nicht geprüft");
         });
     }
 
@@ -164,6 +164,18 @@ public sealed class MainFormDocumentTests
 
             form.OpenDocumentCount.ShouldBe(0);
             ControlTree.All(form).Any(c => c.Name == "emptyOpenFiles").ShouldBeFalse();
+        });
+    }
+
+    [Fact]
+    public void ClosingAndDisposingTheWindowTwiceIsHarmless()
+    {
+        Sta.Run(() =>
+        {
+            var form = Show(new Checker());
+
+            form.Close();
+            Should.NotThrow(form.Dispose);
         });
     }
 

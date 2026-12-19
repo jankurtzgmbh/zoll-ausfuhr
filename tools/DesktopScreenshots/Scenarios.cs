@@ -84,7 +84,7 @@ internal static class Scenarios
             {
                 var hold = run ? new TaskCompletionSource() : null;
                 var list = new DocumentList(new CannedChecker(answers, hold), "MUSTER");
-                list.Add(answers.Keys.Select(name => @"C:\Rechnungen\Eingang" + name));
+                list.Add(answers.Keys.Select(name => @"C:\Rechnungen\Eingang\" + name));
                 // Without a hold the canned checks finish at once, so the list is complete when this returns; with a hold the
                 // first check waits and the list shows „Prüfe Dokument 1 von n …“.
                 _ = list.CheckPendingAsync(CancellationToken.None);
@@ -116,7 +116,7 @@ internal static class Scenarios
 
     private static Dictionary<string, DocumentCheck> LongNames() => new()
     {
-        ["Rechnung_Muster_Moebel_an_Probe_Textil_Lieferung_Januar_2027_Sammelrechnung_endgueltig_final_v3_korrigiert.pdf"] = One("900701-12012027", DocumentStatus.Review, warnings: 2),
+        ["Rechnung_Muster_Moebel_an_Probe_Textil_Lieferung_Januar_2027_Sammelrechnung_mit_Fracht_und_Verpackung_endgueltig_final_v3_korrigiert_nach_Rueckfrage_Einkauf_und_Versand_Abteilung_Ausfuhr_Nr_4711_0815.pdf"] = One("900701-12012027", DocumentStatus.Review, warnings: 2),
         ["scan0042.pdf"] = new DocumentCheck { ReadProblem = "Die Datei enthält keinen lesbaren Text. Bitte eine PDF mit Textebene verwenden." },
         ["standard-single-invoice.pdf"] = One("900101-12012027", DocumentStatus.Ready),
     };
