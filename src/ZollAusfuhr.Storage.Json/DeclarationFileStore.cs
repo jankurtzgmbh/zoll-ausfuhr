@@ -1,3 +1,4 @@
+using ZollAusfuhr.Application.Declarations;
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Domain.Common;
 
@@ -77,22 +78,46 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
             temps.Clear();
             return moved;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            moved.ForEach(TryDelete);
-            moved.Clear();
+            var left = Undo(moved);
             var folder = targets.Count > 0 ? targets[0].Folder : string.Empty;
-            return new OperationError(ErrorKind.StorageFailure, ExportMessageKeys.WriteFailed, [folder]) { Detail = exception.Message };
+            return left.Count == 0
+                ? new OperationError(ErrorKind.StorageFailure, ExportMessageKeys.WriteFailed, [folder]) { Detail = exception.Message }
+                : new OperationError(ErrorKind.StorageFailure, ExportMessageKeys.RollbackFailed, [string.Join("; ", left)]) { Detail = exception.Message };
         }
         catch (OperationCanceledException)
         {
-            moved.ForEach(TryDelete);
+            // The caller gets the cancellation, so the files that could not be removed are named in the exception message.
+            var left = Undo(moved);
+            if (left.Count > 0)
+            {
+                throw new OperationCanceledException($"Not removed: {string.Join("; ", left)}");
+            }
+
             throw;
         }
         finally
         {
-            temps.ForEach(TryDelete);
+            temps.ForEach(temp => TryDelete(temp));
         }
+    }
+
+    // Takes back the files that were already given their names, last first; returns those that could not be removed (they would be
+    // left behind without anybody knowing, so the error names them).
+    private static List<string> Undo(List<string> moved)
+    {
+        var left = new List<string>();
+        foreach (var path in Enumerable.Reverse(moved))
+        {
+            if (!TryDelete(path))
+            {
+                left.Add(path);
+            }
+        }
+
+        moved.Clear();
+        return left;
     }
 
     // A corrected invoice that was exported before is kept: the new one gets the next free number behind its name.
@@ -119,13 +144,40 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
             return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.FolderInvalid, file.FolderPattern);
         }
 
-        var root = Path.GetFullPath(folder);
-        var target = Path.GetFullPath(Path.Combine(root, file.FileName));
+        // Names that point elsewhere come first (Windows resolves "nul" or "a:b" to a device or a stream before any later check could see them).
+        if (file.FileName.Contains("..", StringComparison.Ordinal) || file.FileName.AsSpan().IndexOfAny('/', '\\') >= 0)
+        {
+            return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.OutsideFolder, file.FileName);
+        }
+
+        // The name comes from document content: a device name (CON, NUL, COM1, ...), a trailing dot or a colon would not create a file
+        // on Windows (or an alternate data stream), so it is refused before anything is written.
+        if (!FileNames.IsUsable(file.FileName))
+        {
+            return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.FileNameInvalid, file.FileName);
+        }
+
+        string root;
+        string target;
+        try
+        {
+            root = Path.GetFullPath(folder);
+            target = Path.GetFullPath(Path.Combine(root, file.FileName));
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or IOException)
+        {
+            return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.FolderInvalid, file.FolderPattern) with { Detail = exception.Message };
+        }
 
         // Threat T2: the name comes from document content; the result must be a plain file directly inside the folder.
         var inside = string.Equals(Path.GetDirectoryName(target), root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase)
             && !file.FileName.Contains("..", StringComparison.Ordinal);
-        return inside ? (folder, root, target) : OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.OutsideFolder, file.FileName);
+        if (!inside)
+        {
+            return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.OutsideFolder, file.FileName);
+        }
+
+        return (folder, root, target);
     }
 
     /// <inheritdoc/>
@@ -135,15 +187,17 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
         TryDelete(path);
     }
 
-    private static void TryDelete(string path)
+    private static bool TryDelete(string path)
     {
         try
         {
             File.Delete(path);
+            return !File.Exists(path);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // A leftover file is harmless; it must not hide the original error.
+            // A leftover temporary file is harmless; it must not hide the original error. The caller decides what a file that stays means.
+            return false;
         }
     }
 }

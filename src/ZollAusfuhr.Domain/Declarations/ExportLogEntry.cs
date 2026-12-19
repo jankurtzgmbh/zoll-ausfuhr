@@ -48,6 +48,12 @@ public sealed record ExportLogEntry
     /// <summary>Gets the fonts in which the corrected invoice shows new text, e.g. <c>Arial-BoldMT (installed)</c>, <c>NotoSans-Regular (bundled)</c> or <c>Arial-BoldMT (invoice)</c> (the font of the invoice itself); empty if no text was inserted or in entries made before the font was logged.</summary>
     public IReadOnlyList<string> EmbeddedFonts { get; init; } = [];
 
+    /// <summary>Gets the day whose customs exchange rate was used; <see langword="null"/> if no foreign currency was converted (and in entries made before the rate was logged).</summary>
+    public DateOnly? RateDay { get; init; }
+
+    /// <summary>Gets the customs exchange rates used for the foreign currencies of the declaration, with their period of validity; empty if none was used.</summary>
+    public IReadOnlyList<ExportLogRate> Rates { get; init; } = [];
+
     /// <summary>Gets the codes of the warnings that the user accepted on purpose.</summary>
     public IReadOnlyList<string> AcceptedWarnings { get; init; } = [];
 }
