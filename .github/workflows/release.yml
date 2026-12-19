@@ -27,10 +27,12 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+      # No runtime identifier: the repository uses locked package restore, and a RID would change the lock files.
+      # The result needs the .NET 10 Desktop Runtime on the target machine; a self-contained installer comes with Velopack.
       - name: Publish desktop app
-        run: dotnet publish src/ZollAusfuhr.Desktop -c Release -r win-x64 --self-contained -o artifacts/ZollAusfuhr
+        run: dotnet publish src/ZollAusfuhr.Desktop -c Release -o artifacts/ZollAusfuhr
       - name: Publish command line tool
-        run: dotnet publish src/ZollAusfuhr.Cli -c Release -r win-x64 --self-contained -o artifacts/ZollAusfuhr-cli
+        run: dotnet publish src/ZollAusfuhr.Cli -c Release -o artifacts/ZollAusfuhr-cli
       - name: Sign in to Azure
         uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
         with:
@@ -65,8 +67,8 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path artifacts/ZollAusfuhr/* -DestinationPath dist/ZollAusfuhr-win-x64.zip
-          Compress-Archive -Path artifacts/ZollAusfuhr-cli/* -DestinationPath dist/ZollAusfuhr-cli-win-x64.zip
+          Compress-Archive -Path artifacts/ZollAusfuhr/* -DestinationPath dist/ZollAusfuhr.zip
+          Compress-Archive -Path artifacts/ZollAusfuhr-cli/* -DestinationPath dist/ZollAusfuhr-cli.zip
       - uses: actions/upload-artifact@v4
         with:
           name: signed-binaries
