@@ -122,5 +122,7 @@
   <data name="Output_ReplayManyPdfs" xml:space="preserve"><value>{0}: mehrere Rechnungen (PDF) enthalten die Referenz „{1}“ im Namen.</value></data>
   <data name="Output_ReplayFailed" xml:space="preserve"><value>{0}: nicht nachgebaut. {1}</value></data>
   <data name="Output_ReplayBlocked" xml:space="preserve"><value>{0}: nicht nachgebaut, die Rechnung ist nicht exportierbar.</value></data>
+  <data name="Output_ReplayCompanionUsed" xml:space="preserve"><value>{0}: Begleitdatei {1} verwendet.</value></data>
+  <data name="Output_ReplayCompanionInvalid" xml:space="preserve"><value>{0}: Begleitdatei {1} ist nicht verwendbar ({2}). Die Datei wird nicht wiederholt.</value></data>
   <data name="Output_ReplayWritten" xml:space="preserve"><value>{0}: neue Datei {1}</value></data>
 </root>

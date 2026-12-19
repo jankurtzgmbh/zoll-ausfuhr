@@ -10,10 +10,12 @@ namespace ZollAusfuhr.Application.Declarations;
 /// <param name="GoodsLocationStreet">The street of the goods location.</param>
 /// <param name="GoodsLocationPostalCode">The postal code of the goods location.</param>
 /// <param name="GoodsLocationCity">The city of the goods location.</param>
+/// <param name="Manual">The manual inputs of the earlier export that the file does not show (companion file); <see langword="null"/> if there are none.</param>
 public sealed record ReplayRequest(
     string Reference,
     DateOnly PresentationDate,
     int Packages,
     string GoodsLocationStreet,
     string GoodsLocationPostalCode,
-    string GoodsLocationCity);
+    string GoodsLocationCity,
+    ReplayManualInputs? Manual = null);

@@ -147,7 +147,14 @@ internal sealed class DeclarationComparisonCommands(
             return false;
         }
 
-        var reference = request.Value.Reference;
+        var companion = await ReadCompanionAsync(file, name, cancellationToken).ConfigureAwait(false);
+        if (companion.Failed)
+        {
+            return false;
+        }
+
+        var replayRequest = companion.Inputs is null ? request.Value : request.Value with { Manual = companion.Inputs };
+        var reference = replayRequest.Reference;
         var matches = pdfs.Where(pdf => Path.GetFileName(pdf).Contains(reference, StringComparison.OrdinalIgnoreCase)).ToList();
         if (matches.Count != 1)
         {
@@ -155,7 +162,7 @@ internal sealed class DeclarationComparisonCommands(
             return false;
         }
 
-        var replayed = await replay.ReplayAsync(tenant, matches[0], request.Value, cancellationToken).ConfigureAwait(false);
+        var replayed = await replay.ReplayAsync(tenant, matches[0], replayRequest, cancellationToken).ConfigureAwait(false);
         if (!replayed.IsSuccess)
         {
             await OutAsync(CliText.Format("Output_ReplayFailed", name, messages.Format(replayed.Error!))).ConfigureAwait(false);
@@ -185,6 +192,27 @@ internal sealed class DeclarationComparisonCommands(
         await OutAsync(CliText.Format("Output_ReplayWritten", name, saved.Value)).ConfigureAwait(false);
         var actual = await ReadTextAsync(saved.Value, "actual", cancellationToken).ConfigureAwait(false);
         return await ReportAsync(name, text, actual, ignored).ConfigureAwait(false) is CompareOutcome.Identical or CompareOutcome.Intended;
+    }
+
+    // The companion file (optional, beside the old file) documents the manual inputs that the old file does not show.
+    private async Task<(ReplayManualInputs? Inputs, bool Failed)> ReadCompanionAsync(string file, string name, CancellationToken cancellationToken)
+    {
+        var path = ReplayCompanionFile.PathFor(file);
+        if (!File.Exists(path))
+        {
+            return (null, false);
+        }
+
+        var text = await ReadTextAsync(path, "file", cancellationToken).ConfigureAwait(false);
+        var (inputs, problem) = text.IsSuccess ? ReplayCompanionFile.Parse(text.Value) : (null, "nicht lesbar");
+        if (inputs is null)
+        {
+            await OutAsync(CliText.Format("Output_ReplayCompanionInvalid", name, Path.GetFileName(path), problem ?? string.Empty)).ConfigureAwait(false);
+            return (null, true);
+        }
+
+        await OutAsync(CliText.Format("Output_ReplayCompanionUsed", name, Path.GetFileName(path))).ConfigureAwait(false);
+        return (inputs, false);
     }
 
     /// <summary>Prints the differences of one pair and says how it ended.</summary>
