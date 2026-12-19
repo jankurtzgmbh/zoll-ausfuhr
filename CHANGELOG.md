@@ -49,7 +49,7 @@ All notable changes to this project are documented in this file. The format foll
 - Correction plan: a total weight that the invoice prints as 0,00 is replaced together with its unit only; other text on the same line (for example a preference statement printed in a column to the right of the totals) is no longer removed and moved next to the weight
 - Correction plan: in a document of several invoices the gross mass with load carriers, the packages and a missing preference statement are written once per declaration (on the last invoice), not on every invoice
 - Correction plan: a load carrier blank that the reader joins to its label ("Ladungsträger:____") is filled where the underscores start, not over the label
-- Invoices in a foreign currency: the statistical value is converted to whole euros with the customs exchange rate of the month of the export (fetched online at every check and export); the value limit of the preference statement and the tolerance of the value sum are compared in euros; a missing rate stops the export (`INV044`, `EXP014`)
+- Invoices in a foreign currency: the statistical value is converted to whole euros with the customs exchange rate of the month of the presentation date (Gestellungsdatum; another day with `--rate-day`; fetched online at every check and export); the value limit of the preference statement and the tolerance of the value sum are compared in euros; a missing rate stops the export (`INV044`, `EXP014`)
 - Specification, coding, UI and security guidelines
 - Specification: automatic presentation date proposal with cut-off time and working-day calendar
 - Solution structure with domain, application, adapter and composition-root projects, test projects and architecture tests
