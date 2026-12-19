@@ -24,18 +24,19 @@ internal sealed class LogoImage : IDisposable
 
     /// <summary>Gets the size of the logo inside <paramref name="box"/> in device pixels, with the proportions kept.</summary>
     public Size Fit(Size box) =>
-        image is null ? Size.Empty : ToSize(LogoFit.Contain(image.Width, image.Height, box.Width, box.Height));
+        image is null || box.Width <= 0 || box.Height <= 0 ? Size.Empty : ToSize(LogoFit.Contain(image.Width, image.Height, box.Width, box.Height));
 
     /// <summary>Draws the logo centred in <paramref name="area"/>.</summary>
     public void Draw(Graphics graphics, Rectangle area)
     {
         ArgumentNullException.ThrowIfNull(graphics);
-        if (image is null)
+        // A box that is not laid out yet (width or height 0) has nothing to draw into.
+        var size = Fit(area.Size);
+        if (image is null || size.IsEmpty)
         {
             return;
         }
 
-        var size = Fit(area.Size);
         var target = new Rectangle(area.X + ((area.Width - size.Width) / 2), area.Y + ((area.Height - size.Height) / 2), size.Width, size.Height);
         var state = graphics.Save();
         graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
