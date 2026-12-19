@@ -65,11 +65,14 @@ public sealed class InvoiceCheckService(InvoiceReadService reader, IItemMemoryRe
             return memory.Error!;
         }
 
-        var currencies = read.Value.Document.Invoices.SelectMany(extracted => CurrencyConversionService.CurrenciesOf(extracted.Invoice));
+        // Freight given by hand is put on the invoice first, so that the check and the declaration see it like a printed freight line.
+        var document = ManualFreight.Apply(read.Value.Document, manual, read.Value.Tenant.Rules.ShipmentDeclaration);
+        var withFreight = read.Value with { Document = document };
+        var currencies = document.Invoices.SelectMany(extracted => CurrencyConversionService.CurrenciesOf(extracted.Invoice));
         var converter = conversion is null
             ? EuroConverter.EuroOnly
             : await conversion.PrepareAsync(currencies, rateDay(read.Value.Tenant), cancellationToken).ConfigureAwait(false);
-        var check = InvoiceValidator.Validate(read.Value.Document, read.Value.Tenant, read.Value.Global, memory.Value.Value, manual, converter);
-        return new InvoiceCheckReport(read.Value, check) { Converter = converter };
+        var check = InvoiceValidator.Validate(document, read.Value.Tenant, read.Value.Global, memory.Value.Value, manual, converter);
+        return new InvoiceCheckReport(withFreight, check) { Converter = converter };
     }
 }

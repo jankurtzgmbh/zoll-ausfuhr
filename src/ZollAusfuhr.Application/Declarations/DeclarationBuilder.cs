@@ -143,16 +143,16 @@ public static class DeclarationBuilder
         var (invoices, tenant, global, input) = context;
         var items = groups.Select((group, index) => ToItem(group, index + 1, goods, currency, converter, context)).ToList();
         var freight = invoices.Sum(invoice => invoice.Freight?.Amount ?? 0m);
-        var deliveryNotes = invoices
+        // The reference holds exactly one delivery note number so that it identifies the shipment: the first one printed, as the previous solution did.
+        var deliveryNote = invoices
             .Select(invoice => invoice.DeliveryNoteNumber?.Trim())
-            .Where(number => !string.IsNullOrEmpty(number))
-            .Distinct(StringComparer.Ordinal);
+            .FirstOrDefault(number => !string.IsNullOrEmpty(number));
         return new ExportDeclaration
         {
             Declarant = new Declarant(tenant.Id, tenant.CustomsSoftware, tenant.Contact),
             Reference = invoices[0].Number.Value,
             InvoiceNumbers = [.. invoices.Select(invoice => invoice.Number.Value)],
-            DeliveryNoteReference = string.Join(", ", deliveryNotes),
+            DeliveryNoteReference = deliveryNote ?? string.Empty,
             Consignee = parties.Consignee,
             Destination = parties.Destination,
             Incoterm = parties.Incoterm,

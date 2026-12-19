@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using UglyToad.PdfPig;
+using UglyToad.PdfPig.Annotations;
 using UglyToad.PdfPig.Content;
 using UglyToad.PdfPig.Exceptions;
 using ZollAusfuhr.Application.Documents;
@@ -117,6 +118,13 @@ public sealed class PdfTextReader(PdfReaderOptions options, TimeProvider timePro
         }
     }
 
+    /// <summary>A note typed into the file with a PDF editor sits beside the printed text; the previous solution looked for it within this distance of a printed line.</summary>
+    private const double AnnotationReach = 15;
+
+    private const double AnnotationCharacterWidth = 0.5;
+
+    private const double DefaultAnnotationSize = 10;
+
     private TextPage ReadPage(Page page)
     {
         var glyphs = page.Letters.Select(letter => new Glyph(
@@ -124,8 +132,36 @@ public sealed class PdfTextReader(PdfReaderOptions options, TimeProvider timePro
             letter.StartBaseLine.X,
             letter.EndBaseLine.X,
             page.Height - letter.StartBaseLine.Y,
-            letter.PointSize));
+            letter.PointSize)).ToList();
+        glyphs.AddRange(AnnotationGlyphs(page, glyphs));
         return new TextPage(page.Number, page.Width, page.Height, LineBuilder.Build(glyphs, options.LineTolerance));
+    }
+
+    /// <summary>
+    /// The text of free-text notes (for example a gross mass typed beside a blank), read as if it were printed. It takes the baseline of the
+    /// printed line it overlaps within <see cref="AnnotationReach"/>, so that it reads as part of that line.
+    /// </summary>
+    private static IEnumerable<Glyph> AnnotationGlyphs(Page page, List<Glyph> printed)
+    {
+        foreach (var note in page.GetAnnotations().Where(a => a.Type == AnnotationType.FreeText && !string.IsNullOrWhiteSpace(a.Content)))
+        {
+            var box = note.Rectangle;
+            var middle = page.Height - ((box.Bottom + box.Top) / 2);
+            var line = printed
+                .Where(glyph => glyph.Right > box.Left && glyph.Left < box.Right && Math.Abs(glyph.Top - middle) <= AnnotationReach)
+                .OrderBy(glyph => Math.Abs(glyph.Top - middle))
+                .Cast<Glyph?>()
+                .FirstOrDefault();
+            var size = line?.FontSize ?? DefaultAnnotationSize;
+            var top = line?.Top ?? (page.Height - box.Bottom - (0.25 * size));
+            var left = box.Left;
+            foreach (var character in note.Content!.Trim())
+            {
+                var width = AnnotationCharacterWidth * size;
+                yield return new Glyph(character.ToString(), left, left + width, top, size);
+                left += width;
+            }
+        }
     }
 
     private OperationError TooLarge(string name) => OperationError.Create(

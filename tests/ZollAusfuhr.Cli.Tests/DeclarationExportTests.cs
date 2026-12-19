@@ -135,6 +135,47 @@ public sealed class DeclarationExportTests : IDisposable
     }
 
     [Fact]
+    public async Task FreightGivenByHandThatAgreesWithThePrintedFreightIsAccepted()
+    {
+        // The sample prints a freight row of 85,00 that counts towards the invoice value.
+        (await Run(Pdf("freight-item"), "--date", "2026-03-10", "--freight", "85")).ShouldBe(ExitCodes.Ok);
+
+        Directory.GetFiles(OutputFolder).ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task FreightGivenByHandThatDiffersFromThePrintedFreightStopsTheExport()
+    {
+        (await Run(Pdf("freight-item"), "--date", "2026-03-10", "--freight", "100")).ShouldBe(ExitCodes.ValidationErrors);
+
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+        _out.ToString().ShouldContain("INV046");
+    }
+
+    [Fact]
+    public async Task FreightGivenByHandCountsTowardsTheInvoiceValueLikeAPrintedFreightRow()
+    {
+        // The sample without a freight row adds up to its printed total; a freight of 100 on top is a difference that is reported.
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--freight", "100")).ShouldBe(ExitCodes.ValidationErrors);
+
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+        _out.ToString().ShouldContain("INV026");
+    }
+
+    [Fact]
+    public async Task FreightGivenByHandCannotBeAssignedToSeveralDeclarations()
+    {
+        var tenantFile = Path.Combine(_config, "tenants", "MUSTER", "tenant.json");
+        var json = await File.ReadAllTextAsync(tenantFile, TestContext.Current.CancellationToken);
+        json.ShouldContain("OneDeclaration\"");
+        await File.WriteAllTextAsync(tenantFile, json.Replace("OneDeclaration\"", "OneDeclarationPerInvoice\"", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+
+        (await Run(Pdf("consolidated-two-invoices"), "--date", "2026-03-10", "--packages", "5", "--load-carriers", "2", "--freight", "10")).ShouldBe(ExitCodes.ValidationErrors);
+
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task WithoutADateTheNextWorkingDayAfterTheCutOffIsProposed()
     {
         // Friday 2026-03-13, 15:00 in Germany: after the cut-off time, so two working days ahead: Tuesday 2026-03-17.

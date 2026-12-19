@@ -5,6 +5,7 @@ using UglyToad.PdfPig;
 using UglyToad.PdfPig.Tokens;
 using Xunit;
 using ZollAusfuhr.Application.Corrections;
+using ZollAusfuhr.Application.Documents;
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Pdf.Tests.Verification;
@@ -20,8 +21,8 @@ public sealed class HiddenTextTests
     [InlineData("q 0 0 1 1 re W n", "outside the clipping path")]
     public void APageWithTextThatIsNotSeenIsNotCorrected(string state, string reason)
     {
-        var bytes = WithExtraText(CorrectionFixture.Standard(), state);
         var word = CorrectionFixture.Read(CorrectionFixture.Standard()).Pages[0].Lines[0].Words[0];
+        var bytes = WithExtraText(CorrectionFixture.Standard(), state, word);
 
         var result = Remove(bytes, new TextRemoval(1, word.Left, word.Right, word.Top, word.Text));
 
@@ -31,10 +32,21 @@ public sealed class HiddenTextTests
     }
 
     [Fact]
+    public void HiddenTextElsewhereOnThePageDoesNotStopTheCorrection()
+    {
+        var word = CorrectionFixture.Read(CorrectionFixture.Standard()).Pages[0].Lines[0].Words[0];
+        var bytes = WithExtraText(CorrectionFixture.Standard(), "3 Tr", word, atWord: false);
+
+        var result = Remove(bytes, new TextRemoval(1, word.Left, word.Right, word.Top, word.Text));
+
+        result.IsSuccess.ShouldBeTrue(result.Error?.Detail);
+    }
+
+    [Fact]
     public void TheSameTextVisibleDoesNotStopTheCorrection()
     {
-        var bytes = WithExtraText(CorrectionFixture.Standard(), "0 Tr");
         var word = CorrectionFixture.Read(CorrectionFixture.Standard()).Pages[0].Lines[0].Words[0];
+        var bytes = WithExtraText(CorrectionFixture.Standard(), "0 Tr", word);
 
         var result = Remove(bytes, new TextRemoval(1, word.Left, word.Right, word.Top, word.Text));
 
@@ -55,21 +67,28 @@ public sealed class HiddenTextTests
         PdfTextWriter.Write(bytes, [removal], [], "test.pdf", new PdfReaderOptions());
 
     /// <summary>Appends to page 1 a glyph of its first font at the lower left corner, drawn in the given graphics state.</summary>
-    private static byte[] WithExtraText(byte[] bytes, string state)
+    private static byte[] WithExtraText(byte[] bytes, string state, TextWord word, bool atWord = true)
     {
         using var document = PdfDocument.Open(bytes);
         var references = PageObjects.References(document.Structure);
         var page = PageContent.Read(document, references, 1);
-        var glyph = page.Glyphs[0];
-        var code = new byte[glyph.ByteLength];
-        for (var i = 0; i < code.Length; i++)
+        var inWord = page.Glyphs.Where(g => g.Center >= word.Left && g.Center <= word.Right && Math.Abs(g.Baseline - word.Top) <= 0.5).ToList();
+        var glyph = inWord[0];
+        var code = new List<byte>();
+        foreach (var shown in inWord.Where(g => g.Font == glyph.Font))
         {
-            code[i] = (byte)(glyph.Code >> (8 * (code.Length - 1 - i)));
+            for (var i = 0; i < shown.ByteLength; i++)
+            {
+                code.Add((byte)(shown.Code >> (8 * (shown.ByteLength - 1 - i))));
+            }
         }
+
+        var x = atWord ? glyph.Left : 20;
+        var y = atWord ? document.GetPage(1).Height - glyph.Baseline : 20;
 
         var balance = state.StartsWith('q') ? " Q" : string.Empty;
         var content = Encoding.ASCII.GetBytes(string.Create(
-            CultureInfo.InvariantCulture, $"\n{state} BT {PdfTextWriter.Name(glyph.Font)} 8 Tf 1 0 0 1 20 20 Tm <{Convert.ToHexString(code)}> Tj ET{balance}\n"));
+            CultureInfo.InvariantCulture, $"\n{state} BT {PdfTextWriter.Name(glyph.Font)} {word.FontSize} Tf 1 0 0 1 {x} {y} Tm <{Convert.ToHexString(code.ToArray())}> Tj ET{balance}\n"));
         var update = new IncrementalUpdate(bytes, document.Structure);
         var stream = update.Add(new StreamToken(new DictionaryToken(new Dictionary<NameToken, IToken> { [NameToken.Length] = new NumericToken(content.Length) }), content));
         page.Dictionary.TryGet(NameToken.Contents, out var contents);

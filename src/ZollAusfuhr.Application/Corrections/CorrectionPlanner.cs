@@ -117,10 +117,10 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
 
         // The printed value is followed by its unit; both are written again so that the longer number cannot run into the unit.
         var rest = ValueAndUnit(found.Line.Words, source);
-        var removals = rest.Select(word => new TextRemoval(source.Page, word.Left, word.Right, source.Top, word.Text)).ToList();
+        var removals = rest.Select(word => new TextRemoval(source.Page, word.Left, word.Right, word.Top, word.Text)).ToList();
         var text = string.Join(' ', rest.Skip(1).Select(word => word.Text).Prepend(Number(sum, context.Layout.AmountSeparator)));
         var size = rest[0].FontSize;
-        context.Steps.Add(new CorrectionStep(kind, removals, [new TextInsertion(source.Page, source.Left, source.Top, text, size, source.Left, source.Top)]));
+        context.Steps.Add(new CorrectionStep(kind, removals, [new TextInsertion(source.Page, source.Left, rest[0].Top, text, size, source.Left, rest[0].Top)]));
     }
 
     /// <summary>
@@ -161,12 +161,15 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
         {
             // The line stands there with a blank (underscores): the value is written into it, as the previous solution did.
             // The reader may join the blank to the label ("Ladungsträger:____"); the value starts where the underscores do.
+            // The baseline is that of the label's own word: a line may also hold words of another column whose baseline is a point or two
+            // higher (a printed statement at the right), and the line's top is then theirs.
             var blank = line.Line.Words.FirstOrDefault(word => word.Text.Contains('_', StringComparison.Ordinal));
+            var labelWord = line.Line.Words.FirstOrDefault(word => word.Text.Contains(LoadCarrierLabel, StringComparison.OrdinalIgnoreCase)) ?? line.Line.Words[^1];
+            var word = blank ?? labelWord;
             var left = blank is null
-                ? line.Line.Words[^1].Right + 4
-                : blank.Left + measurer.Width(line.Page.Number, blank.Left, line.Line.Top, blank.Text[..blank.Text.IndexOf('_', StringComparison.Ordinal)], blank.FontSize) + 2;
-            var word = blank ?? line.Line.Words[^1];
-            Add(context, CorrectionKind.GrossMassWithLoadCarriers, [], [new TextInsertion(line.Page.Number, left, line.Line.Top - 1.5, text, word.FontSize, word.Left, line.Line.Top)]);
+                ? labelWord.Right + 4
+                : blank.Left + measurer.Width(line.Page.Number, blank.Left, word.Top, blank.Text[..blank.Text.IndexOf('_', StringComparison.Ordinal)], blank.FontSize) + 2;
+            Add(context, CorrectionKind.GrossMassWithLoadCarriers, [], [new TextInsertion(line.Page.Number, left, word.Top - 1.5, text, word.FontSize, word.Left, word.Top)]);
             return anchor;
         }
 
