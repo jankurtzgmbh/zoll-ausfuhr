@@ -5,6 +5,7 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Fixed
+- Real-data check: the author name of the owner's GitHub squash commits no longer fails the check on `main` (`blocklist-author-email` in the allowlist, identified by the noreply address); the name stays blocked in files, commit messages and PR text
 - Replay companion file: a value of the wrong JSON type (`"packages": "12"`, `null`, `true`, a list) or a property that appears twice (also inside `netMasses`) now ends the replay of that file with a clear message instead of an unexpected error or a silently overwritten value
 - Intended deviations `DEV001`/`DEV002`: `DEV001` starts from the invoice documents (`N380`) and needs a non-empty, unique reference for each (an empty one no longer disappears before the check); `DEV002` no longer reads an unreadable net mass as 0 and does not confirm the gross mass then
 - A damaged last line of the export log is saved aside (`export-log.damaged-<UTC time>.txt`) and cut off before the next entry is appended. Before, it stayed and the next entry made it a damaged line in the middle, which blocked every export after that (`Export_LogUnreadable`)

@@ -40,6 +40,10 @@ The owner's company name is on the blocklist (it must not appear in invoices, te
 
 A new file that names the company needs an entry there, on purpose: the PR then shows it.
 
+### Author name of the owner's commits
+
+A squash merge on GitHub makes the commit with the real name of the account that merged. That name is on the blocklist, so every merge would fail the check on `main`. `blocklist-author-email:<address>` in the allowlist exempts the **name** of a commit identity (author or committer) from stage 2 if its e-mail address is that address (the account's `<ID>+<login>@users.noreply.github.com` address; the name itself is not written down). Everything else stays checked: the address, the commit message, files, added lines and PR text, and stage 1 for the name. Limit: a commit author can be set freely, so someone who uses this address could hide a blocklisted name in the author field only; the name stays blocked everywhere else.
+
 ### Traces of AI tooling
 
 Commit messages, authors and the PR text are additionally checked for trailers and links of the AI tooling (`Co-Authored-By: Claude`, `anthropic.com`, `claude.ai/code`, `Generated with Claude`). Files are not checked for this, so the README can describe the use of AI.
