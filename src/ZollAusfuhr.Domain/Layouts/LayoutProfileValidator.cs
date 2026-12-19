@@ -31,6 +31,7 @@ public static class LayoutProfileValidator
         ValidateAddresses(profile.Addresses, issues);
         ValidateItemTable(profile.ItemTable, issues);
         PatternCheck.Validate(profile.Statement.StartPattern, "statement.startPattern", false, [], issues);
+        PatternCheck.Validate(profile.Statement.EndPattern, "statement.endPattern", false, [], issues);
         AddIfNotPositive(profile.Statement.MaxLines, "statement.maxLines", issues);
         for (var i = 0; i < profile.IgnorePatterns.Count; i++)
         {

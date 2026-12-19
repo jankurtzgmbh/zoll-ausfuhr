@@ -24,6 +24,7 @@ internal static class LayoutProfileMapper
             Statement = new StatementRules
             {
                 StartPattern = dto.Statement?.StartPattern ?? string.Empty,
+                EndPattern = dto.Statement?.EndPattern ?? string.Empty,
                 MaxLines = dto.Statement?.MaxLines ?? new StatementRules().MaxLines,
             },
             IgnorePatterns = [.. dto.IgnorePatterns ?? []],
@@ -65,6 +66,7 @@ internal static class LayoutProfileMapper
         Statement = new LayoutStatementDto
         {
             StartPattern = profile.Statement.StartPattern,
+            EndPattern = profile.Statement.EndPattern,
             MaxLines = profile.Statement.MaxLines,
         },
         IgnorePatterns = [.. profile.IgnorePatterns],

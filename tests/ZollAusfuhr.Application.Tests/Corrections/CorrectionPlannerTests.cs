@@ -153,16 +153,83 @@ public sealed class CorrectionPlannerTests
     }
 
     [Fact]
-    public void AStatementThatNeverFitsIsWrittenInMoreLinesWithAWarning()
+    public void AStatementThatNeverFitsIsWrittenInMoreLinesWithAWarningIfThereIsRoom()
     {
         var wanted = string.Join(' ', Enumerable.Repeat("preferential", 12));
 
-        var plan = Plan(Invoice().Totals(240), PreferenceTenant(wanted), Nothing);
+        var plan = Plan(FreeBelowTheStatement(), PreferenceTenant(wanted), Nothing);
 
         var step = plan.Steps.ShouldHaveSingleItem();
         step.Insertions.Count.ShouldBeGreaterThan(2);
         step.Insertions.ShouldAllBe(insertion => insertion.FontSize == 7);
         plan.Issues.ShouldHaveSingleItem().Code.ShouldBe("COR002");
+    }
+
+    [Fact]
+    public void AStatementThatNeverFitsIsNotWrittenOverPrintedTextBelowIt()
+    {
+        var wanted = string.Join(' ', Enumerable.Repeat("preferential", 12));
+
+        // "Sample City, 05.02.2027" stands in the same column below the statement.
+        var plan = Plan(Invoice().Totals(240), PreferenceTenant(wanted), Nothing);
+
+        plan.Steps.ShouldBeEmpty();
+        plan.Issues.ShouldHaveSingleItem().Code.ShouldBe("COR005");
+    }
+
+    [Fact]
+    public void ALineThatFollowsTheStatementDirectlyIsNotRemovedWithIt()
+    {
+        var text = FreeBelowTheStatement().Add(300, 288, "Bank: Sample Bank, IBAN XX00");
+
+        var plan = Plan(text, PreferenceTenant("The exporter confirms EU origin."), Nothing);
+
+        var step = plan.Steps.ShouldHaveSingleItem();
+        step.Kind.ShouldBe(CorrectionKind.ReplaceStatement);
+        step.Removals.Select(removal => removal.Text).ShouldBe(["The exporter declares", "preferential origin."]);
+        plan.Issues.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void AStatementWithoutAClearEndIsNeitherReplacedNorRemoved()
+    {
+        // No full stop, no closing pattern: the third line may or may not belong to the statement.
+        var text = Invoice().Add(40, 240, "Gross: 4,00 kg").Add(40, 252, "Net: 3,00 kg").Add(40, 264, "Pallets: 24,00").Add(40, 276, "Packages: 2")
+            .Add(300, 264, "The exporter declares").Add(300, 276, "preferential origin of").Add(300, 288, "the goods");
+
+        var replaced = Plan(text, PreferenceTenant("The exporter confirms EU origin."), Nothing);
+        var removed = Plan(text, PreferenceTenant(Printed, threshold: 1000m), Nothing);
+
+        replaced.Steps.ShouldBeEmpty();
+        replaced.Issues.ShouldHaveSingleItem().Code.ShouldBe("COR004");
+        removed.Steps.ShouldBeEmpty();
+        removed.Issues.ShouldHaveSingleItem().Code.ShouldBe("COR004");
+    }
+
+    [Fact]
+    public void AMissingStatementIsNotAddedOverPrintedTextOrBeyondThePage()
+    {
+        var below = Invoice().Add(40, 240, "Net: 3,00 kg").Add(40, 252, "Pallets: 24,00").Add(40, 264, "Packages: 2").Add(40, 276, "Sample City, 05.02.2027");
+        var bottom = Invoice().Add(40, 810, "Net: 3,00 kg").Add(40, 822, "Pallets: 24,00").Add(40, 834, "Packages: 2");
+
+        foreach (var text in new[] { below, bottom })
+        {
+            var plan = Plan(text, PreferenceTenant("The exporter declares origin."), Nothing);
+
+            plan.Steps.ShouldBeEmpty();
+            plan.Issues.ShouldHaveSingleItem().Code.ShouldBe("COR005");
+        }
+    }
+
+    [Fact]
+    public void ANewPackagesLineIsNotWrittenOverPrintedText()
+    {
+        var text = Invoice().Add(40, 240, "Net: 3,00 kg").Add(40, 252, "Pallets: 24,00").Add(40, 263, "Sample City, 05.02.2027");
+
+        var plan = Plan(text, Tenant(), new CorrectionInput { Packages = 3 });
+
+        plan.Steps.ShouldBeEmpty();
+        plan.Issues.ShouldHaveSingleItem().Code.ShouldBe("COR005");
     }
 
     [Fact]
@@ -285,6 +352,11 @@ public sealed class CorrectionPlannerTests
         Plan(text, tenant, input with { WriteDeclarationTotals = true }).Steps.Select(step => step.Kind)
             .ShouldBe([CorrectionKind.GrossMassWithLoadCarriers, CorrectionKind.Packages, CorrectionKind.AddStatement]);
     }
+
+    /// <summary>Totals on the left, the statement in a column at the right, and nothing below the statement.</summary>
+    private static TextBuilder FreeBelowTheStatement() => Invoice()
+        .Add(40, 240, "Gross: 4,00 kg").Add(40, 252, "Net: 3,00 kg").Add(40, 264, "Pallets: 24,00").Add(40, 276, "Packages: 2")
+        .Add(300, 264, "The exporter declares").Add(300, 276, "preferential origin.");
 
     private static TextBuilder Invoice() => new TextBuilder().Header().Item(160, "1");
 

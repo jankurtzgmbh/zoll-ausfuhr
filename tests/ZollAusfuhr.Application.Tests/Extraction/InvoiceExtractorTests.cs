@@ -457,6 +457,56 @@ public sealed class InvoiceExtractorTests
 
         Extract(text).Invoices[0].PrintedPreferenceStatement.ShouldBe("The exporter declares line two line three");
         Extract(gap).Invoices[0].PrintedPreferenceStatement.ShouldBe("The exporter declares");
+
+        // Neither ended at a closing pattern or the end of a sentence: the boundary is unclear.
+        Extract(text).Invoices[0].PrintedPreferenceStatementUnclear.ShouldBeTrue();
+        Extract(gap).Invoices[0].PrintedPreferenceStatementUnclear.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void StatementEndsAtTheEndOfItsSentenceAndNotTakesTheLineThatFollowsDirectly()
+    {
+        var text = new TextBuilder().Add(40, 50, "Invoice 1001")
+            .Add(300, 100, "The exporter declares")
+            .Add(300, 112, "preferential origin.")
+            .Add(300, 124, "Bank: Sample Bank, IBAN XX00")
+            .Build();
+
+        var extracted = Extract(text).Invoices[0];
+
+        extracted.PrintedPreferenceStatement.ShouldBe("The exporter declares preferential origin.");
+        extracted.PrintedPreferenceStatementUnclear.ShouldBeFalse();
+        extracted.Sources.Where(source => source.Field == InvoiceFieldNames.PreferenceStatement).Select(source => source.Top).ShouldBe([100, 112]);
+    }
+
+    [Fact]
+    public void AnAbbreviationAtTheEndOfALineIsNoEndOfSentence()
+    {
+        var text = new TextBuilder().Add(40, 50, "Invoice 1001")
+            .Add(300, 100, "The exporter, authorisation No.")
+            .Add(300, 112, "DE 1234, declares origin.")
+            .Build();
+
+        var extracted = Extract(text).Invoices[0];
+
+        extracted.PrintedPreferenceStatement.ShouldBe("The exporter, authorisation No. DE 1234, declares origin.");
+        extracted.PrintedPreferenceStatementUnclear.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void TheEndPatternOfTheProfileOverridesTheEndOfSentence()
+    {
+        var text = new TextBuilder().Add(40, 50, "Invoice 1001")
+            .Add(300, 100, "The exporter declares")
+            .Add(300, 112, "origin EU.")
+            .Add(300, 124, "Signed: Sample")
+            .Build();
+        var profile = TestLayout.Profile with { Statement = TestLayout.Profile.Statement with { EndPattern = "Signed: " } };
+
+        var extracted = Extract(text, profile).Invoices[0];
+
+        extracted.PrintedPreferenceStatement.ShouldBe("The exporter declares origin EU. Signed: Sample");
+        extracted.PrintedPreferenceStatementUnclear.ShouldBeFalse();
     }
 
     [Fact]
@@ -518,9 +568,9 @@ public sealed class InvoiceExtractorTests
         LayoutProfileValidator.Validate(TestLayout.Profile).ShouldBeEmpty();
     }
 
-    private static ExtractedDocument Extract(DocumentText text)
+    private static ExtractedDocument Extract(DocumentText text, LayoutProfile? profile = null)
     {
-        var result = InvoiceExtractor.Extract(text, TestLayout.Profile, TestLayout.Settings);
+        var result = InvoiceExtractor.Extract(text, profile ?? TestLayout.Profile, TestLayout.Settings);
         result.IsSuccess.ShouldBeTrue();
         return result.Value;
     }

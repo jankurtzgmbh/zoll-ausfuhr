@@ -17,7 +17,11 @@ A replaced total takes only the value and the words that follow it closely (the 
 
 New lines stand one and a quarter font sizes below the lowest printed total (weights, load carriers, packages), one under the other, in the font of that line.
 
-Findings: `COR001` no place for a new line, `COR002` the statement does not fit even at 7 pt, `COR003` a statement applies but no text exists. An entry that cannot be planned is missing from the steps; the invoice is then not corrected at that point.
+Findings: `COR001` no place for a new line, `COR002` the statement does not fit even at 7 pt (it is then written below the old block, if there is room), `COR003` a statement applies but no text exists, `COR004` the end of the printed statement is unclear, `COR005` a new text would collide with printed text or the page edge.
+
+**End of the printed statement.** The reader (`StatementReader`) stops at a line that matches `statement.endPattern` of the layout profile or, without a pattern, at the end of a sentence (a line ending in `.`, `!` or `?`, not after a word of up to three letters such as `Nr.`). 1.0.3 did the same with its closing words. A statement that ends otherwise (gap, line limit, page end) is read as far as it goes but marked unclear (`ExtractedInvoice.PrintedPreferenceStatementUnclear`); the plan then neither removes nor replaces it (`COR004`) unless it already reads as intended. A line that follows the statement directly, such as a bank line, is thus not taken along.
+
+**Collision check.** New text (new lines below the totals, a new statement, a replacement that needs more lines) is measured with the printed font. It must not overlap any printed word that stays on the page, text of an earlier step, or the page edges (18 pt margin); otherwise the step is not planned and `COR005` is reported. Words that a step removes do not count. An entry that cannot be planned is missing from the steps; the invoice is then not corrected at that point.
 
 ## Decisions compared with 1.0.3
 

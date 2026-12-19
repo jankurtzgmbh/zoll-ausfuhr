@@ -33,8 +33,10 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | EXP016 | Error | The gross mass of the declaration is smaller than the sum of the net masses of its items. |
 | EXP017 | Error | The packages given by hand differ from the packages the invoices print; the invoice keeps its printed number, so invoice and declaration would disagree. |
 | COR001 | Warning | The invoice shows no place next to which a missing entry (gross mass with load carriers, packages, statement) can be written; the entry is skipped. |
-| COR002 | Warning | The preference statement needs more lines than the invoice has room for, even in the smallest font size; the lines extend below the old text. |
+| COR002 | Warning | The preference statement needs more lines than the invoice has room for, even in the smallest font size; the lines extend below the old text (only if nothing is printed there, otherwise `COR005`). |
 | COR003 | Warning | A preference statement applies but no text exists for it (destination country, tenant, invoice); the invoice stays as printed. |
+| COR004 | Warning | The end of the printed preference statement cannot be told (no end of sentence and no `statement.endPattern` match before the gap, the line limit or the page end). It is neither removed nor replaced; correct the invoice by hand. |
+| COR005 | Warning | A new text (statement, load carrier line, packages) would run into printed text or over the page edge; it is not written. |
 | EXT001 | Warning | A text at the place of a value is not a valid value (number, date, code). |
 | EXT002 | Error | An invoice starts on a page but its number was not found; the invoice is skipped. |
 | EXT003 | Warning | A line in the item table matches no rule of the layout profile. |
