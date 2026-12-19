@@ -23,3 +23,6 @@ blocklist-skip-file:Directory.Build.props
 blocklist-skip-file:THIRD-PARTY-NOTICES.md
 blocklist-skip-file:.github/workflows/release.yml
 blocklist-skip-file:tests/ZollAusfuhr.Cli.Tests/ShippedLicensesTests.cs
+# Stage 2: GitHub squash commits carry the real name of the repository owner as author. Identified by the account's
+# noreply address (ID + login), so the name itself is not written here. Applies to the name of that identity only.
+blocklist-author-email:200914334+andr-vog@users.noreply.github.com
