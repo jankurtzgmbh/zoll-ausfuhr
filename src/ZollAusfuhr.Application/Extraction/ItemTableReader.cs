@@ -12,6 +12,7 @@ internal sealed class ItemTableReader(LayoutProfile profile, ProfilePatterns pat
     private readonly ItemTableRules _rules = profile.ItemTable;
     private readonly List<LineItem> _items = [];
     private ItemDraft? _current;
+    private (string Position, PageLine Line)? _setHeader;
 
     /// <summary>Gets the sum of the freight rows, or <see langword="null"/> if there is none.</summary>
     public Money? Freight { get; private set; }
@@ -27,6 +28,7 @@ internal sealed class ItemTableReader(LayoutProfile profile, ProfilePatterns pat
         }
 
         Finish();
+        EndSetHeader();
         return _items;
     }
 
@@ -63,7 +65,15 @@ internal sealed class ItemTableReader(LayoutProfile profile, ProfilePatterns pat
             if (row.Success)
             {
                 Finish();
+                CheckSetComponent(row.Groups["position"].Value);
                 Start(line, row);
+            }
+            else if (patterns.SetHeader?.Match(line.Text) is { Success: true } header)
+            {
+                // A set that exists on paper only: its heading and the text below it are no item, the components that follow are.
+                Finish();
+                EndSetHeader();
+                _setHeader = (header.Groups["position"].Value, line);
             }
             else
             {
@@ -94,6 +104,26 @@ internal sealed class ItemTableReader(LayoutProfile profile, ProfilePatterns pat
         else
         {
             NotUnderstood(line);
+        }
+    }
+
+    // A heading is only skipped if a component follows; a row that was not understood must not vanish as a "heading".
+    private void CheckSetComponent(string position)
+    {
+        if (_setHeader is { } header && !position.StartsWith(header.Position + "-", StringComparison.Ordinal))
+        {
+            NotUnderstood(header.Line);
+        }
+
+        _setHeader = null;
+    }
+
+    private void EndSetHeader()
+    {
+        if (_setHeader is { } header)
+        {
+            NotUnderstood(header.Line);
+            _setHeader = null;
         }
     }
 

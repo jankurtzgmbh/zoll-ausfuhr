@@ -16,6 +16,13 @@ public sealed record ItemTableRules
     /// </summary>
     public string RowPattern { get; init; } = string.Empty;
 
+    /// <summary>
+    /// Gets the pattern of the first line of a set heading with the group <c>position</c>; empty if the invoices have none. A set heading is a
+    /// row without a price that stands for a set which exists on paper only: its components follow as rows with positions such as
+    /// <c>7-1</c>. The heading and its text lines are no item; the components are.
+    /// </summary>
+    public string SetHeaderPattern { get; init; } = string.Empty;
+
     /// <summary>Gets the position left of which an item line must start.</summary>
     public double RowStartMaxLeft { get; init; } = 100;
 

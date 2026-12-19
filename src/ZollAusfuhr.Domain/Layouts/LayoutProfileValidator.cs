@@ -9,6 +9,7 @@ public static class LayoutProfileValidator
     private static readonly string[] Value = ["value"];
     private static readonly string[] RowGroups = ["position", "itemNumber", "description", "unitPrice", "quantity", "total"];
     private static readonly string[] WeightGroups = ["net", "gross"];
+    private static readonly string[] SetHeaderGroups = ["position"];
     private static readonly string[] CountryGroups = ["country"];
     private static readonly DateOnly ProbeDate = new(2027, 1, 31);
 
@@ -114,6 +115,7 @@ public static class LayoutProfileValidator
         PatternCheck.Validate(rules.EndPattern, "itemTable.endPattern", true, [], issues);
         PatternCheck.Validate(rules.RowPattern, "itemTable.rowPattern", true, RowGroups, issues);
         PatternCheck.Validate(rules.WeightPattern, "itemTable.weightPattern", false, WeightGroups, issues);
+        PatternCheck.Validate(rules.SetHeaderPattern, "itemTable.setHeaderPattern", false, SetHeaderGroups, issues);
         AddIfNotPositive(rules.RowStartMaxLeft, "itemTable.rowStartMaxLeft", issues);
         AddIfNotPositive(rules.OriginMinLeft, "itemTable.originMinLeft", issues);
         AddIfNotPositive(rules.ContinuationMinIndent, "itemTable.continuationMinIndent", issues);

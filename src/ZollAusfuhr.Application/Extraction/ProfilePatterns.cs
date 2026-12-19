@@ -21,6 +21,7 @@ internal sealed class ProfilePatterns
         TableEnd = Optional(profile.ItemTable.EndPattern);
         Row = Optional(profile.ItemTable.RowPattern);
         Weight = Optional(profile.ItemTable.WeightPattern);
+        SetHeader = Optional(profile.ItemTable.SetHeaderPattern);
         StatementStart = Optional(profile.Statement.StartPattern);
         StatementEnd = Optional(profile.Statement.EndPattern);
         Freight = Optional(freightItemPattern);
@@ -42,6 +43,8 @@ internal sealed class ProfilePatterns
     public Regex? Row { get; }
 
     public Regex? Weight { get; }
+
+    public Regex? SetHeader { get; }
 
     public Regex? StatementStart { get; }
 

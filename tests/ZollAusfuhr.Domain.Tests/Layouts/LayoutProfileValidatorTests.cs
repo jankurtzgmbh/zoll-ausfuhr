@@ -85,6 +85,19 @@ public sealed class LayoutProfileValidatorTests
     }
 
     [Fact]
+    public void SetHeadingPatternIsOptionalAndNeedsThePositionGroup()
+    {
+        LayoutProfileValidator.Validate(Valid with { ItemTable = Valid.ItemTable with { SetHeaderPattern = @"^(?<position>\d+)\s+\d{6}\b" } })
+            .ShouldBeEmpty();
+
+        var issue = Single(Valid with { ItemTable = Valid.ItemTable with { SetHeaderPattern = @"^(\d+)\s+\d{6}\b" } });
+
+        issue.Code.ShouldBe("LAY004");
+        issue.Field.ShouldBe("itemTable.setHeaderPattern");
+        issue.Arguments.ShouldBe(["position"]);
+    }
+
+    [Fact]
     public void HeaderPatternNeedsTheValueGroup()
     {
         var profile = Valid with { HeaderFields = [new HeaderFieldRule(HeaderField.InvoiceNumber, @"^Handelsrechnung\s+(\S+)")] };
