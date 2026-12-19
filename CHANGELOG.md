@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 ### Added
 - A layout profile can name the currency of amounts that print none (`defaultCurrency`, `LAY014`); without it such an amount is unreadable. The program no longer assumes EUR on its own
 - Negative line values stop the check and the export (`INV045`, `EXP015`); a gross mass below the sum of the net masses stops the export (`EXP016`)
+- Packages given by hand must match the packages the invoices print, otherwise the export stops (`EXP017`); the invoice keeps its printed number
 - `--load-carriers 0` is accepted as "Colli lose" (for example parcel shipments): the gross mass of the goods counts as gross mass including load carriers
 - The global setting `maxDeclarationItems` may not exceed the 999 items of the format (`GLB007`)
 - Release workflow that builds the Windows binaries and signs them with Artifact Signing (Authenticode, timestamped); it runs only for version tags or by hand and waits for approval in the `signing` environment

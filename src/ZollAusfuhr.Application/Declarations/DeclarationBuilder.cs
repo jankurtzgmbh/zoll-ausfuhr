@@ -107,7 +107,15 @@ public static class DeclarationBuilder
             issues.Add(DeclarationIssues.TooManyItems.For("declaration.items", groups.Count, global.Limits.MaxDeclarationItems));
         }
 
-        var packages = input.Packages ?? invoices.Sum(invoice => invoice.Packages ?? 0);
+        // The invoice keeps the packages it prints (only missing ones are written), so a different number given by hand
+        // would make the invoice and the declaration disagree.
+        var printedPackages = invoices.Sum(invoice => invoice.Packages ?? 0);
+        if (input.Packages is > 0 && printedPackages > 0 && input.Packages != printedPackages)
+        {
+            issues.Add(DeclarationIssues.PackagesDiffer.For("declaration.packages", input.Packages.Value, printedPackages));
+        }
+
+        var packages = input.Packages ?? printedPackages;
         if (packages <= 0)
         {
             issues.Add(DeclarationIssues.PackagesMissing.For("declaration.packages"));

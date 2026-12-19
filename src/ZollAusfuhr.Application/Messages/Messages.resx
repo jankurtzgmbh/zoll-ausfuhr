@@ -177,6 +177,7 @@
   <data name="Validation_InvoiceValueNegative" xml:space="preserve"><value>Position {0} hat einen negativen Wert. Rabatt- oder Gutschriftzeilen kommen in einer Ausfuhrrechnung nicht vor; die Rechnung kann so nicht exportiert werden.</value></data>
   <data name="Validation_DeclarationValueNegative" xml:space="preserve"><value>Position {0} hat einen negativen Wert und kann nicht angemeldet werden.</value></data>
   <data name="Validation_DeclarationGrossMassBelowNetMass" xml:space="preserve"><value>Die Rohmasse der Anmeldung ({0:N2} kg) ist kleiner als die Summe der Eigenmassen ({1:N2} kg). Bitte Gewichte und Ladungsträger prüfen.</value></data>
+  <data name="Validation_DeclarationPackagesDiffer" xml:space="preserve"><value>Eingegeben sind {0} Colli, die Rechnung druckt {1} Colli. Rechnung und Anmeldung müssen dieselbe Anzahl nennen; bitte die Eingabe oder die Rechnung prüfen.</value></data>
   <data name="Validation_DeclarationExchangeRateMissing" xml:space="preserve"><value>Für die Währung {0} liegt kein Zollkurs vor. Der statistische Wert in Euro kann nicht berechnet werden.</value></data>
   <data name="Export_RatesUnavailable" xml:space="preserve"><value>Die Zollkurse für den {0} konnten nicht abgerufen werden.</value></data>
   <data name="Export_LogUnreadable" xml:space="preserve"><value>Das Exportprotokoll des Mandanten „{0}“ ist nicht lesbar. Es wurde nichts exportiert, weil eine schon angemeldete Rechnung sonst unbemerkt bliebe.</value></data>

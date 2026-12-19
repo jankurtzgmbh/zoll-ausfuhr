@@ -49,4 +49,7 @@ public static class DeclarationIssues
 
     /// <summary>The gross mass of the declaration is smaller than the sum of the net masses of its items.</summary>
     public static readonly IssueDefinition GrossMassBelowNetMass = new("EXP016", Severity.Error, "Validation_DeclarationGrossMassBelowNetMass");
+
+    /// <summary>The packages given by hand differ from the packages the invoices print; the corrected invoice would show other packages than the declaration.</summary>
+    public static readonly IssueDefinition PackagesDiffer = new("EXP017", Severity.Error, "Validation_DeclarationPackagesDiffer");
 }

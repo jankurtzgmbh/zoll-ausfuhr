@@ -31,6 +31,7 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | EXP014 | Error | The invoices are in a foreign currency for which the declaration has no customs exchange rate; the statistical value in euros is unknown. |
 | EXP015 | Error | A line has a negative value (discount, credit); it would drop out of the declaration although it counts in the invoice total. |
 | EXP016 | Error | The gross mass of the declaration is smaller than the sum of the net masses of its items. |
+| EXP017 | Error | The packages given by hand differ from the packages the invoices print; the invoice keeps its printed number, so invoice and declaration would disagree. |
 | COR001 | Warning | The invoice shows no place next to which a missing entry (gross mass with load carriers, packages, statement) can be written; the entry is skipped. |
 | COR002 | Warning | The preference statement needs more lines than the invoice has room for, even in the smallest font size; the lines extend below the old text. |
 | COR003 | Warning | A preference statement applies but no text exists for it (destination country, tenant, invoice); the invoice stays as printed. |

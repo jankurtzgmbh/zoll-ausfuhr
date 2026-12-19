@@ -197,9 +197,9 @@ public sealed class DeclarationBuilderTests
     }
 
     [Fact]
-    public void PackagesFromTheUserReplaceThePrintedOnes()
+    public void PackagesFromTheUserCountWhenTheInvoicePrintsNone()
     {
-        var declaration = Build([Invoice()], input: Input with { Packages = 7, Repacked = true }).Declaration.ShouldNotBeNull();
+        var declaration = Build([Invoice() with { Packages = null }], input: Input with { Packages = 7, Repacked = true }).Declaration.ShouldNotBeNull();
 
         declaration.Packages.ShouldBe(7);
         declaration.Repacked.ShouldBeTrue();
@@ -411,6 +411,18 @@ public sealed class DeclarationBuilderTests
     }
 
     [Fact]
+    public void EXP017PackagesDiffer()
+    {
+        AssertOnly("EXP017", Build([Invoice() with { Packages = 2 }], input: Input with { Packages = 7 }));
+    }
+
+    [Fact]
+    public void PackagesGivenByHandThatMatchThePrintedOnesAreAccepted()
+    {
+        Build([Invoice() with { Packages = 2 }], input: Input with { Packages = 2 }).Declaration.ShouldNotBeNull().Packages.ShouldBe(2);
+    }
+
+    [Fact]
     public void GrossMassEqualToNetMassIsAccepted()
     {
         var invoice = Invoice() with { Items = [Item("1"), Item("2")], GrossMassIncludingLoadCarriers = Mass.TryCreate(20m).Value };
@@ -492,7 +504,7 @@ public sealed class DeclarationBuilderTests
         var codes = typeof(DeclarationIssues).GetFields().Select(field => ((IssueDefinition)field.GetValue(null)!).Code).ToList();
         var tested = typeof(DeclarationBuilderTests).GetMethods().Select(method => method.Name).ToList();
 
-        codes.Count.ShouldBe(15);
+        codes.Count.ShouldBe(16);
         foreach (var code in codes)
         {
             tested.ShouldContain(name => name.StartsWith(code, StringComparison.Ordinal), code);
