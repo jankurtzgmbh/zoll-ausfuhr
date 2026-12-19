@@ -42,7 +42,7 @@ internal static class ServiceRegistration
         services.AddSingleton(new ExportLogContext(
             Environment.UserName,
             Environment.MachineName,
-            typeof(ServiceRegistration).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"));
+            AppVersion.Current));
         services.AddSingleton<IDeclarationSerializer, ExpDatSerializer>();
         services.AddSingleton<IDeclarationFileStore>(new DeclarationFileStore(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)));
         services.AddSingleton<IPdfCorrectionEngine>(p => new PdfCorrectionEngine(new PdfReaderOptions(), p.GetRequiredService<TimeProvider>(), InstalledFontSource.ForCurrentUser()));

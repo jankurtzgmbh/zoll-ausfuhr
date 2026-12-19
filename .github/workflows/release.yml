@@ -1,6 +1,8 @@
 name: Release
 
 # Builds the command line tool, then signs it with Artifact Signing (Authenticode) in a second job.
+# The version comes from the tag (v0.5.1 gives 0.5.1) and is built into the program. After signing, a third job
+# creates the GitHub release for the tag; the newest release without a pre-release suffix is "latest" (docs/release.md).
 # Runs only for version tags or by hand. The signing job waits in the "signing" environment
 # until a required reviewer approves it. Its Azure sign-in uses OpenID Connect, so no secret is
 # stored in the repository. Only the command line tool is released until the desktop app is
@@ -19,6 +21,8 @@ jobs:
     # No Azure sign-in and no OpenID Connect token in this job: it only builds and checks.
     permissions:
       contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
@@ -26,13 +30,43 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          fetch-depth: 0
+      # The version is the tag without the leading v. Only plain versions are accepted (0.5.1 or 0.5.1-rc.1), and a tag
+      # must point to a commit of main, so that nothing unreviewed is signed and released.
+      - name: Determine version
+        id: version
+        shell: pwsh
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if ($env:REF_TYPE -eq 'tag') {
+            if ($env:REF_NAME -notmatch '^v(?<v>(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?)$') { throw "Tag '$($env:REF_NAME)' is not a version tag (v<major>.<minor>.<patch>[-suffix])." }
+            $version = $Matches['v']
+            git fetch --no-tags origin main
+            git merge-base --is-ancestor HEAD FETCH_HEAD
+            if ($LASTEXITCODE -ne 0) { throw "Tag '$($env:REF_NAME)' does not point to a commit of main." }
+          } else {
+            # A run by hand is a test of the workflow, never a release.
+            $version = "0.0.0-manual.$($env:RUN_NUMBER)"
+          }
+          "Version: $version"
+          "version=$version" >> $env:GITHUB_OUTPUT
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
       # No runtime identifier: the repository uses locked package restore, and a RID would change the lock files.
       # The result needs the .NET 10 Runtime on the target machine.
       - name: Publish command line tool
-        run: dotnet publish src/ZollAusfuhr.Cli -c Release -o artifacts/ZollAusfuhr-cli
+        run: dotnet publish src/ZollAusfuhr.Cli -c Release -p:Version=${{ steps.version.outputs.version }} -o artifacts/ZollAusfuhr-cli
+      # The program must report the version of the tag, otherwise the build is not released.
+      - name: Check the built-in version
+        shell: pwsh
+        run: |
+          $reported = (& artifacts/ZollAusfuhr-cli/ZollAusfuhr.Cli.exe --version | Out-String).Trim()
+          "Reported: $reported"
+          if ($reported -ne '${{ steps.version.outputs.version }}' -and -not $reported.StartsWith('${{ steps.version.outputs.version }}+')) { throw "The program reports '$reported', expected '${{ steps.version.outputs.version }}'." }
       - name: Check licence texts in the output
         shell: pwsh
         run: |
@@ -109,3 +143,31 @@ jobs:
           name: signed-cli
           path: dist/*.zip
           if-no-files-found: error
+
+  release:
+    # Only for a version tag. Creates the GitHub release with the signed archive and its checksum.
+    if: github.ref_type == 'tag'
+    needs: [build, sign]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: signed-cli
+          path: dist
+      - name: Name the archive after the version and write the checksum
+        run: |
+          cd dist
+          mv ZollAusfuhr-cli.zip "ZollAusfuhr-cli-${VERSION}.zip"
+          sha256sum "ZollAusfuhr-cli-${VERSION}.zip" > "ZollAusfuhr-cli-${VERSION}.zip.sha256"
+      # A version with a suffix (0.5.1-rc.1) is a pre-release and never "latest". Versions 0.x are normal releases.
+      - name: Create the release
+        run: |
+          if [[ "$VERSION" == *-* ]]; then flags=(--prerelease --latest=false); else flags=(--latest); fi
+          gh release create "$TAG" dist/* --verify-tag --title "Zoll-Ausfuhr $VERSION" --generate-notes "${flags[@]}"
