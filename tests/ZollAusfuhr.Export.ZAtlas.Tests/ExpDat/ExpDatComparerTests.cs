@@ -130,6 +130,41 @@ public sealed class ExpDatComparerTests
     }
 
     [Fact]
+    public void NewGrossMassBelowTheNetMassIsNotExplained()
+    {
+        // The new file declares a gross mass that cannot be right: the kind of difference is decided, the value is not plausible.
+        var old = Sample()
+            .Replace("<ja10GesamtRohmasse>207.400<", "<ja10GesamtRohmasse>0.000<", StringComparison.Ordinal)
+            .Replace("<ja12Rohmasse>207.400<", "<ja12Rohmasse>0.000<", StringComparison.Ordinal);
+        var actual = Sample()
+            .Replace("<ja10GesamtRohmasse>207.400<", "<ja10GesamtRohmasse>1.000<", StringComparison.Ordinal)
+            .Replace("<ja12Rohmasse>207.400<", "<ja12Rohmasse>1.000<", StringComparison.Ordinal);
+
+        Compare(old, actual).ShouldAllBe(difference => !difference.IsIntended);
+    }
+
+    [Fact]
+    public void NewGrossMassOfHeaderAndItemOneThatDifferAreNotExplained()
+    {
+        var old = Sample()
+            .Replace("<ja10GesamtRohmasse>207.400<", "<ja10GesamtRohmasse>0.000<", StringComparison.Ordinal)
+            .Replace("<ja12Rohmasse>207.400<", "<ja12Rohmasse>0.000<", StringComparison.Ordinal);
+        var actual = Sample().Replace("<ja12Rohmasse>207.400<", "<ja12Rohmasse>300.000<", StringComparison.Ordinal);
+
+        Compare(old, actual).ShouldAllBe(difference => !difference.IsIntended);
+    }
+
+    [Fact]
+    public void FurtherInvoiceNumbersThatRepeatAreNotExplained()
+    {
+        var current = Sample();
+        var oldXml = RemoveSecondDocument(current);
+        var repeated = current.Replace("<ja16Referenz>1002<", "<ja16Referenz>1001<", StringComparison.Ordinal);
+
+        Compare(oldXml, repeated).ShouldAllBe(difference => !difference.IsIntended);
+    }
+
+    [Fact]
     public void GrossMassOfZeroAtFurtherItemsIsNotExplained()
     {
         var old = WithItemTwoGrossMass("5.000");

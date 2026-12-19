@@ -14,6 +14,8 @@ public static class ExpDatDeviations
     /// <summary>Without a printed gross mass including load carriers, the gross mass of the goods counts (1.0.3 declared 0).</summary>
     public const string GrossMassFallback = "DEV002";
 
+    private const string HeaderGrossMass = "ExpDatDataSet/ExpDatKopfListe/im80ExpDatKopf[1]/ja10GesamtRohmasse";
+
     private const string DocumentEntry = "/ExpDatUnterlagenListe/im86ExpDatUnterlagen[";
 
     /// <summary>Finds the deviation that explains a difference.</summary>
@@ -24,9 +26,51 @@ public static class ExpDatDeviations
     {
         ArgumentNullException.ThrowIfNull(difference);
         ArgumentNullException.ThrowIfNull(actual);
-        return IsFurtherInvoiceNumber(difference, actual) ? AllInvoiceNumbers
-            : IsGrossMassFallback(difference) ? GrossMassFallback
+        return IsFurtherInvoiceNumber(difference, actual) && InvoiceNumbersPlausible(actual) ? AllInvoiceNumbers
+            : IsGrossMassFallback(difference) && GrossMassPlausible(actual) ? GrossMassFallback
             : null;
+    }
+
+    // The code says that the KIND of difference was decided. It does not say that the new value is right for the invoice: the
+    // tools only check that the value is plausible within the new file (below). The user spot-checks the values against the invoice.
+    // DEV001: the further invoice numbers must be present and differ from each other and from the first one.
+    private static bool InvoiceNumbersPlausible(IReadOnlyDictionary<string, string> actual)
+    {
+        var numbers = actual
+            .Where(entry => entry.Key.Contains("/im81ExpDatPos[1]/", StringComparison.Ordinal)
+                && entry.Key.Contains(DocumentEntry, StringComparison.Ordinal)
+                && entry.Key.EndsWith("/ja16Referenz", StringComparison.Ordinal)
+                && actual.TryGetValue(entry.Key[..^"ja16Referenz".Length] + "ja16Typ", out var type)
+                && type == ExpDatConstants.InvoiceDocumentType)
+            .Select(entry => entry.Value.Trim())
+            .ToList();
+        return numbers.Count > 0 && numbers.All(number => number.Length > 0) && numbers.Distinct(StringComparer.Ordinal).Count() == numbers.Count;
+    }
+
+    // DEV002: the new gross mass of the declaration (header) is the mass of item 1 and is not below the net masses of all items.
+    private static bool GrossMassPlausible(IReadOnlyDictionary<string, string> actual)
+    {
+        if (!TryDecimal(actual, HeaderGrossMass, out var total))
+        {
+            return false;
+        }
+
+        var itemOne = actual.Where(entry => entry.Key.EndsWith("/im81ExpDatPos[1]/ja12Rohmasse", StringComparison.Ordinal)).ToList();
+        if (itemOne.Count != 1 || !decimal.TryParse(itemOne[0].Value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var first) || first != total)
+        {
+            return false;
+        }
+
+        var net = actual
+            .Where(entry => entry.Key.EndsWith("/ja12Eigenmasse", StringComparison.Ordinal))
+            .Sum(entry => decimal.TryParse(entry.Value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var mass) ? mass : 0m);
+        return total >= net;
+    }
+
+    private static bool TryDecimal(IReadOnlyDictionary<string, string> values, string path, out decimal value)
+    {
+        value = 0m;
+        return values.TryGetValue(path, out var text) && decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value);
     }
 
     // Only the further documents of type N380 (invoice) are explained; any other further document is a difference to look at.
