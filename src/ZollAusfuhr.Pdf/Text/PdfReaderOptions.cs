@@ -18,6 +18,9 @@ public sealed record PdfReaderOptions
     /// <summary>Gets how long reading one document may take.</summary>
     public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>Gets how long the correction of one document may take, from opening it to the last check of the result.</summary>
+    public TimeSpan CorrectionTimeout { get; init; } = TimeSpan.FromSeconds(120);
+
     /// <summary>Gets the vertical distance in points within which words belong to the same line.</summary>
     public double LineTolerance { get; init; } = 3.0;
 }

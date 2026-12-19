@@ -76,6 +76,47 @@ public sealed class CorrectionOutcomeCheckTests
         CorrectionOutcomeCheck.Check(plan, Document(Page(Line(300, "0,00", 400))), Document(Page(Line(300, "0,00 kg", 400)))).ShouldBeEmpty();
     }
 
+    [Fact]
+    public void NewTextThatStandsRightOfItsPlaceIsReported()
+    {
+        var findings = CorrectionOutcomeCheck.Check(Replace(), Document(Page(Line(300, "0,00", 400))), Document(Page(Line(300, "12,50", 410))));
+
+        findings.ShouldContain(finding => finding.Contains("\"12,50\" is not read", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void APartOfTheRemovedTextThatIsStillThereIsReported()
+    {
+        var removal = new TextRemoval(1, 400, 450, 300, "0,00 kg");
+        var plan = new CorrectionPlan([new CorrectionStep(CorrectionKind.RemoveStatement, [removal], [])], []);
+
+        var findings = CorrectionOutcomeCheck.Check(plan, Document(Page(Line(300, "0,00 kg", 400))), Document(Page(Line(300, "kg", 428))));
+
+        findings.ShouldHaveSingleItem().ShouldContain("(\"kg\")");
+    }
+
+    [Fact]
+    public void AWordOnTheLineOfAChangeMustReadAsBefore()
+    {
+        var before = Document(Page(Line(300, "Gross 0,00", 366)));
+        var after = Document(Page(Line(300, "Grass 12,50", 366)));
+
+        var findings = CorrectionOutcomeCheck.Check(Replace(), before, after);
+
+        findings.ShouldContain(finding => finding.Contains("\"Gross\" near a change is no longer read", StringComparison.Ordinal));
+        findings.ShouldContain(finding => finding.Contains("\"Grass\" near a change is new", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AWordRightNextToTheNewTextMayMergeWithIt()
+    {
+        // "kg" stood 2 pt behind the old amount; the reader may join it to the new one.
+        var before = Document(Page(new TextLine(300, [new TextWord("0,00", 400, 424, 300, 10), new TextWord("kg", 426, 438, 300, 10)])));
+        var after = Document(Page(new TextLine(300, [new TextWord("12,50kg", 400, 442, 300, 10)])));
+
+        CorrectionOutcomeCheck.Check(Replace(), before, after).ShouldBeEmpty();
+    }
+
     private static CorrectionPlan Replace() => new([new CorrectionStep(CorrectionKind.TotalGrossMass, [Removal], [Insertion])], []);
 
     private static DocumentText Document(params TextPage[] pages) => new(pages);

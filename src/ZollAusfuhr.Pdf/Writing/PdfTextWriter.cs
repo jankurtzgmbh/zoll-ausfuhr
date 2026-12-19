@@ -5,6 +5,7 @@ using UglyToad.PdfPig;
 using UglyToad.PdfPig.Content;
 using UglyToad.PdfPig.Exceptions;
 using UglyToad.PdfPig.Tokens;
+using UglyToad.PdfPig.Writer;
 using ZollAusfuhr.Application.Corrections;
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Domain.Common;
@@ -36,6 +37,13 @@ internal static class PdfTextWriter
         try
         {
             using var document = PdfDocument.Open(pdf);
+
+            // An encrypted file may open without a password, but the objects of the update would not be encrypted.
+            if (document.IsEncrypted)
+            {
+                return OperationError.Create(ErrorKind.Unsupported, DocumentMessageKeys.Protected, name);
+            }
+
             var limit = StreamLimitCheck.Check(document, name, options, CancellationToken.None);
             if (limit is not null)
             {
@@ -98,6 +106,21 @@ internal static class PdfTextWriter
 
     private static Result<PagePlan> PlanPage(PageContent page, List<TextRemoval> removals, List<TextInsertion> insertions, string name, IFontSource fonts)
     {
+        // Text that is read but not seen (an OCR layer under a scan, text outside its clip, transparent text): what the reader
+        // read is then not what the page shows, and removing it would leave the printed text standing.
+        if (page.Glyphs.FirstOrDefault(glyph => glyph.Hidden is not null) is { } hidden)
+        {
+            var error = OperationError.Create(ErrorKind.Unsupported, DocumentMessageKeys.HiddenText, name, page.Number);
+            return error with { Detail = $"\"{hidden.Text}\" at {Number(hidden.Left)}/{Number(hidden.Baseline)}: {hidden.Hidden}." };
+        }
+
+        // The token writer does not escape '#' itself, so such a name would not read back as written; the page dictionary is always rewritten.
+        if ((page.FontResources?.Data.Keys ?? []).FirstOrDefault(key => key.Contains('#', StringComparison.Ordinal)) is { } unwritable)
+        {
+            var error = OperationError.Create(ErrorKind.Unsupported, DocumentMessageKeys.NotCorrectable, name);
+            return error with { Detail = $"The font resource name \"{unwritable}\" on page {page.Number} cannot be written back unchanged." };
+        }
+
         var removed = new HashSet<ShownGlyph>();
         foreach (var removal in removals)
         {
@@ -197,7 +220,7 @@ internal static class PdfTextWriter
             var font = run.Font ?? names[run.Substitute!];
             var x = insertion.Left + page.Origin.X;
             var y = page.Page.Height - insertion.Baseline + page.Origin.Y;
-            text.Append(CultureInfo.InvariantCulture, $"q BT 0 g 0 Tr 0 Tc 0 Tw 100 Tz 0 Ts /{font} {Number(insertion.FontSize)} Tf 1 0 0 1 {Number(x)} {Number(y)} Tm [");
+            text.Append(CultureInfo.InvariantCulture, $"q BT 0 g 0 Tr 0 Tc 0 Tw 100 Tz 0 Ts {Name(font)} {Number(insertion.FontSize)} Tf 1 0 0 1 {Number(x)} {Number(y)} Tm [");
             foreach (var glyph in run.Glyphs)
             {
                 var code = run.Font is null ? ReplacementFont.Bytes(embedded[run.Substitute!].Codes[glyph.Character]) : glyph.Code;
@@ -216,6 +239,17 @@ internal static class PdfTextWriter
         output.Write(content);
         output.Write(Encoding.ASCII.GetBytes(text.ToString()));
         return output.ToArray();
+    }
+
+    /// <summary>
+    /// A resource name as PDF writes it (ISO 32000-1, 7.3.5): written by the same token writer as the resource dictionary, which
+    /// escapes white space, delimiters and other bytes as <c>#xx</c>, so the content names exactly the key of the dictionary.
+    /// </summary>
+    internal static string Name(string name)
+    {
+        using var output = new MemoryStream();
+        TokenWriter.Instance.WriteToken(NameToken.Create(name), output);
+        return Encoding.Latin1.GetString(output.ToArray()).TrimEnd();
     }
 
     private static string Number(double value) => Math.Round(value, 4).ToString("0.####", CultureInfo.InvariantCulture);
