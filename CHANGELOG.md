@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 - Free-text notes of an invoice PDF are read like printed text on the line they overlap (within 15 pt), as the previous solution did for the gross mass including load carriers
+- `declaration export --net-mass [invoice/]position=kg` (repeatable): the net mass of an item row whose net mass the invoice does not print (for example 0,00 kg). It is put on the row before the invoice is checked, so the row, its declaration item and the totals count it like a printed net mass. A printed net mass is never replaced: a differing entry (`INV047`) or an entry for a position that does not exist (`INV048`) stops the export.
 - `declaration export --freight <amount>`: freight costs for an invoice that prints no freight row. They are put on the invoice before it is checked, so they count towards the invoice value and the declared invoice price like a printed freight row; a printed freight that differs from the entry stops the export (`INV046`). Not for several declarations at once
 - The check for text that is not painted (`Document_HiddenText`) applies to the place of a removal only; white space is ignored. Real invoices clip every text box, so a trailing space or comma outside a clip blocked every correction of the page
 - A layout profile can name the currency of amounts that print none (`defaultCurrency`, `LAY014`); without it such an amount is unreadable. The program no longer assumes EUR on its own

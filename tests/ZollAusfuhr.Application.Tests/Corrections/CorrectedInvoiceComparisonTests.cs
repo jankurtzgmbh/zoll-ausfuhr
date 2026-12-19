@@ -3,6 +3,8 @@ using Xunit;
 using ZollAusfuhr.Application.Corrections;
 using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Application.Tests.Extraction;
+using ZollAusfuhr.Application.Validation;
+using ZollAusfuhr.Domain.ValueObjects;
 
 namespace ZollAusfuhr.Application.Tests.Corrections;
 
@@ -27,6 +29,21 @@ public sealed class CorrectedInvoiceComparisonTests
         CorrectedInvoiceComparison.Compare(before, Read(Invoice(gross: "4,00")), [Planned(before, plan)]).ShouldBeEmpty();
         CorrectedInvoiceComparison.Compare(before, Read(Invoice(gross: "5,00")), [Planned(before, plan)])
             .ShouldHaveSingleItem().ShouldContain("total gross mass");
+    }
+
+    [Fact]
+    public void ATotalNetMassCountsTheNetMassesGivenByHandForRowsThatPrintNone()
+    {
+        // The row prints no net mass: the same rows in both files, as a file with a corrected total reads them.
+        var before = WithoutRowNetMass(Read(Invoice(net: "0,00")));
+        var row = before.Invoices[0].Invoice.Items[0];
+        var plan = Step(CorrectionKind.TotalNetMass);
+        var manual = new ManualEntries { ItemNetMasses = [new ItemNetMassEntry(null, row.Position, 2m)] };
+
+        // The corrected file prints the total the plan wrote, 2,00; the file itself never prints the entry.
+        CorrectedInvoiceComparison.Compare(before, WithoutRowNetMass(Read(Invoice(net: "2,00"))), [Planned(before, plan)], manual).ShouldBeEmpty();
+        CorrectedInvoiceComparison.Compare(before, WithoutRowNetMass(Read(Invoice(net: "2,00"))), [Planned(before, plan)])
+            .ShouldHaveSingleItem().ShouldContain("total net mass");
     }
 
     [Fact]
@@ -78,6 +95,13 @@ public sealed class CorrectedInvoiceComparisonTests
         var two = new ExtractedDocument([one.Invoices[0], one.Invoices[0]], []);
 
         CorrectedInvoiceComparison.Compare(one, two, []).ShouldHaveSingleItem().ShouldContain("2 invoices");
+    }
+
+    private static ExtractedDocument WithoutRowNetMass(ExtractedDocument document)
+    {
+        var extracted = document.Invoices[0];
+        var items = extracted.Invoice.Items.Select(item => item with { NetMass = Mass.Zero }).ToList();
+        return new ExtractedDocument([extracted with { Invoice = extracted.Invoice with { Items = items } }], []);
     }
 
     private static CorrectionPlan Step(CorrectionKind kind) => new([new CorrectionStep(kind, [], [])], []);

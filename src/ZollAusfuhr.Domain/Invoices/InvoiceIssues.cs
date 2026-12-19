@@ -142,4 +142,10 @@ public static class InvoiceIssues
 
     /// <summary>The freight costs given by hand differ from the freight printed on the invoice; the invoice keeps its printed freight, so invoice and declaration would disagree.</summary>
     public static readonly IssueDefinition FreightDiffersFromEntry = new("INV046", Severity.Error, "Validation_InvoiceFreightDiffersFromEntry");
+
+    /// <summary>The net mass given by hand for an item row differs from the one the invoice prints on that row; the row keeps its printed net mass.</summary>
+    public static readonly IssueDefinition NetMassDiffersFromEntry = new("INV047", Severity.Error, "Validation_InvoiceNetMassDiffersFromEntry");
+
+    /// <summary>A net mass was given by hand for a position that no invoice of the document has.</summary>
+    public static readonly IssueDefinition NetMassEntryWithoutItem = new("INV048", Severity.Error, "Validation_InvoiceNetMassEntryWithoutItem");
 }
