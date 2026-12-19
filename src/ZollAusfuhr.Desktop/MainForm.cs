@@ -24,7 +24,7 @@ internal sealed class MainForm : Form
         Font = Theme.Body;
         BackColor = Theme.Window;
         ForeColor = Theme.Text;
-        MinimumSize = new Size(1280, 720);
+        MinimumSize = MinimumLogicalSize;
         Size = MinimumSize;
         StartPosition = FormStartPosition.CenterScreen;
         KeyPreview = true;

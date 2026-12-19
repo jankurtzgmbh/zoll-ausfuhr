@@ -88,7 +88,7 @@ These rules carry the principles of the UI skills `baseline-ui`, `fixing-accessi
 
 ### 7.2 Screenshots and UI review
 
-`tools/DesktopScreenshots` opens every form in fixed states with synthetic values and saves a PNG each (`dotnet run --project tools/DesktopScreenshots -- <folder>`); CI uploads them as the artifact `desktop-screenshots`. A new screen or state adds a scenario in `Scenarios.cs`. States per screen: empty, normal, a lot of data (long names, many rows), errors, warnings, loading. CI runs at 100 % scaling; 150 % is checked on a laptop.
+`tools/DesktopScreenshots` opens every form in fixed states with synthetic values and saves a PNG each (`dotnet run --project tools/DesktopScreenshots -- <folder>`); CI uploads them as the artifact `desktop-screenshots`. A new screen or state adds a scenario in `Scenarios.cs`. States per screen: empty, normal, a lot of data (long names, many rows), errors, warnings, loading. CI runs at 100 % scaling on a 1024 × 768 screen, so Windows makes larger windows only as big as the screen; the review at full size and at 150 % is done on a laptop.
 
 Before every desktop PR is pushed:
 
