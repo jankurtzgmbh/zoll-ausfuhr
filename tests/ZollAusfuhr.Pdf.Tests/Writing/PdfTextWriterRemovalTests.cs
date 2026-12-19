@@ -9,7 +9,7 @@ using ZollAusfuhr.Pdf.Writing;
 
 namespace ZollAusfuhr.Pdf.Tests.Writing;
 
-public sealed class PdfTextRemoverTests
+public sealed class PdfTextWriterRemovalTests
 {
     public static TheoryData<string> Samples =>
         [.. Directory.GetFiles(SampleFolder, "*.pdf").Select(file => Path.GetFileName(file)!).Order(StringComparer.Ordinal)];
@@ -147,12 +147,12 @@ public sealed class PdfTextRemoverTests
             .Select(word => $"{page.Number}:{word.Text}@{word.Left:F2}/{word.Top:F2}")))];
 
     private static ZollAusfuhr.Domain.Common.Result<byte[]> Remove(byte[] bytes, params TextRemoval[] removals) =>
-        PdfTextRemover.Remove(bytes, removals, "test.pdf", new PdfReaderOptions());
+        PdfTextWriter.Write(bytes, removals, [], "test.pdf", new PdfReaderOptions());
 
     private static async Task<string> Corrected(string path, IReadOnlyList<TextRemoval> removals)
     {
-        var result = PdfTextRemover.Remove(
-            await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken), removals, "test.pdf", new PdfReaderOptions());
+        var result = PdfTextWriter.Write(
+            await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken), removals, [], "test.pdf", new PdfReaderOptions());
         result.IsSuccess.ShouldBeTrue(result.Error?.Detail);
         var target = Path.Combine(Directory.CreateTempSubdirectory("zollausfuhr-pdf-").FullName, "corrected.pdf");
         await File.WriteAllBytesAsync(target, result.Value, TestContext.Current.CancellationToken);

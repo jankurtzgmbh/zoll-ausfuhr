@@ -1,0 +1,307 @@
+using System.Globalization;
+using System.IO.Compression;
+using System.Text;
+using UglyToad.PdfPig;
+using UglyToad.PdfPig.Content;
+using UglyToad.PdfPig.Exceptions;
+using UglyToad.PdfPig.Tokens;
+using ZollAusfuhr.Application.Corrections;
+using ZollAusfuhr.Application.Ports;
+using ZollAusfuhr.Domain.Common;
+using ZollAusfuhr.Pdf.Text;
+
+namespace ZollAusfuhr.Pdf.Writing;
+
+/// <summary>
+/// Removes printed text from a PDF file and writes new text. The glyphs are taken out of the content stream (not
+/// covered), new text is appended to the content of its page, the changed pages are appended as an incremental
+/// update, and the result is read again: every other letter must still stand where it stood and every new letter
+/// where it was meant to. If anything does not fit, no file is returned.
+/// </summary>
+internal static class PdfTextWriter
+{
+    private const double Tolerance = 0.5;
+    private const double SamePlace = 0.01;
+
+    public static Result<byte[]> Write(
+        byte[] pdf, IReadOnlyList<TextRemoval> removals, IReadOnlyList<TextInsertion> insertions, string name, PdfReaderOptions options)
+    {
+        if (removals.Count == 0 && insertions.Count == 0)
+        {
+            return pdf;
+        }
+
+        try
+        {
+            using var document = PdfDocument.Open(pdf);
+            var limit = StreamLimitCheck.Check(document, name, options, CancellationToken.None);
+            if (limit is not null)
+            {
+                return limit;
+            }
+
+            var update = new IncrementalUpdate(pdf, document.Structure);
+            var references = PageObjects.References(document.Structure);
+            var pages = new Dictionary<int, PagePlan>();
+            foreach (var number in removals.Select(removal => removal.Page).Concat(insertions.Select(insertion => insertion.Page)).Distinct().Order())
+            {
+                if (number < 1 || number > references.Count)
+                {
+                    return removals.FirstOrDefault(removal => removal.Page == number) is { } removal
+                        ? NotFound(name, removal)
+                        : NotWritable(name, insertions.First(insertion => insertion.Page == number), "The page does not exist.");
+                }
+
+                var page = PlanPage(
+                    PageContent.Read(document, references, number),
+                    [.. removals.Where(removal => removal.Page == number)],
+                    [.. insertions.Where(insertion => insertion.Page == number)],
+                    name);
+                if (!page.IsSuccess)
+                {
+                    return page.Error!;
+                }
+
+                pages[number] = page.Value;
+            }
+
+            var replacement = Embed(pages.Values, update);
+            foreach (var page in pages.Values)
+            {
+                WritePage(page, replacement, update);
+            }
+
+            var corrected = update.Write();
+            return Verify(document, corrected, pages.Values, name) ?? (Result<byte[]>)corrected;
+        }
+        catch (PdfDocumentEncryptedException)
+        {
+            return OperationError.Create(ErrorKind.Unsupported, DocumentMessageKeys.Protected, name);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException and not OutOfMemoryException)
+        {
+            // PdfPig and the content parser report unusual files with many exception types.
+            var error = OperationError.Create(ErrorKind.Unsupported, DocumentMessageKeys.NotCorrectable, name);
+            return error with { Detail = $"{exception.GetType().Name}: {exception.Message}" };
+        }
+    }
+
+    private static Result<PagePlan> PlanPage(PageContent page, List<TextRemoval> removals, List<TextInsertion> insertions, string name)
+    {
+        var removed = new HashSet<ShownGlyph>();
+        foreach (var removal in removals)
+        {
+            var found = GlyphMatcher.Find(page.Glyphs, removal, Tolerance);
+            if (found.Count == 0)
+            {
+                return NotFound(name, removal);
+            }
+
+            removed.UnionWith(found);
+        }
+
+        var runs = new List<(TextInsertion Insertion, InsertionRun Run)>();
+        foreach (var insertion in insertions)
+        {
+            var run = page.Choose(insertion.Text, insertion.StyleLeft, insertion.StyleBaseline);
+            if (run.Font is null && run.Glyphs.FirstOrDefault(glyph => !ReplacementFont.Instance.Has(glyph.Character)) is { } missing)
+            {
+                return NotWritable(name, insertion, $"The replacement font has no glyph for U+{(int)missing.Character:X4}.");
+            }
+
+            runs.Add((insertion, run));
+        }
+
+        return new PagePlan(page, removed, runs);
+    }
+
+    private static ReplacementFont.Embedded? Embed(IEnumerable<PagePlan> pages, IncrementalUpdate update)
+    {
+        var characters = pages
+            .SelectMany(page => page.Runs)
+            .Where(entry => entry.Run.Font is null)
+            .SelectMany(entry => entry.Run.Glyphs.Select(glyph => glyph.Character))
+            .ToHashSet();
+        return characters.Count == 0 ? null : ReplacementFont.Instance.Embed(characters, update);
+    }
+
+    private static void WritePage(PagePlan plan, ReplacementFont.Embedded? replacement, IncrementalUpdate update)
+    {
+        var page = plan.Page;
+        var content = plan.Removed.Count == 0 ? page.Content : ContentStreamEditor.Remove(page.Content, page.Operations, plan.Removed);
+        var dictionary = page.Dictionary;
+        if (plan.Runs.Count > 0)
+        {
+            var resourceName = replacement is null || plan.Runs.All(entry => entry.Run.Font is not null) ? null : FreeFontName(page.FontResources);
+            content = Append(content, page, plan.Runs, resourceName, replacement);
+            if (resourceName is not null)
+            {
+                dictionary = dictionary.With(NameToken.Resources, WithFont(page, resourceName, replacement!.Font));
+            }
+        }
+
+        var stream = update.Add(Compressed(content));
+        update.Replace(page.Reference, dictionary.With(NameToken.Contents, new IndirectReferenceToken(stream)));
+    }
+
+    /// <summary>
+    /// Puts the content between <c>q</c> and <c>Q</c> so that the new text starts in the initial graphics state,
+    /// whatever the content leaves behind, and writes the new text behind it.
+    /// </summary>
+    private static byte[] Append(
+        byte[] content, PageContent page, List<(TextInsertion Insertion, InsertionRun Run)> runs, string? replacementName, ReplacementFont.Embedded? replacement)
+    {
+        // A content stream may restore more states than it saves, or leave some open; enough q in front and Q behind close every one.
+        var depth = 0;
+        var lowest = 0;
+        foreach (var operation in page.Operations)
+        {
+            depth += operation.Operator switch { "q" => 1, "Q" => -1, _ => 0 };
+            lowest = Math.Min(lowest, depth);
+        }
+
+        var saves = 1 - lowest;
+        var text = new StringBuilder("\n");
+        for (var i = 0; i < saves + depth; i++)
+        {
+            text.Append("Q\n");
+        }
+
+        foreach (var (insertion, run) in runs)
+        {
+            var font = run.Font ?? replacementName!;
+            var x = insertion.Left + page.Origin.X;
+            var y = page.Page.Height - insertion.Baseline + page.Origin.Y;
+            text.Append(CultureInfo.InvariantCulture, $"q BT 0 g 0 Tr 0 Tc 0 Tw 100 Tz 0 Ts /{font} {Number(insertion.FontSize)} Tf 1 0 0 1 {Number(x)} {Number(y)} Tm [");
+            foreach (var glyph in run.Glyphs)
+            {
+                var code = run.Font is null ? ReplacementFont.Bytes(replacement!.Codes[glyph.Character]) : glyph.Code;
+                text.Append(code is null ? $" {Number(-glyph.Width * 1000)} " : $"<{Convert.ToHexString(code)}>");
+            }
+
+            text.Append("] TJ ET Q\n");
+        }
+
+        var output = new MemoryStream(content.Length + text.Length + saves * 2);
+        for (var i = 0; i < saves; i++)
+        {
+            output.Write("q\n"u8);
+        }
+
+        output.Write(content);
+        output.Write(Encoding.ASCII.GetBytes(text.ToString()));
+        return output.ToArray();
+    }
+
+    private static string Number(double value) => Math.Round(value, 4).ToString("0.####", CultureInfo.InvariantCulture);
+
+    /// <summary>A resource name for the replacement font that the page does not use yet.</summary>
+    private static string FreeFontName(DictionaryToken? fonts)
+    {
+        var used = fonts?.Data.Keys.ToHashSet(StringComparer.Ordinal) ?? [];
+        var number = 0;
+        while (used.Contains($"ZaNoto{number}"))
+        {
+            number++;
+        }
+
+        return $"ZaNoto{number}";
+    }
+
+    /// <summary>
+    /// The resources of the page with the replacement font added. The original resources and font dictionary are copied
+    /// (a font dictionary stored as its own object is copied into the page), not changed, so other pages keep theirs.
+    /// </summary>
+    private static DictionaryToken WithFont(PageContent page, string name, IndirectReferenceToken font)
+    {
+        var entries = page.Resources?.Data.ToDictionary(pair => NameToken.Create(pair.Key), pair => pair.Value) ?? [];
+        var fonts = page.FontResources?.Data.ToDictionary(pair => NameToken.Create(pair.Key), pair => pair.Value) ?? [];
+        fonts[NameToken.Create(name)] = font;
+        entries[NameToken.Font] = new DictionaryToken(fonts);
+        return new DictionaryToken(entries);
+    }
+
+    private static StreamToken Compressed(byte[] content)
+    {
+        var packed = new MemoryStream();
+        using (var zlib = new ZLibStream(packed, CompressionLevel.Optimal, true))
+        {
+            zlib.Write(content);
+        }
+
+        var dictionary = new DictionaryToken(new Dictionary<NameToken, IToken>
+        {
+            [NameToken.Filter] = NameToken.FlateDecode,
+            [NameToken.Length] = new NumericToken(packed.Length),
+        });
+        return new StreamToken(dictionary, packed.ToArray());
+    }
+
+    private static OperationError? Verify(PdfDocument original, byte[] corrected, IEnumerable<PagePlan> pages, string name)
+    {
+        using var result = PdfDocument.Open(corrected);
+        if (result.NumberOfPages != original.NumberOfPages)
+        {
+            return CheckFailed(name, 0);
+        }
+
+        foreach (var plan in pages)
+        {
+            var before = original.GetPage(plan.Page.Number);
+            var expected = before.Letters.Where(letter => !plan.Removed.Any(glyph => IsLetterOf(glyph, letter, before.Height))).ToList();
+            var actual = result.GetPage(plan.Page.Number).Letters;
+            if (actual.Count < expected.Count
+                || expected.Zip(actual).Any(pair => !SameLetter(pair.First, pair.Second))
+                || !AreInserted(actual.Skip(expected.Count).ToList(), plan.Runs, before.Height))
+            {
+                return CheckFailed(name, plan.Page.Number);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The letters behind the kept ones must be the new texts, glyph by glyph where they were meant to stand. White space is not compared.</summary>
+    private static bool AreInserted(List<Letter> letters, List<(TextInsertion Insertion, InsertionRun Run)> runs, double pageHeight)
+    {
+        var wanted = new List<(string Text, double Left, double Baseline)>();
+        foreach (var (insertion, run) in runs)
+        {
+            var left = insertion.Left;
+            foreach (var glyph in run.Glyphs)
+            {
+                if (!char.IsWhiteSpace(glyph.Character))
+                {
+                    wanted.Add((glyph.Character.ToString(), left, insertion.Baseline));
+                }
+
+                left += glyph.Width * insertion.FontSize;
+            }
+        }
+
+        var shown = letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToList();
+        return shown.Count == wanted.Count && shown.Zip(wanted).All(pair =>
+            string.Equals(pair.First.Value, pair.Second.Text, StringComparison.Ordinal)
+            && Math.Abs(pair.First.StartBaseLine.X - pair.Second.Left) < SamePlace
+            && Math.Abs(pageHeight - pair.First.StartBaseLine.Y - pair.Second.Baseline) < SamePlace);
+    }
+
+    private static bool IsLetterOf(ShownGlyph glyph, Letter letter, double pageHeight) =>
+        Math.Abs(glyph.Left - letter.StartBaseLine.X) < SamePlace && Math.Abs(glyph.Baseline - (pageHeight - letter.StartBaseLine.Y)) < SamePlace;
+
+    private static bool SameLetter(Letter expected, Letter actual) =>
+        string.Equals(expected.Value, actual.Value, StringComparison.Ordinal)
+        && Math.Abs(expected.StartBaseLine.X - actual.StartBaseLine.X) < SamePlace
+        && Math.Abs(expected.StartBaseLine.Y - actual.StartBaseLine.Y) < SamePlace;
+
+    private static OperationError NotFound(string name, TextRemoval removal) =>
+        OperationError.Create(ErrorKind.Invalid, DocumentMessageKeys.TextNotFound, name, removal.Page, removal.Text);
+
+    private static OperationError NotWritable(string name, TextInsertion insertion, string detail) =>
+        OperationError.Create(ErrorKind.Invalid, DocumentMessageKeys.TextNotWritable, name, insertion.Page, insertion.Text) with { Detail = detail };
+
+    private static OperationError CheckFailed(string name, int page) =>
+        OperationError.Create(ErrorKind.Invalid, DocumentMessageKeys.CorrectionCheckFailed, name, page);
+
+    private sealed record PagePlan(PageContent Page, HashSet<ShownGlyph> Removed, List<(TextInsertion Insertion, InsertionRun Run)> Runs);
+}

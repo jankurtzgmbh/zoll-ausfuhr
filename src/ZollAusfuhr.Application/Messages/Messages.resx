@@ -85,7 +85,8 @@
   <data name="Document_Unreadable" xml:space="preserve"><value>Die Datei „{0}“ konnte nicht geöffnet werden. Bitte prüfen Sie, ob sie in einem anderen Programm geöffnet ist und Sie Zugriff darauf haben.</value></data>
   <data name="Document_TextNotFound" xml:space="preserve"><value>Auf Seite {1} der Datei „{0}“ steht der Text „{2}“ nicht so, wie er korrigiert werden soll. Die Rechnung wird nicht korrigiert.</value></data>
   <data name="Document_NotCorrectable" xml:space="preserve"><value>Die Datei „{0}“ ist so aufgebaut, dass sie nicht korrigiert werden kann. Die Rechnung wird nicht korrigiert.</value></data>
-  <data name="Document_CorrectionCheckFailed" xml:space="preserve"><value>Die korrigierte Fassung der Datei „{0}“ weicht auf Seite {1} unerwartet vom Original ab und wird nicht gespeichert.</value></data>
+  <data name="Document_TextNotWritable" xml:space="preserve"><value>Der Text „{2}“ kann auf Seite {1} der Datei „{0}“ nicht geschrieben werden, auch nicht in der Ersatzschrift. Die Rechnung wird nicht korrigiert.</value></data>
+  <data name="Document_CorrectionCheckFailed" xml:space="preserve"><value>Die korrigierte Fassung der Datei „{0}“ weicht unerwartet vom Original ab (Seite {1}, 0 = ganze Datei) und wird nicht gespeichert.</value></data>
   <data name="Value_LayoutProfileIdInvalid" xml:space="preserve"><value>Der Name „{0}“ für ein Rechnungslayout ist ungültig. Erlaubt sind bis zu 64 Buchstaben, Ziffern, „_“ und „-“.</value></data>
   <data name="Validation_LayoutDisplayNameMissing" xml:space="preserve"><value>Das Rechnungslayout hat keine Bezeichnung.</value></data>
   <data name="Validation_LayoutPatternMissing" xml:space="preserve"><value>Im Rechnungslayout fehlt ein Suchmuster.</value></data>

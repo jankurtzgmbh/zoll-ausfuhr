@@ -2,6 +2,7 @@ using Shouldly;
 using Xunit;
 using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Domain.Layouts;
+using ZollAusfuhr.Domain.Tenants;
 using ZollAusfuhr.Domain.ValueObjects;
 using ZollAusfuhr.Pdf.Text;
 using ZollAusfuhr.Storage.Json;
@@ -31,6 +32,14 @@ internal static class SampleDocuments
         global.IsSuccess.ShouldBeTrue();
         tenant.IsSuccess.ShouldBeTrue();
         return new ExtractionSettings(global.Value.Value) { FreightItemPattern = tenant.Value.Value.Rules.FreightItemPattern };
+    }
+
+    public static async Task<Tenant> Tenant()
+    {
+        var tenant = await new JsonTenantRepository(Options(), TimeProvider.System)
+            .LoadAsync(TenantId.TryCreate("MUSTER").Value, TestContext.Current.CancellationToken);
+        tenant.IsSuccess.ShouldBeTrue();
+        return tenant.Value.Value;
     }
 
     public static async Task<ExtractedDocument> Extract(string file)
