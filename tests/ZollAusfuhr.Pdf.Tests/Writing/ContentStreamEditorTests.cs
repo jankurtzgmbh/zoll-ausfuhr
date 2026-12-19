@@ -76,6 +76,27 @@ public sealed class ContentStreamEditorTests
         glyphs[0].Left.ShouldBe(100);
     }
 
+    [Theory]
+    [InlineData("BT /F1 10 Tf 3 Tr 100 700 Td (a) Tj ET", "render mode 3")]
+    [InlineData("BT /F1 10 Tf 7 Tr 100 700 Td (a) Tj ET", "render mode 7")]
+    [InlineData("BT /F1 10 Tf 1 Tr 100 700 Td (a) Tj ET", null)]
+    [InlineData("q BT 3 Tr ET Q BT /F1 10 Tf 100 700 Td (a) Tj ET", null)]
+    [InlineData("q 0 0 50 50 re W n BT /F1 10 Tf 100 700 Td (a) Tj ET Q", "outside the clipping path")]
+    [InlineData("q 90 690 50 20 re W n BT /F1 10 Tf 100 700 Td (a) Tj ET Q", null)]
+    [InlineData("q 90 690 50 20 re W n q 0 0 10 10 re W n Q BT /F1 10 Tf 100 700 Td (a) Tj ET Q", null)]
+    [InlineData("q 0 0 m 200 0 l 200 50 l h W* n BT /F1 10 Tf 100 700 Td (a) Tj ET Q", "outside the clipping path")]
+    [InlineData("/Clear gs BT /F1 10 Tf 100 700 Td (a) Tj ET", "fill opacity 0")]
+    [InlineData("/Solid gs BT /F1 10 Tf 100 700 Td (a) Tj ET", null)]
+    public void GlyphsThatAreReadButNotSeenAreMarked(string stream, string? hidden)
+    {
+        var operations = ContentStreamParser.Parse(Encoding.Latin1.GetBytes(stream));
+
+        var glyph = TextLayout.Glyphs(operations, name => name == "F1" ? Font : null, TransformationMatrix.Identity, PageHeight, name => name == "Clear")
+            .ShouldHaveSingleItem();
+
+        glyph.Hidden.ShouldBe(hidden);
+    }
+
     private static IReadOnlyList<ShownGlyph> Glyphs(IReadOnlyList<ContentOperation> operations) =>
         TextLayout.Glyphs(operations, name => name == "F1" ? Font : null, TransformationMatrix.Identity, PageHeight);
 }

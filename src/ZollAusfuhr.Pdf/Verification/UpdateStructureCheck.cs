@@ -27,16 +27,23 @@ internal static partial class UpdateStructureCheck
             return findings;
         }
 
-        long originalSize;
-        long originalRoot;
-        HashSet<long> pageObjects;
+        Original before;
         try
         {
-            using var before = PdfDocument.Open(original);
-            originalSize = before.Structure.Trailer.Size;
-            originalRoot = before.Structure.Trailer.Root.ObjectNumber;
-            var references = PageObjects.References(before.Structure);
-            pageObjects = [.. changedPages.Where(page => page >= 1 && page <= references.Count).Select(page => references[page - 1].ObjectNumber)];
+            using var document = PdfDocument.Open(original);
+            var references = PageObjects.References(document.Structure);
+            var outside = changedPages.Where(page => page < 1 || page > references.Count).ToList();
+            if (outside.Count > 0)
+            {
+                findings.Add($"The plan changes page {outside[0]}, which the original does not have.");
+                return findings;
+            }
+
+            before = new Original(
+                document.Structure.Trailer.Size,
+                document.Structure.Trailer.Root.ObjectNumber,
+                [.. document.Structure.CrossReferenceTable.ObjectOffsets.Keys.Select(key => key.ObjectNumber)],
+                changedPages.Distinct().ToDictionary(page => references[page - 1].ObjectNumber, page => references[page - 1].Generation));
         }
         catch (Exception exception) when (exception is not OperationCanceledException and not OutOfMemoryException)
         {
@@ -56,12 +63,12 @@ internal static partial class UpdateStructureCheck
             findings.Add("The update does not point back to the cross-reference section of the original.");
         }
 
-        if (section.Root != originalRoot)
+        if (section.Root != before.Root)
         {
             findings.Add("The update names another document catalog than the original.");
         }
 
-        CheckEntries(corrected, update, original.Length, section, originalSize, pageObjects, findings);
+        CheckEntries(corrected, update, original.Length, section, before, findings);
         if (findings.Count == 0)
         {
             CheckStrictly(original, corrected, section, update, original.Length, findings);
@@ -144,7 +151,7 @@ internal static partial class UpdateStructureCheck
         }
 
         var dictionary = text[..streamAt];
-        if (!dictionary.Contains("/XRef", StringComparison.Ordinal))
+        if (!XrefTypePattern().IsMatch(dictionary))
         {
             throw new FormatException("The stream is not of type /XRef.");
         }
@@ -216,8 +223,7 @@ internal static partial class UpdateStructureCheck
         return value;
     }
 
-    private static void CheckEntries(
-        byte[] corrected, string update, int baseOffset, Section section, long originalSize, HashSet<long> pageObjects, List<string> findings)
+    private static void CheckEntries(byte[] corrected, string update, int baseOffset, Section section, Original before, List<string> findings)
     {
         if (section.Entries.Count == 0)
         {
@@ -245,26 +251,34 @@ internal static partial class UpdateStructureCheck
                 continue;
             }
 
-            if (entry.Number < originalSize && !pageObjects.Contains(entry.Number))
+            if (!before.Has(entry.Number))
+            {
+                continue;
+            }
+
+            if (!before.Pages.TryGetValue(entry.Number, out var generation))
             {
                 findings.Add($"Object {entry.Number} of the original is replaced although it is not a page the plan changes.");
             }
-
+            else if (entry.Generation != generation)
+            {
+                findings.Add($"Page object {entry.Number} is replaced with generation {entry.Generation}, the original has {generation}.");
+            }
         }
 
-        if (section.Size < originalSize)
+        if (section.Size < before.Size)
         {
             findings.Add("The update declares fewer objects than the original has.");
         }
 
-        if (!seen.Overlaps(pageObjects))
+        foreach (var page in before.Pages.Keys.Where(page => !seen.Contains(page)).Order())
         {
-            findings.Add("The update replaces none of the pages the plan changes.");
+            findings.Add($"The update does not replace page object {page}, although the plan changes that page.");
         }
 
-        foreach (var entry in section.Entries.Where(entry => entry.Number >= originalSize && entry.Number < section.Size))
+        foreach (var entry in section.Entries.Where(entry => !before.Has(entry.Number) && entry.Number < section.Size))
         {
-            foreach (var reference in ReferencesIn(update, (int)(entry.Offset - baseOffset)))
+            foreach (var (reference, _) in ReferencesIn(update, (int)(entry.Offset - baseOffset)))
             {
                 if (reference >= section.Size)
                 {
@@ -277,15 +291,15 @@ internal static partial class UpdateStructureCheck
     private static bool HeaderAt(string update, long at, long number, int generation) =>
         at >= 0 && at < update.Length && update.AsSpan((int)at).StartsWith(string.Create(CultureInfo.InvariantCulture, $"{number} {generation} obj"), StringComparison.Ordinal);
 
-    /// <summary>The objects that an object of the update refers to, looked for in its dictionary part (before a stream).</summary>
-    private static IEnumerable<long> ReferencesIn(string update, int at)
+    /// <summary>The objects (number and generation) that an object of the update refers to, looked for in its dictionary part (before a stream).</summary>
+    private static IEnumerable<(long Number, int Generation)> ReferencesIn(string update, int at)
     {
         var end = update.IndexOf("endobj", at, StringComparison.Ordinal);
         var stream = update.IndexOf("stream", at, StringComparison.Ordinal);
         var stop = end < 0 ? update.Length : stream >= 0 && stream < end ? stream : end;
         foreach (Match match in ReferencePattern().Matches(update[at..stop]))
         {
-            yield return long.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
+            yield return (long.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture), int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture));
         }
     }
 
@@ -316,11 +330,11 @@ internal static partial class UpdateStructureCheck
                 findings.Add($"Object {entry.Number} reads as empty.");
             }
 
-            foreach (var reference in ReferencesIn(update, (int)(entry.Offset - baseOffset)))
+            foreach (var (reference, generation) in ReferencesIn(update, (int)(entry.Offset - baseOffset)))
             {
-                if (document.Structure.GetObject(new IndirectReference(reference, 0)).Data is NullToken)
+                if (document.Structure.GetObject(new IndirectReference(reference, generation)).Data is NullToken)
                 {
-                    findings.Add($"Object {entry.Number} refers to object {reference}, which reads as empty.");
+                    findings.Add($"Object {entry.Number} refers to object {reference} {generation} R, which reads as empty.");
                 }
             }
         }
@@ -378,8 +392,17 @@ internal static partial class UpdateStructureCheck
     [GeneratedRegex(@"/Root\s+(\d+)\s+\d+\s+R", RegexOptions.CultureInvariant)]
     private static partial Regex RootPattern();
 
-    [GeneratedRegex(@"(?<![\d.])(\d+) \d+ R\b", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<![\d.])(\d+) (\d+) R\b", RegexOptions.CultureInvariant)]
     private static partial Regex ReferencePattern();
+
+    [GeneratedRegex(@"/Type\s*/XRef(?![A-Za-z0-9])", RegexOptions.CultureInvariant)]
+    private static partial Regex XrefTypePattern();
+
+    /// <summary>What the check needs to know of the original: its size, catalog, object numbers and the page objects the plan changes (number to generation).</summary>
+    private sealed record Original(long Size, long Root, HashSet<long> Objects, Dictionary<long, int> Pages)
+    {
+        public bool Has(long number) => number < Size || Objects.Contains(number);
+    }
 
     private sealed record Entry(long Number, int Generation, long Offset);
 
