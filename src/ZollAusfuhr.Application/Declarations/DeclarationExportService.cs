@@ -535,7 +535,8 @@ public sealed class DeclarationExportService(
         }
 
         var archiveFolder = tenant.Storage.XmlArchiveFolder.Length > 0 ? tenant.Storage.XmlArchiveFolder : tenant.Storage.InvoicesFolder;
-        var stem = Path.GetFileNameWithoutExtension(invoiceName);
+        // The Application layer does not use System.IO: the name ends with .pdf by construction (InvoiceFileName).
+        var stem = invoiceName[..^".pdf".Length];
         var several = preparation.Files.Count > 1;
         for (var index = 0; index < preparation.Files.Count; index++)
         {
