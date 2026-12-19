@@ -15,6 +15,8 @@ public sealed class CorrectionPlannerTests
 
     private static readonly CorrectionInput Nothing = new();
 
+    private static readonly Domain.Configuration.GlobalSettings EuGlobal = TestLayout.Settings.Global with { EuMemberStates = ["DE", "AT"] };
+
     [Fact]
     public void CompleteInvoiceNeedsNoCorrection()
     {
@@ -280,6 +282,79 @@ public sealed class CorrectionPlannerTests
     }
 
     [Fact]
+    public void AFixedMovementCertificateRemovesAPrintedStatement()
+    {
+        var tenant = WithPreference(PreferenceMode.MovementCertificate);
+
+        var plan = Plan(Invoice().Totals(240), tenant, Nothing);
+
+        var step = plan.Steps.ShouldHaveSingleItem();
+        step.Kind.ShouldBe(CorrectionKind.RemoveStatement);
+        step.Removals.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public void AboveTheLimitTheRegisteredExporterStatementReplacesThePrintedOneIfConfigured()
+    {
+        var tenant = RexAboveTheLimit(PreferenceTenant(Printed, threshold: 1000m), "The registered exporter declares origin.");
+
+        var step = Plan(Invoice().Totals(240), tenant, Nothing).Steps.ShouldHaveSingleItem();
+
+        step.Kind.ShouldBe(CorrectionKind.ReplaceStatement);
+        string.Join(' ', step.Insertions.Select(insertion => insertion.Text)).ShouldBe("The registered exporter declares origin.");
+    }
+
+    [Fact]
+    public void WhatHappensAboveTheLimitIsConfiguredPerDestination()
+    {
+        var tenant = PreferenceTenant(Printed, threshold: 1000m);
+        tenant = RexAboveTheLimit(tenant, "The registered exporter declares origin.") with
+        {
+            Preference = tenant.Preference with
+            {
+                AboveThresholdMode = PreferenceMode.MovementCertificate,
+                Statements = new Dictionary<string, string>(tenant.Preference.Statements) { ["RegisteredExporter.de"] = "The registered exporter declares origin." },
+            },
+        };
+        var swiss = tenant.DestinationCountries[0];
+
+        // The tenant says EUR.1, the destination says REX.
+        var withRex = tenant with { DestinationCountries = [swiss with { Preference = swiss.Preference! with { AboveThresholdMode = PreferenceMode.RegisteredExporter } }] };
+        var withoutOwn = tenant with { DestinationCountries = [swiss with { Preference = swiss.Preference! with { AboveThresholdMode = null } }] };
+
+        Plan(Invoice().Totals(240), withRex, Nothing).Steps.ShouldHaveSingleItem().Kind.ShouldBe(CorrectionKind.ReplaceStatement);
+        Plan(Invoice().Totals(240), withoutOwn, Nothing).Steps.ShouldHaveSingleItem().Kind.ShouldBe(CorrectionKind.RemoveStatement);
+    }
+
+    [Fact]
+    public void TheValueLimitCountsOriginatingGoodsOnly()
+    {
+        var tenant = PreferenceTenant(Printed, threshold: 1000m);
+        ZollAusfuhr.Domain.Invoices.Invoice Marked(ZollAusfuhr.Domain.Invoices.Invoice invoice, ZollAusfuhr.Domain.Invoices.PreferenceMark mark, string origin) => invoice with
+        {
+            Items = [.. invoice.Items.Select(item => item with { PreferenceMark = mark, Origin = Domain.ValueObjects.CountryCode.TryCreate(origin).Value })],
+        };
+
+        // The only item (1.234,50 EUR) is above the limit of 1.000 EUR while it is an originating good ...
+        Plan(Invoice().Totals(240), tenant, Nothing, invoice => Marked(invoice, ZollAusfuhr.Domain.Invoices.PreferenceMark.Preferential, "DE"))
+            .Steps.ShouldHaveSingleItem().Kind.ShouldBe(CorrectionKind.RemoveStatement);
+
+        // ... but not if it is marked non-preferential or comes from outside the EU: the statement stays.
+        Plan(Invoice().Totals(240), tenant, Nothing, invoice => Marked(invoice, ZollAusfuhr.Domain.Invoices.PreferenceMark.NonPreferential, "DE")).Steps.ShouldBeEmpty();
+        Plan(Invoice().Totals(240), tenant, Nothing, invoice => Marked(invoice, ZollAusfuhr.Domain.Invoices.PreferenceMark.Preferential, "CN")).Steps.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void FreightDoesNotCountForTheValueLimit()
+    {
+        var tenant = PreferenceTenant(Printed, threshold: 1500m);
+
+        var plan = Plan(Invoice().Totals(240), tenant, Nothing, invoice => invoice with { Freight = Domain.ValueObjects.Money.Euro(5000m) });
+
+        plan.Steps.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void TheValueLimitIsCheckedInEuroForAForeignCurrencyInvoice()
     {
         var converter = new Domain.Currency.EuroConverter(
@@ -360,6 +435,15 @@ public sealed class CorrectionPlannerTests
 
     private static TextBuilder Invoice() => new TextBuilder().Header().Item(160, "1");
 
+    private static Tenant RexAboveTheLimit(Tenant tenant, string statement) => tenant with
+    {
+        Preference = tenant.Preference with
+        {
+            AboveThresholdMode = PreferenceMode.RegisteredExporter,
+            Statements = new Dictionary<string, string>(tenant.Preference.Statements) { ["RegisteredExporter.de"] = statement },
+        },
+    };
+
     private static Tenant PreferenceTenant(string? statement, decimal threshold = 6000m) => WithPreference() with
     {
         Preference = new PreferenceSettings
@@ -384,7 +468,7 @@ public sealed class CorrectionPlannerTests
             extracted = extracted with { Invoice = change(extracted.Invoice) };
         }
 
-        return new CorrectionPlanner(new FixedWidthMeasurer()).Plan(extracted, [extracted], document.Pages, tenant, TestLayout.Profile, input);
+        return new CorrectionPlanner(new FixedWidthMeasurer()).Plan(extracted, [extracted], document.Pages, tenant, TestLayout.Profile, input with { Global = EuGlobal });
     }
 
     /// <summary>Every character is 5 points wide at font size 9, as in the text builder.</summary>

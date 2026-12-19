@@ -92,14 +92,15 @@ public sealed class DeclarationExportTests : IDisposable
     [Fact]
     public async Task InvoiceWithWarningsIsExportedOnlyAfterTheUserAcceptsThemOnPurpose()
     {
-        // The sample with many items has the status "prüfen" (a warning), but nothing is missing.
-        (await Run(Pdf("many-items"), "--date", "2026-03-10")).ShouldBe(ExitCodes.ValidationErrors);
+        // The sample with a non-EU origin marked as preferential has the status "prüfen" (a warning) once packages and load carriers are given.
+        string[] given = ["--date", "2026-03-10", "--packages", "3", "--load-carriers", "1"];
+        (await Run(Pdf("non-eu-origin"), given)).ShouldBe(ExitCodes.ValidationErrors);
 
         Directory.Exists(OutputFolder).ShouldBeFalse();
         _out.ToString().ShouldContain("[Warnung]");
         _error.ToString().ShouldContain("--accept-warnings");
 
-        (await Run(Pdf("many-items"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.Ok);
+        (await Run(Pdf("non-eu-origin"), [.. given, "--accept-warnings"])).ShouldBe(ExitCodes.Ok);
 
         Directory.GetFiles(OutputFolder).ShouldHaveSingleItem();
     }

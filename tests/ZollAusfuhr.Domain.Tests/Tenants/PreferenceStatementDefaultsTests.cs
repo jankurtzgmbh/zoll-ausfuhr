@@ -74,6 +74,39 @@ public sealed class PreferenceStatementDefaultsTests
         issue.Field.ShouldBe("destinationCountries[0].preference.statement");
     }
 
+    [Fact]
+    public void AboveTheLimitTheModeOfTheTenantApplies()
+    {
+        var tenant = TenantSamples.Valid();
+
+        var (mode, language, statement) = PreferenceStatementDefaults.AboveThreshold(tenant, "CH");
+
+        mode.ShouldBe(PreferenceMode.MovementCertificate);
+        language.ShouldBe("de");
+        statement.ShouldBeNull();
+    }
+
+    [Fact]
+    public void AboveTheLimitTheModeOfTheDestinationWinsAndPrintsTheRegisteredExporterText()
+    {
+        var tenant = TenantSamples.Valid();
+        var swiss = tenant.DestinationCountries[0];
+        tenant = tenant with
+        {
+            DestinationCountries = [swiss with { Preference = swiss.Preference! with { AboveThresholdMode = PreferenceMode.RegisteredExporter } }, tenant.DestinationCountries[1]],
+            Preference = tenant.Preference with
+            {
+                Statements = new Dictionary<string, string>(tenant.Preference.Statements) { ["RegisteredExporter.de"] = "Der Ausführer (REX) erklärt ..." },
+            },
+        };
+
+        var (mode, language, statement) = PreferenceStatementDefaults.AboveThreshold(tenant, "CH");
+
+        mode.ShouldBe(PreferenceMode.RegisteredExporter);
+        language.ShouldBe("de");
+        statement.ShouldBe("Der Ausführer (REX) erklärt ...");
+    }
+
     private static Tenant WithSwissStatement(string statement)
     {
         var tenant = TenantSamples.Valid();

@@ -175,8 +175,9 @@ Preference mode per tenant and destination country:
 
 - Statement texts per tenant and language (DE/EN). A destination country can define its own text; it is the default statement for that country.
 - The user can change the statement for a single invoice; the change applies only to that invoice.
-- The value threshold for `WithoutAuthorisation` is a tenant setting.
-- `WithoutAuthorisation` above the threshold switches to `MovementCertificate` with a clear warning; any statement text is removed from the invoice.
+- The value threshold for `WithoutAuthorisation` is a tenant setting. It is measured on the **originating goods** of the declaration only, in euros and without freight (decision 2026-12-19). An item is originating unless the invoice marks it non-preferential (`NU`) or its origin is outside the EU; an item without mark or origin counts as originating. The check warns about an `EU` mark on goods of non-EU origin.
+- `WithoutAuthorisation` above the threshold switches, with a clear warning (`INV035`), to what is configured for the destination country (`aboveThresholdMode` of the destination, otherwise of the tenant): `RegisteredExporter` (the REX statement of the tenant in the language of the destination is printed) or `MovementCertificate` (any statement is removed from the invoice). It depends on the agreement; the United Kingdom, for example, has no EUR.1. The invoice-specific statement text replaces the default only below the threshold.
+- A destination with `MovementCertificate` fixed as its mode also has a printed statement removed from the invoice (decision 2026-12-19); `None` leaves the invoice as printed.
 - Items marked non-preferential must be identifiable on the invoice ("unless otherwise indicated").
 
 ### 8.1 EUR.1 (later phase)

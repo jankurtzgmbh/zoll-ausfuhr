@@ -67,6 +67,27 @@ public sealed class JsonTenantRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task DestinationModeAboveTheThresholdRoundTrips()
+    {
+        var repository = Repository();
+        var tenant = (await repository.LoadAsync(Muster, CancellationToken.None)).Value.Value;
+        var first = tenant.DestinationCountries[0];
+        var changed = tenant with
+        {
+            DestinationCountries = [first with { Preference = first.Preference! with { AboveThresholdMode = PreferenceMode.RegisteredExporter } }],
+            Preference = tenant.Preference with
+            {
+                Statements = new Dictionary<string, string>(tenant.Preference.Statements) { ["RegisteredExporter.de"] = "Der Ausführer (REX) erklärt ..." },
+            },
+        };
+
+        (await repository.SaveAsync(changed, 1, CancellationToken.None)).IsSuccess.ShouldBeTrue();
+        var reloaded = (await repository.LoadAsync(Muster, CancellationToken.None)).Value.Value;
+
+        reloaded.DestinationCountries[0].Preference!.AboveThresholdMode.ShouldBe(PreferenceMode.RegisteredExporter);
+    }
+
+    [Fact]
     public async Task SaveWithStaleRevisionIsAConflict()
     {
         var repository = Repository();

@@ -14,8 +14,9 @@ internal static class PreferenceRules
 {
     public static void Check(Declaration declaration, Tenant tenant, GlobalSettings global, EuroConverter converter, Findings findings)
     {
-        // The threshold is in euros. Without a rate (reported as INV044) the value is unknown and the threshold is not checked.
-        var value = TotalsRules.ValueInEuro(declaration, converter);
+        // The threshold is in euros and counts the originating goods only. Without a rate (reported as INV044) the value is unknown
+        // and the threshold is not checked.
+        var value = TotalsRules.OriginValueInEuro(declaration, converter, global);
         for (var position = 0; position < declaration.Indices.Count; position++)
         {
             var index = declaration.Indices[position];
@@ -35,49 +36,74 @@ internal static class PreferenceRules
     }
 
     /// <summary>
-    /// Returns whether the value of a declaration is above the threshold of the statement without authorisation, so that a movement
-    /// certificate replaces the statement (specification 8). The check, the correction plan and the export log use this one rule.
+    /// Returns whether the value of the originating goods of a declaration is above the threshold of the statement without authorisation
+    /// (specification 8). The check, the correction plan and the export log use this one rule.
     /// </summary>
     /// <param name="mode">The preference mode of the destination country.</param>
-    /// <param name="valueInEuro">The value of the declaration in euros; <see langword="null"/> if unknown (no rate).</param>
+    /// <param name="valueInEuro">The value of the originating goods in euros; <see langword="null"/> if unknown (no rate).</param>
     /// <param name="tenant">The tenant with the threshold.</param>
     /// <returns><see langword="true"/> if the threshold applies and is exceeded.</returns>
     internal static bool AboveThreshold(PreferenceMode mode, decimal? valueInEuro, Tenant tenant) =>
         mode == PreferenceMode.WithoutAuthorisation && tenant.Preference.ValueThresholdEur is > 0m && valueInEuro > tenant.Preference.ValueThresholdEur;
 
-    /// <summary>Returns the preference mode that applies to a declaration: the mode of the country, or a movement certificate above the threshold.</summary>
-    /// <param name="mode">The preference mode of the destination country.</param>
-    /// <param name="valueInEuro">The value of the declaration in euros; <see langword="null"/> if unknown.</param>
-    /// <param name="tenant">The tenant with the threshold.</param>
-    /// <returns>The mode in effect.</returns>
-    internal static PreferenceMode Effective(PreferenceMode mode, decimal? valueInEuro, Tenant tenant) =>
-        AboveThreshold(mode, valueInEuro, tenant) ? PreferenceMode.MovementCertificate : mode;
+    /// <summary>
+    /// Returns what applies to a declaration to a destination country: the rule of the country or, above the value limit of the statement
+    /// without authorisation, what is configured for that country (REX statement or movement certificate).
+    /// </summary>
+    /// <param name="tenant">The tenant.</param>
+    /// <param name="country">The ISO code of the destination country.</param>
+    /// <param name="valueInEuro">The value of the originating goods in euros; <see langword="null"/> if unknown.</param>
+    /// <returns>The preference that applies.</returns>
+    internal static ResolvedPreference Resolve(Tenant tenant, string country, decimal? valueInEuro)
+    {
+        var (mode, language, statement) = PreferenceStatementDefaults.For(tenant, country);
+        if (!AboveThreshold(mode, valueInEuro, tenant))
+        {
+            return new ResolvedPreference(mode, language, statement, false);
+        }
+
+        var above = PreferenceStatementDefaults.AboveThreshold(tenant, country);
+        return new ResolvedPreference(above.Mode, above.Language, above.Statement, true);
+    }
 
     private static bool StatementApplies(ExtractedInvoice extracted, string country, decimal? value, Tenant tenant, int index, Findings findings)
     {
-        var (mode, _, _) = PreferenceStatementDefaults.For(tenant, country);
+        var resolved = Resolve(tenant, country, value);
         var printed = extracted.PrintedPreferenceStatement is not null;
-        var threshold = tenant.Preference.ValueThresholdEur;
-        if (AboveThreshold(mode, value, tenant))
+        var prints = PreferenceSettings.RequiresStatement(resolved.Mode);
+        if (resolved.AboveThreshold)
         {
-            // Above the threshold the statement is replaced by a movement certificate (specification 8).
-            findings.Add(InvoiceIssues.PreferenceAboveThreshold, index, InvoiceFieldNames.PreferenceStatement, value!.Value, threshold!.Value);
-            if (printed)
+            findings.Add(
+                InvoiceIssues.PreferenceAboveThreshold, index, InvoiceFieldNames.PreferenceStatement,
+                value!.Value, tenant.Preference.ValueThresholdEur!.Value, Instead(resolved.Mode));
+        }
+
+        if (!prints)
+        {
+            // A movement certificate replaces the statement, whether the tenant fixed it for the country or the value limit is exceeded
+            // (specification 8): a statement that is printed anyway is removed.
+            if (printed && resolved.Mode != PreferenceMode.None)
             {
                 findings.Add(InvoiceIssues.PreferenceStatementWillBeRemoved, index, InvoiceFieldNames.PreferenceStatement);
             }
 
-            return false;
+            return printed && resolved.Mode == PreferenceMode.None;
         }
 
-        var applies = PreferenceSettings.RequiresStatement(mode);
-        if (applies && !printed)
+        if (!printed)
         {
             findings.Add(InvoiceIssues.PreferenceStatementNotPrinted, index, InvoiceFieldNames.PreferenceStatement);
         }
 
-        return applies || printed;
+        return true;
     }
+
+    private static string Instead(PreferenceMode mode) => mode switch
+    {
+        PreferenceMode.RegisteredExporter => "die Erklärung des registrierten Ausführers (REX)",
+        PreferenceMode.MovementCertificate => "ein Präferenznachweis (EUR.1)",
+        _ => "keine Präferenzerklärung",
+    };
 
     private static void CheckItems(Invoice invoice, int index, GlobalSettings global, Findings findings)
     {
@@ -104,3 +130,10 @@ internal static class PreferenceRules
         }
     }
 }
+
+/// <summary>What applies to a declaration with respect to preference.</summary>
+/// <param name="Mode">The mode in effect.</param>
+/// <param name="Language">The language of the statement.</param>
+/// <param name="Statement">The default statement of the mode, or <see langword="null"/> if the mode prints none or no text exists.</param>
+/// <param name="AboveThreshold"><see langword="true"/> if the value limit of the statement without authorisation is exceeded.</param>
+internal readonly record struct ResolvedPreference(PreferenceMode Mode, string Language, string? Statement, bool AboveThreshold);

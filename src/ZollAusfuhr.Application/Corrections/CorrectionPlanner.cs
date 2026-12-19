@@ -212,19 +212,15 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
             return;
         }
 
-        var (mode, _, defaultText) = PreferenceStatementDefaults.For(context.Tenant, country.Value);
         var printed = context.Target.Sources.Where(source => source.Field == InvoiceFieldNames.PreferenceStatement).ToList();
-        // The limit is in euros: the value in the invoice currency is converted like in the check; without a rate the value is unknown.
-        var value = TotalsRules.ValueInEuro(new Declaration([], context.Declaration), context.Input.Converter);
-        if (PreferenceRules.AboveThreshold(mode, value, context.Tenant))
+        // The limit is in euros and counts the originating goods only: the value is converted like in the check; without a rate it is unknown.
+        var value = TotalsRules.OriginValueInEuro(new Declaration([], context.Declaration), context.Input.Converter, context.Input.Global);
+        var resolved = PreferenceRules.Resolve(context.Tenant, country.Value, value);
+        if (!PreferenceSettings.RequiresStatement(resolved.Mode))
         {
-            // Above the threshold a movement certificate replaces the statement (specification 8).
-            if (printed.Count > 0 && !BoundaryClear(context))
-            {
-                return;
-            }
-
-            if (printed.Count > 0)
+            // A movement certificate replaces the statement (specification 8), whether it is fixed for the country or the value limit is
+            // exceeded and EUR.1 is configured for it: a printed statement is removed. Without preference the invoice stays as printed.
+            if (resolved.Mode == PreferenceMode.MovementCertificate && printed.Count > 0 && BoundaryClear(context))
             {
                 Add(context, CorrectionKind.RemoveStatement, printed.Select(source => Removal(source)).ToList(), []);
             }
@@ -232,12 +228,9 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
             return;
         }
 
-        if (!PreferenceSettings.RequiresStatement(mode))
-        {
-            return;
-        }
-
-        var wanted = string.IsNullOrWhiteSpace(invoice.PreferenceStatementOverride) ? defaultText : invoice.PreferenceStatementOverride;
+        // The text of the invoice only replaces the default below the limit; above it the statement of the registered exporter applies.
+        var defaultText = resolved.Statement;
+        var wanted = string.IsNullOrWhiteSpace(invoice.PreferenceStatementOverride) || resolved.AboveThreshold ? defaultText : invoice.PreferenceStatementOverride;
         if (string.IsNullOrWhiteSpace(wanted))
         {
             context.Issues.Add(CorrectionIssues.StatementTextMissing.For(InvoiceFieldNames.PreferenceStatement, country.Value));

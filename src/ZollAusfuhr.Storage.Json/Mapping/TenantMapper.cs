@@ -114,6 +114,7 @@ internal static class TenantMapper
                 dto.Preference.Language ?? string.Empty)
             {
                 Statement = string.IsNullOrWhiteSpace(dto.Preference.Statement) ? null : dto.Preference.Statement,
+                AboveThresholdMode = dto.Preference.AboveThresholdMode,
             },
         Remark = dto.Remark ?? string.Empty,
     };
@@ -131,6 +132,7 @@ internal static class TenantMapper
                 Mode = destination.Preference.Mode,
                 Language = destination.Preference.Language,
                 Statement = destination.Preference.Statement,
+                AboveThresholdMode = destination.Preference.AboveThresholdMode,
             },
         Remark = destination.Remark,
     };

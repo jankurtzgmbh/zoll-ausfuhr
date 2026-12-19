@@ -83,7 +83,7 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | INV032 | Warning | An item of non-EU origin is not marked as non-preferential although a preference statement applies. |
 | INV033 | Warning | An item of non-EU origin is marked as preferential although a preference statement applies. |
 | INV034 | Info | A preference statement applies but the invoice does not print one; it is added when the invoice is corrected. |
-| INV035 | Warning | The value exceeds the threshold for the statement without authorisation; a movement certificate is required instead. |
+| INV035 | Warning | The value of the originating goods exceeds the threshold for the statement without authorisation; what the destination country has configured applies instead (REX statement or movement certificate EUR.1). |
 | INV036 | Info | The invoice prints a preference statement that is removed when the invoice is corrected. |
 | INV037 | Warning | Importer and delivery address are in different countries. |
 | INV038 | Info | Value and gross mass are small enough for a simplified procedure. |
@@ -136,7 +136,7 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | TEN023 | Error | The mode of transport is not a single digit. |
 | TEN024 | Error | A statement text required by a preference mode in use is missing. |
 | TEN025 | Error | Preference without authorisation is used but no value threshold is set. |
-| TEN026 | Error | The mode above the threshold prints a statement (must be movement certificate or none). |
+| TEN026 | Error | The mode above the threshold (tenant or destination country) is not registered exporter (REX), movement certificate or none. |
 | TEN027 | Error | A statement language other than `de` or `en` is used. |
 | TEN028 | Error | The presentation settings are inconsistent. |
 | TEN029 | Error | The freight item pattern is not a valid regular expression. |

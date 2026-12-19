@@ -9,4 +9,6 @@ internal sealed record DestinationPreferenceDto
     public string? Language { get; init; }
 
     public string? Statement { get; init; }
+
+    public PreferenceMode? AboveThresholdMode { get; init; }
 }

@@ -17,6 +17,16 @@ internal static class PreferenceRules
         foreach (var (rule, field) in used)
         {
             ValidateRule(rule, field, preference, issues);
+            if (rule.Mode == PreferenceMode.WithoutAuthorisation)
+            {
+                // Above the limit the statement of the registered exporter is printed: its text must exist in the language of the destination.
+                var above = rule.AboveThresholdMode ?? preference.AboveThresholdMode;
+                issues.AddIf(
+                    above == PreferenceMode.RegisteredExporter && string.IsNullOrWhiteSpace(preference.StatementFor(above, rule.Language)),
+                    TenantIssues.PreferenceStatementMissing,
+                    field,
+                    PreferenceSettings.StatementKey(above, rule.Language));
+            }
         }
 
         var withoutAuthorisation = used.Any(u => u.Rule.Mode == PreferenceMode.WithoutAuthorisation);
@@ -25,10 +35,24 @@ internal static class PreferenceRules
             TenantIssues.PreferenceThresholdMissing,
             "preference.valueThresholdEur");
         issues.AddIf(
-            PreferenceSettings.RequiresStatement(preference.AboveThresholdMode),
+            !AllowedAboveThreshold(preference.AboveThresholdMode),
             TenantIssues.AboveThresholdModeInvalid,
             "preference.aboveThresholdMode");
+        for (var index = 0; index < tenant.DestinationCountries.Count; index++)
+        {
+            if (tenant.DestinationCountries[index].Preference?.AboveThresholdMode is { } above)
+            {
+                issues.AddIf(
+                    !AllowedAboveThreshold(above),
+                    TenantIssues.AboveThresholdModeInvalid,
+                    $"destinationCountries[{index}].preference.aboveThresholdMode");
+            }
+        }
     }
+
+    // Above the limit a registered exporter's statement (REX) or a movement certificate applies; the other statements need no value limit or an authorisation.
+    private static bool AllowedAboveThreshold(PreferenceMode mode) =>
+        mode is PreferenceMode.RegisteredExporter or PreferenceMode.MovementCertificate or PreferenceMode.None;
 
     private static IEnumerable<(DestinationPreference Rule, string Field)> UsedRules(Tenant tenant)
     {
