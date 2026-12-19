@@ -5,6 +5,8 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- Free-text notes of an invoice PDF are read like printed text on the line they overlap (within 15 pt), as the previous solution did for the gross mass including load carriers
+- The check for text that is not painted (`Document_HiddenText`) applies to the place of a removal only; white space is ignored. Real invoices clip every text box, so a trailing space or comma outside a clip blocked every correction of the page
 - A layout profile can name the currency of amounts that print none (`defaultCurrency`, `LAY014`); without it such an amount is unreadable. The program no longer assumes EUR on its own
 - Negative line values stop the check and the export (`INV045`, `EXP015`); a gross mass below the sum of the net masses stops the export (`EXP016`)
 - Packages given by hand must match the packages the invoices print, otherwise the export stops (`EXP017`); the invoice keeps its printed number
@@ -81,3 +83,6 @@ All notable changes to this project are documented in this file. The format foll
 - `declaration export` warns when an invoice number is in the export log already (`EXP013`, to be accepted with `--accept-warnings`); an unreadable log stops the export instead of hiding earlier exports
 - `declaration export` remembers the items of the exported invoices (item memory, as `invoice learn`) and an exit customs office typed in for a destination country without one; a country with settings is never changed this way. If the log or the memory cannot be updated after the files were written, the command says so and exits with 1
 - `declaration export --accept-warnings`: a declaration with warnings (status "prüfen", or a presentation date without working day or far ahead) is written only when the user accepts the warnings on purpose; information does not need to be accepted (provisional decision)
+
+### Fixed
+- The gross mass in the totals and the gross mass including load carriers are placed on the baseline of the printed word itself, not of the line: a line that holds words of another column (a printed statement beside the totals) put the new number 2 pt too high, so that it was not read back and the correction was refused

@@ -104,11 +104,34 @@ internal static class PdfTextWriter
         }
     }
 
+    private static ShownGlyph? HiddenAtRemoval(IReadOnlyList<ShownGlyph> glyphs, List<TextRemoval> removals)
+    {
+        foreach (var removal in removals)
+        {
+            var there = glyphs.Where(glyph => !string.IsNullOrWhiteSpace(glyph.Text) && IsNear(glyph, removal)).ToList();
+            var hidden = there.Where(glyph => glyph.Hidden is not null).ToList();
+            if (hidden.Count > 0 && hidden.Count * 2 >= there.Count)
+            {
+                return hidden[0];
+            }
+        }
+
+        return null;
+    }
+
+    // The same place test as GlyphMatcher: a glyph there could be taken for, or hide behind, the text to be removed.
+    private static bool IsNear(ShownGlyph glyph, TextRemoval removal) =>
+        glyph.Center >= removal.Left - Tolerance && glyph.Center <= removal.Right + Tolerance
+        && Math.Abs(glyph.Baseline - removal.Baseline) <= Tolerance;
+
     private static Result<PagePlan> PlanPage(PageContent page, List<TextRemoval> removals, List<TextInsertion> insertions, string name, IFontSource fonts)
     {
         // Text that is read but not seen (an OCR layer under a scan, text outside its clip, transparent text): what the reader
         // read is then not what the page shows, and removing it would leave the printed text standing.
-        if (page.Glyphs.FirstOrDefault(glyph => glyph.Hidden is not null) is { } hidden)
+        // Only text in the place of a removal matters: a hidden glyph elsewhere (a space or a comma that a text box clips at its line end)
+        // changes neither what is removed nor what the page shows there. White space paints nothing. At a place where at least half of the
+        // letters are not painted, what was read is not what is shown (an OCR layer under a scan), and the removal would not remove what is seen.
+        if (HiddenAtRemoval(page.Glyphs, removals) is { } hidden)
         {
             var error = OperationError.Create(ErrorKind.Unsupported, DocumentMessageKeys.HiddenText, name, page.Number);
             return error with { Detail = $"\"{hidden.Text}\" at {Number(hidden.Left)}/{Number(hidden.Baseline)}: {hidden.Hidden}." };

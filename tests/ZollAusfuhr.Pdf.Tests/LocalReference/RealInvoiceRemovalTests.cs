@@ -42,9 +42,16 @@ public sealed class RealInvoiceRemovalTests
 
         var bytes = await File.ReadAllBytesAsync(file, TestContext.Current.CancellationToken);
         var failures = new List<string>();
+        using var document = UglyToad.PdfPig.PdfDocument.Open(bytes);
         foreach (var page in text.Value.Pages)
         {
-            var words = page.Lines.SelectMany(line => line.Words).ToList();
+            // The words of a free-text note are read like printed text but are no part of the page content.
+            var notes = document.GetPage(page.Number).GetAnnotations()
+                .Where(note => note.Type == UglyToad.PdfPig.Annotations.AnnotationType.FreeText).Select(note => note.Rectangle).ToList();
+            var words = page.Lines.SelectMany(line => line.Words)
+                .Where(word => !notes.Exists(note => word.Left >= note.Left - 1 && word.Right <= note.Right + 1
+                    && page.Height - word.Top >= note.Bottom - 1 && page.Height - word.Top <= note.Top + 1))
+                .ToList();
             for (var i = 0; i < words.Count; i++)
             {
                 var word = words[i];
