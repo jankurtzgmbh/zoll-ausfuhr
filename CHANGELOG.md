@@ -5,11 +5,10 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- Release workflow that builds the Windows binaries and signs them with Artifact Signing (Authenticode, timestamped); it runs only for version tags or by hand and waits for approval in the `signing` environment
 - PDF writer, first part: printed text is removed from an invoice by taking the glyphs out of the content stream, the change is appended as an incremental update and checked by reading the file again (`Document_TextNotFound`, `Document_NotCorrectable`, `Document_CorrectionCheckFailed`); text is measured in the font of the printed word (ADR 0007, `docs/pdf-writer.md`)
 - PDF writer, second part: new text is written in the font of the page if the page already shows all its characters, otherwise the whole line in Noto Sans, embedded as a subset with Identity-H and ToUnicode; removals and insertions of a whole correction plan go into one incremental update and every new glyph is checked at its place (`PdfCorrectionWriter`, `Document_TextNotWritable`). The OFL licence text of Noto Sans is shipped with the application (`licenses/NotoSans-OFL.txt`)
-
 - PDF writer, third part: every corrected file is checked a second time by code that does not share the writer's (`CorrectedPdfVerifier`): the original bytes are kept, the appended cross-reference section is well formed and names the right objects, only the pages of the plan are replaced, the file opens in strict mode if the original does, and the text read again matches the plan and the original (`CorrectionOutcomeCheck`). Fuzz tests feed writer and verifier with damaged files
-
 - Export complete: `declaration export` now writes the declaration file(s) and the corrected invoice PDF as one unit (all files go to temporary files first and are moved to their names only when every one is complete), and the export log names the corrected file (`invoiceFileName`). The corrected file is read again with the layout profile and its invoice values are compared with the declaration and with the original (`Export_CorrectedInvoiceDiffers`); the file is checked against the text that was validated (`Export_DocumentChanged`). A corrected invoice that exists already is kept, the new one gets `_2`, `_3`, … (`docs/export.md`)
 - The licence texts of PdfPig, Noto Sans and this project and `THIRD-PARTY-NOTICES.md` are part of the build output (folder `licenses`) of the CLI and the desktop program
 
