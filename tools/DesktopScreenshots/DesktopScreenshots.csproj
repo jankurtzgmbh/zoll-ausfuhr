@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>ZollAusfuhr.Tools.DesktopScreenshots</RootNamespace>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ZollAusfuhr.Desktop\ZollAusfuhr.Desktop.csproj" />
+  </ItemGroup>
+</Project>

@@ -17,11 +17,18 @@ using ZollAusfuhr.Pdf.Writing;
 using ZollAusfuhr.Rates.Zoll;
 using ZollAusfuhr.Storage.Json;
 
-namespace ZollAusfuhr.Cli;
+namespace ZollAusfuhr.Composition;
 
-/// <summary>Composition root: wires ports to their JSON adapters.</summary>
-internal static class ServiceRegistration
+/// <summary>
+/// Wires the ports to their adapters. The command line and the desktop application use the same services,
+/// so both hosts behave alike; a host only adds its own front end (commands, presenters, forms).
+/// </summary>
+public static class ServiceRegistration
 {
+    /// <summary>Registers all services of the application for the configuration folder <paramref name="configRoot"/>.</summary>
+    /// <param name="services">The service collection of the host.</param>
+    /// <param name="configRoot">The configuration folder (global settings, tenants, layouts).</param>
+    /// <returns>The same service collection.</returns>
     public static IServiceCollection AddZollAusfuhr(this IServiceCollection services, string configRoot)
     {
         services.AddSingleton<TimeProvider>(BerlinTimeProvider.Instance);

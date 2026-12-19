@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>ZollAusfuhr.Desktop.Presentation</RootNamespace>
+    <AssemblyName>ZollAusfuhr.Desktop.Presentation</AssemblyName>
+    <!-- Presenters and screen state of the desktop application, without any reference to WinForms, so that they are tested on every platform. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ZollAusfuhr.Application\ZollAusfuhr.Application.csproj" />
+  </ItemGroup>
+</Project>

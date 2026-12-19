@@ -67,6 +67,17 @@ dotnet run --project src/ZollAusfuhr.Cli -- declaration export samples/invoices/
 
 Exit codes: 0 success, 1 validation errors or unreadable configuration, 2 invalid command line, 3 not implemented yet, 4 export published but a later step failed (do not repeat; see `docs/export.md`), 70 unexpected error, 130 cancelled. Set `ZOLLAUSFUHR_DEBUG=1` to print technical details of an unexpected error.
 
+## Desktop application
+
+The WinForms application is being built step by step (version 0.3.0). For now it opens an empty main window; it takes the configuration folder like the command line (`--config` or `ZOLLAUSFUHR_CONFIG`) and needs Windows.
+
+```
+dotnet run --project src/ZollAusfuhr.Desktop -- --config samples/config
+dotnet run --project tools/DesktopScreenshots -- artifacts/screenshots
+```
+
+The second line saves a screenshot of every form in fixed states (`docs/ui-guidelines.md` section 7); CI uploads them as the artifact `desktop-screenshots`.
+
 ## License
 
 Copyright 2026 Jan Kurtz GmbH. Licensed under the [Apache License 2.0](LICENSE).

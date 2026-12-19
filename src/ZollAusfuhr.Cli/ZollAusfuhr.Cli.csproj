@@ -19,9 +19,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ZollAusfuhr.Application\ZollAusfuhr.Application.csproj" />
-    <ProjectReference Include="..\ZollAusfuhr.Pdf\ZollAusfuhr.Pdf.csproj" />
     <ProjectReference Include="..\ZollAusfuhr.Export.ZAtlas\ZollAusfuhr.Export.ZAtlas.csproj" />
-    <ProjectReference Include="..\ZollAusfuhr.Rates.Zoll\ZollAusfuhr.Rates.Zoll.csproj" />
-    <ProjectReference Include="..\ZollAusfuhr.Storage.Json\ZollAusfuhr.Storage.Json.csproj" />
+    <!-- The adapters (PDF, storage, exchange rates) come in through the shared composition, the same as for the desktop application. -->
+    <ProjectReference Include="..\ZollAusfuhr.Composition\ZollAusfuhr.Composition.csproj" />
   </ItemGroup>
 </Project>

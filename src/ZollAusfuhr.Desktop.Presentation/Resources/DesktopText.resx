@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="App_Name" xml:space="preserve"><value>Zoll-Ausfuhr</value></data>
+  <data name="Main_WindowTitle" xml:space="preserve"><value>Zoll-Ausfuhr {0}</value></data>
+  <data name="Main_EmptyHeading" xml:space="preserve"><value>Die Desktop-Oberfläche ist im Aufbau.</value></data>
+  <data name="Main_EmptyText" xml:space="preserve"><value>Bis dahin prüfen und exportieren Sie Rechnungen mit der Kommandozeile.</value></data>
+  <data name="Main_ConfigFound" xml:space="preserve"><value>Konfiguration: {0}</value></data>
+  <data name="Main_ConfigFolderMissing" xml:space="preserve"><value>Konfigurationsordner nicht gefunden, bitte Pfad prüfen: {0}</value></data>
+  <data name="Main_ConfigNotSet" xml:space="preserve"><value>Kein Konfigurationsordner angegeben. Bitte das Programm mit Konfigurationsordner starten.</value></data>
+  <data name="Main_ConfigHowTo" xml:space="preserve"><value>Den Konfigurationsordner nennt die Startangabe {0} &lt;Ordner&gt; oder die Umgebungsvariable {1}.</value></data>
+  <data name="Main_UnknownOptions" xml:space="preserve"><value>Eine Startangabe wurde nicht erkannt.</value></data>
+  <data name="Main_UnknownOptionsDetail" xml:space="preserve"><value>Nicht erkannte Startangaben: {0}</value></data>
+  <data name="Main_Version" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="Main_HeaderName" xml:space="preserve"><value>Kopfzeile</value></data>
+  <data name="Main_ContentName" xml:space="preserve"><value>Inhalt</value></data>
+  <data name="Main_StatusBarName" xml:space="preserve"><value>Statusleiste</value></data>
+  <data name="Main_StatusProblemSymbolName" xml:space="preserve"><value>Hinweis</value></data>
+  <data name="Main_SeparatorName" xml:space="preserve"><value>Trennlinie</value></data>
+  <data name="Symbol_Problem" xml:space="preserve"><value>⚠</value></data>
+  <data name="Error_Heading" xml:space="preserve"><value>Ein unerwarteter Fehler ist aufgetreten.</value></data>
+  <data name="Error_TextContinue" xml:space="preserve"><value>Der letzte Vorgang wurde abgebrochen. Sie können weiterarbeiten. Tritt der Fehler wieder auf, beenden Sie das Programm und geben Sie die Details an die IT weiter.</value></data>
+  <data name="Error_TextExit" xml:space="preserve"><value>Das Programm muss beendet werden. Bitte starten Sie es neu. Tritt der Fehler wieder auf, geben Sie die Details an die IT weiter.</value></data>
+  <data name="Error_ShowDetails" xml:space="preserve"><value>Details anzeigen</value></data>
+  <data name="Error_HideDetails" xml:space="preserve"><value>Details ausblenden</value></data>
+  <data name="Error_Continue" xml:space="preserve"><value>Weiterarbeiten</value></data>
+  <data name="Error_Exit" xml:space="preserve"><value>Programm beenden</value></data>
+</root>

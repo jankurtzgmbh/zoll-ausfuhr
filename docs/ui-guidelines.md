@@ -57,3 +57,42 @@ The user interface is German. These guidelines describe layout, behaviour and wo
 - All controls have accessible names; icons have tooltips.
 - Contrast ratio ≥ 4.5:1 for text.
 - Fully operable without mouse.
+
+## 7. Rules for every screen
+
+These rules carry the principles of the UI skills `baseline-ui`, `fixing-accessibility` and `improve-ui` ([ibelick/ui-skills](https://github.com/ibelick/ui-skills), MIT) over to WinForms. Only the principles are taken, not the web technology.
+
+| Rule (source) | In WinForms |
+|---|---|
+| One accent per view (baseline-ui) | The neutral blue only for the one primary action of a window („Exportieren …“, „Export freigeben“), via `Theme.StylePrimary`; everything else stays grey (`Theme.StyleSecondary`) |
+| No gradients, glow or animation without a reason (baseline-ui) | Flat surfaces, no animation; progress only as a bar |
+| Errors next to where they happen (baseline-ui) | Finding symbol at the field with a tooltip; the list „Prüfung“ in addition |
+| Own dialog to confirm what cannot be undone (baseline-ui) | `TaskDialog` with German, named buttons („Export freigeben“, „Entfernen“); never `MessageBox` with „Yes/No“ |
+| Empty state with one clear next action (baseline-ui) | Lists, history, findings without entries: one sentence and one action |
+| Tabular numbers (baseline-ui `tabular-nums`) | Number columns right-aligned, German format, the same number of decimals |
+| Cut dense tables (baseline-ui `truncate`) | Cut with „…“ (`AutoEllipsis`), the whole text in the tooltip |
+| Loading is visible, never freeze (baseline-ui) | Loading, checking and export in the background with progress and „Abbrechen“ |
+| Never block paste (baseline-ui) | No interception of Ctrl+V in input fields |
+| Accessible names, keyboard, focus (fixing-accessibility) | `AccessibleName` on every control (a test checks every form), tab order tested per form, visible focus frame, shortcuts from section 4 |
+| Status never by colour alone (fixing-accessibility) | Symbol and word (bereit / prüfen / Daten fehlen / erzeugt) |
+| Contrast ≥ 4.5 : 1 (fixing-accessibility) | Colours only in `Palette` (`ZollAusfuhr.Desktop.Presentation/Theming`), mapped by `Theme`; a test checks every text colour on its backgrounds (`Palette.TextPairs`) |
+| Fixed spacing | 8 px grid (logical pixels), margins and padding only from `Spacing` |
+| Review with evidence, not taste (improve-ui) | See 7.2: at most three findings per PR, each with rule, screenshot and exactly one correction |
+
+### 7.1 Structure
+
+- `ZollAusfuhr.Desktop.Presentation` holds presenters and screen state, without WinForms (architecture test). It computes texts, status words, which finding belongs to which field and which button is enabled, and is tested with xUnit on every platform.
+- `ZollAusfuhr.Desktop` holds forms, controls and `Theme` only; forms lay out what a presenter computes and use no domain types (architecture test). Services come through `ZollAusfuhr.Composition`, the same wiring as the command line.
+- All texts are in `DesktopText.resx` (presentation project), none in form code.
+- An unexpected error shows a German task dialog with „Weiterarbeiten“ / „Programm beenden“ and the technical details behind „Details anzeigen“, instead of the crash window of Windows.
+
+### 7.2 Screenshots and UI review
+
+`tools/DesktopScreenshots` opens every form in fixed states with synthetic values and saves a PNG each (`dotnet run --project tools/DesktopScreenshots -- <folder>`); CI uploads them as the artifact `desktop-screenshots`. A new screen or state adds a scenario in `Scenarios.cs`. States per screen: empty, normal, a lot of data (long names, many rows), errors, warnings, loading. CI runs at 100 % scaling on a 1024 × 768 screen, so Windows makes larger windows only as big as the screen; the review at full size and at 150 % is done on a laptop.
+
+Before every desktop PR is pushed:
+
+1. Look at the screenshots of every changed screen.
+2. A finding needs three pieces of evidence: the **rule** (this document), the **screenshot** (file and place) and **exactly one correction**. Taste without a rule is not a finding.
+3. At most three findings, sorted by effect; fix them, take new screenshots, check again.
+4. The PR description has a section „UI review“ with the screenshots before and after.

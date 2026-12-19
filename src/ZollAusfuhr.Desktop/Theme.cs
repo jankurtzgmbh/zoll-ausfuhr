@@ -1,0 +1,65 @@
+using ZollAusfuhr.Desktop.Presentation.Theming;
+
+namespace ZollAusfuhr.Desktop;
+
+/// <summary>
+/// Colours, fonts and spacing of every form, taken from <see cref="Palette"/> and <see cref="Spacing"/>.
+/// Forms never use colour or spacing literals (<c>docs/ui-guidelines.md</c> 7).
+/// </summary>
+internal static class Theme
+{
+    public static Color Window { get; } = ToColor(Palette.Window);
+
+    public static Color Surface { get; } = ToColor(Palette.Surface);
+
+    public static Color Border { get; } = ToColor(Palette.Border);
+
+    public static Color Text { get; } = ToColor(Palette.Text);
+
+    public static Color TextMuted { get; } = ToColor(Palette.TextMuted);
+
+    public static Color Accent { get; } = ToColor(Palette.Accent);
+
+    public static Color AccentPressed { get; } = ToColor(Palette.AccentPressed);
+
+    public static Color TextOnAccent { get; } = ToColor(Palette.TextOnAccent);
+
+    public static Color StatusMissing { get; } = ToColor(Palette.StatusMissing);
+
+    /// <summary>Gets the font of normal text: Segoe UI 9 pt.</summary>
+    public static Font Body { get; } = new("Segoe UI", 9f, FontStyle.Regular, GraphicsUnit.Point);
+
+    /// <summary>Gets the font of headings inside a window.</summary>
+    public static Font Heading { get; } = new("Segoe UI Semibold", 12f, FontStyle.Regular, GraphicsUnit.Point);
+
+    /// <summary>Gets the font of the product or tenant name in the header.</summary>
+    public static Font HeaderTitle { get; } = new("Segoe UI Semibold", 14f, FontStyle.Regular, GraphicsUnit.Point);
+
+    /// <summary>Gets equal padding of <paramref name="units"/> logical pixels on all sides.</summary>
+    public static Padding All(int units) => new(units);
+
+    /// <summary>Gives <paramref name="button"/> the look of the one primary action of a window: the accent.</summary>
+    public static void StylePrimary(Button button)
+    {
+        ArgumentNullException.ThrowIfNull(button);
+        button.FlatStyle = FlatStyle.Flat;
+        button.BackColor = Accent;
+        button.ForeColor = TextOnAccent;
+        button.FlatAppearance.BorderColor = Accent;
+        button.FlatAppearance.MouseDownBackColor = AccentPressed;
+        button.FlatAppearance.MouseOverBackColor = AccentPressed;
+        button.Padding = new Padding(Spacing.Small, Spacing.Half, Spacing.Small, Spacing.Half);
+        button.AutoSize = true;
+    }
+
+    /// <summary>Gives <paramref name="button"/> the neutral look of every other action.</summary>
+    public static void StyleSecondary(Button button)
+    {
+        ArgumentNullException.ThrowIfNull(button);
+        button.FlatStyle = FlatStyle.System;
+        button.Padding = new Padding(Spacing.Small, Spacing.Half, Spacing.Small, Spacing.Half);
+        button.AutoSize = true;
+    }
+
+    public static Color ToColor(Rgb rgb) => Color.FromArgb(rgb.R, rgb.G, rgb.B);
+}

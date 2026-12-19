@@ -1,0 +1,69 @@
+namespace ZollAusfuhr.Desktop.Presentation.Theming;
+
+/// <summary>
+/// The one colour scheme of the desktop application (<c>docs/ui-guidelines.md</c> section 2): white and light grey
+/// surfaces, dark grey text, one neutral blue for the primary action and the focus. The same for every tenant.
+/// The desktop maps these values to drawing colours in its <c>Theme</c>; nothing else defines colours.
+/// </summary>
+public static class Palette
+{
+    /// <summary>Background of windows, lists and input fields.</summary>
+    public static readonly Rgb Window = Rgb.FromHex("#FFFFFF");
+
+    /// <summary>Background of the header, the side areas and the status bar.</summary>
+    public static readonly Rgb Surface = Rgb.FromHex("#F3F3F3");
+
+    /// <summary>Lines between areas and around fields. Decoration only, never the only sign of anything.</summary>
+    public static readonly Rgb Border = Rgb.FromHex("#D1D1D1");
+
+    /// <summary>Normal text.</summary>
+    public static readonly Rgb Text = Rgb.FromHex("#1F1F1F");
+
+    /// <summary>Secondary text: hints, captions, the status bar.</summary>
+    public static readonly Rgb TextMuted = Rgb.FromHex("#5C5C5C");
+
+    /// <summary>The accent: background of the one primary action per window, focus frame.</summary>
+    public static readonly Rgb Accent = Rgb.FromHex("#005FB8");
+
+    /// <summary>The accent while the primary action is pressed or hovered.</summary>
+    public static readonly Rgb AccentPressed = Rgb.FromHex("#004A8F");
+
+    /// <summary>Text on the accent.</summary>
+    public static readonly Rgb TextOnAccent = Rgb.FromHex("#FFFFFF");
+
+    /// <summary>Status „bereit“ (no findings). Always shown with symbol and word.</summary>
+    public static readonly Rgb StatusReady = Rgb.FromHex("#0E700E");
+
+    /// <summary>Status „prüfen“ (warnings). Always shown with symbol and word.</summary>
+    public static readonly Rgb StatusCheck = Rgb.FromHex("#8A5300");
+
+    /// <summary>Status „Daten fehlen“ (errors). Always shown with symbol and word.</summary>
+    public static readonly Rgb StatusMissing = Rgb.FromHex("#C42B1C");
+
+    /// <summary>Status „erzeugt“ (declaration created). Always shown with symbol and word.</summary>
+    public static readonly Rgb StatusCreated = Rgb.FromHex("#005FB8");
+
+    /// <summary>Gets every text colour on every background it is used on. Each pair must reach <see cref="Contrast.MinimumForText"/>.</summary>
+    public static IReadOnlyList<TextColourPair> TextPairs { get; } = BuildTextPairs();
+
+    private static List<TextColourPair> BuildTextPairs()
+    {
+        var pairs = new List<TextColourPair>
+        {
+            new("Primary action", TextOnAccent, Accent),
+            new("Primary action pressed", TextOnAccent, AccentPressed),
+        };
+        foreach (var (name, background) in new[] { ("window", Window), ("surface", Surface) })
+        {
+            pairs.Add(new($"Text on {name}", Text, background));
+            pairs.Add(new($"Muted text on {name}", TextMuted, background));
+            pairs.Add(new($"Status ready on {name}", StatusReady, background));
+            pairs.Add(new($"Status check on {name}", StatusCheck, background));
+            pairs.Add(new($"Status missing on {name}", StatusMissing, background));
+            pairs.Add(new($"Status created on {name}", StatusCreated, background));
+            pairs.Add(new($"Link on {name}", Accent, background));
+        }
+
+        return pairs;
+    }
+}

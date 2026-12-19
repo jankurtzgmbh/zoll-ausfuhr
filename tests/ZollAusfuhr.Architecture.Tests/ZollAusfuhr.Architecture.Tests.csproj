@@ -6,6 +6,8 @@
     <ProjectReference Include="..\..\src\ZollAusfuhr.Export.ZAtlas\ZollAusfuhr.Export.ZAtlas.csproj" />
     <ProjectReference Include="..\..\src\ZollAusfuhr.Rates.Zoll\ZollAusfuhr.Rates.Zoll.csproj" />
     <ProjectReference Include="..\..\src\ZollAusfuhr.Storage.Json\ZollAusfuhr.Storage.Json.csproj" />
+    <ProjectReference Include="..\..\src\ZollAusfuhr.Composition\ZollAusfuhr.Composition.csproj" />
+    <ProjectReference Include="..\..\src\ZollAusfuhr.Desktop.Presentation\ZollAusfuhr.Desktop.Presentation.csproj" />
     <ProjectReference Include="..\..\src\ZollAusfuhr.Desktop\ZollAusfuhr.Desktop.csproj" />
     <ProjectReference Include="..\..\src\ZollAusfuhr.Cli\ZollAusfuhr.Cli.csproj" />
   </ItemGroup>
