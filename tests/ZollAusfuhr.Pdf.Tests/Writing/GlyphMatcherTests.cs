@@ -49,5 +49,5 @@ public sealed class GlyphMatcherTests
     }
 
     private static IEnumerable<ShownGlyph> Glyphs(int operation, double left, string text) =>
-        text.Select((character, i) => new ShownGlyph(operation, 0, i, 1, -500, left + (i * 5), left + (i * 5) + 5, 100, character.ToString()));
+        text.Select((character, i) => new ShownGlyph(operation, 0, i, 1, -500, left + (i * 5), left + (i * 5) + 5, 100, character.ToString(), "F1", character, 0.5));
 }

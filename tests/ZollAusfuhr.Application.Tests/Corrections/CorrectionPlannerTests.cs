@@ -74,6 +74,21 @@ public sealed class CorrectionPlannerTests
     }
 
     [Fact]
+    public void ABlankJoinedToItsLabelIsFilledWhereTheUnderscoresStart()
+    {
+        var text = Invoice()
+            .Add(40, 240, "Net: 3,00 kg")
+            .Add(40, 252, "Bruttogewicht inkl. Ladungsträger:__________")
+            .Add(40, 264, "Packages: 2");
+        var tenant = Tenant(t => t with { Rules = t.Rules with { LoadCarrierWeightKg = 25m } });
+
+        var plan = Plan(text, tenant, new CorrectionInput { LoadCarriers = 2 });
+
+        // The word starts at 136 (two words and spaces in front); "Ladungsträger:" is 14 characters of 5 points.
+        plan.Steps.ShouldHaveSingleItem().Insertions.ShouldHaveSingleItem().Left.ShouldBe(136 + 70 + 2);
+    }
+
+    [Fact]
     public void MissingLineAndPackagesAreWrittenBelowTheLowestTotal()
     {
         var text = Invoice().Add(40, 240, "Gross: 4,00 kg").Add(40, 252, "Net: 3,00 kg");

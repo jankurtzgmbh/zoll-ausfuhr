@@ -22,23 +22,24 @@ public sealed class PdfTextMeasurerTests
     }
 
     [Fact]
-    public async Task ACharacterMissingFromTheFontStillHasAWidth()
+    public async Task ACharacterThePageDoesNotShowIsMeasuredInTheReplacementFont()
     {
         var text = await new PdfTextReader(new PdfReaderOptions(), TimeProvider.System).ReadAsync(Sample, TestContext.Current.CancellationToken);
         var word = text.Value.Pages[0].Lines[0].Words[0];
         using var measurer = await Open();
 
-        // The embedded subset holds only the glyphs the invoice uses; a Greek letter is certainly not among them.
-        measurer.Width(1, word.Left, word.Top, "\u03A9", 10).ShouldBeGreaterThan(0);
+        // The page shows no Greek letter, so the whole text is measured in the replacement font.
+        measurer.Width(1, word.Left, word.Top, "a\u03A9", 10).ShouldBe(10 * (ReplacementFont.Instance.Width('a') + ReplacementFont.Instance.Width('\u03A9')), 1e-9);
+        ReplacementFont.Instance.Width('\u03A9').ShouldBeGreaterThan(0);
     }
 
     [Fact]
-    public async Task WithoutTextAtThePlaceTheFontOfThePageIsUsed()
+    public async Task WithoutTextAtThePlaceTheFontOfThePageIsUsedAndWithoutPageTheReplacementFont()
     {
         using var measurer = await Open();
 
         measurer.Width(1, -100, -100, "abc", 10).ShouldBeGreaterThan(0);
-        measurer.Width(99, 0, 0, "abc", 10).ShouldBe(15);
+        measurer.Width(99, 0, 0, "abc", 10).ShouldBe(10 * "abc".Sum(ReplacementFont.Instance.Width), 1e-9);
     }
 
     [Fact]

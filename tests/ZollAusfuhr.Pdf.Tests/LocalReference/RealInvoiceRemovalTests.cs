@@ -48,8 +48,8 @@ public sealed class RealInvoiceRemovalTests
             for (var i = 0; i < words.Count; i++)
             {
                 var word = words[i];
-                var result = PdfTextRemover.Remove(
-                    bytes, [new TextRemoval(page.Number, word.Left, word.Right, word.Top, word.Text)], "invoice.pdf", new PdfReaderOptions());
+                var result = PdfTextWriter.Write(
+                    bytes, [new TextRemoval(page.Number, word.Left, word.Right, word.Top, word.Text)], [], "invoice.pdf", new PdfReaderOptions());
                 if (!result.IsSuccess)
                 {
                     failures.Add($"{Path.GetFileName(file)} page {page.Number} word {i + 1}: {result.Error!.MessageKey}");

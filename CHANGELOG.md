@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 - PDF writer, first part: printed text is removed from an invoice by taking the glyphs out of the content stream, the change is appended as an incremental update and checked by reading the file again (`Document_TextNotFound`, `Document_NotCorrectable`, `Document_CorrectionCheckFailed`); text is measured in the font of the printed word (ADR 0007, `docs/pdf-writer.md`)
+- PDF writer, second part: new text is written in the font of the page if the page already shows all its characters, otherwise the whole line in Noto Sans, embedded as a subset with Identity-H and ToUnicode; removals and insertions of a whole correction plan go into one incremental update and every new glyph is checked at its place (`PdfCorrectionWriter`, `Document_TextNotWritable`). The OFL licence text of Noto Sans is shipped with the application (`licenses/NotoSans-OFL.txt`)
+
+### Fixed
+- Correction plan: a load carrier blank that the reader joins to its label ("Ladungsträger:____") is filled where the underscores start, not over the label
 - Invoices in a foreign currency: the statistical value is converted to whole euros with the customs exchange rate of the month of the export (fetched online at every check and export); the value limit of the preference statement and the tolerance of the value sum are compared in euros; a missing rate stops the export (`INV044`, `EXP014`)
 - Specification, coding, UI and security guidelines
 - Specification: automatic presentation date proposal with cut-off time and working-day calendar

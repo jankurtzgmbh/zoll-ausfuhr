@@ -170,7 +170,7 @@ internal sealed class TextLayout
             var end = toPage.Transform(new PdfPoint(width, 0));
             var text = font.TryGetUnicode(code, out var unicode) && unicode is not null ? unicode : string.Empty;
             var shift = -((width * 1000) + (spacing * 1000 / state.FontSize));
-            glyphs.Add(new ShownGlyph(index, element, offset, length, shift, start.X, end.X, pageHeight - start.Y, text));
+            glyphs.Add(new ShownGlyph(index, element, offset, length, shift, start.X, end.X, pageHeight - start.Y, text, state.Font!, code, width));
         }
 
         textMatrix = textMatrix.Translate(((width * state.FontSize) + spacing) * state.HorizontalScaling, 0);
