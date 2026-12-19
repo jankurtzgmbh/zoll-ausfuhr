@@ -3,7 +3,8 @@ name: Release
 # Builds the command line tool, then signs it with Artifact Signing (Authenticode) in a second job.
 # The version comes from the tag (v0.5.1 gives 0.5.1) and is built into the program. After signing, a third job
 # creates the GitHub release for the tag; the newest release without a pre-release suffix is "latest" (docs/release.md).
-# Runs only for version tags or by hand. The signing job waits in the "signing" environment
+# Before anything is built, the job "gate" checks that CI, CodeQL and the Real-data check have succeeded for exactly
+# the commit that is released (docs/release.md). Runs only for version tags or by hand. The signing job waits in the "signing" environment
 # until a required reviewer approves it. Its Azure sign-in uses OpenID Connect, so no secret is
 # stored in the repository. Only the command line tool is released until the desktop app is
 # ready for release (phase 4).
@@ -16,7 +17,44 @@ permissions:
   contents: read
 
 jobs:
+  gate:
+    # Nothing is built, signed or released unless the checks on main succeeded for exactly this commit.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+    steps:
+      # The workflows run on every push to main, so a commit of main has one run of each. A re-run of a failed run
+      # replaces its result. Runs that are still queued or in progress are waited for (up to 40 minutes).
+      - name: Require successful checks for this commit
+        shell: bash
+        run: |
+          required=(ci.yml codeql.yml real-data-check.yml)
+          deadline=$(( $(date +%s) + 2400 ))
+          while true; do
+            pending=0; failed=0
+            for wf in "${required[@]}"; do
+              run=$(gh api "repos/$GH_REPO/actions/workflows/$wf/runs?head_sha=$SHA&event=push&per_page=100" \
+                --jq '[.workflow_runs[]] | sort_by(.created_at) | last // empty | [.status, (.conclusion // "none"), .html_url] | @tsv')
+              if [[ -z "$run" ]]; then echo "$wf: no run for $SHA"; failed=1; continue; fi
+              IFS=$'\t' read -r status conclusion url <<< "$run"
+              echo "$wf: $status/$conclusion $url"
+              if [[ "$status" != completed ]]; then pending=1
+              elif [[ "$conclusion" != success ]]; then failed=1; fi
+            done
+            if [[ $pending -eq 0 ]]; then break; fi
+            if (( $(date +%s) > deadline )); then echo "Checks did not finish in time."; exit 1; fi
+            sleep 60
+          done
+          if [[ $failed -ne 0 ]]; then echo "::error::CI, CodeQL and Real-data check must all be successful for commit $SHA before it is released."; exit 1; fi
+          echo "All required checks succeeded for $SHA."
+
   build:
+    needs: gate
     runs-on: windows-latest
     # No Azure sign-in and no OpenID Connect token in this job: it only builds and checks.
     permissions:
