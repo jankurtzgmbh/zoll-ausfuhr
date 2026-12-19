@@ -4,6 +4,9 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+- Release workflow: a new job `gate` requires successful CI, CodeQL and Real-data check runs for exactly the tagged commit before anything is built, signed or released
+
 ### Fixed
 - Real-data check: the author name of the owner's GitHub squash commits no longer fails the check on `main` (`blocklist-author-email` in the allowlist, identified by the noreply address); the name stays blocked in files, commit messages and PR text
 - Replay companion file: a value of the wrong JSON type (`"packages": "12"`, `null`, `true`, a list) or a property that appears twice (also inside `netMasses`) now ends the replay of that file with a clear message instead of an unexpected error or a silently overwritten value
