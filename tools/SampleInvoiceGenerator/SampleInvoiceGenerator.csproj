@@ -10,6 +10,6 @@
     <InternalsVisibleTo Include="SampleInvoiceGenerator.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Fonts\NotoSans-Regular.ttf" LogicalName="NotoSans-Regular.ttf" />
+    <EmbeddedResource Include="..\..\src\ZollAusfuhr.Pdf\Fonts\NotoSans-Regular.ttf" LogicalName="NotoSans-Regular.ttf" Link="Fonts\NotoSans-Regular.ttf" />
   </ItemGroup>
 </Project>

@@ -25,4 +25,4 @@ Generating twice gives identical files. A test compares the committed files with
 
 ## Font
 
-The invoices use Noto Sans (Copyright 2022 The Noto Project Authors), licensed under the SIL Open Font License 1.1. The font file and licence text are in `tools/SampleInvoiceGenerator/Fonts/`.
+The invoices use Noto Sans (Copyright 2022 The Noto Project Authors), licensed under the SIL Open Font License 1.1. The font file and licence text are in `src/ZollAusfuhr.Pdf/Fonts/`.

@@ -111,7 +111,7 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
     }
 
     /// <summary>Returns the line below which new lines are written, and writes the gross mass including load carriers.</summary>
-    private static Anchor? LoadCarriers(Context context)
+    private Anchor? LoadCarriers(Context context)
     {
         var label = FindLoadCarrierLine(context);
         var anchor = FindAnchor(context, label);
@@ -127,8 +127,11 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
         if (label is { } line)
         {
             // The line stands there with a blank (underscores): the value is written into it, as the previous solution did.
+            // The reader may join the blank to the label ("Ladungsträger:____"); the value starts where the underscores do.
             var blank = line.Line.Words.FirstOrDefault(word => word.Text.Contains('_', StringComparison.Ordinal));
-            var left = blank is null ? line.Line.Words[^1].Right + 4 : blank.Left + 2;
+            var left = blank is null
+                ? line.Line.Words[^1].Right + 4
+                : blank.Left + measurer.Width(line.Page.Number, blank.Left, line.Line.Top, blank.Text[..blank.Text.IndexOf('_', StringComparison.Ordinal)], blank.FontSize) + 2;
             var word = blank ?? line.Line.Words[^1];
             Add(context, CorrectionKind.GrossMassWithLoadCarriers, [], [new TextInsertion(line.Page.Number, left, line.Line.Top - 1.5, text, word.FontSize, word.Left, line.Line.Top)]);
             return anchor;

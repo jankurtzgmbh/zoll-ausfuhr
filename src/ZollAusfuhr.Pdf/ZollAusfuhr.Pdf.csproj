@@ -8,6 +8,10 @@
     <PackageReference Include="PdfPig" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Fonts\NotoSans-Regular.ttf" LogicalName="ZollAusfuhr.Pdf.NotoSans-Regular.ttf" />
+    <None Include="Fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" Link="licenses\NotoSans-OFL.txt" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="ZollAusfuhr.Pdf.Tests" />
   </ItemGroup>
   <ItemGroup>

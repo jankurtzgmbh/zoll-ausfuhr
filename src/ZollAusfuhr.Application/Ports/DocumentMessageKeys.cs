@@ -39,6 +39,9 @@ public static class DocumentMessageKeys
     /// <summary>The file is built in a way that cannot be corrected (rotated page, unusual structure). Argument: file name.</summary>
     public const string NotCorrectable = "Document_NotCorrectable";
 
+    /// <summary>A new text cannot be written, neither in the font of the invoice nor in the replacement font. Arguments: file name, page, text.</summary>
+    public const string TextNotWritable = "Document_TextNotWritable";
+
     /// <summary>The corrected file, read again, differs from the original in more than the corrected places. Arguments: file name, page (0 for the whole file).</summary>
     public const string CorrectionCheckFailed = "Document_CorrectionCheckFailed";
 }
