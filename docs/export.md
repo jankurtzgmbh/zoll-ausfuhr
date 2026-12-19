@@ -15,6 +15,15 @@
 3. **Write** (`IDeclarationFileStore.SaveAllNewAsync`): all files are written to temporary files first; only when every one is complete are they moved to their names, **the corrected invoice first and the declaration file(s) last**: the XML is what the customs software picks up, so it never exists without its invoice. If anything fails, the files already named are removed again, last first. If one of them cannot be removed the error names it (`Export_RollbackFailed`) so that it is deleted by hand. Existing files are never replaced. File names that Windows cannot create (device names such as `CON`/`NUL`/`COM1`, a trailing dot or space, `:` and other forbidden characters) are refused (`Export_FileNameInvalid`); in the name of the corrected invoice a device name gets an underscore in front.
 4. **Record**: entry in the export log (with the name of the corrected invoice), learn the items, learn exit customs offices. These steps run after the files exist; a failure is reported (exit code 1) and the files stay.
 
+## Correcting the invoice only
+
+`invoice correct <pdf> --tenant <ID>` (`DeclarationExportService.CorrectInvoiceAsync`) runs steps 1 and 2 and writes the corrected invoice, nothing else: no declaration file, no entry in the export log, no learning of items or exit customs offices, no reservation of the log. It exists for the parallel operation, where another program still sends the declarations and this one is tried on the same invoices. It takes the same inputs as `declaration export` (`--packages`, `--load-carriers`, `--freight`, `--net-mass`, `--accept-warnings`, `--rate-day`, …), because the correction writes what the user confirmed. Differences from the export:
+
+- The export log is not read: an invoice that was exported before is no warning (`EXP013` does not appear).
+- `--date` only fixes the customs exchange rate; it is not checked against the past or against working days.
+- The file is written to the invoice folder of the tenant under the name the export would use and is never overwritten (`_2`, `_3`).
+- Blocking findings and unaccepted warnings stop it like the export, and the same checks of the corrected file apply.
+
 ## Export log
 
 `tenants/<ID>/data/export-log.jsonl`, one JSON line per declaration, only appended to. Besides who, when and what it holds the customs exchange rate used for foreign currencies: `rateDay` and, per currency, `rates` (`currency`, `unitsPerEuro`, `validFrom`, `validTo`).

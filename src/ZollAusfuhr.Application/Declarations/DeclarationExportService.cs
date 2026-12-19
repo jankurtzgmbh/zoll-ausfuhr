@@ -112,6 +112,71 @@ public sealed class DeclarationExportService(
     }
 
     /// <summary>
+    /// Corrects the invoice file of a document and writes only that file: the same check, declarations and correction as the export,
+    /// but no declaration file, no entry in the export log, no learning of items or exit customs offices and no reservation of the log.
+    /// It is for trying the correction on invoices that another program declares (parallel operation). The file is written to the
+    /// invoice folder of the tenant under the name the export would use; an existing file is never overwritten.
+    /// </summary>
+    /// <param name="tenantId">The tenant.</param>
+    /// <param name="path">The path of the document.</param>
+    /// <param name="input">What the user confirmed; the export log is not consulted.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The outcome (nothing written if the document is blocked by findings), or an error.</returns>
+    public async Task<Result<InvoiceCorrectionOutcome>> CorrectInvoiceAsync(
+        TenantId tenantId, string path, ExportInput input, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(tenantId);
+        ArgumentNullException.ThrowIfNull(input);
+        if (correction is null)
+        {
+            throw new InvalidOperationException("The correction of the invoice file is not available.");
+        }
+
+        // No log: the invoice may have been declared before; a given date is taken as it is (it only fixes the customs exchange rate).
+        input = input with { CheckExportLog = false, CheckPresentationDate = false };
+        var prepared = await PrepareAsync(tenantId, path, input, cancellationToken).ConfigureAwait(false);
+        if (!prepared.IsSuccess)
+        {
+            return prepared.Error!;
+        }
+
+        var preparation = prepared.Value;
+        if (preparation.Declarations.Count == 0)
+        {
+            return new InvoiceCorrectionOutcome(preparation.Check, preparation.BuildIssues) { WarningsUnconfirmed = preparation.WarningsUnconfirmed };
+        }
+
+        var made = await correction.CorrectAsync(preparation, path, input, cancellationToken).ConfigureAwait(false);
+        if (!made.IsSuccess)
+        {
+            return made.Error!;
+        }
+
+        var invoice = made.Value;
+        var issues = preparation.BuildIssues.Concat(invoice.Issues).ToList();
+        if (invoice.Issues.Any(issue => issue.Severity == Severity.Warning) && !input.AcceptWarnings)
+        {
+            return new InvoiceCorrectionOutcome(preparation.Check, issues) { WarningsUnconfirmed = true };
+        }
+
+        var tenant = preparation.Check.Read.Tenant;
+        var first = preparation.Check.Read.Document.Invoices[0].Invoice.Number.Value;
+        var file = new NewFile(tenant.Storage.InvoicesFolder, tenant.Id.Value, InvoiceFileName(tenant, first), invoice.Content, MakeNameUnique: true);
+        var written = await store.SaveAllNewAsync([file], cancellationToken).ConfigureAwait(false);
+        if (!written.IsSuccess)
+        {
+            return written.Error!;
+        }
+
+        return new InvoiceCorrectionOutcome(preparation.Check, issues)
+        {
+            InvoiceFile = written.Value[0],
+            Corrections = invoice.Kinds,
+            EmbeddedFonts = invoice.Fonts,
+        };
+    }
+
+    /// <summary>
     /// Checks a document and creates the files of its declaration(s) without writing them. The files are empty if an invoice lacks
     /// data, a finding of severity error remains, or the declarations cannot be put together.
     /// </summary>

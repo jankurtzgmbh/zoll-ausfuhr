@@ -5,6 +5,7 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- `invoice correct <pdf> --tenant <ID>`: corrects the invoice file as the export does and writes only that file to the invoice folder, with no declaration file, no export log entry and no learning; it takes the inputs of `declaration export` (`docs/export.md`). For the parallel operation next to another program that declares the invoices
 - Free-text notes of an invoice PDF are read like printed text on the line they overlap (within 15 pt), as the previous solution did for the gross mass including load carriers
 - `declaration export --net-mass [invoice/]position=kg` (repeatable): the net mass of an item row whose net mass the invoice does not print (for example 0,00 kg). It is put on the row before the invoice is checked, so the row, its declaration item and the totals count it like a printed net mass. A printed net mass is never replaced: a differing entry (`INV047`) or an entry for a position that does not exist (`INV048`) stops the export.
 - `declaration export --freight <amount>`: freight costs for an invoice that prints no freight row. They are put on the invoice before it is checked, so they count towards the invoice value and the declared invoice price like a printed freight row; a printed freight that differs from the entry stops the export (`INV046`). Not for several declarations at once

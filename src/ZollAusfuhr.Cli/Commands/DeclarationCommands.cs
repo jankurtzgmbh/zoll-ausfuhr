@@ -19,56 +19,12 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Mess
             return ExitCodes.Usage;
         }
 
-        // Without --date the service proposes the next working day (cut-off time, holidays); a date given is checked there.
-        DateOnly? date = null;
-        if (options.Date is not null)
+        var (input, exitCode) = await ReadInputAsync(options).ConfigureAwait(false);
+        if (input is null)
         {
-            if (!DateOnly.TryParseExact(options.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
-            {
-                await ErrorAsync(CliText.Format("Error_DateInvalid", options.Date)).ConfigureAwait(false);
-                return ExitCodes.Usage;
-            }
-
-            date = parsed;
+            return exitCode;
         }
 
-        DateOnly? rateDay = null;
-        if (options.RateDay is not null)
-        {
-            if (!DateOnly.TryParseExact(options.RateDay, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedRate))
-            {
-                await ErrorAsync(CliText.Format("Error_DateInvalid", options.RateDay)).ConfigureAwait(false);
-                return ExitCodes.Usage;
-            }
-
-            rateDay = parsedRate;
-        }
-
-        var netMasses = new List<ItemNetMassEntry>();
-        foreach (var text in options.NetMasses ?? [])
-        {
-            if (!TryParseNetMass(text, out var entry))
-            {
-                await ErrorAsync(CliText.Format("Error_NetMassInvalid", text)).ConfigureAwait(false);
-                return ExitCodes.Usage;
-            }
-
-            netMasses.Add(entry);
-        }
-
-        var input = new ExportInput
-        {
-            ItemNetMasses = netMasses,
-            PresentationDate = date,
-            RateDay = rateDay,
-            Packages = options.Packages,
-            Repacked = options.Repacked,
-            LoadCarriers = options.LoadCarriers,
-            Freight = options.Freight,
-            GoodsLocation = options.GoodsLocation,
-            ExitCustomsOffice = options.ExitCustomsOffice,
-            AcceptWarnings = options.AcceptWarnings,
-        };
         var result = await service.ExportAsync(tenantId.Value, path, input, cancellationToken).ConfigureAwait(false);
         if (!result.IsSuccess)
         {
@@ -116,6 +72,108 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Mess
         }
 
         return outcome.FollowUpErrors.Count == 0 ? ExitCodes.Ok : ExitCodes.ValidationErrors;
+    }
+
+    /// <summary>Corrects the invoice file only: no declaration file, no export log entry, no learning.</summary>
+    public async Task<int> CorrectAsync(string path, string tenant, ExportOptions options, CancellationToken cancellationToken)
+    {
+        var tenantId = TenantId.TryCreate(tenant);
+        if (!tenantId.IsSuccess)
+        {
+            await ErrorAsync(messages.Format(tenantId.Error!)).ConfigureAwait(false);
+            return ExitCodes.Usage;
+        }
+
+        var (input, exitCode) = await ReadInputAsync(options).ConfigureAwait(false);
+        if (input is null)
+        {
+            return exitCode;
+        }
+
+        var result = await service.CorrectInvoiceAsync(tenantId.Value, path, input, cancellationToken).ConfigureAwait(false);
+        if (!result.IsSuccess)
+        {
+            await ErrorAsync(messages.Format(result.Error!)).ConfigureAwait(false);
+            return ExitCodes.ValidationErrors;
+        }
+
+        var outcome = result.Value;
+        foreach (var issue in outcome.Check.Check.Issues.Concat(outcome.Issues).OrderByDescending(issue => issue.Severity))
+        {
+            await OutAsync(CliText.Format(
+                "Output_IssueLine", InvoiceCommands.SeverityText(issue.Severity), issue.Code, issue.Field, messages.Format(issue))).ConfigureAwait(false);
+        }
+
+        if (!outcome.Written)
+        {
+            await ErrorAsync(CliText.Get(outcome.WarningsUnconfirmed ? "Output_CorrectWarnings" : "Output_CorrectBlocked")).ConfigureAwait(false);
+            return ExitCodes.ValidationErrors;
+        }
+
+        await OutAsync(CliText.Format("Output_InvoiceWritten", outcome.InvoiceFile!)).ConfigureAwait(false);
+        if (outcome.Corrections.Count == 0)
+        {
+            await OutAsync(CliText.Get("Output_CorrectUnchanged")).ConfigureAwait(false);
+        }
+
+        return ExitCodes.Ok;
+    }
+
+    // Reads what the user typed into the input of the export; an error is written and its exit code returned.
+    private async Task<(ExportInput? Input, int ExitCode)> ReadInputAsync(ExportOptions options)
+    {
+        // Without --date the service proposes the next working day (cut-off time, holidays); a date given is checked there.
+        DateOnly? date = null;
+        if (options.Date is not null)
+        {
+            if (!DateOnly.TryParseExact(options.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+            {
+                await ErrorAsync(CliText.Format("Error_DateInvalid", options.Date)).ConfigureAwait(false);
+                return (null, ExitCodes.Usage);
+            }
+
+            date = parsed;
+        }
+
+        DateOnly? rateDay = null;
+        if (options.RateDay is not null)
+        {
+            if (!DateOnly.TryParseExact(options.RateDay, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedRate))
+            {
+                await ErrorAsync(CliText.Format("Error_DateInvalid", options.RateDay)).ConfigureAwait(false);
+                return (null, ExitCodes.Usage);
+            }
+
+            rateDay = parsedRate;
+        }
+
+        var netMasses = new List<ItemNetMassEntry>();
+        foreach (var text in options.NetMasses ?? [])
+        {
+            if (!TryParseNetMass(text, out var entry))
+            {
+                await ErrorAsync(CliText.Format("Error_NetMassInvalid", text)).ConfigureAwait(false);
+                return (null, ExitCodes.Usage);
+            }
+
+            netMasses.Add(entry);
+        }
+
+        var input = new ExportInput
+        {
+            ItemNetMasses = netMasses,
+            PresentationDate = date,
+            RateDay = rateDay,
+            Packages = options.Packages,
+            Repacked = options.Repacked,
+            LoadCarriers = options.LoadCarriers,
+            Freight = options.Freight,
+            GoodsLocation = options.GoodsLocation,
+            ExitCustomsOffice = options.ExitCustomsOffice,
+            AcceptWarnings = options.AcceptWarnings,
+        };
+
+        return (input, ExitCodes.Ok);
     }
 
     /// <summary>Parses <c>[invoice/]position=kilograms</c>; the number uses a decimal point.</summary>
