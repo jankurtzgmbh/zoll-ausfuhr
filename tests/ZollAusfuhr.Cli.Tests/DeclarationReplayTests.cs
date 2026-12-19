@@ -225,6 +225,12 @@ public sealed class DeclarationReplayTests : IDisposable
     [InlineData("""{ "rateDay": "10.03.2026" }""", "rateDay")]
     [InlineData("""{ "netMasses": [ { "position": "1" } ] }""", "netMasses")]
     [InlineData("not json", "kein gültiges JSON")]
+    [InlineData("""{ "packages": "12" }""", "packages")]
+    [InlineData("""{ "packages": null }""", "packages")]
+    [InlineData("""{ "loadCarriers": true }""", "loadCarriers")]
+    [InlineData("""{ "loadCarriers": [] }""", "loadCarriers")]
+    [InlineData("""{ "freight": 120.00, "freight": 210.00 }""", "doppelt")]
+    [InlineData("""{ "netMasses": [ { "position": "1", "kilograms": 2, "kilograms": 3 } ] }""", "doppelt")]
     public async Task ReplayWithAnInvalidCompanionFileFailsAndSaysWhy(string content, string expected)
     {
         var old = await PrepareOldFolder();

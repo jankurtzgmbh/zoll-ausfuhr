@@ -35,7 +35,7 @@ internal static class ReplayCompanionFile
 
         try
         {
-            using var document = JsonDocument.Parse(json);
+            using var document = JsonDocument.Parse(json, new JsonDocumentOptions { AllowDuplicateProperties = false });
             if (document.RootElement.ValueKind != JsonValueKind.Object)
             {
                 return (null, "erwartet wird ein JSON-Objekt");
@@ -55,6 +55,10 @@ internal static class ReplayCompanionFile
 
             return (inputs, null);
         }
+        catch (JsonException exception) when (exception.Message.Contains("duplicate", StringComparison.OrdinalIgnoreCase))
+        {
+            return (null, "eine Angabe steht doppelt in der Datei");
+        }
         catch (JsonException)
         {
             return (null, "kein gültiges JSON");
@@ -71,9 +75,9 @@ internal static class ReplayCompanionFile
             case "freight":
                 return TryDecimal(value, out var freight) && freight >= 0m ? (inputs with { Freight = freight }, null) : (null, "„freight“ muss eine Zahl ab 0 sein");
             case "loadCarriers":
-                return value.TryGetInt32(out var carriers) && carriers >= 0 ? (inputs with { LoadCarriers = carriers }, null) : (null, "„loadCarriers“ muss eine ganze Zahl ab 0 sein");
+                return TryInt(value, out var carriers) && carriers >= 0 ? (inputs with { LoadCarriers = carriers }, null) : (null, "„loadCarriers“ muss eine ganze Zahl ab 0 sein");
             case "packages":
-                return value.TryGetInt32(out var packages) && packages > 0 ? (inputs with { Packages = packages }, null) : (null, "„packages“ muss eine ganze Zahl über 0 sein");
+                return TryInt(value, out var packages) && packages > 0 ? (inputs with { Packages = packages }, null) : (null, "„packages“ muss eine ganze Zahl über 0 sein");
             case "repacked":
                 return value.ValueKind is JsonValueKind.True or JsonValueKind.False ? (inputs with { Repacked = value.GetBoolean() }, null) : (null, "„repacked“ muss true oder false sein");
             case "rateDay":
@@ -134,6 +138,12 @@ internal static class ReplayCompanionFile
         }
 
         return list;
+    }
+
+    private static bool TryInt(JsonElement value, out int number)
+    {
+        number = 0;
+        return value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out number);
     }
 
     private static bool TryDecimal(JsonElement value, out decimal number)
