@@ -100,11 +100,13 @@ public sealed class DeclarationExportService(
 
         // The files are written and stay; what follows is reported, not undone.
         var files = written.Value;
-        // The corrected invoice comes first in the list, the declaration files after it (see WriteAsync).
+        // The order is fixed by WriteAsync: the corrected invoice (if any), the archive copies, then the declaration files.
         var skip = invoice is null ? 0 : 1;
-        var outcome = new DeclarationExportOutcome(preparation.Check, preparation.BuildIssues, [.. files.Skip(skip)])
+        var count = preparation.Files.Count;
+        var outcome = new DeclarationExportOutcome(preparation.Check, preparation.BuildIssues, [.. files.Skip(skip + count)])
         {
             InvoiceFile = invoice is null ? null : files[0],
+            ArchiveFiles = [.. files.Skip(skip).Take(count)],
             Corrections = invoice?.Kinds ?? [],
             EmbeddedFonts = invoice?.Fonts ?? [],
         };
@@ -520,10 +522,26 @@ public sealed class DeclarationExportService(
         // The order is the order of publishing: the corrected invoice first, the declaration file (what the customs software picks
         // up) last. If something fails in between, no declaration exists for an invoice that was not written.
         var files = new List<NewFile>();
+        var first = preparation.Check.Read.Document.Invoices[0].Invoice.Number.Value;
+        var invoiceName = InvoiceFileName(tenant, first);
+
+        // The copy of each declaration file carries the name of the invoice file, with the ending .xml: the customs software removes
+        // its file after the import, and the pair invoice + declaration is what a reference case for the replay needs. The invoice
+        // file (if written) decides the final name; without it the name is the one the export would give.
         if (invoice is not null)
         {
-            var first = preparation.Check.Read.Document.Invoices[0].Invoice.Number.Value;
-            files.Add(new NewFile(tenant.Storage.InvoicesFolder, tenant.Id.Value, InvoiceFileName(tenant, first), invoice.Content, MakeNameUnique: true));
+            files.Add(new NewFile(tenant.Storage.InvoicesFolder, tenant.Id.Value, invoiceName, invoice.Content, MakeNameUnique: true));
+        }
+
+        var archiveFolder = tenant.Storage.XmlArchiveFolder.Length > 0 ? tenant.Storage.XmlArchiveFolder : tenant.Storage.InvoicesFolder;
+        var stem = Path.GetFileNameWithoutExtension(invoiceName);
+        for (var index = 0; index < preparation.Files.Count; index++)
+        {
+            // One declaration per invoice: the copies of the second and later declarations get _2, _3, … behind the name.
+            var name = index == 0 ? stem + ".xml" : $"{stem}_{index + 1}.xml";
+            files.Add(invoice is not null && index == 0
+                ? new NewFile(archiveFolder, tenant.Id.Value, name, preparation.Files[index].Content, NameFollows: 0)
+                : new NewFile(archiveFolder, tenant.Id.Value, name, preparation.Files[index].Content, MakeNameUnique: invoice is null));
         }
 
         files.AddRange(preparation.Files.Select(file => new NewFile(tenant.Storage.DeclarationsFolder, tenant.Id.Value, file.FileName, file.Content)));

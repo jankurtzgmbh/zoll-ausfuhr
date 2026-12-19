@@ -120,7 +120,8 @@ public sealed class InvoiceCorrectTests : IDisposable
 
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
 
-        Directory.GetFiles(InvoiceFolder).Length.ShouldBe(2);
+        Directory.GetFiles(InvoiceFolder, "*.pdf").Length.ShouldBe(2);
+        Directory.GetFiles(InvoiceFolder, "*.xml").ShouldHaveSingleItem();
         Directory.GetFiles(OutputFolder).ShouldHaveSingleItem();
         (await File.ReadAllTextAsync(log, TestContext.Current.CancellationToken)).ShouldBe(before);
         _out.ToString().ShouldNotContain("EXP013");

@@ -42,6 +42,16 @@ The rate of a foreign currency is the customs rate of the month of the **day the
 - The file is written for every export. If no correction is needed it is a copy of the original.
 - New text is set per line in the font of the invoice, else in the installed font of the same name, else in Noto Sans (`docs/pdf-writer.md`). The log entry lists the fonts used (`embeddedFonts`, e.g. `Arial-BoldMT (installed)`); the key is missing if no text was inserted.
 
+## Archive copy of the declaration file
+
+The customs software (Z-ATLAS) deletes the import file after the import, and the previous solution did not keep it. Every export therefore writes a **copy** of each declaration file next to the corrected invoice:
+
+- Name: the name of the invoice file with the ending `.xml` (`900101-11012027_HR.pdf` → `900101-11012027_HR.xml`). If the invoice file got `_2`, `_3`, … because the name was taken, the copy gets the same number. With one declaration per invoice, the copies of the second and later declarations carry `_2`, `_3`, … behind the name of the invoice file.
+- Folder: `storage.xmlArchive` of the tenant (optional); without it the folder of the corrected invoices (`storage.invoices`).
+- The copy is part of the one unit of the export: it is written with the invoice and the declaration files, and if anything fails none of them remains. A copy whose name is taken (an `.xml` with the name of the new invoice file that is already there) stops the export without writing anything; it is never replaced.
+- The pair invoice + copy can serve as a reference case for `declaration replay` (the copy is the old file of the case; the manual inputs go into a companion file, see `replay-companion.md`). Real invoices and copies stay in `private\testdata` and never go into the repository.
+- `invoice correct` writes no copy (it writes no declaration).
+
 ## Licences in the output
 
 The folder `licenses` next to the programs holds the licence texts that PdfPig (Apache-2.0), Noto Sans (OFL 1.1) and this project ask to be passed on, plus `THIRD-PARTY-NOTICES.md`. `ShippedLicensesTests` checks the build output.

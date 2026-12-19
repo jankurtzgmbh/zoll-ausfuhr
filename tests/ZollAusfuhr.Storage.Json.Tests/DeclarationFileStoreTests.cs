@@ -138,6 +138,34 @@ public sealed class DeclarationFileStoreTests : IDisposable
         File.ReadAllBytes(Path.Combine(Target, "a_3.pdf")).ShouldBe([3]);
     }
 
+    [Fact]
+    public async Task ACompanionTakesTheFinalNameOfItsMainFileWithItsOwnEnding()
+    {
+        await _store.SaveNewAsync(Target, "MUSTER", "a.pdf", [1], TestContext.Current.CancellationToken);
+        var archive = Path.Combine(_folder.Path, "archive");
+
+        var result = await _store.SaveAllNewAsync(
+            [new NewFile(Target, "MUSTER", "a.pdf", [2], MakeNameUnique: true), new NewFile(archive, "MUSTER", "whatever.xml", [3], NameFollows: 0)],
+            TestContext.Current.CancellationToken);
+
+        result.Value.ShouldBe([Path.Combine(Target, "a_2.pdf"), Path.Combine(archive, "a_2.xml")]);
+    }
+
+    [Fact]
+    public async Task ACompanionWhoseNameIsTakenStopsTheWholeBatch()
+    {
+        var archive = Path.Combine(_folder.Path, "archive");
+        await _store.SaveNewAsync(archive, "MUSTER", "a.xml", [9], TestContext.Current.CancellationToken);
+
+        var result = await _store.SaveAllNewAsync(
+            [new NewFile(Target, "MUSTER", "a.pdf", [2]), new NewFile(archive, "MUSTER", "a.xml", [3], NameFollows: 0)],
+            TestContext.Current.CancellationToken);
+
+        result.Error!.MessageKey.ShouldBe(ExportMessageKeys.FileExists);
+        File.Exists(Path.Combine(Target, "a.pdf")).ShouldBeFalse();
+        File.ReadAllBytes(Path.Combine(archive, "a.xml")).ShouldBe([9]);
+    }
+
     [Theory]
     [InlineData("CON.pdf")]
     [InlineData("nul")]

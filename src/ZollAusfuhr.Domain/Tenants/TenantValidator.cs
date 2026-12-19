@@ -110,6 +110,11 @@ public static class TenantValidator
     {
         issues.CheckText(storage.DeclarationsFolder, "storage.declarations");
         issues.CheckText(storage.InvoicesFolder, "storage.invoices");
+        if (storage.XmlArchiveFolder.Length > 0)
+        {
+            issues.CheckText(storage.XmlArchiveFolder, "storage.xmlArchive");
+        }
+
         issues.AddIf(string.IsNullOrWhiteSpace(storage.DeclarationsFolder), TenantIssues.StorageFolderMissing, "storage.declarations");
         issues.AddIf(string.IsNullOrWhiteSpace(storage.InvoicesFolder), TenantIssues.StorageFolderMissing, "storage.invoices");
 
