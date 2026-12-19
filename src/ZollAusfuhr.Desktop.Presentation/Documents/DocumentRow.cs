@@ -1,0 +1,26 @@
+namespace ZollAusfuhr.Desktop.Presentation.Documents;
+
+/// <summary>One line of the document list: a document, or below it one invoice of a PDF with several invoices.</summary>
+public sealed record DocumentRow
+{
+    /// <summary>Gets the position of the document in the list. An invoice line has the one of its document.</summary>
+    public required int EntryIndex { get; init; }
+
+    /// <summary>Gets whether this line is an invoice below its document (shown indented).</summary>
+    public bool IsInvoice { get; init; }
+
+    /// <summary>Gets the status, which decides the colour of the symbol.</summary>
+    public required DocumentStatus Status { get; init; }
+
+    /// <summary>Gets symbol and word of the status, for example „✔ bereit“. Never colour alone.</summary>
+    public required string StatusText { get; init; }
+
+    /// <summary>Gets the file name, or the invoice number of an invoice line.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>Gets the findings, for example „1 Fehler · 2 Warnungen“.</summary>
+    public required string Findings { get; init; }
+
+    /// <summary>Gets the tooltip: the whole path, or the reason a file could not be read.</summary>
+    public required string ToolTip { get; init; }
+}

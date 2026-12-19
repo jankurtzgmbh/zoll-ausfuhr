@@ -1,4 +1,5 @@
 using ZollAusfuhr.Desktop;
+using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Resources;
 using ZollAusfuhr.Desktop.Presentation.Shell;
 using ZollAusfuhr.Desktop.Presentation.Startup;
@@ -67,7 +68,58 @@ internal static class Scenarios
         Tenant(
             "main-tenant-long-name-1280x720.png", MinimumSize, "QUADRAT",
             "Quadrat Handels- und Vertriebsgesellschaft mit beschränkter Haftung und Compagnie", SampleLogos.Wide()),
+
+        // Main window with the document list: loaded and checked, still being checked, long names with problems.
+        Documents("main-documents-checked-1280x720.png", MinimumSize, Checked(), run: false),
+        Documents("main-documents-checked-1600x900.png", new Size(1600, 900), Checked(), run: false),
+        Documents("main-documents-checking-1280x720.png", MinimumSize, Checked(), run: true),
+        Documents("main-documents-long-names-and-problems-1280x720.png", MinimumSize, LongNames(), run: false),
     ];
+
+    private static Scenario Documents(string fileName, Size size, Dictionary<string, DocumentCheck> answers, bool run) =>
+        new(
+            fileName,
+            size,
+            () =>
+            {
+                var hold = run ? new TaskCompletionSource() : null;
+                var list = new DocumentList(new CannedChecker(answers, hold), "MUSTER");
+                list.Add(answers.Keys.Select(name => @"C:\Rechnungen\Eingang" + name));
+                // Without a hold the canned checks finish at once, so the list is complete when this returns; with a hold the
+                // first check waits and the list shows „Prüfe Dokument 1 von n …“.
+                _ = list.CheckPendingAsync(CancellationToken.None);
+
+                return new MainForm(
+                    MainWindowPresenter.Initial(
+                        Started("--config", @"C:\Zoll-Ausfuhr\config"),
+                        Version,
+                        new ActiveTenant { Id = "MUSTER", DisplayName = "Muster Möbel GmbH", Logo = SampleLogos.Wide() }),
+                    list);
+            });
+
+    private static DocumentCheck One(string number, DocumentStatus status, int errors = 0, int warnings = 0) =>
+        new() { Invoices = [new InvoiceCheck(number, 1, status, errors, warnings)], Errors = errors, Warnings = warnings };
+
+    private static Dictionary<string, DocumentCheck> Checked() => new()
+    {
+        ["standard-single-invoice.pdf"] = One("900101-12012027", DocumentStatus.Ready),
+        ["consolidated-two-invoices.pdf"] = new DocumentCheck
+        {
+            Invoices = [new InvoiceCheck("900201-12012027", 1, DocumentStatus.Ready, 0, 0), new InvoiceCheck("900202-12012027", 2, DocumentStatus.DataMissing, 2, 0)],
+            Errors = 2,
+        },
+        ["freight-item.pdf"] = One("900301-12012027", DocumentStatus.Review, warnings: 1),
+        ["non-eu-origin.pdf"] = One("900401-12012027", DocumentStatus.Review, warnings: 3),
+        ["unknown-destination.pdf"] = One("900501-12012027", DocumentStatus.DataMissing, errors: 1, warnings: 1),
+        ["many-items.pdf"] = One("900601-12012027", DocumentStatus.Ready),
+    };
+
+    private static Dictionary<string, DocumentCheck> LongNames() => new()
+    {
+        ["Rechnung_Muster_Moebel_an_Probe_Textil_Lieferung_Januar_2027_Sammelrechnung_endgueltig_final_v3_korrigiert.pdf"] = One("900701-12012027", DocumentStatus.Review, warnings: 2),
+        ["scan0042.pdf"] = new DocumentCheck { ReadProblem = "Die Datei enthält keinen lesbaren Text. Bitte eine PDF mit Textebene verwenden." },
+        ["standard-single-invoice.pdf"] = One("900101-12012027", DocumentStatus.Ready),
+    };
 
     private static Size MinimumSize => new(1280, 720);
 
@@ -82,8 +134,10 @@ internal static class Scenarios
         new(
             fileName,
             size,
-            () => new MainForm(MainWindowPresenter.Initial(
-                Started("--config", @"C:\Zoll-Ausfuhr\config"), Version, new ActiveTenant { Id = id, DisplayName = name, Logo = logo, LogoProblem = logoProblem })));
+            () => new MainForm(
+                MainWindowPresenter.Initial(
+                    Started("--config", @"C:\Zoll-Ausfuhr\config"), Version, new ActiveTenant { Id = id, DisplayName = name, Logo = logo, LogoProblem = logoProblem }),
+                new DocumentList(new CannedChecker(new Dictionary<string, DocumentCheck>()), id)));
 
     private static Scenario Selection(string fileName, Size size, TenantSelectionState state) =>
         new(fileName, size, () => new TenantSelectionForm(state));

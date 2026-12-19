@@ -68,10 +68,19 @@ public sealed class MainWindowPresenterTests
     [Fact]
     public void EmptyStateNamesTheNextStep()
     {
+        var state = MainWindowPresenter.Initial(Found(), "0.3.0", new ActiveTenant { Id = "MUSTER", DisplayName = "Muster" });
+
+        state.EmptyHeading.ShouldBe("Noch keine Rechnung geladen.");
+        state.EmptyText.ShouldBe("PDF hierher ziehen oder mit Strg+O öffnen.");
+    }
+
+    [Fact]
+    public void EmptyStateWithoutATenantSaysThatNothingCanBeLoaded()
+    {
         var state = MainWindowPresenter.Initial(Found(), "0.3.0");
 
-        state.EmptyHeading.ShouldNotBeNullOrWhiteSpace();
-        state.EmptyText.ShouldContain("Kommandozeile");
+        state.EmptyHeading.ShouldBe("Kein Mandant geöffnet.");
+        state.EmptyText.ShouldNotContain("Strg+O");
     }
 
     [Fact]

@@ -1,0 +1,292 @@
+using ZollAusfuhr.Desktop.Presentation.Resources;
+
+namespace ZollAusfuhr.Desktop.Presentation.Documents;
+
+/// <summary>
+/// The documents the user loaded for one tenant, and their checks. PDFs are added by drag and drop, <c>Strg+O</c> or the command line; each is
+/// read and checked in the background, one after the other, with progress and „Abbrechen“. It computes the lines and the texts of the list
+/// and holds no rule of its own: the check is <see cref="IDocumentChecker"/>.
+/// </summary>
+public sealed class DocumentList(IDocumentChecker checker, string tenantId)
+{
+    private readonly List<DocumentEntry> entries = [];
+    private CancellationTokenSource? run;
+    private int runDone;
+    private string notice = string.Empty;
+
+    /// <summary>Raised whenever <see cref="State"/> changes: a document was added, removed or checked, or the progress moved.</summary>
+    public event EventHandler? Changed;
+
+    /// <summary>Gets the documents, in the order they were added.</summary>
+    public IReadOnlyList<DocumentEntry> Entries => entries;
+
+    /// <summary>Gets whether documents are being checked right now.</summary>
+    public bool IsChecking => run is not null;
+
+    /// <summary>Gets what the list shows now.</summary>
+    public DocumentListState State => BuildState();
+
+    /// <summary>Adds PDFs to the list. Files that are in it already and files that are not PDFs are left out and named in <see cref="DocumentListState.Notice"/>.</summary>
+    /// <param name="paths">The full paths the user gave; the window makes relative ones full.</param>
+    /// <returns>How many files were added and why the others were not.</returns>
+    public AddResult Add(IEnumerable<string> paths)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        int added = 0, already = 0, notPdf = 0;
+        foreach (var raw in paths)
+        {
+            if (string.IsNullOrWhiteSpace(raw) || !IsPdf(raw))
+            {
+                notPdf++;
+                continue;
+            }
+
+            var path = raw.Trim();
+            var existing = entries.Find(entry => string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase));
+            if (existing is null)
+            {
+                entries.Add(new DocumentEntry(path));
+                added++;
+            }
+            else
+            {
+                // A document whose check was cancelled is checked again when the user loads it again.
+                if (existing.Status == DocumentStatus.NotChecked)
+                {
+                    existing.Status = DocumentStatus.Queued;
+                    added++;
+                }
+                else
+                {
+                    already++;
+                }
+            }
+        }
+
+        var result = new AddResult(added, already, notPdf);
+        notice = Notice(result);
+        OnChanged();
+        return result;
+    }
+
+    /// <summary>
+    /// Checks every document that waits, one after the other, and returns when all are done or the user cancelled.
+    /// A call while a run is going on returns at once: the running one also takes what was added meanwhile.
+    /// </summary>
+    /// <param name="cancellationToken">Closing the window cancels the run.</param>
+    public async Task CheckPendingAsync(CancellationToken cancellationToken)
+    {
+        if (run is not null)
+        {
+            return;
+        }
+
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        run = cancellation;
+        runDone = 0;
+        try
+        {
+            while (!cancellation.IsCancellationRequested && entries.Find(entry => entry.Status == DocumentStatus.Queued) is { } next)
+            {
+                await CheckAsync(next, cancellation.Token).ConfigureAwait(true);
+                runDone++;
+            }
+        }
+        finally
+        {
+            foreach (var entry in entries.Where(entry => entry.Status is DocumentStatus.Queued or DocumentStatus.Checking))
+            {
+                entry.Status = DocumentStatus.NotChecked;
+            }
+
+            run = null;
+            OnChanged();
+        }
+    }
+
+    /// <summary>Stops the checks that are running. Documents not yet checked stay in the list as „nicht geprüft“.</summary>
+    public void CancelChecking() => run?.Cancel();
+
+    /// <summary>Removes a document from the list. The file itself is not touched.</summary>
+    /// <param name="entryIndex">The position of the document.</param>
+    public void Remove(int entryIndex)
+    {
+        if (entryIndex < 0 || entryIndex >= entries.Count)
+        {
+            return;
+        }
+
+        var entry = entries[entryIndex];
+        entries.RemoveAt(entryIndex);
+        entry.Cancellation?.Cancel();
+        OnChanged();
+    }
+
+    private async Task CheckAsync(DocumentEntry entry, CancellationToken runToken)
+    {
+        using var own = CancellationTokenSource.CreateLinkedTokenSource(runToken);
+        entry.Cancellation = own;
+        entry.Status = DocumentStatus.Checking;
+        OnChanged();
+        DocumentCheck? check = null;
+        var cancelled = false;
+        try
+        {
+            check = await checker.CheckAsync(tenantId, entry.Path, own.Token).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            cancelled = true;
+        }
+#pragma warning disable CA1031 // Whatever goes wrong with one file is shown on that file; the other documents are still checked.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            check = new DocumentCheck { ReadProblem = DesktopText.Get("Documents_CheckFailed") };
+        }
+
+        entry.Cancellation = null;
+        if (entries.Contains(entry))
+        {
+            entry.Check = check;
+            entry.Status = cancelled ? DocumentStatus.NotChecked : check!.Status;
+        }
+    }
+
+    private DocumentListState BuildState()
+    {
+        var rows = new List<DocumentRow>();
+        for (var index = 0; index < entries.Count; index++)
+        {
+            var entry = entries[index];
+            rows.Add(new DocumentRow
+            {
+                EntryIndex = index,
+                Status = entry.Status,
+                StatusText = StatusText(entry.Status),
+                Name = entry.FileName,
+                Findings = entry.Check is null ? string.Empty : FindingsText(entry.Check.Errors, entry.Check.Warnings, entry.Status),
+                ToolTip = entry.Check?.ReadProblem is { } problem ? entry.Path + Environment.NewLine + problem : entry.Path,
+            });
+            if (entry.Check is { Invoices.Count: > 1 } check)
+            {
+                rows.AddRange(check.Invoices.Select(invoice => new DocumentRow
+                {
+                    EntryIndex = index,
+                    IsInvoice = true,
+                    Status = invoice.Status,
+                    StatusText = StatusText(invoice.Status),
+                    Name = DesktopText.Format("Documents_InvoiceLine", invoice.Number, invoice.FirstPage),
+                    Findings = FindingsText(invoice.Errors, invoice.Warnings, invoice.Status),
+                    ToolTip = entry.Path,
+                }));
+            }
+        }
+
+        var checking = run is not null;
+        var runTotal = Math.Max(runDone + entries.Count(entry => entry.Status is DocumentStatus.Queued or DocumentStatus.Checking), 1);
+        return new DocumentListState
+        {
+            Rows = rows,
+            DocumentCount = entries.Count,
+            Summary = Summary(),
+            IsChecking = checking,
+            ProgressText = checking ? DesktopText.Format("Documents_Progress", Math.Min(runDone + 1, runTotal), runTotal) : string.Empty,
+            ProgressValue = checking ? runDone : 0,
+            ProgressMax = checking ? runTotal : 0,
+            Notice = notice,
+        };
+    }
+
+    // „3 Dokumente · 1 bereit · 1 prüfen · 1 Daten fehlen“: only the states that occur.
+    private string Summary()
+    {
+        if (entries.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var parts = new List<string>
+        {
+            entries.Count == 1 ? DesktopText.Get("Documents_CountOne") : DesktopText.Format("Documents_CountMany", entries.Count),
+        };
+        foreach (var status in new[]
+        {
+            DocumentStatus.Ready, DocumentStatus.Review, DocumentStatus.DataMissing, DocumentStatus.Unreadable,
+            DocumentStatus.NotChecked, DocumentStatus.Checking, DocumentStatus.Queued,
+        })
+        {
+            var count = entries.Count(entry => entry.Status == status);
+            if (count > 0)
+            {
+                parts.Add(count + " " + StatusWord(status));
+            }
+        }
+
+        return string.Join(DesktopText.Get("Documents_SummarySeparator"), parts);
+    }
+
+    private static string Notice(AddResult result)
+    {
+        var skipped = result.AlreadyListed + result.NotPdf;
+        if (skipped == 0)
+        {
+            return string.Empty;
+        }
+
+        var reason = (result.AlreadyListed, result.NotPdf) switch
+        {
+            (> 0, 0) => DesktopText.Get("Documents_ReasonListed"),
+            (0, > 0) => DesktopText.Get("Documents_ReasonNotPdf"),
+            _ => DesktopText.Get("Documents_ReasonBoth"),
+        };
+        return DesktopText.Format(skipped == 1 ? "Documents_SkippedOne" : "Documents_SkippedMany", skipped, reason);
+    }
+
+    private static string FindingsText(int errors, int warnings, DocumentStatus status)
+    {
+        var parts = new List<string>();
+        if (errors > 0)
+        {
+            parts.Add(errors == 1 ? DesktopText.Get("Documents_ErrorOne") : DesktopText.Format("Documents_ErrorMany", errors));
+        }
+
+        if (warnings > 0)
+        {
+            parts.Add(warnings == 1 ? DesktopText.Get("Documents_WarningOne") : DesktopText.Format("Documents_WarningMany", warnings));
+        }
+
+        return parts.Count > 0
+            ? string.Join(DesktopText.Get("Documents_SummarySeparator"), parts)
+            : status == DocumentStatus.Ready ? DesktopText.Get("Documents_NoFindings") : string.Empty;
+    }
+
+    private static string StatusText(DocumentStatus status) => DesktopText.Format("Documents_StatusText", Symbol(status), StatusWord(status));
+
+    /// <summary>Gets the word of a status: bereit, prüfen, Daten fehlen, …</summary>
+    /// <param name="status">The status.</param>
+    public static string StatusWord(DocumentStatus status) => DesktopText.Get(status switch
+    {
+        DocumentStatus.Queued => "Documents_StatusQueued",
+        DocumentStatus.Checking => "Documents_StatusChecking",
+        DocumentStatus.Ready => "Documents_StatusReady",
+        DocumentStatus.Review => "Documents_StatusReview",
+        DocumentStatus.DataMissing => "Documents_StatusDataMissing",
+        DocumentStatus.Unreadable => "Documents_StatusUnreadable",
+        _ => "Documents_StatusNotChecked",
+    });
+
+    /// <summary>Gets the symbol of a status. It always comes with the word.</summary>
+    /// <param name="status">The status.</param>
+    public static string Symbol(DocumentStatus status) => DesktopText.Get(status switch
+    {
+        DocumentStatus.Ready => "Documents_SymbolReady",
+        DocumentStatus.Review => "Documents_SymbolReview",
+        DocumentStatus.DataMissing or DocumentStatus.Unreadable => "Documents_SymbolMissing",
+        _ => "Documents_SymbolWaiting",
+    });
+
+    private static bool IsPdf(string path) => path.Trim().EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
+
+    private void OnChanged() => Changed?.Invoke(this, EventArgs.Empty);
+}
