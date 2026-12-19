@@ -189,7 +189,7 @@ public sealed class InvoiceValidatorTests
     [Fact]
     public void INV032NonEuOriginWithoutMark()
     {
-        Raises("INV032", WithItem(Item() with { Origin = CountryCode.TryCreate("ID").Value, FederalStateOfOrigin = null }), tenant: WithPreference());
+        Raises("INV032", WithItem(Item() with { Origin = CountryCode.TryCreate("ID").Value, FederalStateOfOrigin = null, PreferenceMark = PreferenceMark.Unspecified }), tenant: WithPreference());
     }
 
     [Fact]
@@ -222,7 +222,7 @@ public sealed class InvoiceValidatorTests
     [Fact]
     public void APrintedStatementMakesThePreferenceWarningsApplyEvenWithoutConfiguredMode()
     {
-        var item = Item() with { Origin = CountryCode.TryCreate("ID").Value, FederalStateOfOrigin = null };
+        var item = Item() with { Origin = CountryCode.TryCreate("ID").Value, FederalStateOfOrigin = null, PreferenceMark = PreferenceMark.Unspecified };
 
         var result = Check(Document(Extracted(WithItem(item), "statement")), Tenant());
 
@@ -288,9 +288,51 @@ public sealed class InvoiceValidatorTests
 
         var result = Check(invoice, WithPreference());
 
-        Issue(result, "INV035").Arguments.ShouldBe([7000m, 6000m]);
+        Issue(result, "INV035").Arguments.ShouldBe([7000m, 6000m, "ein Präferenznachweis (EUR.1)"]);
         result.Issues.ShouldNotContain(issue => issue.Code == "INV034");
         result.Statuses.ShouldBe([InvoiceStatus.Review]);
+    }
+
+    [Fact]
+    public void INV035NamesTheRegisteredExporterStatementIfThatIsConfiguredAboveTheLimit()
+    {
+        var invoice = Invoice() with { Items = [Item(value: 7000m)], TotalValue = Money.Euro(7000m) };
+        var tenant = WithPreference();
+        tenant = tenant with
+        {
+            Preference = tenant.Preference with
+            {
+                AboveThresholdMode = PreferenceMode.RegisteredExporter,
+                Statements = new Dictionary<string, string>(tenant.Preference.Statements) { ["RegisteredExporter.de"] = "Der Ausführer (REX) erklärt ..." },
+            },
+        };
+
+        var result = Check(Document(Extracted(invoice, "statement")), tenant);
+
+        Issue(result, "INV035").Arguments[2].ShouldBe("die Erklärung des registrierten Ausführers (REX)");
+        result.Issues.ShouldNotContain(issue => issue.Code == "INV034" || issue.Code == "INV036");
+    }
+
+    [Fact]
+    public void INV035IgnoresGoodsThatAreNotOriginatingAndTheFreight()
+    {
+        var invoice = Invoice() with
+        {
+            Items = [Item(value: 7000m) with { PreferenceMark = PreferenceMark.NonPreferential }, Item("2", 5000m)],
+            Freight = Money.Euro(3000m),
+            TotalValue = Money.Euro(15000m),
+        };
+
+        Check(Document(Extracted(invoice, "statement")), WithPreference()).Issues.ShouldNotContain(issue => issue.Code == "INV035" || issue.Code == "INV036");
+    }
+
+    [Fact]
+    public void INV036AFixedMovementCertificateAlsoRemovesAPrintedStatement()
+    {
+        var result = Check(Document(Extracted(Invoice(), "statement")), WithPreference(PreferenceMode.MovementCertificate));
+
+        Issue(result, "INV036").Severity.ShouldBe(Severity.Info);
+        result.Issues.ShouldNotContain(issue => issue.Code == "INV035");
     }
 
     [Fact]

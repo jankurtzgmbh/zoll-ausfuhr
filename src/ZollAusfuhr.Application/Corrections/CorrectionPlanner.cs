@@ -27,6 +27,13 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
     private const double FontStep = 0.25;
     private const double Tolerance = 0.5;
 
+    /// <summary>New text keeps this distance (about 6 mm, a usual printer margin) from the page edges.</summary>
+    private const double PageMargin = 18;
+
+    /// <summary>The part of a line of text above the baseline and the part below it, in font sizes.</summary>
+    private const double Ascent = 0.8;
+    private const double Descent = 0.2;
+
     /// <summary>A word further from the value than this (in font sizes) is not its unit but other text on the line.</summary>
     private const double MaxUnitGapInFontSizes = 1.0;
 
@@ -170,11 +177,13 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
         }
 
         var below = anchor.Below();
-        Add(context, CorrectionKind.GrossMassWithLoadCarriers, [], [anchor.Write(below, "Bruttogewicht inkl. Ladungsträger: " + text)]);
-        return below;
+        var written = "Bruttogewicht inkl. Ladungsträger: " + text;
+        return AddIfRoom(context, InvoiceFieldNames.GrossMassIncludingLoadCarriers, "Bruttogewicht inkl. Ladungsträger", CorrectionKind.GrossMassWithLoadCarriers, [], [anchor.Write(below, written)])
+            ? below
+            : anchor;
     }
 
-    private static Anchor? Packages(Context context, Anchor? anchor)
+    private Anchor? Packages(Context context, Anchor? anchor)
     {
         if (context.Target.Invoice.Packages is > 0 || context.Input.Packages is not > 0 || !context.Input.WriteDeclarationTotals)
         {
@@ -190,8 +199,9 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
         var template = context.Input.Repacked ? context.Tenant.Rules.PackagesTextRepacked : context.Tenant.Rules.PackagesText;
         var text = template.Replace("{0}", context.Input.Packages.Value.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
         var below = anchor.Below();
-        Add(context, CorrectionKind.Packages, [], [anchor.Write(below, text)]);
-        return below;
+        return AddIfRoom(context, InvoiceFieldNames.Packages, "Colli", CorrectionKind.Packages, [], [anchor.Write(below, text)])
+            ? below
+            : anchor;
     }
 
     private void Statement(Context context, Anchor? anchor)
@@ -202,14 +212,15 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
             return;
         }
 
-        var (mode, _, defaultText) = PreferenceStatementDefaults.For(context.Tenant, country.Value);
         var printed = context.Target.Sources.Where(source => source.Field == InvoiceFieldNames.PreferenceStatement).ToList();
-        // The limit is in euros: the value in the invoice currency is converted like in the check; without a rate the value is unknown.
-        var value = TotalsRules.ValueInEuro(new Declaration([], context.Declaration), context.Input.Converter);
-        if (PreferenceRules.AboveThreshold(mode, value, context.Tenant))
+        // The limit is in euros and counts the originating goods only: the value is converted like in the check; without a rate it is unknown.
+        var value = TotalsRules.OriginValueInEuro(new Declaration([], context.Declaration), context.Input.Converter, context.Input.Global);
+        var resolved = PreferenceRules.Resolve(context.Tenant, country.Value, value);
+        if (!PreferenceSettings.RequiresStatement(resolved.Mode))
         {
-            // Above the threshold a movement certificate replaces the statement (specification 8).
-            if (printed.Count > 0)
+            // A movement certificate replaces the statement (specification 8), whether it is fixed for the country or the value limit is
+            // exceeded and EUR.1 is configured for it: a printed statement is removed. Without preference the invoice stays as printed.
+            if (resolved.Mode == PreferenceMode.MovementCertificate && printed.Count > 0 && BoundaryClear(context))
             {
                 Add(context, CorrectionKind.RemoveStatement, printed.Select(source => Removal(source)).ToList(), []);
             }
@@ -217,12 +228,9 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
             return;
         }
 
-        if (!PreferenceSettings.RequiresStatement(mode))
-        {
-            return;
-        }
-
-        var wanted = string.IsNullOrWhiteSpace(invoice.PreferenceStatementOverride) ? defaultText : invoice.PreferenceStatementOverride;
+        // The text of the invoice only replaces the default below the limit; above it the statement of the registered exporter applies.
+        var defaultText = resolved.Statement;
+        var wanted = string.IsNullOrWhiteSpace(invoice.PreferenceStatementOverride) || resolved.AboveThreshold ? defaultText : invoice.PreferenceStatementOverride;
         if (string.IsNullOrWhiteSpace(wanted))
         {
             context.Issues.Add(CorrectionIssues.StatementTextMissing.For(InvoiceFieldNames.PreferenceStatement, country.Value));
@@ -237,10 +245,25 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
                 AddStatement(context, anchor, wanted);
             }
         }
-        else if (Normalize(string.Join(' ', printed.Select(source => source.Text))) != Normalize(wanted))
+        else if (Normalize(string.Join(' ', printed.Select(source => source.Text))) != Normalize(wanted) && BoundaryClear(context))
         {
             ReplaceStatement(context, printed, wanted);
         }
+    }
+
+    /// <summary>
+    /// A printed statement is only removed or replaced if its end is certain: otherwise the lines that follow it (a bank line, a note)
+    /// could be taken for part of it. The finding says so and the printed text stays.
+    /// </summary>
+    private static bool BoundaryClear(Context context)
+    {
+        if (!context.Target.PrintedPreferenceStatementUnclear)
+        {
+            return true;
+        }
+
+        context.Issues.Add(CorrectionIssues.StatementBoundaryUnclear.For(InvoiceFieldNames.PreferenceStatement));
+        return false;
     }
 
     private void ReplaceStatement(Context context, List<ValueSource> printed, string wanted)
@@ -259,15 +282,16 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
             lines = StatementWrapper.Wrap(wanted, width, fitted, measurer, first.Page, first.Left, first.Top);
         }
 
-        if (lines.Count > printed.Count)
-        {
-            context.Issues.Add(CorrectionIssues.StatementTooLong.For(InvoiceFieldNames.PreferenceStatement, lines.Count, printed.Count));
-        }
-
         var step = lineHeight * fitted / size;
         var insertions = lines.Select((line, index) =>
             new TextInsertion(first.Page, left, first.Top + (index * step), line, fitted, first.Left, first.Top)).ToList();
-        Add(context, CorrectionKind.ReplaceStatement, printed.Select(source => Removal(source)).ToList(), insertions);
+        var removals = printed.Select(source => Removal(source)).ToList();
+        if (AddIfRoom(context, InvoiceFieldNames.PreferenceStatement, "Präferenzerklärung", CorrectionKind.ReplaceStatement, removals, insertions)
+            && lines.Count > printed.Count)
+        {
+            // Written below the old block, where there is room; the user is asked to look at the result.
+            context.Issues.Add(CorrectionIssues.StatementTooLong.For(InvoiceFieldNames.PreferenceStatement, lines.Count, printed.Count));
+        }
     }
 
     private void AddStatement(Context context, Anchor? anchor, string wanted)
@@ -290,7 +314,7 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
             insertions.Add(anchor.Write(current, line));
         }
 
-        Add(context, CorrectionKind.AddStatement, [], insertions);
+        AddIfRoom(context, InvoiceFieldNames.PreferenceStatement, "Präferenzerklärung", CorrectionKind.AddStatement, [], insertions);
     }
 
     private static TextRemoval Removal(ValueSource source) =>
@@ -298,6 +322,49 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
 
     private static void Add(Context context, CorrectionKind kind, IReadOnlyList<TextRemoval> removals, IReadOnlyList<TextInsertion> insertions) =>
         context.Steps.Add(new CorrectionStep(kind, removals, insertions));
+
+    /// <summary>
+    /// Adds a step whose new text stands where nothing is printed. If a line would run into printed text, into text that an earlier step
+    /// writes, or over the page edge, the step is not added and <c>COR005</c> is reported (the entry is then written by hand).
+    /// </summary>
+    private bool AddIfRoom(Context context, string field, string label, CorrectionKind kind, IReadOnlyList<TextRemoval> removals, IReadOnlyList<TextInsertion> insertions)
+    {
+        if (insertions.Any(insertion => Collides(context, insertion, removals)))
+        {
+            context.Issues.Add(CorrectionIssues.TextWouldCollide.For(field, label));
+            return false;
+        }
+
+        Add(context, kind, removals, insertions);
+        return true;
+    }
+
+    private bool Collides(Context context, TextInsertion insertion, IReadOnlyList<TextRemoval> removals)
+    {
+        var page = context.Pages.FirstOrDefault(candidate => candidate.Number == insertion.Page);
+        var width = measurer.Width(insertion.Page, insertion.StyleLeft, insertion.StyleBaseline, insertion.Text, insertion.FontSize);
+        var right = insertion.Left + width;
+        var top = insertion.Baseline - (Ascent * insertion.FontSize);
+        var bottom = insertion.Baseline + (Descent * insertion.FontSize);
+        if (page is null || insertion.Left < PageMargin || right > page.Width - PageMargin || top < PageMargin || bottom > page.Height - PageMargin)
+        {
+            return true;
+        }
+
+        var gone = removals.Concat(context.Steps.SelectMany(step => step.Removals)).ToList();
+        var words = page.Lines.SelectMany(line => line.Words)
+            .Where(word => !gone.Any(removal => removal.Page == page.Number
+                && Math.Abs(removal.Baseline - word.Top) <= Tolerance && word.Left >= removal.Left - Tolerance && word.Right <= removal.Right + Tolerance))
+            .Select(word => (word.Left, word.Right, Top: word.Top - (Ascent * word.FontSize), Bottom: word.Top + (Descent * word.FontSize)));
+        var written = context.Steps.SelectMany(step => step.Insertions).Where(other => other.Page == page.Number)
+            .Select(other => (
+                other.Left,
+                Right: other.Left + measurer.Width(other.Page, other.StyleLeft, other.StyleBaseline, other.Text, other.FontSize),
+                Top: other.Baseline - (Ascent * other.FontSize),
+                Bottom: other.Baseline + (Descent * other.FontSize)));
+        return words.Concat(written).Any(other =>
+            insertion.Left < other.Right - Tolerance && right > other.Left + Tolerance && top < other.Bottom - Tolerance && bottom > other.Top + Tolerance);
+    }
 
     private static (TextPage Page, TextLine Line)? FindLoadCarrierLine(Context context) =>
         context.Pages

@@ -108,6 +108,7 @@ public sealed class InvoiceCorrectionService(IPdfCorrectionEngine engine)
                     Repacked = input.Repacked,
                     LoadCarriers = input.LoadCarriers ?? 0,
                     Converter = preparation.Check.Converter,
+                    Global = read.Global,
                     WriteDeclarationTotals = index == group[^1],
                 };
                 var plan = planner.Plan(invoices[index], members, PagesOf(read.Text!, invoices, index), read.Tenant, read.Profile!, correctionInput);

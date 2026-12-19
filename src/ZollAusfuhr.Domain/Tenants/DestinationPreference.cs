@@ -10,4 +10,12 @@ public sealed record DestinationPreference(PreferenceMode Mode, string Language)
     /// text for <see cref="Mode"/> and <see cref="Language"/>. It is the default and can be changed per invoice.
     /// </summary>
     public string? Statement { get; init; }
+
+    /// <summary>
+    /// Gets what applies to this destination above the value limit of <see cref="PreferenceMode.WithoutAuthorisation"/>
+    /// (<see cref="PreferenceMode.RegisteredExporter"/> or <see cref="PreferenceMode.MovementCertificate"/>), or <see langword="null"/> to use
+    /// <see cref="PreferenceSettings.AboveThresholdMode"/> of the tenant. It depends on the agreement with the country; the United Kingdom,
+    /// for example, has no movement certificate.
+    /// </summary>
+    public PreferenceMode? AboveThresholdMode { get; init; }
 }

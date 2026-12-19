@@ -23,7 +23,7 @@
   <data name="Validation_PresentationDateFarAhead" xml:space="preserve"><value>Das Gestellungsdatum {0} liegt mehr als {1} Arbeitstage in der Zukunft. Bitte prüfen Sie das Datum.</value></data>
   <data name="Validation_PresentationDateInPast" xml:space="preserve"><value>Das Gestellungsdatum {0} liegt in der Vergangenheit. Bitte wählen Sie ein Datum ab heute.</value></data>
   <data name="Validation_PresentationDateNotWorkingDay" xml:space="preserve"><value>Das Gestellungsdatum {0} ist kein Arbeitstag. Bitte prüfen Sie das Datum.</value></data>
-  <data name="Validation_TenantAboveThresholdModeInvalid" xml:space="preserve"><value>Oberhalb der Wertgrenze sind nur die Warenverkehrsbescheinigung oder keine Präferenz zulässig.</value></data>
+  <data name="Validation_TenantAboveThresholdModeInvalid" xml:space="preserve"><value>Oberhalb der Wertgrenze sind nur die REX-Erklärung (registrierter Ausführer), die Warenverkehrsbescheinigung EUR.1 oder keine Präferenz zulässig.</value></data>
   <data name="Validation_TenantBranchInvalid" xml:space="preserve"><value>Die Niederlassungsnummer „{0}“ ist ungültig. Erwartet werden 1 bis {1} Ziffern.</value></data>
   <data name="Validation_TenantCompanyNumberInvalid" xml:space="preserve"><value>Die Firmennummer „{0}“ ist ungültig. Erwartet werden 1 bis {1} Ziffern.</value></data>
   <data name="Validation_TenantContactEmailInvalid" xml:space="preserve"><value>Die E-Mail-Adresse „{0}“ ist ungültig.</value></data>
@@ -148,8 +148,8 @@
   <data name="Validation_InvoiceNonEuOriginWithoutMark" xml:space="preserve"><value>Position {0} hat den Ursprung {1} (nicht EU), ist aber nicht als nicht präferenzbegünstigt (NU) gekennzeichnet. Sie fällt nicht unter die Präferenzerklärung.</value></data>
   <data name="Validation_InvoicePreferentialMarkWithNonEuOrigin" xml:space="preserve"><value>Position {0} ist als präferenzbegünstigt (EU) gekennzeichnet, hat aber den Ursprung {1} (nicht EU).</value></data>
   <data name="Validation_InvoicePreferenceStatementNotPrinted" xml:space="preserve"><value>Es gilt eine Präferenzerklärung, die Rechnung enthält aber keine. Sie wird bei der Korrektur der Rechnung ergänzt.</value></data>
-  <data name="Validation_InvoicePreferenceAboveThreshold" xml:space="preserve"><value>Der Warenwert {0:N2} EUR liegt über der Grenze von {1:N2} EUR für die Präferenzerklärung ohne Ermächtigung. Stattdessen ist ein Präferenznachweis (EUR.1) nötig.</value></data>
-  <data name="Validation_InvoicePreferenceStatementWillBeRemoved" xml:space="preserve"><value>Die Rechnung enthält eine Präferenzerklärung, die bei der Korrektur entfernt wird.</value></data>
+  <data name="Validation_InvoicePreferenceAboveThreshold" xml:space="preserve"><value>Der Wert der Ursprungswaren {0:N2} EUR liegt über der Grenze von {1:N2} EUR für die Präferenzerklärung ohne Ermächtigung. Stattdessen gilt: {2}.</value></data>
+  <data name="Validation_InvoicePreferenceStatementWillBeRemoved" xml:space="preserve"><value>Die Rechnung enthält eine Präferenzerklärung, die bei der Korrektur entfernt wird (es gilt ein Präferenznachweis EUR.1).</value></data>
   <data name="Validation_InvoiceCountriesDiffer" xml:space="preserve"><value>Einführer ({0}) und Lieferadresse ({1}) liegen in verschiedenen Ländern.</value></data>
   <data name="Validation_InvoiceSimplifiedProcedurePossible" xml:space="preserve"><value>Warenwert und Rohmasse liegen unter den Grenzen für das vereinfachte Verfahren.</value></data>
   <data name="Validation_InvoiceDuplicateInvoiceNumber" xml:space="preserve"><value>Die Rechnungsnummer {0} kommt im Dokument mehrfach vor.</value></data>
@@ -199,4 +199,6 @@
   <data name="Validation_CorrectionNoPlaceFound" xml:space="preserve"><value>Auf der Rechnung ist kein Platz für „{0}“ gefunden worden. Die Angabe wird nicht eingetragen; bitte von Hand ergänzen.</value></data>
   <data name="Validation_CorrectionStatementTooLong" xml:space="preserve"><value>Die Präferenzerklärung braucht {0} Zeilen, auf der Rechnung ist Platz für {1}. Sie wird unter den bisherigen Text gesetzt; bitte die korrigierte Rechnung ansehen.</value></data>
   <data name="Validation_CorrectionStatementTextMissing" xml:space="preserve"><value>Für das Bestimmungsland {0} ist kein Text für die Präferenzerklärung hinterlegt. Die Erklärung auf der Rechnung bleibt unverändert.</value></data>
+  <data name="Validation_CorrectionStatementBoundaryUnclear" xml:space="preserve"><value>Das Ende der Präferenzerklärung auf der Rechnung ist nicht eindeutig zu erkennen (kein Satzende und kein Endmuster im Layoutprofil). Sie wird nicht automatisch entfernt oder ersetzt; bitte die Rechnung von Hand prüfen und korrigieren.</value></data>
+  <data name="Validation_CorrectionTextWouldCollide" xml:space="preserve"><value>Der neue Text „{0}“ würde auf vorhandenen Text oder über den Seitenrand der Rechnung ragen. Er wird nicht eingetragen; bitte von Hand ergänzen.</value></data>
 </root>

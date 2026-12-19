@@ -62,6 +62,30 @@ internal static class TotalsRules
         return sum;
     }
 
+    /// <summary>
+    /// Returns the value of the originating goods of the declaration in euros (<see cref="OriginGoods"/>): the items only, without freight.
+    /// The value limit of the preference statement without authorisation is measured on it.
+    /// </summary>
+    /// <param name="declaration">The declaration.</param>
+    /// <param name="converter">Converts foreign currencies.</param>
+    /// <param name="global">The global settings with the EU member states.</param>
+    /// <returns>The sum, or <see langword="null"/> if a currency has no rate.</returns>
+    public static decimal? OriginValueInEuro(Declaration declaration, EuroConverter converter, GlobalSettings global)
+    {
+        var sum = 0m;
+        foreach (var item in declaration.Items.Where(item => item.Value is not null && OriginGoods.IsOriginating(item, global)))
+        {
+            if (converter.TryToEuro(item.Value!) is not { } euro)
+            {
+                return null;
+            }
+
+            sum += euro;
+        }
+
+        return sum;
+    }
+
     /// <summary>Returns the value of the declaration: items plus freight.</summary>
     /// <param name="declaration">The declaration.</param>
     /// <returns>The sum; the currencies are not compared here.</returns>

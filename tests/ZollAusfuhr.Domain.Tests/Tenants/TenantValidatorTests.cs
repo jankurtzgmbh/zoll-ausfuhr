@@ -82,6 +82,44 @@ public sealed class TenantValidatorTests
     }
 
     [Fact]
+    public void RegisteredExporterAboveTheLimitNeedsItsTextInTheLanguageOfTheDestination()
+    {
+        var tenant = TenantSamples.Valid();
+        var swiss = tenant.DestinationCountries[0];
+        var rex = tenant with
+        {
+            DestinationCountries = [swiss with { Preference = swiss.Preference! with { AboveThresholdMode = PreferenceMode.RegisteredExporter } }, tenant.DestinationCountries[1]],
+        };
+
+        var missing = Validate(rex).ShouldHaveSingleItem();
+        missing.Code.ShouldBe("TEN024");
+        missing.Field.ShouldBe("destinationCountries[0].preference");
+
+        Validate(rex with
+        {
+            Preference = rex.Preference with
+            {
+                Statements = new Dictionary<string, string>(rex.Preference.Statements) { ["RegisteredExporter.de"] = "Der Ausführer (REX) erklärt ..." },
+            },
+        }).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void AnAuthorisedStatementAboveTheLimitOfADestinationIsInvalid()
+    {
+        var tenant = TenantSamples.Valid();
+        var swiss = tenant.DestinationCountries[0];
+        var invalid = tenant with
+        {
+            DestinationCountries = [swiss with { Preference = swiss.Preference! with { AboveThresholdMode = PreferenceMode.ApprovedExporter } }, tenant.DestinationCountries[1]],
+        };
+
+        var issue = Validate(invalid).ShouldHaveSingleItem();
+        issue.Code.ShouldBe("TEN026");
+        issue.Field.ShouldBe("destinationCountries[0].preference.aboveThresholdMode");
+    }
+
+    [Fact]
     public void PlaceholderSuppressesTheFormatCheckOfTheSameField()
     {
         var tenant = TenantSamples.Valid() with

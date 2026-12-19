@@ -60,6 +60,7 @@ internal static class ValidationFixtures
         HsCode = HsCode.TryCreate("94036090").Value,
         Origin = CountryCode.TryCreate("DE").Value,
         FederalStateOfOrigin = FederalStateCode.TryCreate("08").Value,
+        PreferenceMark = PreferenceMark.Preferential,
     };
 
     public static Invoice Invoice(string number = "1001") => new(InvoiceNumber.TryCreate(number).Value)

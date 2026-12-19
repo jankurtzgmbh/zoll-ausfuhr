@@ -15,6 +15,9 @@ public sealed record CorrectionInput
     /// <summary>Gets the converter with the customs exchange rates of the export; the value limit of the preference statement is in euros.</summary>
     public Domain.Currency.EuroConverter Converter { get; init; } = Domain.Currency.EuroConverter.EuroOnly;
 
+    /// <summary>Gets the global settings; the value limit of the preference statement counts the goods of EU origin only.</summary>
+    public Domain.Configuration.GlobalSettings Global { get; init; } = new();
+
     /// <summary>
     /// Gets a value indicating whether this invoice carries what belongs to the whole declaration: the gross mass including load
     /// carriers and the packages, and a preference statement that no invoice prints. A declaration of several invoices writes them on

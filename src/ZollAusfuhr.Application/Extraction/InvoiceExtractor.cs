@@ -107,9 +107,11 @@ public static class InvoiceExtractor
             Packages = header.Packages(),
         };
 
+        var statement = new StatementReader(profile, patterns, log).Read(section);
         return new ExtractedInvoice(invoice, firstPage)
         {
-            PrintedPreferenceStatement = new StatementReader(profile, patterns, log).Read(section),
+            PrintedPreferenceStatement = statement?.Text,
+            PrintedPreferenceStatementUnclear = statement is { IsComplete: false },
             Sources = log.Sources,
         };
     }

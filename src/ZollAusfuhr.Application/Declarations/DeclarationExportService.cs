@@ -1,9 +1,11 @@
 using ZollAusfuhr.Application.Corrections;
+using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Application.Items;
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Application.Presentation;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Domain.Common;
+using ZollAusfuhr.Domain.Configuration;
 using ZollAusfuhr.Domain.Currency;
 using ZollAusfuhr.Domain.Declarations;
 using ZollAusfuhr.Domain.Tenants;
@@ -230,7 +232,8 @@ public sealed class DeclarationExportService(
         {
             var declaration = preparation.Declarations[index];
             var accepted = AcceptedFor(declaration, invoices, warnings);
-            var entry = LogEntry(declaration, preparation.Files[index], tenant, preparation.Check.Converter, accepted, invoiceFileName, outcome.EmbeddedFonts);
+            var members = invoices.Where(extracted => declaration.InvoiceNumbers.Contains(extracted.Invoice.Number.Value, StringComparer.OrdinalIgnoreCase)).ToList();
+            var entry = LogEntry(declaration, members, preparation.Files[index], tenant, preparation.Check.Read.Global, preparation.Check.Converter, accepted, invoiceFileName, outcome.EmbeddedFonts);
             var appended = await log.AppendAsync(tenant.Id, entry, cancellationToken).ConfigureAwait(false);
             if (!appended.IsSuccess)
             {
@@ -278,8 +281,10 @@ public sealed class DeclarationExportService(
 
     private ExportLogEntry LogEntry(
         ExportDeclaration declaration,
+        IReadOnlyList<ExtractedInvoice> members,
         SerializedDeclaration file,
         Tenant tenant,
+        GlobalSettings global,
         EuroConverter converter,
         IReadOnlyList<string> accepted,
         string invoiceFileName,
@@ -295,9 +300,9 @@ public sealed class DeclarationExportService(
             Value = declaration.InvoiceValue.Amount,
             Currency = declaration.InvoiceValue.Currency,
             GrossMassKilograms = declaration.GrossMass.Kilograms,
-            // The mode in effect: above the value threshold the statement gives way to a movement certificate.
-            PreferenceMode = PreferenceRules.Effective(
-            PreferenceStatementDefaults.For(tenant, declaration.Destination.Value).Mode, converter.TryToEuro(declaration.InvoiceValue), tenant).ToString(),
+            // The mode in effect: above the value threshold of the originating goods the configured mode of the country applies (REX or EUR.1).
+            PreferenceMode = PreferenceRules.Resolve(
+                tenant, declaration.Destination.Value, TotalsRules.OriginValueInEuro(new Declaration([], members), converter, global)).Mode.ToString(),
             FileName = file.FileName,
             InvoiceFileName = invoiceFileName,
             EmbeddedFonts = embeddedFonts,

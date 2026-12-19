@@ -69,6 +69,7 @@
   },
   "statement": {
     "startPattern": "^(?:Der Ausf|The exporter)",
+    "endPattern": "(?:sind|origin|Ursprungs?waren)\\.\\s*$",
     "maxLines": 8
   },
   "ignorePatterns": [

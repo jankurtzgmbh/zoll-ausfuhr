@@ -4,23 +4,8 @@
     {
       "number": "900801-20012027",
       "firstPage": 1,
-      "status": "Review"
+      "status": "Ready"
     }
   ],
-  "issues": [
-    {
-      "severity": "Warning",
-      "code": "INV035",
-      "field": "invoices[0].preferenceStatement",
-      "message": "Der Warenwert 8.507,80 EUR liegt über der Grenze von 6.000,00 EUR für die Präferenzerklärung ohne Ermächtigung. Stattdessen ist ein Präferenznachweis (EUR.1) nötig.",
-      "suggestion": null
-    },
-    {
-      "severity": "Info",
-      "code": "INV036",
-      "field": "invoices[0].preferenceStatement",
-      "message": "Die Rechnung enthält eine Präferenzerklärung, die bei der Korrektur entfernt wird.",
-      "suggestion": null
-    }
-  ]
+  "issues": []
 }

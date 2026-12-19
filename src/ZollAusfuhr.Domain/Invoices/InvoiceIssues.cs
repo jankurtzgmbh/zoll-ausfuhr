@@ -107,7 +107,7 @@ public static class InvoiceIssues
     /// <summary>A preference statement applies but the invoice does not print one; it is added when the invoice is corrected.</summary>
     public static readonly IssueDefinition PreferenceStatementNotPrinted = new("INV034", Severity.Info, "Validation_InvoicePreferenceStatementNotPrinted");
 
-    /// <summary>The value exceeds the threshold for the statement without authorisation; a movement certificate is required instead.</summary>
+    /// <summary>The value of the originating goods exceeds the threshold for the statement without authorisation; the configured mode of the destination applies instead (REX statement or movement certificate).</summary>
     public static readonly IssueDefinition PreferenceAboveThreshold = new("INV035", Severity.Warning, "Validation_InvoicePreferenceAboveThreshold");
 
     /// <summary>The invoice prints a preference statement that is removed when the invoice is corrected.</summary>

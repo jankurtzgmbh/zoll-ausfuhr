@@ -15,6 +15,8 @@ public sealed class CorrectionPlannerTests
 
     private static readonly CorrectionInput Nothing = new();
 
+    private static readonly Domain.Configuration.GlobalSettings EuGlobal = TestLayout.Settings.Global with { EuMemberStates = ["DE", "AT"] };
+
     [Fact]
     public void CompleteInvoiceNeedsNoCorrection()
     {
@@ -153,16 +155,83 @@ public sealed class CorrectionPlannerTests
     }
 
     [Fact]
-    public void AStatementThatNeverFitsIsWrittenInMoreLinesWithAWarning()
+    public void AStatementThatNeverFitsIsWrittenInMoreLinesWithAWarningIfThereIsRoom()
     {
         var wanted = string.Join(' ', Enumerable.Repeat("preferential", 12));
 
-        var plan = Plan(Invoice().Totals(240), PreferenceTenant(wanted), Nothing);
+        var plan = Plan(FreeBelowTheStatement(), PreferenceTenant(wanted), Nothing);
 
         var step = plan.Steps.ShouldHaveSingleItem();
         step.Insertions.Count.ShouldBeGreaterThan(2);
         step.Insertions.ShouldAllBe(insertion => insertion.FontSize == 7);
         plan.Issues.ShouldHaveSingleItem().Code.ShouldBe("COR002");
+    }
+
+    [Fact]
+    public void AStatementThatNeverFitsIsNotWrittenOverPrintedTextBelowIt()
+    {
+        var wanted = string.Join(' ', Enumerable.Repeat("preferential", 12));
+
+        // "Sample City, 05.02.2027" stands in the same column below the statement.
+        var plan = Plan(Invoice().Totals(240), PreferenceTenant(wanted), Nothing);
+
+        plan.Steps.ShouldBeEmpty();
+        plan.Issues.ShouldHaveSingleItem().Code.ShouldBe("COR005");
+    }
+
+    [Fact]
+    public void ALineThatFollowsTheStatementDirectlyIsNotRemovedWithIt()
+    {
+        var text = FreeBelowTheStatement().Add(300, 288, "Bank: Sample Bank, IBAN XX00");
+
+        var plan = Plan(text, PreferenceTenant("The exporter confirms EU origin."), Nothing);
+
+        var step = plan.Steps.ShouldHaveSingleItem();
+        step.Kind.ShouldBe(CorrectionKind.ReplaceStatement);
+        step.Removals.Select(removal => removal.Text).ShouldBe(["The exporter declares", "preferential origin."]);
+        plan.Issues.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void AStatementWithoutAClearEndIsNeitherReplacedNorRemoved()
+    {
+        // No full stop, no closing pattern: the third line may or may not belong to the statement.
+        var text = Invoice().Add(40, 240, "Gross: 4,00 kg").Add(40, 252, "Net: 3,00 kg").Add(40, 264, "Pallets: 24,00").Add(40, 276, "Packages: 2")
+            .Add(300, 264, "The exporter declares").Add(300, 276, "preferential origin of").Add(300, 288, "the goods");
+
+        var replaced = Plan(text, PreferenceTenant("The exporter confirms EU origin."), Nothing);
+        var removed = Plan(text, PreferenceTenant(Printed, threshold: 1000m), Nothing);
+
+        replaced.Steps.ShouldBeEmpty();
+        replaced.Issues.ShouldHaveSingleItem().Code.ShouldBe("COR004");
+        removed.Steps.ShouldBeEmpty();
+        removed.Issues.ShouldHaveSingleItem().Code.ShouldBe("COR004");
+    }
+
+    [Fact]
+    public void AMissingStatementIsNotAddedOverPrintedTextOrBeyondThePage()
+    {
+        var below = Invoice().Add(40, 240, "Net: 3,00 kg").Add(40, 252, "Pallets: 24,00").Add(40, 264, "Packages: 2").Add(40, 276, "Sample City, 05.02.2027");
+        var bottom = Invoice().Add(40, 810, "Net: 3,00 kg").Add(40, 822, "Pallets: 24,00").Add(40, 834, "Packages: 2");
+
+        foreach (var text in new[] { below, bottom })
+        {
+            var plan = Plan(text, PreferenceTenant("The exporter declares origin."), Nothing);
+
+            plan.Steps.ShouldBeEmpty();
+            plan.Issues.ShouldHaveSingleItem().Code.ShouldBe("COR005");
+        }
+    }
+
+    [Fact]
+    public void ANewPackagesLineIsNotWrittenOverPrintedText()
+    {
+        var text = Invoice().Add(40, 240, "Net: 3,00 kg").Add(40, 252, "Pallets: 24,00").Add(40, 263, "Sample City, 05.02.2027");
+
+        var plan = Plan(text, Tenant(), new CorrectionInput { Packages = 3 });
+
+        plan.Steps.ShouldBeEmpty();
+        plan.Issues.ShouldHaveSingleItem().Code.ShouldBe("COR005");
     }
 
     [Fact]
@@ -210,6 +279,80 @@ public sealed class CorrectionPlannerTests
         step.Kind.ShouldBe(CorrectionKind.RemoveStatement);
         step.Removals.Count.ShouldBe(2);
         step.Insertions.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void AFixedMovementCertificateRemovesAPrintedStatement()
+    {
+        var tenant = WithPreference(PreferenceMode.MovementCertificate);
+
+        var plan = Plan(Invoice().Totals(240), tenant, Nothing);
+
+        var step = plan.Steps.ShouldHaveSingleItem();
+        step.Kind.ShouldBe(CorrectionKind.RemoveStatement);
+        step.Removals.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public void AboveTheLimitTheRegisteredExporterStatementReplacesThePrintedOneIfConfigured()
+    {
+        var tenant = RexAboveTheLimit(PreferenceTenant(Printed, threshold: 1000m), "The registered exporter declares origin.");
+
+        var step = Plan(Invoice().Totals(240), tenant, Nothing).Steps.ShouldHaveSingleItem();
+
+        step.Kind.ShouldBe(CorrectionKind.ReplaceStatement);
+        string.Join(' ', step.Insertions.Select(insertion => insertion.Text)).ShouldBe("The registered exporter declares origin.");
+    }
+
+    [Fact]
+    public void WhatHappensAboveTheLimitIsConfiguredPerDestination()
+    {
+        var tenant = PreferenceTenant(Printed, threshold: 1000m);
+        tenant = RexAboveTheLimit(tenant, "The registered exporter declares origin.") with
+        {
+            Preference = tenant.Preference with
+            {
+                AboveThresholdMode = PreferenceMode.MovementCertificate,
+                Statements = new Dictionary<string, string>(tenant.Preference.Statements) { ["RegisteredExporter.de"] = "The registered exporter declares origin." },
+            },
+        };
+        var swiss = tenant.DestinationCountries[0];
+
+        // The tenant says EUR.1, the destination says REX.
+        var withRex = tenant with { DestinationCountries = [swiss with { Preference = swiss.Preference! with { AboveThresholdMode = PreferenceMode.RegisteredExporter } }] };
+        var withoutOwn = tenant with { DestinationCountries = [swiss with { Preference = swiss.Preference! with { AboveThresholdMode = null } }] };
+
+        Plan(Invoice().Totals(240), withRex, Nothing).Steps.ShouldHaveSingleItem().Kind.ShouldBe(CorrectionKind.ReplaceStatement);
+        Plan(Invoice().Totals(240), withoutOwn, Nothing).Steps.ShouldHaveSingleItem().Kind.ShouldBe(CorrectionKind.RemoveStatement);
+    }
+
+    [Fact]
+    public void TheValueLimitCountsOriginatingGoodsOnly()
+    {
+        var tenant = PreferenceTenant(Printed, threshold: 1000m);
+        ZollAusfuhr.Domain.Invoices.Invoice Marked(ZollAusfuhr.Domain.Invoices.Invoice invoice, ZollAusfuhr.Domain.Invoices.PreferenceMark mark, string origin) => invoice with
+        {
+            Items = [.. invoice.Items.Select(item => item with { PreferenceMark = mark, Origin = Domain.ValueObjects.CountryCode.TryCreate(origin).Value })],
+        };
+
+        // The only item (1.234,50 EUR) is above the limit of 1.000 EUR while it is an originating good ...
+        Plan(Invoice().Totals(240), tenant, Nothing, invoice => Marked(invoice, ZollAusfuhr.Domain.Invoices.PreferenceMark.Preferential, "DE"))
+            .Steps.ShouldHaveSingleItem().Kind.ShouldBe(CorrectionKind.RemoveStatement);
+
+        // ... but not if it is marked non-preferential, has no mark or comes from outside the EU: the statement stays.
+        Plan(Invoice().Totals(240), tenant, Nothing, invoice => Marked(invoice, ZollAusfuhr.Domain.Invoices.PreferenceMark.Unspecified, "DE")).Steps.ShouldBeEmpty();
+        Plan(Invoice().Totals(240), tenant, Nothing, invoice => Marked(invoice, ZollAusfuhr.Domain.Invoices.PreferenceMark.NonPreferential, "DE")).Steps.ShouldBeEmpty();
+        Plan(Invoice().Totals(240), tenant, Nothing, invoice => Marked(invoice, ZollAusfuhr.Domain.Invoices.PreferenceMark.Preferential, "CN")).Steps.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void FreightDoesNotCountForTheValueLimit()
+    {
+        var tenant = PreferenceTenant(Printed, threshold: 1500m);
+
+        var plan = Plan(Invoice().Totals(240), tenant, Nothing, invoice => invoice with { Freight = Domain.ValueObjects.Money.Euro(5000m) });
+
+        plan.Steps.ShouldBeEmpty();
     }
 
     [Fact]
@@ -286,7 +429,21 @@ public sealed class CorrectionPlannerTests
             .ShouldBe([CorrectionKind.GrossMassWithLoadCarriers, CorrectionKind.Packages, CorrectionKind.AddStatement]);
     }
 
+    /// <summary>Totals on the left, the statement in a column at the right, and nothing below the statement.</summary>
+    private static TextBuilder FreeBelowTheStatement() => Invoice()
+        .Add(40, 240, "Gross: 4,00 kg").Add(40, 252, "Net: 3,00 kg").Add(40, 264, "Pallets: 24,00").Add(40, 276, "Packages: 2")
+        .Add(300, 264, "The exporter declares").Add(300, 276, "preferential origin.");
+
     private static TextBuilder Invoice() => new TextBuilder().Header().Item(160, "1");
+
+    private static Tenant RexAboveTheLimit(Tenant tenant, string statement) => tenant with
+    {
+        Preference = tenant.Preference with
+        {
+            AboveThresholdMode = PreferenceMode.RegisteredExporter,
+            Statements = new Dictionary<string, string>(tenant.Preference.Statements) { ["RegisteredExporter.de"] = statement },
+        },
+    };
 
     private static Tenant PreferenceTenant(string? statement, decimal threshold = 6000m) => WithPreference() with
     {
@@ -312,7 +469,7 @@ public sealed class CorrectionPlannerTests
             extracted = extracted with { Invoice = change(extracted.Invoice) };
         }
 
-        return new CorrectionPlanner(new FixedWidthMeasurer()).Plan(extracted, [extracted], document.Pages, tenant, TestLayout.Profile, input);
+        return new CorrectionPlanner(new FixedWidthMeasurer()).Plan(extracted, [extracted], document.Pages, tenant, TestLayout.Profile, input with { Global = EuGlobal });
     }
 
     /// <summary>Every character is 5 points wide at font size 9, as in the text builder.</summary>

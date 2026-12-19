@@ -22,6 +22,7 @@ internal sealed class ProfilePatterns
         Row = Optional(profile.ItemTable.RowPattern);
         Weight = Optional(profile.ItemTable.WeightPattern);
         StatementStart = Optional(profile.Statement.StartPattern);
+        StatementEnd = Optional(profile.Statement.EndPattern);
         Freight = Optional(freightItemPattern);
         Ignore = [.. profile.IgnorePatterns.Select(Optional).OfType<Regex>()];
     }
@@ -43,6 +44,8 @@ internal sealed class ProfilePatterns
     public Regex? Weight { get; }
 
     public Regex? StatementStart { get; }
+
+    public Regex? StatementEnd { get; }
 
     public Regex? Freight { get; }
 
