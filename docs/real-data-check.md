@@ -29,6 +29,8 @@ One entry per line, empty lines and lines starting with `#` are ignored:
 | `word:Stern` | Only as a whole word (so `Sternchen` is not a hit) |
 | `re:Rechnung\s+\d{6}-\d{8}` | A case-insensitive regular expression |
 
+Do not put the owner's own company name on the blocklist: it is public by design (copyright line, repository URL, build properties) and would block every PR. List customers, partners, tenants and their identifiers.
+
 ## What the log shows
 
 A hit is reported as `file:line: rule`. Stage 1 adds the first two characters and the length of the value, stage 2 only the number of the blocklist entry. The blocklist itself is never printed (GitHub also masks the secret in logs). A file whose name hits the blocklist is shown as `directory/<name hidden>`. An invalid `re:` entry stops the check (exit code 2) and names only its number.
