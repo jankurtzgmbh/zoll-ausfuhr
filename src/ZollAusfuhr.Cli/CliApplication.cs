@@ -91,7 +91,43 @@ public static class CliApplication
         learn.SetAction((result, token) =>
             WithCommandsAsync<InvoiceCommands>(
                 result, configOption, console, c => c.LearnAsync(result.GetValue(learnPdf)!.FullName, result.GetValue(learnTenant)!, token)));
-        return new Command("invoice", CliText.Get("Command_Invoice")) { read, check, learn };
+        var correctPdf = new Argument<FileInfo>("pdf") { Description = CliText.Get("Argument_Pdf") };
+        var correctTenant = new Option<string>("--tenant") { Description = CliText.Get("Option_Tenant"), Required = true };
+        var correctDate = new Option<string?>("--date") { Description = CliText.Get("Option_CorrectDate") };
+        var correctPackages = new Option<int?>("--packages") { Description = CliText.Get("Option_Packages") };
+        var correctRepacked = new Option<bool>("--repacked") { Description = CliText.Get("Option_Repacked") };
+        var correctLoadCarriers = new Option<int?>("--load-carriers") { Description = CliText.Get("Option_LoadCarriers") };
+        var correctGoodsLocation = new Option<string?>("--goods-location") { Description = CliText.Get("Option_GoodsLocation") };
+        var correctExitOffice = new Option<string?>("--exit-customs-office") { Description = CliText.Get("Option_ExitCustomsOffice") };
+        var correctAccept = new Option<bool>("--accept-warnings") { Description = CliText.Get("Option_AcceptWarnings") };
+        var correctRateDay = new Option<string?>("--rate-day") { Description = CliText.Get("Option_RateDay") };
+        var correctFreight = new Option<decimal?>("--freight") { Description = CliText.Get("Option_Freight") };
+        var correctNetMass = new Option<string[]>("--net-mass") { Description = CliText.Get("Option_NetMass"), AllowMultipleArgumentsPerToken = true };
+        var correct = new Command("correct", CliText.Get("Command_InvoiceCorrect"))
+        {
+            correctPdf, correctTenant, correctDate, correctPackages, correctRepacked, correctLoadCarriers, correctGoodsLocation, correctExitOffice, correctAccept, correctRateDay, correctFreight, correctNetMass,
+        };
+        correct.SetAction((result, token) =>
+            WithCommandsAsync<DeclarationCommands>(
+                result,
+                configOption,
+                console,
+                c => c.CorrectAsync(
+                    result.GetValue(correctPdf)!.FullName,
+                    result.GetValue(correctTenant)!,
+                    new ExportOptions(
+                        result.GetValue(correctDate),
+                        result.GetValue(correctPackages),
+                        result.GetValue(correctRepacked),
+                        result.GetValue(correctLoadCarriers),
+                        result.GetValue(correctGoodsLocation),
+                        result.GetValue(correctExitOffice),
+                        result.GetValue(correctAccept),
+                        result.GetValue(correctRateDay),
+                        result.GetValue(correctFreight),
+                        result.GetValue(correctNetMass) ?? []),
+                    token)));
+        return new Command("invoice", CliText.Get("Command_Invoice")) { read, check, learn, correct };
     }
 
     private static Command DeclarationCommand(Option<string?> configOption, CliConsole console)

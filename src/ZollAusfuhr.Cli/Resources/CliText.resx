@@ -77,6 +77,11 @@
   <data name="Output_ExportWarnings" xml:space="preserve"><value>Nicht exportiert: Es gibt Warnungen. Prüfen Sie sie und wiederholen Sie den Export mit --accept-warnings, wenn Sie sie bewusst akzeptieren. Es wurde nichts geschrieben.</value></data>
   <data name="Output_ExportFollowUp" xml:space="preserve"><value>Achtung: {0}</value></data>
   <data name="Output_ExitOfficeLearned" xml:space="preserve"><value>Ausgangszollstelle für {0} gemerkt: Sie ist künftig die Vorgabe für dieses Land.</value></data>
+  <data name="Command_InvoiceCorrect" xml:space="preserve"><value>Eine Handelsrechnung (PDF) wie beim Export korrigieren und nur die korrigierte Rechnung in den Rechnungsordner des Mandanten schreiben. Es entstehen keine Importdatei, kein Protokolleintrag und keine Lerneinträge; für den Parallelbetrieb mit einer anderen Anmeldelösung.</value></data>
+  <data name="Option_CorrectDate" xml:space="preserve"><value>Gestellungsdatum (JJJJ-MM-TT); es legt nur den Zollkurs fest und wird nicht auf Vergangenheit oder Arbeitstag geprüft. Ohne Angabe der nächste Arbeitstag nach Annahmeschluss.</value></data>
+  <data name="Output_CorrectBlocked" xml:space="preserve"><value>Nicht korrigiert: Es fehlen Angaben oder es gibt Fehler. Es wurde nichts geschrieben.</value></data>
+  <data name="Output_CorrectWarnings" xml:space="preserve"><value>Nicht korrigiert: Es gibt Warnungen. Prüfen Sie sie und wiederholen Sie den Befehl mit --accept-warnings, wenn Sie sie bewusst akzeptieren. Es wurde nichts geschrieben.</value></data>
+  <data name="Output_CorrectUnchanged" xml:space="preserve"><value>Die Rechnung brauchte keine Korrektur; die Datei entspricht dem Original.</value></data>
   <data name="Output_InvoiceWritten" xml:space="preserve"><value>Korrigierte Rechnung geschrieben: {0}</value></data>
   <data name="Output_ExportWritten" xml:space="preserve"><value>Importdatei geschrieben: {0}</value></data>
   <data name="Command_DeclarationCompare" xml:space="preserve"><value>Zwei Importdateien (oder zwei Ordner) vergleichen und jede Abweichung zeigen. Die erste Datei ist die der Altlösung 1.0.3.</value></data>
