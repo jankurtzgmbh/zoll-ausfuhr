@@ -1,0 +1,13 @@
+# Allowlist of the real-data check (stage 1). One entry per line, # starts a comment.
+#   <value>          exact match (case-insensitive, spaces ignored): an IBAN, EORI, e-mail address or phone number
+#   domain:<name>    all e-mail addresses of this domain (and subdomains)
+#   file:<glob>      skip this file entirely (path relative to the repository root)
+# Only add what is neutral by design (placeholders, platform addresses). Real data never goes here.
+# This file itself is not scanned.
+file:tools/hygiene/allowlist.txt
+
+# Platform addresses (GitHub web commits, Dependabot)
+domain:github.com
+
+# Neutral test value of the EORI format test
+DE123456789012345
