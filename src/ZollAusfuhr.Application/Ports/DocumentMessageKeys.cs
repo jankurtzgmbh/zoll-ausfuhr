@@ -21,6 +21,9 @@ public static class DocumentMessageKeys
     /// <summary>A stream uses a compression that cannot be checked. Arguments: file name, filter name.</summary>
     public const string StreamFilterUnsupported = "Document_StreamFilterUnsupported";
 
+    /// <summary>The filters of a stream are nested too deep, circular or more than allowed. Arguments: file name, object number, most filters allowed.</summary>
+    public const string StreamFilterChainInvalid = "Document_StreamFilterChainInvalid";
+
     /// <summary>The document is password protected. Argument: file name.</summary>
     public const string Protected = "Document_Protected";
 
@@ -29,6 +32,9 @@ public static class DocumentMessageKeys
 
     /// <summary>Reading took longer than allowed. Arguments: file name, limit in seconds.</summary>
     public const string Timeout = "Document_Timeout";
+
+    /// <summary>Correcting the file (opening, writing and checking) took longer than allowed. Arguments: file name, limit in seconds.</summary>
+    public const string CorrectionTimeout = "Document_CorrectionTimeout";
 
     /// <summary>The file could not be opened (access denied, in use, …). Argument: file name.</summary>
     public const string Unreadable = "Document_Unreadable";

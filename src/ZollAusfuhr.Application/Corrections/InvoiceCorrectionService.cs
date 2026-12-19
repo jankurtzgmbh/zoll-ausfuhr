@@ -41,8 +41,8 @@ public sealed class InvoiceCorrectionService(IPdfCorrectionEngine engine)
 
         using var session = opened.Value;
 
-        // The file was read once for the check and once now: it must still be the same text, or the plan would not fit the file.
-        if (!SameText(read.Text, session.Text))
+        // The file was read once for the check and once now: it must still be the same file, or the plan would not fit it.
+        if (!read.Text.IsSameFileAs(session.Text))
         {
             return OperationError.Create(ErrorKind.Conflict, ExportMessageKeys.DocumentChanged, name);
         }
@@ -55,7 +55,7 @@ public sealed class InvoiceCorrectionService(IPdfCorrectionEngine engine)
 
         var plans = planned.Value;
         var plan = new CorrectionPlan([.. plans.SelectMany(entry => entry.Plan.Steps)], [.. plans.SelectMany(entry => entry.Plan.Issues)]);
-        var corrected = session.Apply(plan);
+        var corrected = await session.ApplyAsync(plan, cancellationToken).ConfigureAwait(false);
         if (!corrected.IsSuccess)
         {
             return corrected.Error!;
@@ -63,7 +63,7 @@ public sealed class InvoiceCorrectionService(IPdfCorrectionEngine engine)
 
         if (!plan.IsEmpty)
         {
-            var differs = CompareReadAgain(session, corrected.Value.Content, read, plans, name);
+            var differs = await CompareReadAgainAsync(session, corrected.Value.Content, read, plans, name, cancellationToken).ConfigureAwait(false);
             if (differs is not null)
             {
                 return differs;
@@ -72,14 +72,6 @@ public sealed class InvoiceCorrectionService(IPdfCorrectionEngine engine)
 
         return new CorrectedInvoice(corrected.Value.Content, plan.Issues, [.. plan.Steps.Select(step => step.Kind).Distinct()], corrected.Value.Fonts);
     }
-
-    // The same words at the same places; the text reader is deterministic, so any difference means a different file.
-    private static bool SameText(DocumentText a, DocumentText b) =>
-        a.Pages.Select(Flatten).SequenceEqual(b.Pages.Select(Flatten), StringComparer.Ordinal) && a.Pages.Count == b.Pages.Count;
-
-    private static string Flatten(TextPage page) =>
-        string.Join('|', page.Lines.SelectMany(line => line.Words).Select(word => FormattableString.Invariant($"{word.Text}@{word.Left:F2},{word.Top:F2},{word.FontSize:F2}")))
-        + FormattableString.Invariant($"#{page.Number}");
 
     private static Result<IReadOnlyList<PlannedInvoice>> Plan(
         DeclarationPreparation preparation, InvoiceReadResult read, ExportInput input, IPdfCorrectionSession session, string name)
@@ -128,11 +120,11 @@ public sealed class InvoiceCorrectionService(IPdfCorrectionEngine engine)
         return [.. text.Pages.Where(page => page.Number >= first && page.Number < next)];
     }
 
-    private static OperationError? CompareReadAgain(
-        IPdfCorrectionSession session, byte[] corrected, InvoiceReadResult read, IReadOnlyList<PlannedInvoice> planned, string name)
+    private static async Task<OperationError?> CompareReadAgainAsync(
+        IPdfCorrectionSession session, byte[] corrected, InvoiceReadResult read, IReadOnlyList<PlannedInvoice> planned, string name, CancellationToken cancellationToken)
     {
         var settings = InvoiceReadService.SettingsFor(read.Tenant, read.Global);
-        var text = session.ReadText(corrected);
+        var text = await session.ReadTextAsync(corrected, cancellationToken).ConfigureAwait(false);
         if (!text.IsSuccess)
         {
             return text.Error!;

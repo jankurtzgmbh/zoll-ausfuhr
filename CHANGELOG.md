@@ -19,6 +19,7 @@ All notable changes to this project are documented in this file. The format foll
 - The licence texts of PdfPig, Noto Sans and this project and `THIRD-PARTY-NOTICES.md` are part of the build output (folder `licenses`) of the CLI and the desktop program
 
 ### Fixed
+- PDF hardening: a circular or deeply nested `/Filter` no longer overflows the stack (`Document_StreamFilterChainInvalid`); a page that names the same content stream many times counts its unpacked size every time; the whole correction runs within a time limit (`Document_CorrectionTimeout`); an encrypted file that opens without a password is not corrected; the export compares the bytes of the invoice (SHA-256) between check and correction, not only its text; new objects of the update get numbers above every object of the file; a cross-reference stream is recognised by its `/Type /XRef`
 - `INV038` (simplified declaration) compares the value in euros and counts load carriers given by hand
 - `INV040` counts customs items (lines with the same commodity code, origin and federal state become one item), not invoice lines
 - Printed amounts are rounded the same way in the correction plan and in the check of the corrected invoice (half away from zero)

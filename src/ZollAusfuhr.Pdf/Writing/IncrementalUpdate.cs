@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.Core;
 using UglyToad.PdfPig.Tokens;
@@ -11,8 +12,11 @@ namespace ZollAusfuhr.Pdf.Writing;
 /// Appends changed and new objects to the end of a PDF file (ISO 32000-1, 7.5.6). The original bytes stay
 /// untouched, so the original revision can always be recovered from the corrected file.
 /// </summary>
-internal sealed class IncrementalUpdate
+internal sealed partial class IncrementalUpdate
 {
+    /// <summary>How much of the cross-reference section is read to tell a table from a stream; enough for any stream dictionary.</summary>
+    private const int HeadLength = 4096;
+
     private readonly byte[] original;
     private readonly Structure structure;
     private readonly SortedDictionary<long, (int Generation, byte[] Body)> objects = [];
@@ -22,7 +26,9 @@ internal sealed class IncrementalUpdate
     {
         this.original = original;
         this.structure = structure;
-        nextNumber = structure.Trailer.Size;
+        // /Size may be too small in a sloppy file; a new object must never take the number of one that exists.
+        var highest = structure.CrossReferenceTable.ObjectOffsets.Keys.Select(key => key.ObjectNumber).DefaultIfEmpty(0).Max();
+        nextNumber = Math.Max(structure.Trailer.Size, highest + 1);
     }
 
     /// <summary>Adds a new object and returns its reference.</summary>
@@ -143,19 +149,28 @@ internal sealed class IncrementalUpdate
             throw new FormatException("The file does not name its cross-reference section.");
         }
 
-        var head = Encoding.Latin1.GetString(original, (int)offset, (int)Math.Min(64, original.Length - offset));
+        var head = Encoding.Latin1.GetString(original, (int)offset, (int)Math.Min(HeadLength, original.Length - offset));
         if (head.StartsWith("xref", StringComparison.Ordinal))
         {
             return (offset, false);
         }
 
-        if (head.Length > 0 && char.IsAsciiDigit(head[0]) && head.Contains(" obj", StringComparison.Ordinal))
+        // A cross-reference stream: an object whose dictionary says /Type /XRef, before its stream data starts.
+        var header = ObjectHeaderPattern().Match(head);
+        var dictionaryEnd = head.IndexOf("stream", StringComparison.Ordinal);
+        if (header.Success && dictionaryEnd > header.Length && XrefTypePattern().IsMatch(head[header.Length..dictionaryEnd]))
         {
             return (offset, true);
         }
 
         throw new FormatException("The cross-reference section of the file is not where the file says.");
     }
+
+    [GeneratedRegex(@"^\d+\s+\d+\s+obj\s*<<", RegexOptions.CultureInvariant)]
+    private static partial Regex ObjectHeaderPattern();
+
+    [GeneratedRegex(@"/Type\s*/XRef(?![A-Za-z0-9])", RegexOptions.CultureInvariant)]
+    private static partial Regex XrefTypePattern();
 
     private static void Ascii(Stream output, string text) => output.Write(Encoding.ASCII.GetBytes(text));
 }

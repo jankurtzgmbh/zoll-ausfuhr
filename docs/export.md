@@ -6,7 +6,7 @@
 
 1. **Check and prepare** (`PrepareAsync`): read and validate the invoices, put the declaration(s) together, create the XML (checked against the XSD). A missing datum, an error finding or a warning that was not accepted stops here, as before.
 2. **Make the corrected invoice** (`InvoiceCorrectionService`):
-   1. Open the invoice file once more (`IPdfCorrectionEngine`) and compare its text with the text that was checked. If it differs the file changed in between: `Export_DocumentChanged`.
+   1. Open the invoice file once more (`IPdfCorrectionEngine`) and compare its bytes (SHA-256, `DocumentText.Fingerprint`) with the file that was checked. If they differ the file changed in between: `Export_DocumentChanged`.
    2. Plan the correction of every invoice (`CorrectionPlanner`), with the invoices of its declaration. What belongs to the whole declaration (gross mass with load carriers, packages, a statement that no invoice prints) is written on the last invoice of the declaration only (`CorrectionInput.WriteDeclarationTotals`); the totals of a consolidated document stand there.
    3. Findings of the plan (`COR…`) are warnings: they need `--accept-warnings` like any other warning, and the invoice is then corrected without that entry.
    4. Carry out the plan, verify the file (writer and `CorrectedPdfVerifier`, see `pdf-writer.md`).

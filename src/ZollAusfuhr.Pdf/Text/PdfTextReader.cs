@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.Content;
 using UglyToad.PdfPig.Exceptions;
@@ -65,11 +66,23 @@ public sealed class PdfTextReader(PdfReaderOptions options, TimeProvider timePro
     }
 
     /// <summary>Reads the text of a document held in memory (no timeout; the caller has limited its size). A bad file ends in an error result.</summary>
-    internal Result<DocumentText> Read(byte[] content, string name, CancellationToken cancellationToken)
+    /// <param name="content">The bytes of the file.</param>
+    /// <param name="name">The file name for messages.</param>
+    /// <param name="cancellationToken">Cancels between pages.</param>
+    /// <param name="refuseEncrypted">
+    /// Refuse an encrypted file even if it opens without a password. Reading its text is fine, but a correction would append
+    /// unencrypted objects to it.
+    /// </param>
+    internal Result<DocumentText> Read(byte[] content, string name, CancellationToken cancellationToken, bool refuseEncrypted = false)
     {
         try
         {
             using var document = PdfDocument.Open(content);
+            if (refuseEncrypted && document.IsEncrypted)
+            {
+                return OperationError.Create(ErrorKind.Unsupported, DocumentMessageKeys.Protected, name);
+            }
+
             if (document.NumberOfPages > options.MaxPages)
             {
                 return OperationError.Create(
@@ -89,7 +102,7 @@ public sealed class PdfTextReader(PdfReaderOptions options, TimeProvider timePro
                 pages.Add(ReadPage(page));
             }
 
-            return new DocumentText(pages);
+            return new DocumentText(pages) { Fingerprint = Convert.ToHexString(SHA256.HashData(content)) };
         }
         catch (PdfDocumentEncryptedException exception)
         {

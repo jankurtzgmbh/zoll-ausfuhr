@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using UglyToad.PdfPig;
+using UglyToad.PdfPig.Core;
 using UglyToad.PdfPig.Tokens;
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Domain.Common;
@@ -17,11 +18,27 @@ internal static class StreamLimitCheck
     private const double BytesPerMegabyte = 1024 * 1024;
     private const int BufferSize = 81920;
 
+    /// <summary>The most filters one stream may chain. Real files use one or two.</summary>
+    private const int MaxFilters = 8;
+
+    /// <summary>How deep arrays and object references inside <c>/Filter</c> may nest.</summary>
+    private const int MaxFilterDepth = 4;
+
+    /// <summary>The most tokens read for the <c>/Filter</c> of one stream.</summary>
+    private const int MaxFilterTokens = 32;
+
+    /// <summary>The most parts the <c>/Contents</c> of one page may have.</summary>
+    private const int MaxContentParts = 1000;
+
+    /// <summary>The most intermediate nodes (<c>/Pages</c>) of the page tree.</summary>
+    private const int MaxPageTreeNodes = 1000;
+
     /// <summary>Returns an error for the first violation, or <see langword="null"/> when the document is within the limits.</summary>
     public static OperationError? Check(PdfDocument document, string name, PdfReaderOptions options, CancellationToken cancellationToken)
     {
         var structure = document.Structure;
         var total = 0L;
+        var sizes = new Dictionary<long, long>();
         foreach (var reference in structure.CrossReferenceTable.ObjectOffsets.Keys.OrderBy(key => key.ObjectNumber))
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -30,7 +47,13 @@ internal static class StreamLimitCheck
                 continue;
             }
 
-            var size = UnpackedSize(structure, stream, options.MaxStreamBytes, out var unsupported);
+            var filters = FilterNames(structure, stream.StreamDictionary);
+            if (filters is null)
+            {
+                return OperationError.Create(ErrorKind.Unsupported, DocumentMessageKeys.StreamFilterChainInvalid, name, reference.ObjectNumber, MaxFilters);
+            }
+
+            var size = UnpackedSize(structure, stream, filters, options.MaxStreamBytes, out var unsupported);
             if (unsupported is not null)
             {
                 return OperationError.Create(ErrorKind.Unsupported, DocumentMessageKeys.StreamFilterUnsupported, name, unsupported);
@@ -42,6 +65,7 @@ internal static class StreamLimitCheck
                     ErrorKind.TooLarge, DocumentMessageKeys.StreamTooLarge, name, reference.ObjectNumber, Megabytes(options.MaxStreamBytes));
             }
 
+            sizes[reference.ObjectNumber] = size;
             total += size;
             if (total > options.MaxDocumentBytes)
             {
@@ -50,17 +74,92 @@ internal static class StreamLimitCheck
             }
         }
 
+        return CheckPageContents(document, sizes, name, options, cancellationToken);
+    }
+
+    /// <summary>
+    /// The content of every page is unpacked again whenever the page is read. A page may name the same stream many times in its
+    /// <c>/Contents</c>, and many pages may share one stream; so the unpacked size counts once per mention, and all mentions of all
+    /// pages together must stay within the limit of the document.
+    /// </summary>
+    private static OperationError? CheckPageContents(
+        PdfDocument document, Dictionary<long, long> sizes, string name, PdfReaderOptions options, CancellationToken cancellationToken)
+    {
+        var structure = document.Structure;
+        var total = 0L;
+        var nodes = new Stack<IToken>();
+        if (structure.GetObject(structure.Trailer.Root).Data is DictionaryToken catalog && catalog.TryGet(NameToken.Pages, out var root))
+        {
+            nodes.Push(root);
+        }
+
+        var pages = 0;
+        var inner = 0;
+        while (nodes.Count > 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (Resolve(structure, nodes.Pop()) is not DictionaryToken node)
+            {
+                continue;
+            }
+
+            // A page tree that names the same node again and again, or itself, has more nodes than any real document.
+            if (node.TryGet(NameToken.Kids, out var kids))
+            {
+                if (++inner > MaxPageTreeNodes)
+                {
+                    return OperationError.Create(ErrorKind.Invalid, DocumentMessageKeys.Damaged, name);
+                }
+
+                foreach (var kid in (Resolve(structure, kids) as ArrayToken)?.Data ?? [])
+                {
+                    nodes.Push(kid);
+                }
+
+                continue;
+            }
+
+            if (++pages > options.MaxPages)
+            {
+                return OperationError.Create(ErrorKind.TooLarge, DocumentMessageKeys.TooManyPages, name, pages, options.MaxPages);
+            }
+
+            if (!node.TryGet(NameToken.Contents, out var contents))
+            {
+                continue;
+            }
+
+            var parts = Resolve(structure, contents) is ArrayToken array ? array.Data : [contents];
+            if (parts.Count > MaxContentParts)
+            {
+                return OperationError.Create(ErrorKind.TooLarge, DocumentMessageKeys.UnpackedTooLarge, name, Megabytes(options.MaxDocumentBytes));
+            }
+
+            foreach (var part in parts)
+            {
+                total += part is IndirectReferenceToken stream ? sizes.GetValueOrDefault(stream.Data.ObjectNumber) : 0;
+                if (total > options.MaxDocumentBytes)
+                {
+                    return OperationError.Create(
+                        ErrorKind.TooLarge, DocumentMessageKeys.UnpackedTooLarge, name, Megabytes(options.MaxDocumentBytes));
+                }
+            }
+        }
+
         return null;
     }
+
+    /// <summary>Follows a reference (one level; a reference to a reference is no valid page tree entry).</summary>
+    private static IToken? Resolve(Structure structure, IToken token) =>
+        token is IndirectReferenceToken reference ? structure.GetObject(reference.Data)?.Data : token;
 
     private static long Megabytes(long bytes) => (long)Math.Ceiling(bytes / BytesPerMegabyte);
 
     /// <summary>Unpacks the stream through its filters. Returns the size, or a value above the limit as soon as it is exceeded.</summary>
-    private static long UnpackedSize(Structure structure, StreamToken stream, long limit, out string? unsupported)
+    private static long UnpackedSize(Structure structure, StreamToken stream, List<string> filters, long limit, out string? unsupported)
     {
         unsupported = null;
         byte[] current = stream.Data.ToArray();
-        var filters = FilterNames(structure, stream.StreamDictionary);
         for (var index = 0; index < filters.Count; index++)
         {
             switch (filters[index])
@@ -101,39 +200,65 @@ internal static class StreamLimitCheck
         return current.Length;
     }
 
-    private static List<string> FilterNames(Structure structure, DictionaryToken dictionary)
+    /// <summary>
+    /// The names of the filters of a stream, in order. <c>/Filter</c> is a name or an array of names, each possibly stored as its own
+    /// object. The tokens are followed without recursion, at most <see cref="MaxFilterDepth"/> levels deep and without visiting an
+    /// object twice, so a nested or circular <c>/Filter</c> cannot exhaust the stack. Null if the chain is malformed or longer than
+    /// <see cref="MaxFilters"/>.
+    /// </summary>
+    private static List<string>? FilterNames(Structure structure, DictionaryToken dictionary)
     {
         var names = new List<string>();
-        if (!dictionary.TryGet(NameToken.Filter, out var token))
+        if (!dictionary.TryGet(NameToken.Filter, out var filter))
         {
             return names;
         }
 
-        Add(structure, token, names);
-        return names;
-    }
-
-    private static void Add(Structure structure, IToken token, List<string> names)
-    {
-        switch (token)
+        var seen = new HashSet<IndirectReference>();
+        var pending = new Stack<(IToken Token, int Depth)>();
+        pending.Push((filter, 0));
+        var tokens = 0;
+        while (pending.Count > 0)
         {
-            case NameToken name:
-                names.Add(name.Data);
-                break;
-            case ArrayToken array:
-                foreach (var item in array.Data)
-                {
-                    Add(structure, item, names);
-                }
+            var (token, depth) = pending.Pop();
+            if (depth > MaxFilterDepth || ++tokens > MaxFilterTokens)
+            {
+                return null;
+            }
 
-                break;
-            case IndirectReferenceToken reference:
-                Add(structure, structure.GetObject(reference.Data).Data, names);
-                break;
-            default:
-                names.Add(token.ToString() ?? "?");
-                break;
+            switch (token)
+            {
+                case NameToken name:
+                    names.Add(name.Data);
+                    if (names.Count > MaxFilters)
+                    {
+                        return null;
+                    }
+
+                    break;
+                case ArrayToken array:
+                    // A stack takes the last element first; push backwards to keep the order of the filters.
+                    for (var i = array.Data.Count - 1; i >= 0; i--)
+                    {
+                        pending.Push((array.Data[i], depth + 1));
+                    }
+
+                    break;
+                case IndirectReferenceToken reference:
+                    if (!seen.Add(reference.Data))
+                    {
+                        return null;
+                    }
+
+                    pending.Push((structure.GetObject(reference.Data).Data, depth + 1));
+                    break;
+                default:
+                    names.Add(token.ToString() ?? "?");
+                    break;
+            }
         }
+
+        return names;
     }
 
     /// <summary>Unpacks Flate data, but only as far as the limit. A damaged tail ends the count, it is no error here.</summary>

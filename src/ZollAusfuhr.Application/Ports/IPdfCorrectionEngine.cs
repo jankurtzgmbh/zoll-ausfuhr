@@ -26,15 +26,17 @@ public interface IPdfCorrectionSession : IDisposable
     /// <summary>Gets the measurer for the planner; it measures the way the writer will write.</summary>
     ITextMeasurer Measurer { get; }
 
-    /// <summary>Carries out a plan and verifies the result a second time.</summary>
+    /// <summary>Carries out a plan and verifies the result a second time, within the time left for the correction.</summary>
     /// <param name="plan">The plan, made with <see cref="Measurer"/>.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The corrected file (the original bytes if the plan has no steps) with the fonts of the new text, or the reason why it cannot be corrected.</returns>
-    Result<CorrectedPdf> Apply(CorrectionPlan plan);
+    Task<Result<CorrectedPdf>> ApplyAsync(CorrectionPlan plan, CancellationToken cancellationToken);
 
-    /// <summary>Reads the text of a corrected file.</summary>
+    /// <summary>Reads the text of a corrected file, within the time left for the correction.</summary>
     /// <param name="corrected">The bytes of the file.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The text, or an error.</returns>
-    Result<DocumentText> ReadText(byte[] corrected);
+    Task<Result<DocumentText>> ReadTextAsync(byte[] corrected, CancellationToken cancellationToken);
 }
 
 /// <summary>The result of a correction.</summary>
