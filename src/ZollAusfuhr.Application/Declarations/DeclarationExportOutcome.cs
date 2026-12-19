@@ -20,6 +20,12 @@ public sealed record DeclarationExportOutcome(
     /// </summary>
     public IReadOnlyList<OperationError> FollowUpErrors { get; init; } = [];
 
+    /// <summary>Gets the path of the corrected invoice file that was written with the declarations; <see langword="null"/> if the export does not write the invoice.</summary>
+    public string? InvoiceFile { get; init; }
+
+    /// <summary>Gets what was corrected on the invoice (gross mass, packages, statement, …); empty if the invoice needed no correction.</summary>
+    public IReadOnlyList<Corrections.CorrectionKind> Corrections { get; init; } = [];
+
     /// <summary>Gets what was remembered about the items of the invoices; <see langword="null"/> if nothing was written.</summary>
     public Items.LearnResult? LearnedItems { get; init; }
 

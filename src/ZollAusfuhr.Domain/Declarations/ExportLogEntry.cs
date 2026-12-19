@@ -42,6 +42,9 @@ public sealed record ExportLogEntry
     /// <summary>Gets the name of the file that was written (without folder).</summary>
     public required string FileName { get; init; }
 
+    /// <summary>Gets the name of the corrected invoice file that was written with the declaration (without folder); empty in entries made before the invoice was written together with the declaration.</summary>
+    public string InvoiceFileName { get; init; } = string.Empty;
+
     /// <summary>Gets the codes of the warnings that the user accepted on purpose.</summary>
     public IReadOnlyList<string> AcceptedWarnings { get; init; } = [];
 }

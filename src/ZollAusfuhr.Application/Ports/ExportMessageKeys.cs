@@ -44,4 +44,13 @@ public static class ExportMessageKeys
 
     /// <summary>The customs exchange rates cannot be obtained (no connection, or the answer is not usable). Argument: day.</summary>
     public const string RatesUnavailable = "Export_RatesUnavailable";
+
+    /// <summary>The invoice file is not the one that was checked: it changed while the export was running. Argument: file name.</summary>
+    public const string DocumentChanged = "Export_DocumentChanged";
+
+    /// <summary>The corrected invoice, read again, does not hold the values of the declaration. Arguments: file name, what differs.</summary>
+    public const string CorrectedInvoiceDiffers = "Export_CorrectedInvoiceDiffers";
+
+    /// <summary>The invoices cannot be assigned to the declarations (an invoice number of a declaration is not in the document). Argument: file name.</summary>
+    public const string InvoicesNotAssignable = "Export_InvoicesNotAssignable";
 }

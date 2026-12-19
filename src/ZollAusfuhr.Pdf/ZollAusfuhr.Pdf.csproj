@@ -10,6 +10,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Fonts\NotoSans-Regular.ttf" LogicalName="ZollAusfuhr.Pdf.NotoSans-Regular.ttf" />
     <None Include="Fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" Link="licenses\NotoSans-OFL.txt" />
+    <None Include="Licenses\PdfPig-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" Link="licenses\PdfPig-LICENSE.txt" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ZollAusfuhr.Pdf.Tests" />

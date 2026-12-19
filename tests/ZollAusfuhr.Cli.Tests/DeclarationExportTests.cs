@@ -31,10 +31,14 @@ public sealed class DeclarationExportTests : IDisposable
         var tenantFile = Path.Combine(_config, "tenants", "MUSTER", "tenant.json");
         var json = File.ReadAllText(tenantFile).Replace("%DOCUMENTS%\\\\Zoll\\\\%TENANT%\\\\XML", OutputFolder.Replace("\\", "\\\\", StringComparison.Ordinal), StringComparison.Ordinal);
         json.ShouldContain(OutputFolder.Replace("\\", "\\\\", StringComparison.Ordinal));
+        json = json.Replace("%DOCUMENTS%\\\\Zoll\\\\%TENANT%\\\\HR", InvoiceFolder.Replace("\\", "\\\\", StringComparison.Ordinal), StringComparison.Ordinal);
+        json.ShouldContain(InvoiceFolder.Replace("\\", "\\\\", StringComparison.Ordinal));
         File.WriteAllText(tenantFile, json);
     }
 
     private string OutputFolder => Path.Combine(_root, "xml");
+
+    private string InvoiceFolder => Path.Combine(_root, "invoices");
 
     public void Dispose()
     {
@@ -271,6 +275,68 @@ public sealed class DeclarationExportTests : IDisposable
 
         (await File.ReadAllTextAsync(tenantPath, TestContext.Current.CancellationToken)).ShouldBe(before);
         _out.ToString().ShouldNotContain("Ausgangszollstelle für");
+    }
+
+    [Fact]
+    public async Task ExportWritesTheCorrectedInvoiceWithTheDeclarationAndNamesItInTheLog()
+    {
+        var sample = Pdf("unknown-destination");
+
+        (await Run(sample, "--date", "2026-03-10", "--exit-customs-office", "DE004055", "--packages", "3", "--load-carriers", "1")).ShouldBe(ExitCodes.Ok);
+
+        var corrected = Directory.GetFiles(InvoiceFolder).ShouldHaveSingleItem();
+        Path.GetFileName(corrected).ShouldBe("900601-18012027_HR.pdf");
+        _out.ToString().ShouldContain(corrected);
+        var original = await File.ReadAllBytesAsync(sample, TestContext.Current.CancellationToken);
+        var written = await File.ReadAllBytesAsync(corrected, TestContext.Current.CancellationToken);
+
+        // The correction is an incremental update: the original bytes stay in front of it.
+        written.Length.ShouldBeGreaterThan(original.Length);
+        written.AsSpan(0, original.Length).SequenceEqual(original).ShouldBeTrue();
+        File.ReadAllLines(LogFile).ShouldHaveSingleItem().ShouldContain("\"invoiceFileName\":\"900601-18012027_HR.pdf\"");
+        Directory.GetFiles(OutputFolder).ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task ABlockedExportWritesNeitherTheDeclarationNorTheInvoice()
+    {
+        (await Run(Pdf("eu-destination"), "--date", "2026-03-10")).ShouldBe(ExitCodes.ValidationErrors);
+
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.Exists(InvoiceFolder).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task WithoutRoomForTheInvoiceNothingIsWrittenAtAll()
+    {
+        var tenantFile = Path.Combine(_config, "tenants", "MUSTER", "tenant.json");
+        var json = await File.ReadAllTextAsync(tenantFile, TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(tenantFile, json.Replace(InvoiceFolder.Replace("\\", "\\\\", StringComparison.Ordinal), "relative-folder", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.ValidationErrors);
+
+        _error.ToString().ShouldContain("Ausgabeordner");
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+        File.Exists(LogFile).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task AnInvoiceThatIsExportedAgainKeepsTheEarlierCorrectedFile()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+        _now = _now.AddMinutes(5);
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.Ok);
+
+        Directory.GetFiles(InvoiceFolder).Select(Path.GetFileName).Order(StringComparer.Ordinal)
+            .ShouldBe(["900101-11012027_HR.pdf", "900101-11012027_HR_2.pdf"]);
+    }
+
+    [Fact]
+    public async Task AConsolidatedDocumentIsCorrectedOnceAndNamedAfterItsFirstInvoice()
+    {
+        (await Run(Pdf("consolidated-two-invoices"), "--date", "2026-03-10", "--packages", "5", "--load-carriers", "2")).ShouldBe(ExitCodes.Ok);
+
+        Path.GetFileName(Directory.GetFiles(InvoiceFolder).ShouldHaveSingleItem()).ShouldBe("900201-12012027_HR.pdf");
     }
 
     private static string Pdf(string sample) => Path.Combine(AppContext.BaseDirectory, "samples", "invoices", sample + ".pdf");

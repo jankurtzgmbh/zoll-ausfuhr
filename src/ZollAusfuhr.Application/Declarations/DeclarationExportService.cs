@@ -1,3 +1,4 @@
+using ZollAusfuhr.Application.Corrections;
 using ZollAusfuhr.Application.Items;
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Application.Presentation;
@@ -10,9 +11,10 @@ using ZollAusfuhr.Domain.ValueObjects;
 namespace ZollAusfuhr.Application.Declarations;
 
 /// <summary>
-/// Exports the declaration(s) of a document: checks the invoices, puts the declarations together and writes the files.
+/// Exports a document: checks the invoices, puts the declarations together, corrects the invoice file and writes both.
 /// Nothing is written if an invoice lacks data, a finding of severity error remains, a warning has not been accepted on
-/// purpose, or a file does not conform to the target format; if writing fails halfway, the files already written are removed.
+/// purpose, a file does not conform to the target format, or the corrected invoice does not read as the declaration says;
+/// the declaration files and the corrected invoice are written as one unit, so either all of them exist or none.
 /// After writing, each declaration is entered in the export log of the tenant, the items of the invoices are remembered and an
 /// exit customs office typed in for a country without settings is remembered for that country.
 /// </summary>
@@ -25,6 +27,7 @@ namespace ZollAusfuhr.Application.Declarations;
 /// <param name="logContext">Who exports, for the log entries.</param>
 /// <param name="memory">Remembers the items of the exported invoices.</param>
 /// <param name="tenants">Stores the exit customs offices that are remembered.</param>
+/// <param name="correction">Makes the corrected invoice file; without it only the declarations are written.</param>
 public sealed class DeclarationExportService(
     InvoiceCheckService checker,
     IDeclarationSerializer serializer,
@@ -34,7 +37,8 @@ public sealed class DeclarationExportService(
     IExportLog log,
     ExportLogContext logContext,
     ItemMemoryService memory,
-    ITenantRepository tenants)
+    ITenantRepository tenants,
+    InvoiceCorrectionService? correction = null)
 {
     /// <summary>Exports the declaration(s) of a document.</summary>
     /// <param name="tenantId">The tenant.</param>
@@ -57,15 +61,37 @@ public sealed class DeclarationExportService(
             return new DeclarationExportOutcome(preparation.Check, preparation.BuildIssues, [], preparation.WarningsUnconfirmed);
         }
 
-        var written = await WriteAsync(preparation.Check.Read.Tenant, [.. preparation.Files], cancellationToken).ConfigureAwait(false);
+        CorrectedInvoice? invoice = null;
+        if (correction is not null)
+        {
+            var made = await correction.CorrectAsync(preparation, path, input, cancellationToken).ConfigureAwait(false);
+            if (!made.IsSuccess)
+            {
+                return made.Error!;
+            }
+
+            invoice = made.Value;
+            preparation = preparation with { BuildIssues = [.. preparation.BuildIssues, .. invoice.Issues] };
+            if (invoice.Issues.Any(issue => issue.Severity == Severity.Warning) && !input.AcceptWarnings)
+            {
+                return new DeclarationExportOutcome(preparation.Check, preparation.BuildIssues, [], WarningsUnconfirmed: true);
+            }
+        }
+
+        var written = await WriteAsync(preparation, invoice, cancellationToken).ConfigureAwait(false);
         if (!written.IsSuccess)
         {
             return written.Error!;
         }
 
         // The files are written and stay; what follows is reported, not undone.
-        var outcome = new DeclarationExportOutcome(preparation.Check, preparation.BuildIssues, written.Value);
-        return await RecordAsync(outcome, preparation, input, cancellationToken).ConfigureAwait(false);
+        var files = written.Value;
+        var outcome = new DeclarationExportOutcome(preparation.Check, preparation.BuildIssues, [.. files.Take(preparation.Files.Count)])
+        {
+            InvoiceFile = invoice is null ? null : files[^1],
+            Corrections = invoice?.Kinds ?? [],
+        };
+        return await RecordAsync(outcome, preparation, input, invoice is null ? string.Empty : LastSegment(files[^1]), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -190,7 +216,7 @@ public sealed class DeclarationExportService(
     }
 
     private async Task<DeclarationExportOutcome> RecordAsync(
-        DeclarationExportOutcome outcome, DeclarationPreparation preparation, ExportInput input, CancellationToken cancellationToken)
+        DeclarationExportOutcome outcome, DeclarationPreparation preparation, ExportInput input, string invoiceFileName, CancellationToken cancellationToken)
     {
         var tenant = preparation.Check.Read.Tenant;
         var errors = new List<OperationError>();
@@ -200,7 +226,7 @@ public sealed class DeclarationExportService(
             : [];
         for (var index = 0; index < preparation.Declarations.Count; index++)
         {
-            var entry = LogEntry(preparation.Declarations[index], preparation.Files[index], tenant, accepted);
+            var entry = LogEntry(preparation.Declarations[index], preparation.Files[index], tenant, accepted, invoiceFileName);
             var appended = await log.AppendAsync(tenant.Id, entry, cancellationToken).ConfigureAwait(false);
             if (!appended.IsSuccess)
             {
@@ -233,7 +259,7 @@ public sealed class DeclarationExportService(
         };
     }
 
-    private ExportLogEntry LogEntry(ExportDeclaration declaration, SerializedDeclaration file, Tenant tenant, IReadOnlyList<string> accepted) => new()
+    private ExportLogEntry LogEntry(ExportDeclaration declaration, SerializedDeclaration file, Tenant tenant, IReadOnlyList<string> accepted, string invoiceFileName) => new()
     {
         Timestamp = time.GetLocalNow(),
         User = logContext.User,
@@ -247,6 +273,7 @@ public sealed class DeclarationExportService(
         GrossMassKilograms = declaration.GrossMass.Kilograms,
         PreferenceMode = PreferenceStatementDefaults.For(tenant, declaration.Destination.Value).Mode.ToString(),
         FileName = file.FileName,
+        InvoiceFileName = invoiceFileName,
         AcceptedWarnings = accepted,
     };
 
@@ -330,22 +357,28 @@ public sealed class DeclarationExportService(
         return checkedDate.IsSuccess ? (input.PresentationDate.Value, [.. checkedDate.Value]) : checkedDate.Error!;
     }
 
-    private async Task<Result<IReadOnlyList<string>>> WriteAsync(Tenant tenant, List<SerializedDeclaration> files, CancellationToken cancellationToken)
+    // The declaration files and the corrected invoice are one unit: all are prepared on disk first and only then given their names.
+    private async Task<Result<IReadOnlyList<string>>> WriteAsync(DeclarationPreparation preparation, CorrectedInvoice? invoice, CancellationToken cancellationToken)
     {
-        var written = new List<string>();
-        foreach (var file in files)
+        var tenant = preparation.Check.Read.Tenant;
+        var files = preparation.Files
+            .Select(file => new NewFile(tenant.Storage.DeclarationsFolder, tenant.Id.Value, file.FileName, file.Content))
+            .ToList();
+        if (invoice is not null)
         {
-            var saved = await store
-                .SaveNewAsync(tenant.Storage.DeclarationsFolder, tenant.Id.Value, file.FileName, file.Content, cancellationToken).ConfigureAwait(false);
-            if (!saved.IsSuccess)
-            {
-                written.ForEach(store.Remove);
-                return saved.Error!;
-            }
-
-            written.Add(saved.Value);
+            var first = preparation.Check.Read.Document.Invoices[0].Invoice.Number.Value;
+            files.Add(new NewFile(tenant.Storage.InvoicesFolder, tenant.Id.Value, InvoiceFileName(tenant, first), invoice.Content, MakeNameUnique: true));
         }
 
-        return written;
+        return await store.SaveAllNewAsync(files, cancellationToken).ConfigureAwait(false);
+    }
+
+    internal static string LastSegment(string path) => path[(path.LastIndexOfAny(['/', '\\']) + 1)..];
+
+    // The name of the corrected invoice follows the pattern of the tenant; a document of several invoices carries the number of the first.
+    private static string InvoiceFileName(Tenant tenant, string invoiceNumber)
+    {
+        var safe = string.Concat(invoiceNumber.Select(character => char.IsControl(character) || "\\/:*?\"<>|".Contains(character, StringComparison.Ordinal) ? '_' : character));
+        return tenant.Storage.InvoiceFileNamePattern.Replace("{InvoiceNo}", safe, StringComparison.Ordinal) + ".pdf";
     }
 }

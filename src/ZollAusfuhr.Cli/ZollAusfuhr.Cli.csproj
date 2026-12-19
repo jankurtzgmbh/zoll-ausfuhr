@@ -11,6 +11,12 @@
     <PackageReference Include="System.CommandLine" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The licence texts that go with the application: its own licence, the notices of third parties (PdfPig and Noto Sans come with ZollAusfuhr.Pdf). -->
+    <None Include="..\..\LICENSE" CopyToOutputDirectory="PreserveNewest" Link="licenses\LICENSE.txt" />
+    <None Include="..\..\NOTICE" CopyToOutputDirectory="PreserveNewest" Link="licenses\NOTICE.txt" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" Link="licenses\THIRD-PARTY-NOTICES.md" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\ZollAusfuhr.Application\ZollAusfuhr.Application.csproj" />
     <ProjectReference Include="..\ZollAusfuhr.Pdf\ZollAusfuhr.Pdf.csproj" />
     <ProjectReference Include="..\ZollAusfuhr.Export.ZAtlas\ZollAusfuhr.Export.ZAtlas.csproj" />

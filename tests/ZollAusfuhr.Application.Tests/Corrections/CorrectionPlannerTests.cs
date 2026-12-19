@@ -213,6 +213,25 @@ public sealed class CorrectionPlannerTests
     }
 
     [Fact]
+    public void TheValueLimitIsCheckedInEuroForAForeignCurrencyInvoice()
+    {
+        var converter = new Domain.Currency.EuroConverter(
+            [new Domain.Currency.ExchangeRate("USD", 1.2m, new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31))], new DateOnly(2026, 12, 18));
+        var input = new CorrectionInput { Converter = converter };
+        ZollAusfuhr.Domain.Invoices.Invoice InDollars(ZollAusfuhr.Domain.Invoices.Invoice invoice) => invoice with
+        {
+            Items = [.. invoice.Items.Select(item => item with { Value = item.Value is null ? null : Domain.ValueObjects.Money.TryCreate(item.Value.Amount, "USD").Value })],
+        };
+
+        // 1.234,50 USD are 1.028,75 EUR: below 1.100 EUR, the statement stays (in dollars the limit would have been exceeded).
+        Plan(Invoice().Totals(240), PreferenceTenant(Printed, threshold: 1100m), input, InDollars).Steps.ShouldBeEmpty();
+
+        // Above the limit in euros the statement is removed.
+        Plan(Invoice().Totals(240), PreferenceTenant(Printed, threshold: 1000m), input, InDollars).Steps
+            .ShouldHaveSingleItem().Kind.ShouldBe(CorrectionKind.RemoveStatement);
+    }
+
+    [Fact]
     public void AboveTheThresholdWithoutAStatementNothingHappens()
     {
         var text = Invoice().Add(40, 240, "Net: 3,00 kg").Add(40, 252, "Pallets: 24,00").Add(40, 264, "Packages: 2");
@@ -235,6 +254,36 @@ public sealed class CorrectionPlannerTests
     public void ATenantWithoutPreferenceLeavesAPrintedStatementAlone()
     {
         Plan(Invoice().Totals(240), Tenant(), Nothing).Steps.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void OtherTextOnTheLineOfATotalIsNeitherRemovedNorMoved()
+    {
+        // The statement stands in a column to the right of the totals, on the same baseline.
+        var text = Invoice()
+            .Add(40, 240, "Gross: 0,00 kg")
+            .Add(300, 240, "The exporter declares")
+            .Add(40, 252, "Net: 3,00 kg")
+            .Add(40, 264, "Pallets: 24,00")
+            .Add(40, 276, "Packages: 2");
+
+        var plan = Plan(text, Tenant(), Nothing);
+
+        var step = plan.Steps.ShouldHaveSingleItem();
+        step.Removals.Select(removal => removal.Text).ShouldBe(["0,00", "kg"]);
+        step.Insertions.ShouldHaveSingleItem().Text.ShouldBe("4,00 kg");
+    }
+
+    [Fact]
+    public void WhatBelongsToTheWholeDeclarationIsLeftToTheInvoiceThatCarriesIt()
+    {
+        var text = Invoice().Add(40, 240, "Net: 3,00 kg").Add(40, 252, "Packages: 0");
+        var tenant = PreferenceTenant("The exporter declares origin.", threshold: 6000m);
+        var input = new CorrectionInput { LoadCarriers = 2, Packages = 3, WriteDeclarationTotals = false };
+
+        Plan(text, tenant, input).Steps.ShouldBeEmpty();
+        Plan(text, tenant, input with { WriteDeclarationTotals = true }).Steps.Select(step => step.Kind)
+            .ShouldBe([CorrectionKind.GrossMassWithLoadCarriers, CorrectionKind.Packages, CorrectionKind.AddStatement]);
     }
 
     private static TextBuilder Invoice() => new TextBuilder().Header().Item(160, "1");

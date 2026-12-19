@@ -17,7 +17,24 @@ public interface IDeclarationFileStore
     /// <returns>The full path of the file, or an error.</returns>
     Task<Result<string>> SaveNewAsync(string folderPattern, string tenantId, string fileName, byte[] content, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Writes several new files as one unit: all are written into temporary files first, and only if that worked for every file
+    /// are they moved to their names. If anything fails, no file of the batch is left behind. An existing file is never replaced.
+    /// </summary>
+    /// <param name="files">The files; each into its own folder, with the same rules as <see cref="SaveNewAsync"/>.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The full paths in the order of <paramref name="files"/>, or an error.</returns>
+    Task<Result<IReadOnlyList<string>>> SaveAllNewAsync(IReadOnlyList<NewFile> files, CancellationToken cancellationToken);
+
     /// <summary>Removes a file written by <see cref="SaveNewAsync"/>; used to undo a partly written export.</summary>
     /// <param name="path">The full path returned by <see cref="SaveNewAsync"/>.</param>
     void Remove(string path);
 }
+
+/// <summary>A file to be written by <see cref="IDeclarationFileStore.SaveAllNewAsync"/>.</summary>
+/// <param name="FolderPattern">The output folder; <c>%DOCUMENTS%</c> and <c>%TENANT%</c> are replaced.</param>
+/// <param name="TenantId">The tenant code for <c>%TENANT%</c>.</param>
+/// <param name="FileName">The file name without a folder.</param>
+/// <param name="Content">The content.</param>
+/// <param name="MakeNameUnique">If the name is taken, <c>_2</c>, <c>_3</c>, … is put before the extension until a free name is found, instead of failing.</param>
+public sealed record NewFile(string FolderPattern, string TenantId, string FileName, byte[] Content, bool MakeNameUnique = false);

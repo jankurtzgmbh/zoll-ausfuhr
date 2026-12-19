@@ -37,7 +37,7 @@ public sealed class PdfTextReader(PdfReaderOptions options, TimeProvider timePro
         }
     }
 
-    private async Task<Result<byte[]>> ReadFileAsync(string path, string name, CancellationToken cancellationToken)
+    internal async Task<Result<byte[]>> ReadFileAsync(string path, string name, CancellationToken cancellationToken)
     {
         try
         {

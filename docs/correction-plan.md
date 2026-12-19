@@ -13,6 +13,8 @@ A plan is a list of steps. Every step names what it changes (`CorrectionKind`), 
 | `AddStatement` | A statement applies and none is printed (`INV034`). | New lines below the totals, from their left edge to the right-most text of the page. |
 | `RemoveStatement` | `WithoutAuthorisation` and the value of the declaration is above the tenant's threshold (`INV035`, `INV036`). | The printed statement is removed; a movement certificate replaces it. |
 
+A replaced total takes only the value and the words that follow it closely (the unit, at most one font size apart); other text on the same baseline stays where it is. For a declaration of several invoices the gross mass with load carriers, the packages and a missing statement are written on the last invoice only (`CorrectionInput.WriteDeclarationTotals`), see `docs/export.md`.
+
 New lines stand one and a quarter font sizes below the lowest printed total (weights, load carriers, packages), one under the other, in the font of that line.
 
 Findings: `COR001` no place for a new line, `COR002` the statement does not fit even at 7 pt, `COR003` a statement applies but no text exists. An entry that cannot be planned is missing from the steps; the invoice is then not corrected at that point.
