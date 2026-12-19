@@ -12,6 +12,9 @@ internal sealed class MainForm : Form
 {
     private readonly ToolTip toolTip = new();
 
+    /// <summary>Gets the minimum window size of the guidelines in logical pixels. Windows lowers it on a screen that is smaller.</summary>
+    public static Size MinimumLogicalSize { get; } = new(1280, 720);
+
     public MainForm(MainWindowState state)
     {
         ArgumentNullException.ThrowIfNull(state);
