@@ -54,8 +54,8 @@ jobs:
       contents: read
       id-token: write
     env:
-      # The publisher name that the certificate must carry. Checked after signing.
-      EXPECTED_PUBLISHER: 'CN=Jan Kurtz GmbH'
+      # The publisher name (common name of the certificate) that the signature must carry. Checked after signing.
+      EXPECTED_PUBLISHER: 'Jan Kurtz GmbH'
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
@@ -93,7 +93,9 @@ jobs:
             $s = Get-AuthenticodeSignature $file.FullName
             "$($s.Status)  $($file.Name)  $($s.SignerCertificate.Subject)"
             if ($s.Status -ne 'Valid') { $problems += "$($file.Name): status $($s.Status)" }
-            if ($s.SignerCertificate.Subject -ne $env:EXPECTED_PUBLISHER) { $problems += "$($file.Name): publisher $($s.SignerCertificate.Subject)" }
+            # Compare the common name only: the full subject also carries the company address.
+            $publisher = $s.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false)
+            if ($publisher -ne $env:EXPECTED_PUBLISHER) { $problems += "$($file.Name): publisher $publisher" }
             if (-not $s.TimeStamperCertificate) { $problems += "$($file.Name): no timestamp" }
           }
           if ($problems) { throw ("Signature check failed:`n" + ($problems -join "`n")) }
