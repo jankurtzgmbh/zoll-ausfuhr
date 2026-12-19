@@ -35,6 +35,7 @@ Early development. The command line is complete enough for a parallel run next t
 - `invoice read`, `invoice check`, `invoice learn`: read an invoice PDF with a taught layout, validate it, remember layouts.
 - `invoice correct`: write only the corrected invoice PDF (gross mass, packages, preference statement, missing totals), with no declaration file and no log entry. Meant for the parallel run.
 - `declaration export`: validate, then write the `E_EXP_DAT` file(s) and the corrected PDF as one unit, with an export log; foreign currencies are converted with the customs rate of the presentation date (`--rate-day` for another day).
+- `declaration resolve`: list the open exports of a tenant (begun, end unknown) and clear one after looking in Z-ATLAS (`--imported` / `--not-imported`).
 - `declaration compare` and `declaration replay`: compare files with those of the previous solution, or recreate old reference cases (optionally with a companion file for their manual inputs); intended differences are listed in `docs/xml-deviations.md` and counted for spot checks.
 - `items list|set|forget`: the memory of HS codes and origins per tenant.
 - `tenants list|validate`: tenant configuration.
@@ -64,7 +65,7 @@ dotnet run --project src/ZollAusfuhr.Cli -- invoice check samples/invoices/stand
 dotnet run --project src/ZollAusfuhr.Cli -- declaration export samples/invoices/standard-single-invoice.pdf --tenant MUSTER --config samples/config --packages 3
 ```
 
-Exit codes: 0 success, 1 validation errors or unreadable configuration, 2 invalid command line, 3 not implemented yet, 70 unexpected error, 130 cancelled. Set `ZOLLAUSFUHR_DEBUG=1` to print technical details of an unexpected error.
+Exit codes: 0 success, 1 validation errors or unreadable configuration, 2 invalid command line, 3 not implemented yet, 4 export published but a later step failed (do not repeat; see `docs/export.md`), 70 unexpected error, 130 cancelled. Set `ZOLLAUSFUHR_DEBUG=1` to print technical details of an unexpected error.
 
 ## License
 

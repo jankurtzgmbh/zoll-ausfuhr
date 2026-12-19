@@ -12,8 +12,28 @@
    3. Findings of the plan (`COR…`) are warnings: they need `--accept-warnings` like any other warning, and the invoice is then corrected without that entry.
    4. Carry out the plan, verify the file (writer and `CorrectedPdfVerifier`, see `pdf-writer.md`).
    5. Read the corrected file again with the same layout profile and compare **invoice values** with the original (`CorrectedInvoiceComparison`): what the plan writes reads as the value that was meant (sum of the lines, the declaration's gross mass, the packages the user gave, the statement as planned), and every other value of the invoice (items, value, addresses, dates, Incoterm) reads as before. A difference is `Export_CorrectedInvoiceDiffers` and nothing is written.
-3. **Write** (`IDeclarationFileStore.SaveAllNewAsync`): all files are written to temporary files first; only when every one is complete are they moved to their names, **the corrected invoice first and the declaration file(s) last**: the XML is what the customs software picks up, so it never exists without its invoice. If anything fails, the files already named are removed again, last first. If one of them cannot be removed the error names it (`Export_RollbackFailed`) so that it is deleted by hand. Existing files are never replaced. File names that Windows cannot create (device names such as `CON`/`NUL`/`COM1`, a trailing dot or space, `:` and other forbidden characters) are refused (`Export_FileNameInvalid`); in the name of the corrected invoice a device name gets an underscore in front.
-4. **Record**: entry in the export log (with the name of the corrected invoice), learn the items, learn exit customs offices. These steps run after the files exist; a failure is reported (exit code 1) and the files stay.
+3. **Enter as begun**: every declaration is entered in the export log with `status: "started"` and an identifier of the export (`operationId`), before any file is published. If this line cannot be written nothing is published (`Export_LogNotStarted`, exit code 1). From here on a crash, a power failure or a log that cannot be written leaves an **open export** (see below).
+4. **Write** (`IDeclarationFileStore.SaveAllNewAsync`): all files are written to temporary files first; only when every one is complete are they moved to their names, **the corrected invoice first and the declaration file(s) last**: the XML is what the customs software picks up, so it never exists without its invoice. If anything fails, the files already named are removed again, last first. If one of them cannot be removed the error names it (`Export_RollbackFailed`) so that it is deleted by hand. Existing files are never replaced. File names that Windows cannot create (device names such as `CON`/`NUL`/`COM1`, a trailing dot or space, `:` and other forbidden characters) are refused (`Export_FileNameInvalid`); in the name of the corrected invoice a device name gets an underscore in front. After a clean removal the declarations are entered as `rolledBack` (nothing published, the invoice can be exported again without a warning). After `Export_RollbackFailed` they stay open: a file that could not be removed may be a published declaration file (exit code 4).
+5. **Record**: every declaration is entered as `published` with the name of the corrected invoice, then the items and exit customs offices are learned. These steps run after the files are published; a failure is reported, the files stay and the exit code is **4** ("published, follow-up incomplete: do not repeat"). If the line `published` is missing, the export stays open.
+
+## Open exports and exit codes
+
+The export log holds up to two lines per declaration of an export, joined by `operationId` and the file name. The last line is the state:
+
+| State (`status`) | Meaning | New export of the invoice |
+|---|---|---|
+| none (older lines) or `published` | declaration file published | warning `EXP013` (needs `--accept-warnings`) |
+| `started` without a later line | **open**: began, end unknown | stopped with `EXP020`/`EXP021`; `--accept-warnings` does not lift it |
+| `rolledBack` | write failed, every file removed | allowed, no warning |
+| `resolvedImported` | cleared by hand: Z-ATLAS has it | warning `EXP013` |
+| `resolvedNotImported` | cleared by hand: Z-ATLAS does not have it | allowed, no warning |
+
+`EXP021` says the declaration file of the open export is still in the output folder (published, not yet picked up); `EXP020` says it is gone (imported, or never published). Either way somebody looks in Z-ATLAS and clears it:
+
+- `declaration resolve --tenant <ID>` lists the open exports (invoice, time, user, declaration file, whether it still waits in the output folder).
+- `declaration resolve --tenant <ID> --invoice <no> --imported` or `--not-imported` appends a line `resolvedImported` / `resolvedNotImported` for every open export of the invoice, with who cleared it and when. It reserves the tenant like an export.
+
+Exit codes of `declaration export`: `0` exported and recorded; `1` nothing published (blocked, warnings not accepted, error before publishing); `4` a declaration file is or may be published but a later step failed: do not repeat, check Z-ATLAS and the open exports.
 
 ## Correcting the invoice only
 

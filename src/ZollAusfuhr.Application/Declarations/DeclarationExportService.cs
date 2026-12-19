@@ -20,8 +20,10 @@ namespace ZollAusfuhr.Application.Declarations;
 /// purpose, a file does not conform to the target format, or the corrected invoice does not read as the declaration says;
 /// the declaration files and the corrected invoice are written as one unit, so either all of them exist or none (the corrected
 /// invoice is published first and the declaration files last).
-/// After writing, each declaration is entered in the export log of the tenant, the items of the invoices are remembered and an
-/// exit customs office typed in for a country without settings is remembered for that country.
+/// Before writing, each declaration is entered in the export log of the tenant as begun; after writing as published (or as rolled
+/// back if writing failed and every file was removed), so that an export interrupted in between is found open by the next export
+/// of the invoice (EXP020/EXP021). Then the items of the invoices are remembered and an exit customs office typed in for a country
+/// without settings is remembered for that country.
 /// </summary>
 /// <param name="checker">Reads and validates the document.</param>
 /// <param name="serializer">Creates the file content.</param>
@@ -92,9 +94,25 @@ public sealed class DeclarationExportService(
             }
         }
 
+        // Before any file is published, every declaration is entered as begun: if the program ends before the export is complete
+        // (crash, power failure, the log cannot be written afterwards) the next export of the invoice finds it open and stops (EXP020).
+        var operationId = Guid.NewGuid().ToString("N");
+        var started = await AppendAsync(preparation, input, string.Empty, invoice?.Fonts ?? [], ExportLogStatus.Started, operationId, cancellationToken).ConfigureAwait(false);
+        if (started is not null)
+        {
+            return started;
+        }
+
         var written = await WriteAsync(preparation, invoice, cancellationToken).ConfigureAwait(false);
         if (!written.IsSuccess)
         {
+            // Every file was removed again: nothing was published, and the declarations are entered as rolled back. A file that could
+            // not be removed may be a published declaration file: the export stays open.
+            if (written.Error!.MessageKey != ExportMessageKeys.RollbackFailed)
+            {
+                await AppendAsync(preparation, input, string.Empty, invoice?.Fonts ?? [], ExportLogStatus.RolledBack, operationId, cancellationToken).ConfigureAwait(false);
+            }
+
             return written.Error!;
         }
 
@@ -110,7 +128,7 @@ public sealed class DeclarationExportService(
             Corrections = invoice?.Kinds ?? [],
             EmbeddedFonts = invoice?.Fonts ?? [],
         };
-        return await RecordAsync(outcome, preparation, input, invoice is null ? string.Empty : LastSegment(files[0]), cancellationToken).ConfigureAwait(false);
+        return await RecordAsync(outcome, preparation, input, invoice is null ? string.Empty : LastSegment(files[0]), operationId, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -259,10 +277,16 @@ public sealed class DeclarationExportService(
 
         if (input.CheckExportLog)
         {
-            var known = await FindEarlierExportsAsync(tenant.Id, declarations, issues, cancellationToken).ConfigureAwait(false);
+            var known = await FindEarlierExportsAsync(tenant, declarations, issues, cancellationToken).ConfigureAwait(false);
             if (!known.IsSuccess)
             {
                 return known.Error!;
+            }
+
+            // An open export of the same invoice (EXP020) stops here; accepting warnings does not lift it.
+            if (issues.Any(issue => issue.Severity == Severity.Error))
+            {
+                return new DeclarationPreparation(report, issues, []);
             }
         }
 
@@ -301,16 +325,17 @@ public sealed class DeclarationExportService(
     }
 
     // An invoice number in the export log means the invoice was declared before: a warning, accepted on purpose or not at all.
+    // An export of the invoice that began and never ended is an error: its declaration may be with the customs software or not.
     private async Task<Result> FindEarlierExportsAsync(
-        TenantId tenant, List<ExportDeclaration> declarations, List<ValidationIssue> issues, CancellationToken cancellationToken)
+        Tenant tenant, List<ExportDeclaration> declarations, List<ValidationIssue> issues, CancellationToken cancellationToken)
     {
-        var read = await log.ReadAsync(tenant, cancellationToken).ConfigureAwait(false);
+        var read = await log.ReadAsync(tenant.Id, cancellationToken).ConfigureAwait(false);
         if (!read.IsSuccess)
         {
-            return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.LogUnreadable, tenant.Value) with { Detail = read.Error!.MessageKey };
+            return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.LogUnreadable, tenant.Id.Value) with { Detail = read.Error!.MessageKey };
         }
 
-        var entries = read.Value.Entries;
+        var current = ExportLogStates.Current(read.Value.Entries);
         if (read.Value.Problems.Count > 0)
         {
             issues.Add(ExportLogIssues.LogIncomplete.For("declaration.invoiceNumbers", string.Join("; ", read.Value.Problems)));
@@ -318,8 +343,14 @@ public sealed class DeclarationExportService(
 
         foreach (var declaration in declarations)
         {
-            var earlier = entries.LastOrDefault(entry =>
-                entry.InvoiceNumbers.Any(number => declaration.InvoiceNumbers.Contains(number, StringComparer.OrdinalIgnoreCase)));
+            foreach (var open in current.Where(entry => entry.Status == ExportLogStatus.Started && ExportLogStates.Names(entry, declaration.InvoiceNumbers)))
+            {
+                var waiting = store.Exists(tenant.Storage.DeclarationsFolder, tenant.Id.Value, open.FileName);
+                issues.Add((waiting ? ExportLogIssues.ExportOpenFileWaiting : ExportLogIssues.ExportOpen).For(
+                    "declaration.invoiceNumbers", string.Join(", ", open.InvoiceNumbers), open.Timestamp.DateTime, open.User, open.FileName));
+            }
+
+            var earlier = current.LastOrDefault(entry => ExportLogStates.CountsAsExported(entry.Status) && ExportLogStates.Names(entry, declaration.InvoiceNumbers));
             if (earlier is not null)
             {
                 issues.Add(ExportLogIssues.AlreadyExported.For(
@@ -330,21 +361,68 @@ public sealed class DeclarationExportService(
         return Result.Success;
     }
 
-    private async Task<DeclarationExportOutcome> RecordAsync(
-        DeclarationExportOutcome outcome, DeclarationPreparation preparation, ExportInput input, string invoiceFileName, CancellationToken cancellationToken)
+    // Enters every declaration of the export in the log with the state; returns the first error, or null if all lines were written.
+    // If a line of "started" cannot be written the export stops before anything is published; the lines already written are entered
+    // as rolled back (if that fails too, the next export finds them open, which is the safe side).
+    private async Task<OperationError?> AppendAsync(
+        DeclarationPreparation preparation,
+        ExportInput input,
+        string invoiceFileName,
+        IReadOnlyList<string> embeddedFonts,
+        ExportLogStatus status,
+        string operationId,
+        CancellationToken cancellationToken)
     {
         var tenant = preparation.Check.Read.Tenant;
-        var errors = new List<OperationError>();
+        var entries = LogEntries(preparation, input, invoiceFileName, embeddedFonts, status, operationId);
+        for (var index = 0; index < entries.Count; index++)
+        {
+            var appended = await log.AppendAsync(tenant.Id, entries[index], cancellationToken).ConfigureAwait(false);
+            if (!appended.IsSuccess)
+            {
+                if (status == ExportLogStatus.Started)
+                {
+                    foreach (var begun in entries.Take(index))
+                    {
+                        await log.AppendAsync(tenant.Id, begun with { Status = ExportLogStatus.RolledBack, Timestamp = time.GetLocalNow() }, cancellationToken).ConfigureAwait(false);
+                    }
+                }
+
+                return OperationError.Create(ErrorKind.StorageFailure, ExportMessageKeys.LogNotStarted, tenant.Id.Value) with { Detail = appended.Error!.MessageKey };
+            }
+        }
+
+        return null;
+    }
+
+    private List<ExportLogEntry> LogEntries(
+        DeclarationPreparation preparation, ExportInput input, string invoiceFileName, IReadOnlyList<string> embeddedFonts, ExportLogStatus status, string operationId)
+    {
+        var tenant = preparation.Check.Read.Tenant;
         var warnings = input.AcceptWarnings
             ? preparation.Check.Check.Issues.Concat(preparation.BuildIssues).Where(issue => issue.Severity == Severity.Warning).ToList()
             : [];
         var invoices = preparation.Check.Read.Document.Invoices;
+        var entries = new List<ExportLogEntry>();
         for (var index = 0; index < preparation.Declarations.Count; index++)
         {
             var declaration = preparation.Declarations[index];
             var accepted = AcceptedFor(declaration, invoices, warnings);
             var members = invoices.Where(extracted => declaration.InvoiceNumbers.Contains(extracted.Invoice.Number.Value, StringComparer.OrdinalIgnoreCase)).ToList();
-            var entry = LogEntry(declaration, members, preparation.Files[index], tenant, preparation.Check.Read.Global, preparation.Check.Converter, accepted, invoiceFileName, outcome.EmbeddedFonts);
+            var entry = LogEntry(declaration, members, preparation.Files[index], tenant, preparation.Check.Read.Global, preparation.Check.Converter, accepted, invoiceFileName, embeddedFonts);
+            entries.Add(entry with { Status = status, OperationId = operationId });
+        }
+
+        return entries;
+    }
+
+    private async Task<DeclarationExportOutcome> RecordAsync(
+        DeclarationExportOutcome outcome, DeclarationPreparation preparation, ExportInput input, string invoiceFileName, string operationId, CancellationToken cancellationToken)
+    {
+        var tenant = preparation.Check.Read.Tenant;
+        var errors = new List<OperationError>();
+        foreach (var entry in LogEntries(preparation, input, invoiceFileName, outcome.EmbeddedFonts, ExportLogStatus.Published, operationId))
+        {
             var appended = await log.AppendAsync(tenant.Id, entry, cancellationToken).ConfigureAwait(false);
             if (!appended.IsSuccess)
             {

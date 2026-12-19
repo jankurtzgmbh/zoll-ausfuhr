@@ -1,0 +1,110 @@
+using ZollAusfuhr.Application.Ports;
+using ZollAusfuhr.Domain.Common;
+using ZollAusfuhr.Domain.Declarations;
+using ZollAusfuhr.Domain.ValueObjects;
+
+namespace ZollAusfuhr.Application.Declarations;
+
+/// <summary>
+/// Lists and clears the open exports of a tenant: exports entered in the log as begun that never ended (crash, power failure, the log
+/// could not be written after the files were published). Such an export stops every new export of its invoices (EXP020) until
+/// somebody has looked in the customs software and said whether it has the declaration.
+/// </summary>
+/// <param name="log">The export log of the tenants.</param>
+/// <param name="store">Tells whether a declaration file still waits in the output folder.</param>
+/// <param name="tenants">The tenants, for the output folder.</param>
+/// <param name="logContext">Who clears, for the log entries.</param>
+/// <param name="time">The clock of the log entries.</param>
+public sealed class OpenExportService(IExportLog log, IDeclarationFileStore store, ITenantRepository tenants, ExportLogContext logContext, TimeProvider time)
+{
+    /// <summary>Lists the open exports of a tenant.</summary>
+    /// <param name="tenantId">The tenant.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The open exports, oldest first, or an error if the tenant or the log cannot be read.</returns>
+    public async Task<Result<IReadOnlyList<OpenExport>>> ListAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(tenantId);
+        var loaded = await tenants.LoadAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        if (!loaded.IsSuccess)
+        {
+            return loaded.Error!;
+        }
+
+        var read = await log.ReadAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        if (!read.IsSuccess)
+        {
+            return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.LogUnreadable, tenantId.Value) with { Detail = read.Error!.MessageKey };
+        }
+
+        var folder = loaded.Value.Value.Storage.DeclarationsFolder;
+        return ExportLogStates.Current(read.Value.Entries)
+            .Where(entry => entry.Status == ExportLogStatus.Started)
+            .Select(entry => new OpenExport(entry, store.Exists(folder, tenantId.Value, entry.FileName)))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Clears the open exports of an invoice: enters in the log whether the customs software has the declaration. Cleared as imported
+    /// the invoice counts as exported (a new export is warned with EXP013); cleared as not imported it can be exported again as new.
+    /// </summary>
+    /// <param name="tenantId">The tenant.</param>
+    /// <param name="invoiceNumber">The invoice number (case ignored).</param>
+    /// <param name="imported">Whether the customs software has the declaration.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The exports that were cleared, or an error (none open, log unreadable, another export running).</returns>
+    public async Task<Result<IReadOnlyList<ExportLogEntry>>> ResolveAsync(TenantId tenantId, string invoiceNumber, bool imported, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(tenantId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(invoiceNumber);
+
+        // Like an export: nobody else writes the log between reading the open exports and clearing them.
+        var reserved = await log.ReserveAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        if (!reserved.IsSuccess)
+        {
+            return reserved.Error!;
+        }
+
+        await using var reservation = reserved.Value;
+        var read = await log.ReadAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        if (!read.IsSuccess)
+        {
+            return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.LogUnreadable, tenantId.Value) with { Detail = read.Error!.MessageKey };
+        }
+
+        var open = ExportLogStates.Current(read.Value.Entries)
+            .Where(entry => entry.Status == ExportLogStatus.Started && ExportLogStates.Names(entry, [invoiceNumber.Trim()]))
+            .ToList();
+        if (open.Count == 0)
+        {
+            return OperationError.Create(ErrorKind.NotFound, ExportMessageKeys.NoOpenExport, invoiceNumber.Trim(), tenantId.Value);
+        }
+
+        var cleared = new List<ExportLogEntry>();
+        foreach (var entry in open)
+        {
+            // The line keeps what the export entered and says who cleared it and when.
+            var line = entry with
+            {
+                Status = imported ? ExportLogStatus.ResolvedImported : ExportLogStatus.ResolvedNotImported,
+                Timestamp = time.GetLocalNow(),
+                User = logContext.User,
+                Machine = logContext.Machine,
+                ApplicationVersion = logContext.ApplicationVersion,
+            };
+            var appended = await log.AppendAsync(tenantId, line, cancellationToken).ConfigureAwait(false);
+            if (!appended.IsSuccess)
+            {
+                return appended.Error!;
+            }
+
+            cleared.Add(line);
+        }
+
+        return cleared;
+    }
+}
+
+/// <summary>An export that began and never ended.</summary>
+/// <param name="Entry">The line that began it (time, user, invoices, name of the declaration file).</param>
+/// <param name="FileWaiting">Whether the declaration file is still in the output folder: then it is published and waits for the customs software.</param>
+public sealed record OpenExport(ExportLogEntry Entry, bool FileWaiting);

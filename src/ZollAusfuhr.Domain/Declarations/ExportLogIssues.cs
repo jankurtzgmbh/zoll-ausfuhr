@@ -13,4 +13,14 @@ public static class ExportLogIssues
 
     /// <summary>The customs exchange rate of another month than the month of the export is used (the goods are presented in the following month, or the rate day was given by hand).</summary>
     public static readonly IssueDefinition RateMonthDiffers = new("EXP019", Severity.Info, "Validation_ExportRateMonthDiffers");
+
+    /// <summary>
+    /// An earlier export of an invoice of the declaration was interrupted after it began: its declaration file may be with the customs
+    /// software or not. The export stops until somebody has looked in the customs software and cleared it (<c>declaration resolve</c>);
+    /// accepting warnings does not lift it.
+    /// </summary>
+    public static readonly IssueDefinition ExportOpen = new("EXP020", Severity.Error, "Validation_DeclarationExportOpen");
+
+    /// <summary>As <see cref="ExportOpen"/>, but the declaration file of the open export is still in the output folder: it is published and waits for the customs software.</summary>
+    public static readonly IssueDefinition ExportOpenFileWaiting = new("EXP021", Severity.Error, "Validation_DeclarationExportOpenFileWaiting");
 }

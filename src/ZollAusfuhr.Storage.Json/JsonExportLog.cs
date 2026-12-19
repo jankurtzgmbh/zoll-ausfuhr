@@ -15,6 +15,8 @@ namespace ZollAusfuhr.Storage.Json;
 /// The export log in <c>&lt;root&gt;/tenants/&lt;ID&gt;/data/export-log.jsonl</c>: JSON Lines, one entry per line, only ever appended to.
 /// A line is written in one piece, so a crash leaves at most a damaged last line, which is reported with its line number.
 /// The next append saves a damaged last line aside (<c>export-log.damaged-&lt;time&gt;.txt</c>) and removes it from the log.
+/// Each line carries the state of its declaration (<c>status</c>) and the export it belongs to (<c>operationId</c>); lines without
+/// them were written before and mean a published declaration.
 /// </summary>
 public sealed class JsonExportLog : IExportLog
 {
@@ -25,6 +27,16 @@ public sealed class JsonExportLog : IExportLog
     private const string ReservationFileName = "export.lock";
 
     private static readonly JsonSerializerOptions LineOptions = new(JsonOptions.Strict) { WriteIndented = false };
+
+    // The states as they stand in the file; a line without a state was written before states were logged and means "published".
+    private static readonly (ExportLogStatus Status, string Text)[] StatusTexts =
+    [
+        (ExportLogStatus.Published, "published"),
+        (ExportLogStatus.Started, "started"),
+        (ExportLogStatus.RolledBack, "rolledBack"),
+        (ExportLogStatus.ResolvedImported, "resolvedImported"),
+        (ExportLogStatus.ResolvedNotImported, "resolvedNotImported"),
+    ];
 
     private readonly ConfigurationPaths _paths;
     private readonly long _maxBytes;
@@ -146,7 +158,8 @@ public sealed class JsonExportLog : IExportLog
         {
             var stem = Path.GetFileNameWithoutExtension(current);
             var extension = Path.GetExtension(current);
-            foreach (var archive in Directory.EnumerateFiles(folder, $"{stem}.*{extension}").Order(StringComparer.Ordinal))
+            // Archives of the same second are numbered (-2, -3, ...) after the first one; a plain ordinal order would put "-2" before it.
+            foreach (var archive in Directory.EnumerateFiles(folder, $"{stem}.*{extension}").OrderBy(file => ArchiveKey(file).Stamp, StringComparer.Ordinal).ThenBy(file => ArchiveKey(file).Number))
             {
                 yield return archive;
             }
@@ -156,6 +169,17 @@ public sealed class JsonExportLog : IExportLog
         {
             yield return current;
         }
+    }
+
+    // "export-log.<stamp>.jsonl" or "export-log.<stamp>-<number>.jsonl": the stamp orders, the number (1 for none) breaks the tie.
+    private static (string Stamp, int Number) ArchiveKey(string path)
+    {
+        var name = Path.GetFileNameWithoutExtension(path);
+        var middle = name[(name.IndexOf('.', StringComparison.Ordinal) + 1)..];
+        var dash = middle.LastIndexOf('-');
+        return dash > 0 && int.TryParse(middle.AsSpan(dash + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+            ? (middle[..dash], number)
+            : (middle, 1);
     }
 
     private async Task<Result> ReadFileAsync(
@@ -319,7 +343,29 @@ public sealed class JsonExportLog : IExportLog
                 ValidTo = rate.ValidTo.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             })],
         AcceptedWarnings = [.. entry.AcceptedWarnings],
+        Status = StatusText(entry.Status),
+        OperationId = entry.OperationId.Length == 0 ? null : entry.OperationId,
     };
+
+    private static string StatusText(ExportLogStatus status) => StatusTexts.Single(pair => pair.Status == status).Text;
+
+    private static ExportLogStatus ParseStatus(string? text)
+    {
+        if (text is null)
+        {
+            return ExportLogStatus.Published;
+        }
+
+        foreach (var (status, known) in StatusTexts)
+        {
+            if (string.Equals(text, known, StringComparison.Ordinal))
+            {
+                return status;
+            }
+        }
+
+        throw new MappingException("status");
+    }
 
     private static ExportLogEntry ToDomain(ExportLogEntryDto? dto)
     {
@@ -356,6 +402,8 @@ public sealed class JsonExportLog : IExportLog
                 ParseDay(rate.ValidFrom, "rates.validFrom"),
                 ParseDay(rate.ValidTo, "rates.validTo")))],
             AcceptedWarnings = dto.AcceptedWarnings ?? [],
+            Status = ParseStatus(dto.Status),
+            OperationId = dto.OperationId ?? string.Empty,
         };
     }
 

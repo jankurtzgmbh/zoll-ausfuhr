@@ -279,9 +279,18 @@ public sealed class DeclarationExportTests : IDisposable
     {
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
 
-        var line = (await File.ReadAllLinesAsync(LogFile, TestContext.Current.CancellationToken)).ShouldHaveSingleItem();
-        using var entry = System.Text.Json.JsonDocument.Parse(line);
+        var lines = await File.ReadAllLinesAsync(LogFile, TestContext.Current.CancellationToken);
+        lines.Length.ShouldBe(2);
+        using var begun = System.Text.Json.JsonDocument.Parse(lines[0]);
+        using var entry = System.Text.Json.JsonDocument.Parse(lines[1]);
         var root = entry.RootElement;
+
+        // The export is entered as begun before the files are published, and as published afterwards, under one identifier.
+        begun.RootElement.GetProperty("status").GetString().ShouldBe("started");
+        root.GetProperty("status").GetString().ShouldBe("published");
+        root.GetProperty("operationId").GetString().ShouldNotBeNullOrWhiteSpace();
+        begun.RootElement.GetProperty("operationId").GetString().ShouldBe(root.GetProperty("operationId").GetString());
+        begun.RootElement.GetProperty("fileName").GetString().ShouldBe(root.GetProperty("fileName").GetString());
         root.GetProperty("invoiceNumbers").GetArrayLength().ShouldBe(1);
         root.GetProperty("fileName").GetString().ShouldBe(Path.GetFileName(Directory.GetFiles(OutputFolder).ShouldHaveSingleItem()));
         DateTimeOffset.Parse(root.GetProperty("timestamp").GetString()!, System.Globalization.CultureInfo.InvariantCulture).ToUniversalTime().ShouldBe(_now);
@@ -303,12 +312,12 @@ public sealed class DeclarationExportTests : IDisposable
         _out.ToString().ShouldContain("[Warnung] EXP013");
         _error.ToString().ShouldContain("--accept-warnings");
         Directory.GetFiles(OutputFolder).ShouldHaveSingleItem();
-        File.ReadAllLines(LogFile).Length.ShouldBe(1);
+        File.ReadAllLines(LogFile).Length.ShouldBe(2);
 
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.Ok);
 
         Directory.GetFiles(OutputFolder).Length.ShouldBe(2);
-        var lines = File.ReadAllLines(LogFile);
+        var lines = PublishedLines();
         lines.Length.ShouldBe(2);
         lines[1].ShouldContain("\"acceptedWarnings\":[\"EXP013\"]");
     }
@@ -342,8 +351,9 @@ public sealed class DeclarationExportTests : IDisposable
 
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.Ok);
 
-        // The damaged line was saved aside and cut off: the new entry follows the first one directly.
-        var lines = File.ReadAllLines(LogFile);
+        // The damaged line was saved aside and cut off: the new export follows the first one directly.
+        File.ReadAllLines(LogFile).Length.ShouldBe(4);
+        var lines = PublishedLines();
         lines.Length.ShouldBe(2);
         lines[1].ShouldContain("\"acceptedWarnings\":[\"EXP013\",\"EXP018\"]");
         Directory.GetFiles(Path.GetDirectoryName(LogFile)!, "export-log.damaged-*.txt").ShouldHaveSingleItem();
@@ -356,7 +366,7 @@ public sealed class DeclarationExportTests : IDisposable
         _out.ToString().ShouldNotContain("EXP018");
         _out.ToString().ShouldContain("EXP013");
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.Ok);
-        File.ReadAllLines(LogFile).Length.ShouldBe(3);
+        PublishedLines().Length.ShouldBe(3);
     }
 
     [Fact]
@@ -409,7 +419,7 @@ public sealed class DeclarationExportTests : IDisposable
         // The correction is an incremental update: the original bytes stay in front of it.
         written.Length.ShouldBeGreaterThan(original.Length);
         written.AsSpan(0, original.Length).SequenceEqual(original).ShouldBeTrue();
-        File.ReadAllLines(LogFile).ShouldHaveSingleItem().ShouldContain("\"invoiceFileName\":\"900601-18012027_HR.pdf\"");
+        PublishedLines().ShouldHaveSingleItem().ShouldContain("\"invoiceFileName\":\"900601-18012027_HR.pdf\"");
         Directory.GetFiles(OutputFolder).ShouldHaveSingleItem();
     }
 
@@ -433,7 +443,9 @@ public sealed class DeclarationExportTests : IDisposable
 
         _error.ToString().ShouldContain("Ausgabeordner");
         Directory.Exists(OutputFolder).ShouldBeFalse();
-        File.Exists(LogFile).ShouldBeFalse();
+
+        // The export was entered as begun and, since nothing was published, as rolled back: it is not open and not exported.
+        File.ReadAllLines(LogFile).Select(Status).ShouldBe(["started", "rolledBack"]);
     }
 
     [Fact]
@@ -492,6 +504,126 @@ public sealed class DeclarationExportTests : IDisposable
 
         Path.GetFileName(Directory.GetFiles(InvoiceFolder, "*.pdf").ShouldHaveSingleItem()).ShouldBe("900201-12012027_HR.pdf");
     }
+
+    [Fact]
+    public async Task AnExportThatBeganAndNeverEndedStopsTheNextExportOfTheInvoiceEvenWithAcceptedWarnings()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+        SimulateCrashAfterPublishing();
+        _now = _now.AddMinutes(5);
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.ValidationErrors);
+
+        // The declaration file still waits in the output folder: it is published.
+        _out.ToString().ShouldContain("[Fehler] EXP021");
+        _out.ToString().ShouldContain("liegt noch im Importordner");
+        _out.ToString().ShouldNotContain("EXP013");
+        Directory.GetFiles(OutputFolder).ShouldHaveSingleItem();
+        File.ReadAllLines(LogFile).ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task AnOpenExportWhoseFileWasPickedUpAsksToLookInTheCustomsSoftware()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+        SimulateCrashAfterPublishing();
+        File.Delete(Directory.GetFiles(OutputFolder).ShouldHaveSingleItem());
+        _now = _now.AddMinutes(5);
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.ValidationErrors);
+
+        _out.ToString().ShouldContain("[Fehler] EXP020");
+        _out.ToString().ShouldContain("nicht mehr im Importordner");
+        Directory.GetFiles(OutputFolder).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ResolveListsTheOpenExportsAndClearedAsNotImportedTheInvoiceIsExportedAsNew()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+        SimulateCrashAfterPublishing();
+        _now = _now.AddMinutes(5);
+
+        (await Resolve()).ShouldBe(ExitCodes.Ok);
+        _out.ToString().ShouldContain("Offen: Rechnung 900101-11012027");
+        _out.ToString().ShouldContain("liegt noch im Importordner");
+
+        (await Resolve("--invoice", "900101-11012027", "--not-imported")).ShouldBe(ExitCodes.Ok);
+        File.ReadAllLines(LogFile).Select(Status).ShouldBe(["started", "resolvedNotImported"]);
+        _out.GetStringBuilder().Clear();
+
+        (await Resolve()).ShouldBe(ExitCodes.Ok);
+        _out.ToString().ShouldContain("Keine offenen Exporte");
+
+        // Not imported: no warning about an earlier export.
+        File.Delete(Directory.GetFiles(OutputFolder).ShouldHaveSingleItem());
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+        _out.ToString().ShouldNotContain("EXP013");
+    }
+
+    [Fact]
+    public async Task ClearedAsImportedTheInvoiceCountsAsExported()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+        SimulateCrashAfterPublishing();
+        _now = _now.AddMinutes(5);
+
+        (await Resolve("--invoice", "900101-11012027", "--imported")).ShouldBe(ExitCodes.Ok);
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.ValidationErrors);
+        _out.ToString().ShouldContain("[Warnung] EXP013");
+        _out.ToString().ShouldNotContain("EXP020");
+    }
+
+    [Fact]
+    public async Task ResolveWithoutAnOpenExportOrWithoutAClearAnswerIsRefused()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+
+        (await Resolve("--invoice", "900101-11012027", "--imported")).ShouldBe(ExitCodes.ValidationErrors);
+        _error.ToString().ShouldContain("keinen offenen Export");
+        (await Resolve("--invoice", "900101-11012027")).ShouldBe(ExitCodes.Usage);
+        (await Resolve("--invoice", "900101-11012027", "--imported", "--not-imported")).ShouldBe(ExitCodes.Usage);
+        (await Resolve("--imported")).ShouldBe(ExitCodes.Usage);
+        PublishedLines().ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task AFailureAfterPublishingHasAnExitCodeOfItsOwnAndSaysNotToRepeat()
+    {
+        // The item memory cannot be written (a folder stands where its file belongs): the files are published all the same.
+        Directory.CreateDirectory(Path.Combine(_config, "tenants", "MUSTER", "data", "item-customs-data.json"));
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.PublishedIncomplete);
+
+        Directory.GetFiles(OutputFolder).ShouldHaveSingleItem();
+        _error.ToString().ShouldContain("NICHT wiederholen");
+        PublishedLines().ShouldHaveSingleItem();
+    }
+
+    // What a crash, a power failure or a log that cannot be written after publishing leaves: the line "started" without its end.
+    private void SimulateCrashAfterPublishing()
+    {
+        var lines = File.ReadAllLines(LogFile);
+        Status(lines[^1]).ShouldBe("published");
+        File.WriteAllLines(LogFile, lines[..^1]);
+        _out.GetStringBuilder().Clear();
+        _error.GetStringBuilder().Clear();
+    }
+
+    private string[] PublishedLines() => [.. File.ReadAllLines(LogFile).Where(line => Status(line) == "published")];
+
+    private static string? Status(string line)
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(line);
+        return document.RootElement.GetProperty("status").GetString();
+    }
+
+    private Task<int> Resolve(params string[] options) =>
+        CliApplication.RunAsync(
+            ["declaration", "resolve", "--tenant", "MUSTER", .. options, "--config", _config],
+            new CliConsole(_out, _error, _ => null, new FixedTimeProvider(_now)),
+            CancellationToken.None);
 
     private static string Pdf(string sample) => Path.Combine(AppContext.BaseDirectory, "samples", "invoices", sample + ".pdf");
 

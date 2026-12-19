@@ -192,7 +192,23 @@ public static class CliApplication
                     result.GetValue(output)!,
                     result.GetValue(replayIgnore) ?? [],
                     token)));
-        return new Command("declaration", CliText.Get("Command_Declaration")) { export, compare, replay };
+        var resolveTenant = new Option<string>("--tenant") { Description = CliText.Get("Option_Tenant"), Required = true };
+        var resolveInvoice = new Option<string?>("--invoice") { Description = CliText.Get("Option_ResolveInvoice") };
+        var resolveImported = new Option<bool>("--imported") { Description = CliText.Get("Option_ResolveImported") };
+        var resolveNotImported = new Option<bool>("--not-imported") { Description = CliText.Get("Option_ResolveNotImported") };
+        var resolve = new Command("resolve", CliText.Get("Command_DeclarationResolve")) { resolveTenant, resolveInvoice, resolveImported, resolveNotImported };
+        resolve.SetAction((result, token) =>
+            WithCommandsAsync<DeclarationCommands>(
+                result,
+                configOption,
+                console,
+                c => c.ResolveAsync(
+                    result.GetValue(resolveTenant)!,
+                    result.GetValue(resolveInvoice),
+                    result.GetValue(resolveImported),
+                    result.GetValue(resolveNotImported),
+                    token)));
+        return new Command("declaration", CliText.Get("Command_Declaration")) { export, compare, replay, resolve };
     }
 
     private static Command ItemsCommand(Option<string?> configOption, CliConsole console)
