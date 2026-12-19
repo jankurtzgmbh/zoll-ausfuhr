@@ -201,7 +201,8 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
 
         var (mode, _, defaultText) = PreferenceStatementDefaults.For(context.Tenant, country.Value);
         var printed = context.Target.Sources.Where(source => source.Field == InvoiceFieldNames.PreferenceStatement).ToList();
-        var value = TotalsRules.Value(new Declaration([], context.Declaration));
+        // The limit is in euros: the value in the invoice currency is converted like in the check; without a rate the value is unknown.
+        var value = TotalsRules.ValueInEuro(new Declaration([], context.Declaration), context.Input.Converter);
         var threshold = context.Tenant.Preference.ValueThresholdEur;
         if (mode == PreferenceMode.WithoutAuthorisation && threshold is > 0m && value > threshold)
         {

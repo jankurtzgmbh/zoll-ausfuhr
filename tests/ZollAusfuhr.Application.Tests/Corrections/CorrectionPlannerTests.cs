@@ -213,6 +213,25 @@ public sealed class CorrectionPlannerTests
     }
 
     [Fact]
+    public void TheValueLimitIsCheckedInEuroForAForeignCurrencyInvoice()
+    {
+        var converter = new Domain.Currency.EuroConverter(
+            [new Domain.Currency.ExchangeRate("USD", 1.2m, new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31))], new DateOnly(2026, 12, 18));
+        var input = new CorrectionInput { Converter = converter };
+        ZollAusfuhr.Domain.Invoices.Invoice InDollars(ZollAusfuhr.Domain.Invoices.Invoice invoice) => invoice with
+        {
+            Items = [.. invoice.Items.Select(item => item with { Value = item.Value is null ? null : Domain.ValueObjects.Money.TryCreate(item.Value.Amount, "USD").Value })],
+        };
+
+        // 1.234,50 USD are 1.028,75 EUR: below 1.100 EUR, the statement stays (in dollars the limit would have been exceeded).
+        Plan(Invoice().Totals(240), PreferenceTenant(Printed, threshold: 1100m), input, InDollars).Steps.ShouldBeEmpty();
+
+        // Above the limit in euros the statement is removed.
+        Plan(Invoice().Totals(240), PreferenceTenant(Printed, threshold: 1000m), input, InDollars).Steps
+            .ShouldHaveSingleItem().Kind.ShouldBe(CorrectionKind.RemoveStatement);
+    }
+
+    [Fact]
     public void AboveTheThresholdWithoutAStatementNothingHappens()
     {
         var text = Invoice().Add(40, 240, "Net: 3,00 kg").Add(40, 252, "Pallets: 24,00").Add(40, 264, "Packages: 2");
