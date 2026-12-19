@@ -38,7 +38,12 @@ internal static class ItemGrouper
             }
         }
 
-        return [.. order.OrderBy(group => group.HsCode.Value, StringComparer.Ordinal).ThenBy(group => group.Origin.Value, StringComparer.Ordinal)];
+        // The federal state breaks ties between lines of the same code and origin, so that the order does not depend on the order of the lines
+        // (the previous solution left such ties to an unstable sort; on its real invoices the lower state came first).
+        return [.. order
+            .OrderBy(group => group.HsCode.Value, StringComparer.Ordinal)
+            .ThenBy(group => group.Origin.Value, StringComparer.Ordinal)
+            .ThenBy(group => group.FederalState, StringComparer.Ordinal)];
     }
 
     public static bool HasValue(LineItem row) => row.Value is { Amount: > 0m };

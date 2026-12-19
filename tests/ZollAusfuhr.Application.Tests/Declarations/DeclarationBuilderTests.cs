@@ -85,6 +85,25 @@ public sealed class DeclarationBuilderTests
     }
 
     [Fact]
+    public void ItemsOfTheSameCodeAndOriginAreSortedByFederalStateNotByTheOrderOfTheLines()
+    {
+        var invoice = Invoice() with
+        {
+            GrossMassIncludingLoadCarriers = Mass.TryCreate(100m).Value,
+            Items =
+            [
+                Item("1") with { FederalStateOfOrigin = FederalStateCode.TryCreate("09").Value },
+                Item("2") with { FederalStateOfOrigin = FederalStateCode.TryCreate("08").Value },
+            ],
+        };
+
+        var items = Built(invoice).Items;
+
+        items.Select(item => (item.Number, item.FederalState)).ShouldBe([(1, "08"), (2, "09")]);
+        items.Select(item => item.SourcePositions[0]).ShouldBe(["2", "1"]);
+    }
+
+    [Fact]
     public void LineWithoutValueAddsItsNetMassToTheMainItem()
     {
         var invoice = Invoice() with

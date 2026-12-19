@@ -23,6 +23,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 - Export order: the corrected invoice is published first and the declaration file last; if writing fails, the files already named are removed again and a file that cannot be removed is named in the error (`Export_RollbackFailed`)
+- Items of the same commodity code and origin are sorted by federal state, so that the order of the declaration items no longer depends on the order of the invoice lines (the previous solution left these ties to an unstable sort; its real files show the lower state first)
 - The reference of a declaration holds one delivery note number, the first one printed, as the previous solution did (several invoices of a consolidated shipment used to give a list)
 - Export log: a damaged last line or a file above the size limit no longer blocks all exports (warning `EXP018`); the next entry is written on a line of its own; a log of 16 MiB is archived (`export-log.<time>.jsonl`) and archives are read with it
 - Two exports of one tenant cannot run at the same time (`Export_TenantBusy`), so one invoice cannot be exported twice at once
