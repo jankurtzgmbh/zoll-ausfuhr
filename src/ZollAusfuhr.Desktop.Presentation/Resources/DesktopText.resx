@@ -6,8 +6,8 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="App_Name" xml:space="preserve"><value>Zoll-Ausfuhr</value></data>
   <data name="Main_WindowTitle" xml:space="preserve"><value>Zoll-Ausfuhr {0}</value></data>
-  <data name="Main_EmptyHeading" xml:space="preserve"><value>Die Desktop-Oberfläche ist im Aufbau.</value></data>
-  <data name="Main_EmptyText" xml:space="preserve"><value>Bis dahin prüfen und exportieren Sie Rechnungen mit der Kommandozeile.</value></data>
+  <data name="Main_EmptyHeading" xml:space="preserve"><value>Noch keine Rechnung geladen.</value></data>
+  <data name="Main_EmptyText" xml:space="preserve"><value>PDF hierher ziehen oder mit Strg+O öffnen.</value></data>
   <data name="Main_ConfigFound" xml:space="preserve"><value>Konfiguration: {0}</value></data>
   <data name="Main_ConfigFolderMissing" xml:space="preserve"><value>Konfigurationsordner nicht gefunden, bitte Pfad prüfen: {0}</value></data>
   <data name="Main_ConfigNotSet" xml:space="preserve"><value>Kein Konfigurationsordner angegeben. Bitte das Programm mit Konfigurationsordner starten.</value></data>
@@ -63,4 +63,51 @@
   <data name="Logo_Missing" xml:space="preserve"><value>Die Logo-Datei „{0}“ wurde nicht gefunden.</value></data>
   <data name="Logo_Unreadable" xml:space="preserve"><value>Die Logo-Datei kann nicht gelesen werden.</value></data>
   <data name="Logo_Invalid" xml:space="preserve"><value>Die Logo-Datei ist keine lesbare Bilddatei.</value></data>
+  <data name="Documents_ListName" xml:space="preserve"><value>Dokumente</value></data>
+  <data name="Documents_ColumnStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="Documents_ColumnDocument" xml:space="preserve"><value>Dokument</value></data>
+  <data name="Documents_ColumnFindings" xml:space="preserve"><value>Befunde</value></data>
+  <data name="Documents_Open" xml:space="preserve"><value>PDF öffnen …</value></data>
+  <data name="Documents_OpenToolTip" xml:space="preserve"><value>Eine oder mehrere PDF-Rechnungen öffnen (Strg+O)</value></data>
+  <data name="Documents_Remove" xml:space="preserve"><value>Entfernen</value></data>
+  <data name="Documents_RemoveToolTip" xml:space="preserve"><value>Markierte Dokumente aus der Liste entfernen (Entf)</value></data>
+  <data name="Documents_OpenDialogTitle" xml:space="preserve"><value>PDF-Rechnungen öffnen</value></data>
+  <data name="Documents_OpenFilter" xml:space="preserve"><value>PDF-Dateien (*.pdf)|*.pdf</value></data>
+  <data name="Documents_StatusText" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="Documents_SymbolReady" xml:space="preserve"><value>✔</value></data>
+  <data name="Documents_SymbolReview" xml:space="preserve"><value>▲</value></data>
+  <data name="Documents_SymbolMissing" xml:space="preserve"><value>✖</value></data>
+  <data name="Documents_SymbolWaiting" xml:space="preserve"><value>…</value></data>
+  <data name="Documents_StatusQueued" xml:space="preserve"><value>wartet</value></data>
+  <data name="Documents_StatusChecking" xml:space="preserve"><value>wird geprüft</value></data>
+  <data name="Documents_StatusReady" xml:space="preserve"><value>bereit</value></data>
+  <data name="Documents_StatusReview" xml:space="preserve"><value>prüfen</value></data>
+  <data name="Documents_StatusDataMissing" xml:space="preserve"><value>Daten fehlen</value></data>
+  <data name="Documents_StatusUnreadable" xml:space="preserve"><value>nicht lesbar</value></data>
+  <data name="Documents_StatusNotChecked" xml:space="preserve"><value>nicht geprüft</value></data>
+  <data name="Documents_InvoiceLine" xml:space="preserve"><value>Rechnung {0} (ab Seite {1})</value></data>
+  <data name="Documents_Progress" xml:space="preserve"><value>Prüfe Dokument {0} von {1} …</value></data>
+  <data name="Documents_CancelChecking" xml:space="preserve"><value>Prüfung abbrechen</value></data>
+  <data name="Documents_CountOne" xml:space="preserve"><value>1 Dokument</value></data>
+  <data name="Documents_CountMany" xml:space="preserve"><value>{0} Dokumente</value></data>
+  <data name="Documents_SummarySeparator" xml:space="preserve"><value> · </value></data>
+  <data name="Documents_ReasonListed" xml:space="preserve"><value>schon in der Liste</value></data>
+  <data name="Documents_ReasonNotPdf" xml:space="preserve"><value>keine PDF-Datei</value></data>
+  <data name="Documents_ReasonBoth" xml:space="preserve"><value>schon in der Liste oder keine PDF-Datei</value></data>
+  <data name="Documents_SkippedOne" xml:space="preserve"><value>1 Datei übersprungen: {1}.</value></data>
+  <data name="Documents_SkippedMany" xml:space="preserve"><value>{0} Dateien übersprungen: {1}.</value></data>
+  <data name="Documents_ErrorOne" xml:space="preserve"><value>1 Fehler</value></data>
+  <data name="Documents_ErrorMany" xml:space="preserve"><value>{0} Fehler</value></data>
+  <data name="Documents_WarningOne" xml:space="preserve"><value>1 Warnung</value></data>
+  <data name="Documents_WarningMany" xml:space="preserve"><value>{0} Warnungen</value></data>
+  <data name="Documents_NoFindings" xml:space="preserve"><value>keine</value></data>
+  <data name="Documents_CheckFailed" xml:space="preserve"><value>Die Datei konnte nicht geprüft werden. Bitte öffnen Sie sie erneut oder prüfen Sie, ob sie beschädigt ist.</value></data>
+  <data name="Documents_RemoveConfirmOne" xml:space="preserve"><value>Dokument aus der Liste entfernen?</value></data>
+  <data name="Documents_RemoveConfirmMany" xml:space="preserve"><value>{0} Dokumente aus der Liste entfernen?</value></data>
+  <data name="Documents_RemoveConfirmText" xml:space="preserve"><value>Die PDF-Datei selbst bleibt unverändert. Die Prüfung wird verworfen; bei Bedarf laden Sie die Datei erneut.</value></data>
+  <data name="Documents_RemoveConfirmButton" xml:space="preserve"><value>Entfernen</value></data>
+  <data name="Documents_StatusBarProgressName" xml:space="preserve"><value>Fortschritt der Prüfung</value></data>
+  <data name="Documents_ToolbarName" xml:space="preserve"><value>Aktionen für Dokumente</value></data>
+  <data name="Main_NoTenantHeading" xml:space="preserve"><value>Kein Mandant geöffnet.</value></data>
+  <data name="Main_NoTenantText" xml:space="preserve"><value>Ohne Konfigurationsordner können keine Rechnungen geprüft werden. Die Statuszeile nennt den nächsten Schritt.</value></data>
 </root>

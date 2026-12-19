@@ -1,0 +1,284 @@
+using Shouldly;
+using Xunit;
+using ZollAusfuhr.Desktop.Presentation.Documents;
+
+namespace ZollAusfuhr.Desktop.Presentation.Tests;
+
+public sealed class DocumentListTests
+{
+    private readonly FakeDocumentChecker checker = new();
+
+    private DocumentList Create() => new(checker, "MUSTER");
+
+    [Fact]
+    public void AnEmptyListHasNoRowsAndNoSummary()
+    {
+        var state = Create().State;
+
+        state.DocumentCount.ShouldBe(0);
+        state.Rows.ShouldBeEmpty();
+        state.Summary.ShouldBeEmpty();
+        state.IsChecking.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void AddedFilesWaitUntilTheyAreChecked()
+    {
+        var list = Create();
+
+        var result = list.Add([@"C:\in\a.pdf", @"C:\in\b.PDF"]);
+
+        result.ShouldBe(new AddResult(2, 0, 0));
+        list.State.Rows.Select(row => row.Name).ShouldBe(["a.pdf", "b.PDF"]);
+        list.State.Rows.ShouldAllBe(row => row.Status == DocumentStatus.Queued);
+        list.State.Rows[0].StatusText.ShouldBe("… wartet");
+    }
+
+    [Fact]
+    public async Task FilesAreCheckedOneAfterTheOtherAndGetTheirStatus()
+    {
+        var list = Create();
+        checker.Answers["b.pdf"] = FakeDocumentChecker.WithWarning("2");
+        checker.Answers["c.pdf"] = FakeDocumentChecker.WithErrors("3", 2);
+        list.Add([@"C:\in\a.pdf", @"C:\in\b.pdf", @"C:\in\c.pdf"]);
+
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+
+        checker.Checked.ShouldBe(["a.pdf", "b.pdf", "c.pdf"]);
+        var rows = list.State.Rows;
+        rows.Select(row => row.StatusText).ShouldBe(["✔ bereit", "▲ prüfen", "✖ Daten fehlen"]);
+        rows.Select(row => row.Findings).ShouldBe(["keine", "1 Warnung", "2 Fehler"]);
+        list.State.Summary.ShouldBe("3 Dokumente · 1 bereit · 1 prüfen · 1 Daten fehlen");
+        list.IsChecking.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task TheSummaryNamesOnlyTheStatesThatOccur()
+    {
+        var list = Create();
+        list.Add([@"C:\in\a.pdf"]);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+
+        list.State.Summary.ShouldBe("1 Dokument · 1 bereit");
+    }
+
+    [Fact]
+    public void AFileAlreadyInTheListIsNotAddedAgainWhateverTheCase()
+    {
+        var list = Create();
+        list.Add([@"C:\in\a.pdf"]);
+
+        var result = list.Add([@"c:\IN\A.PDF"]);
+
+        result.ShouldBe(new AddResult(0, 1, 0));
+        list.Entries.Count.ShouldBe(1);
+        list.State.Notice.ShouldBe("1 Datei übersprungen: schon in der Liste.");
+    }
+
+    [Fact]
+    public void FilesThatAreNotPdfAreSkippedWithANote()
+    {
+        var list = Create();
+
+        var result = list.Add([@"C:\in\a.pdf", @"C:\in\b.docx", @"C:\in\folder", " "]);
+
+        result.ShouldBe(new AddResult(1, 0, 3));
+        list.State.Notice.ShouldBe("3 Dateien übersprungen: keine PDF-Datei.");
+        list.Add([@"C:\in\a.pdf", @"C:\in\x.txt"]);
+        list.State.Notice.ShouldBe("2 Dateien übersprungen: schon in der Liste oder keine PDF-Datei.");
+    }
+
+    [Fact]
+    public void ANoteGoesAwayWithTheNextCleanAdding()
+    {
+        var list = Create();
+        list.Add([@"C:\in\b.docx"]);
+
+        list.Add([@"C:\in\a.pdf"]);
+
+        list.State.Notice.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ADocumentWithSeveralInvoicesShowsThemIndentedBelowIt()
+    {
+        var list = Create();
+        checker.Answers["sammel.pdf"] = new DocumentCheck
+        {
+            Invoices = [new InvoiceCheck("900201", 1, DocumentStatus.Ready, 0, 0), new InvoiceCheck("900202", 2, DocumentStatus.DataMissing, 1, 0)],
+            Errors = 1,
+        };
+        list.Add([@"C:\in\sammel.pdf", @"C:\in\einzeln.pdf"]);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+
+        var rows = list.State.Rows;
+
+        rows.Select(row => (row.IsInvoice, row.EntryIndex, row.Name)).ShouldBe(
+        [
+            (false, 0, "sammel.pdf"),
+            (true, 0, "Rechnung 900201 (ab Seite 1)"),
+            (true, 0, "Rechnung 900202 (ab Seite 2)"),
+            (false, 1, "einzeln.pdf"),
+        ]);
+        rows[0].StatusText.ShouldBe("✖ Daten fehlen");
+        rows[1].StatusText.ShouldBe("✔ bereit");
+        rows[2].StatusText.ShouldBe("✖ Daten fehlen");
+        list.State.DocumentCount.ShouldBe(2);
+        list.State.Summary.ShouldBe("2 Dokumente · 1 bereit · 1 Daten fehlen");
+    }
+
+    [Fact]
+    public async Task AFileThatCannotBeReadIsMarkedWithTheReason()
+    {
+        var list = Create();
+        checker.Answers["kaputt.pdf"] = new DocumentCheck { ReadProblem = "Die Datei ist keine lesbare PDF." };
+        list.Add([@"C:\in\kaputt.pdf"]);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+
+        var row = list.State.Rows.Single();
+
+        row.StatusText.ShouldBe("✖ nicht lesbar");
+        row.ToolTip.ShouldContain("Die Datei ist keine lesbare PDF.");
+        list.State.Summary.ShouldBe("1 Dokument · 1 nicht lesbar");
+    }
+
+    [Fact]
+    public async Task AnUnexpectedFailureOfOneFileDoesNotStopTheOthers()
+    {
+        var list = Create();
+        checker.Throwing.Add("a.pdf");
+        list.Add([@"C:\in\a.pdf", @"C:\in\b.pdf"]);
+
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+
+        list.State.Rows.Select(row => row.StatusText).ShouldBe(["✖ nicht lesbar", "✔ bereit"]);
+        list.State.Rows[0].ToolTip.ShouldNotContain("boom");
+    }
+
+    [Fact]
+    public async Task ProgressCountsTheDocumentsOfTheRunAndCancelLeavesTheRestUnchecked()
+    {
+        var list = Create();
+        checker.Gate = new TaskCompletionSource();
+        list.Add([@"C:\in\a.pdf", @"C:\in\b.pdf", @"C:\in\c.pdf"]);
+
+        var run = list.CheckPendingAsync(TestContext.Current.CancellationToken);
+
+        var running = list.State;
+        running.IsChecking.ShouldBeTrue();
+        running.ProgressText.ShouldBe("Prüfe Dokument 1 von 3 …");
+        running.ProgressMax.ShouldBe(3);
+        running.Rows[0].StatusText.ShouldBe("… wird geprüft");
+
+        list.CancelChecking();
+        await run;
+
+        list.State.IsChecking.ShouldBeFalse();
+        list.State.Rows.ShouldAllBe(row => row.Status == DocumentStatus.NotChecked);
+        list.State.Summary.ShouldBe("3 Dokumente · 3 nicht geprüft");
+    }
+
+    [Fact]
+    public async Task ADocumentThatWasNotCheckedIsCheckedWhenTheUserLoadsItAgain()
+    {
+        var list = Create();
+        checker.Gate = new TaskCompletionSource();
+        list.Add([@"C:\in\a.pdf"]);
+        var run = list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        list.CancelChecking();
+        await run;
+        checker.Gate = null;
+
+        var result = list.Add([@"C:\in\a.pdf"]);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+
+        result.Added.ShouldBe(1);
+        list.State.Rows.Single().StatusText.ShouldBe("✔ bereit");
+    }
+
+    [Fact]
+    public async Task FilesAddedDuringARunAreTakenByTheRunningCheck()
+    {
+        var list = Create();
+        checker.Gate = new TaskCompletionSource();
+        list.Add([@"C:\in\a.pdf"]);
+        var run = list.CheckPendingAsync(TestContext.Current.CancellationToken);
+
+        list.Add([@"C:\in\b.pdf"]);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        list.State.ProgressMax.ShouldBe(2);
+        checker.Gate.SetResult();
+        await run;
+
+        list.State.Rows.ShouldAllBe(row => row.Status == DocumentStatus.Ready);
+    }
+
+    [Fact]
+    public async Task RemovingTheDocumentThatIsBeingCheckedDropsItAndGoesOn()
+    {
+        var list = Create();
+        checker.Gate = new TaskCompletionSource();
+        list.Add([@"C:\in\a.pdf", @"C:\in\b.pdf"]);
+        var run = list.CheckPendingAsync(TestContext.Current.CancellationToken);
+
+        list.Remove(0);
+        checker.Gate.SetResult();
+        await run;
+
+        list.State.Rows.Select(row => row.Name).ShouldBe(["b.pdf"]);
+        list.State.Rows.Single().Status.ShouldBe(DocumentStatus.Ready);
+    }
+
+    [Fact]
+    public void RemovingTakesTheDocumentOutOfTheListAndOutOfTheCount()
+    {
+        var list = Create();
+        list.Add([@"C:\in\a.pdf", @"C:\in\b.pdf"]);
+
+        list.Remove(1);
+        list.Remove(7);
+
+        list.Entries.Select(entry => entry.FileName).ShouldBe(["a.pdf"]);
+    }
+
+    [Fact]
+    public async Task ChangedIsRaisedForEveryChange()
+    {
+        var list = Create();
+        var raised = 0;
+        list.Changed += (_, _) => raised++;
+
+        list.Add([@"C:\in\a.pdf"]);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        list.Remove(0);
+
+        raised.ShouldBeGreaterThanOrEqualTo(4);
+    }
+
+    [Fact]
+    public void TheStatusOfADocumentIsTheWorstOfItsInvoices()
+    {
+        new DocumentCheck { Invoices = [Inv(DocumentStatus.Ready), Inv(DocumentStatus.Review)] }.Status.ShouldBe(DocumentStatus.Review);
+        new DocumentCheck { Invoices = [Inv(DocumentStatus.Review), Inv(DocumentStatus.DataMissing)] }.Status.ShouldBe(DocumentStatus.DataMissing);
+        new DocumentCheck { Invoices = [Inv(DocumentStatus.Ready)], Errors = 1 }.Status.ShouldBe(DocumentStatus.DataMissing);
+        new DocumentCheck { Invoices = [Inv(DocumentStatus.Ready)], Warnings = 1 }.Status.ShouldBe(DocumentStatus.Review);
+        new DocumentCheck().Status.ShouldBe(DocumentStatus.DataMissing);
+        new DocumentCheck { ReadProblem = "x" }.Status.ShouldBe(DocumentStatus.Unreadable);
+
+        static InvoiceCheck Inv(DocumentStatus status) => new("1", 1, status, 0, 0);
+    }
+
+    [Fact]
+    public void RemovingNeedsAConfirmationWithNamedButtons()
+    {
+        var one = DocumentRemovePresenter.Confirmation(1);
+        var many = DocumentRemovePresenter.Confirmation(3);
+
+        one.Heading.ShouldBe("Dokument aus der Liste entfernen?");
+        many.Heading.ShouldBe("3 Dokumente aus der Liste entfernen?");
+        one.ConfirmButton.ShouldBe("Entfernen");
+        one.CancelButton.ShouldBe("Abbrechen");
+        one.Text.ShouldContain("bleibt unverändert");
+        Should.Throw<ArgumentOutOfRangeException>(() => DocumentRemovePresenter.Confirmation(0));
+    }
+}

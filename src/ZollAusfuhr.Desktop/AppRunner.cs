@@ -2,6 +2,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Ports;
+using ZollAusfuhr.Application.Validation;
+using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Settings;
 using ZollAusfuhr.Desktop.Presentation.Shell;
 using ZollAusfuhr.Desktop.Presentation.Startup;
@@ -33,10 +35,12 @@ internal sealed class AppRunner(StartupOptions options, IHost? host, IDesktopSet
             host.Services.GetRequiredService<MessageCatalog>());
 
         var tenant = OpenRequestedTenant(presenter, out var notice) ?? Select(presenter, owner: null, switching: false, notice);
+        var first = true;
         while (tenant is not null)
         {
             settings.Save(settings.Load() with { LastTenant = tenant.Id });
-            tenant = RunMainWindow(presenter, tenant);
+            tenant = RunMainWindow(presenter, tenant, openFiles: first);
+            first = false;
         }
 
         return 0;
@@ -57,10 +61,19 @@ internal sealed class AppRunner(StartupOptions options, IHost? host, IDesktopSet
     }
 
     // Runs the main window of one tenant. Returns the tenant to switch to, or null if the user ended the application.
-    private ActiveTenant? RunMainWindow(TenantSelectionPresenter presenter, ActiveTenant tenant)
+    private ActiveTenant? RunMainWindow(TenantSelectionPresenter presenter, ActiveTenant tenant, bool openFiles)
     {
-        using var main = new MainForm(MainWindowPresenter.Initial(options, version, tenant));
+        var documents = new DocumentList(
+            new InvoiceDocumentChecker(host!.Services.GetRequiredService<InvoiceCheckService>(), host.Services.GetRequiredService<MessageCatalog>()),
+            tenant.Id);
+        using var main = new MainForm(MainWindowPresenter.Initial(options, version, tenant), documents);
         ActiveTenant? next = null;
+        if (openFiles)
+        {
+            // Files from the command line or „Senden an“ are loaded once the window is open, for the first tenant only.
+            main.Shown += (_, _) => main.OpenFiles(options.Files);
+        }
+
         main.SwitchTenantRequested += (_, _) =>
         {
             var chosen = Select(presenter, main, switching: true, notice: null);

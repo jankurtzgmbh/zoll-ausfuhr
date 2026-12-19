@@ -1,0 +1,216 @@
+using Shouldly;
+using Xunit;
+using ZollAusfuhr.Desktop.Presentation.Documents;
+using ZollAusfuhr.Desktop.Presentation.Shell;
+using ZollAusfuhr.Desktop.Presentation.Startup;
+using ZollAusfuhr.Desktop.Presentation.Tenants;
+
+namespace ZollAusfuhr.Desktop.Tests;
+
+public sealed class MainFormDocumentTests
+{
+    private static StartupOptions Found { get; } = new() { ConfigRoot = @"C:\config", ConfigStatus = ConfigFolderStatus.Found };
+
+    private static ActiveTenant Tenant { get; } = new() { Id = "MUSTER", DisplayName = "Muster Möbel GmbH" };
+
+    [Fact]
+    public void AnEmptyListShowsTheEmptyStateWithTheOneActionAndNoList()
+    {
+        Sta.Run(() =>
+        {
+            using var form = Show(new Checker());
+
+            Find<Control>(form, "emptyState").Visible.ShouldBeTrue();
+            Find<ListView>(form, "documentList").Visible.ShouldBeFalse();
+            Find<Control>(form, "documentToolbar").Visible.ShouldBeFalse();
+            Find<Label>(form, "emptyText").Text.ShouldBe("PDF hierher ziehen oder mit Strg+O öffnen.");
+            Find<Button>(form, "emptyOpenFiles").Text.ShouldBe("PDF öffnen …");
+            Find<SingleLineLabel>(form, "statusText").Text.ShouldStartWith("Konfiguration:");
+        });
+    }
+
+    [Fact]
+    public void LoadedDocumentsAreListedWithSymbolWordAndFindings()
+    {
+        Sta.Run(() =>
+        {
+            var checker = new Checker();
+            checker.Answers["b.pdf"] = new DocumentCheck { Invoices = [new InvoiceCheck("2", 1, DocumentStatus.DataMissing, 2, 0)], Errors = 2 };
+            using var form = Show(checker);
+
+            form.OpenFiles([@"C:\in\a.pdf", @"C:\in\b.pdf"]);
+
+            var list = Find<ListView>(form, "documentList");
+            list.Visible.ShouldBeTrue();
+            Find<Control>(form, "emptyState").Visible.ShouldBeFalse();
+            Find<Control>(form, "documentToolbar").Visible.ShouldBeTrue();
+            list.Items.Cast<ListViewItem>().Select(item => string.Join(" | ", item.SubItems.Cast<ListViewItem.ListViewSubItem>().Select(sub => sub.Text))).ShouldBe(
+                ["✔ | bereit | a.pdf | keine", "✖ | Daten fehlen | b.pdf | 2 Fehler"]);
+            Find<SingleLineLabel>(form, "statusText").Text.ShouldBe("2 Dokumente · 1 bereit · 1 Daten fehlen");
+            form.OpenDocumentCount.ShouldBe(2);
+        });
+    }
+
+    [Fact]
+    public void InvoicesOfASeveralInvoicePdfAreIndentedBelowIt()
+    {
+        Sta.Run(() =>
+        {
+            var checker = new Checker();
+            checker.Answers["s.pdf"] = new DocumentCheck
+            {
+                Invoices = [new InvoiceCheck("11", 1, DocumentStatus.Ready, 0, 0), new InvoiceCheck("12", 2, DocumentStatus.Review, 0, 1)],
+                Warnings = 1,
+            };
+            using var form = Show(checker);
+
+            form.OpenFiles([@"C:\in\s.pdf"]);
+
+            var list = Find<ListView>(form, "documentList");
+            list.Items.Count.ShouldBe(3);
+            list.Items[1].SubItems[2].Text.ShouldEndWith("Rechnung 11 (ab Seite 1)");
+            list.Items[1].SubItems[2].Text.ShouldStartWith(" ");
+            form.OpenDocumentCount.ShouldBe(1);
+        });
+    }
+
+    [Fact]
+    public void ARunningCheckShowsProgressAndCancel()
+    {
+        Sta.Run(() =>
+        {
+            var checker = new Checker { Gate = new TaskCompletionSource() };
+            using var form = Show(checker);
+
+            form.OpenFiles([@"C:\in\a.pdf", @"C:\in\b.pdf"]);
+
+            Find<ProgressBar>(form, "checkProgress").Visible.ShouldBeTrue();
+            Find<Button>(form, "cancelChecking").Visible.ShouldBeTrue();
+            Find<SingleLineLabel>(form, "statusText").Text.ShouldBe("Prüfe Dokument 1 von 2 …");
+            Find<ListView>(form, "documentList").Items[0].SubItems[1].Text.ShouldBe("wird geprüft");
+
+            Find<Button>(form, "cancelChecking").PerformClick();
+            Pump();
+
+            Find<ProgressBar>(form, "checkProgress").Visible.ShouldBeFalse();
+            Find<ListView>(form, "documentList").Items[0].SubItems[1].Text.ShouldBe("nicht geprüft");
+        });
+    }
+
+    [Fact]
+    public void SkippedFilesAreReportedInTheStatusBarWithASymbol()
+    {
+        Sta.Run(() =>
+        {
+            using var form = Show(new Checker());
+
+            form.OpenFiles([@"C:\in\a.pdf", @"C:\in\notiz.txt"]);
+
+            Find<SingleLineLabel>(form, "statusText").Text.ShouldStartWith("1 Datei übersprungen: keine PDF-Datei.");
+            Find<Label>(form, "statusSymbol").Visible.ShouldBeTrue();
+        });
+    }
+
+    [Fact]
+    public void RemoveIsOnlyPossibleWithASelection()
+    {
+        Sta.Run(() =>
+        {
+            using var form = Show(new Checker());
+            form.OpenFiles([@"C:\in\a.pdf"]);
+            var remove = Find<Button>(form, "removeDocuments");
+            var list = Find<ListView>(form, "documentList");
+
+            remove.Enabled.ShouldBeFalse();
+            list.Items[0].Selected = true;
+
+            remove.Enabled.ShouldBeTrue();
+        });
+    }
+
+    [Fact]
+    public void FilesCanBeDroppedOnTheWindowAndOnTheList()
+    {
+        Sta.Run(() =>
+        {
+            using var form = Show(new Checker());
+
+            form.AllowDrop.ShouldBeTrue();
+            Find<ListView>(form, "documentList").AllowDrop.ShouldBeTrue();
+            Find<Control>(form, "emptyState").AllowDrop.ShouldBeTrue();
+        });
+    }
+
+    [Fact]
+    public void EveryControlHasAnAccessibleNameWithDocuments()
+    {
+        Sta.Run(() =>
+        {
+            using var form = Show(new Checker());
+            form.OpenFiles([@"C:\in\a.pdf"]);
+
+            ControlTree.All(form).Where(c => string.IsNullOrWhiteSpace(c.AccessibleName)).Select(c => c.Name).ShouldBeEmpty();
+        });
+    }
+
+    [Fact]
+    public void WithoutATenantNothingCanBeLoaded()
+    {
+        Sta.Run(() =>
+        {
+            using var form = ControlTree.ShowInvisibly(new MainForm(MainWindowPresenter.Initial(Found, "0.3.0")));
+
+            form.OpenFiles([@"C:\in\a.pdf"]);
+
+            form.OpenDocumentCount.ShouldBe(0);
+            ControlTree.All(form).Any(c => c.Name == "emptyOpenFiles").ShouldBeFalse();
+        });
+    }
+
+    [Fact]
+    public void ClosingAndDisposingTheWindowTwiceIsHarmless()
+    {
+        Sta.Run(() =>
+        {
+            var form = Show(new Checker());
+
+            form.Close();
+            Should.NotThrow(form.Dispose);
+        });
+    }
+
+    // The continuation of a cancelled check is posted to the message queue of the window.
+    private static void Pump()
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            System.Windows.Forms.Application.DoEvents();
+        }
+    }
+
+    private static MainForm Show(Checker checker) => ControlTree.ShowInvisibly(
+        new MainForm(MainWindowPresenter.Initial(Found, "0.3.0", Tenant), new DocumentList(checker, Tenant.Id)));
+
+    private static T Find<T>(Control root, string name)
+        where T : Control => ControlTree.Find<T>(root, name);
+
+    private sealed class Checker : IDocumentChecker
+    {
+        public Dictionary<string, DocumentCheck> Answers { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public TaskCompletionSource? Gate { get; init; }
+
+        public async Task<DocumentCheck> CheckAsync(string tenantId, string path, CancellationToken cancellationToken)
+        {
+            if (Gate is not null)
+            {
+                await Gate.Task.WaitAsync(cancellationToken);
+            }
+
+            var name = path[(path.LastIndexOf('\\') + 1)..];
+            return Answers.TryGetValue(name, out var check)
+                ? check
+                : new DocumentCheck { Invoices = [new InvoiceCheck("1", 1, DocumentStatus.Ready, 0, 0)] };
+        }
+    }
+}

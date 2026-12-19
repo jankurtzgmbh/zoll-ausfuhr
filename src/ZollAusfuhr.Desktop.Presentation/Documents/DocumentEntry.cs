@@ -1,0 +1,26 @@
+namespace ZollAusfuhr.Desktop.Presentation.Documents;
+
+/// <summary>One PDF in the list. One PDF is one entry, however many invoices it holds.</summary>
+public sealed class DocumentEntry
+{
+    internal DocumentEntry(string path)
+    {
+        Path = path;
+        var separator = path.LastIndexOfAny(['\\', '/']);
+        FileName = separator < 0 ? path : path[(separator + 1)..];
+    }
+
+    /// <summary>Gets the full path of the PDF.</summary>
+    public string Path { get; }
+
+    /// <summary>Gets the file name without the folder.</summary>
+    public string FileName { get; }
+
+    /// <summary>Gets where the document stands.</summary>
+    public DocumentStatus Status { get; internal set; } = DocumentStatus.Queued;
+
+    /// <summary>Gets what the check found, or <see langword="null"/> until the document was checked.</summary>
+    public DocumentCheck? Check { get; internal set; }
+
+    internal CancellationTokenSource? Cancellation { get; set; }
+}

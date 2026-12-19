@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Resources;
 using ZollAusfuhr.Desktop.Presentation.Shell;
 using ZollAusfuhr.Desktop.Presentation.Theming;
@@ -6,22 +7,39 @@ using ZollAusfuhr.Desktop.Presentation.Theming;
 namespace ZollAusfuhr.Desktop;
 
 /// <summary>
-/// The main window. So far it shows the header with the tenant (logo, name, code, „Mandant wechseln …“), an empty state and the
-/// status bar; document list, invoice and findings follow in the next steps (<c>docs/ui-guidelines.md</c> 3).
-/// It only lays out <see cref="MainWindowState"/>.
+/// The main window. It shows the header with the tenant (logo, name, code, „Mandant wechseln …“), the list of loaded documents with their
+/// status (or the empty state), and the status bar with the summary and the progress of the checks; invoice and findings follow in the next
+/// steps (<c>docs/ui-guidelines.md</c> 3). It only lays out <see cref="MainWindowState"/> and <see cref="DocumentListState"/>.
 /// </summary>
 internal sealed class MainForm : Form
 {
     private readonly ToolTip toolTip = new();
     private readonly bool canSwitchTenant;
+    private readonly MainWindowState windowState;
+    private readonly DocumentList? documents;
+    private readonly CancellationTokenSource closing = new();
+    private ListView list = null!;
+    private Control emptyState = null!;
+    private Control toolbar = null!;
+    private Button removeButton = null!;
+    private Label statusSymbol = null!;
+    private SingleLineLabel statusText = null!;
+    private ProgressBar progress = null!;
+    private Button cancelChecking = null!;
+    private bool rebuilding;
+    private bool disposed;
 
     /// <summary>Gets the minimum window size of the guidelines in logical pixels. Windows lowers it on a screen that is smaller.</summary>
     public static Size MinimumLogicalSize { get; } = new(1280, 720);
 
-    public MainForm(MainWindowState state)
+    /// <param name="state">What the window shows besides the list.</param>
+    /// <param name="documents">The list of loaded documents, or <see langword="null"/> without a tenant (nothing can be loaded then).</param>
+    public MainForm(MainWindowState state, DocumentList? documents = null)
     {
         ArgumentNullException.ThrowIfNull(state);
 
+        windowState = state;
+        this.documents = documents;
         canSwitchTenant = state.Tenant is not null;
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96f, 96f);
@@ -58,15 +76,37 @@ internal sealed class MainForm : Form
         root.Controls.Add(Separator("statusLine"), 0, 3);
         root.Controls.Add(BuildStatusBar(state), 0, 4);
         Controls.Add(root);
+        if (documents is not null)
+        {
+            documents.Changed += (_, _) => ShowList();
+            EnableDrop(this);
+            Shown += (_, _) => ShowList();
+        }
+
+        ShowList();
         ResumeLayout(performLayout: true);
     }
 
     /// <summary>Raised when the user wants to switch to another tenant (button or Strg+M). The host shows the selection.</summary>
     public event EventHandler? SwitchTenantRequested;
 
-    /// <summary>Gets or sets how many documents are in the list. A switch empties it, so the host asks first if there are any.</summary>
+    /// <summary>Gets how many documents are in the list. A switch empties it, so the host asks first if there are any.</summary>
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public int OpenDocumentCount { get; set; }
+    public int OpenDocumentCount => documents?.Entries.Count ?? 0;
+
+    /// <summary>Adds PDFs (the command line, „Senden an“) and starts checking them.</summary>
+    /// <param name="paths">The paths of the files.</param>
+    public void OpenFiles(IEnumerable<string> paths)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        if (documents is null)
+        {
+            return;
+        }
+
+        documents.Add(paths.Select(MakeFullPath));
+        StartChecks();
+    }
 
     /// <inheritdoc/>
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -77,14 +117,23 @@ internal sealed class MainForm : Form
             return true;
         }
 
+        if (keyData == (Keys.Control | Keys.O) && documents is not null)
+        {
+            ChooseFiles();
+            return true;
+        }
+
         return base.ProcessCmdKey(ref msg, keyData);
     }
 
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing && !disposed)
         {
+            disposed = true;
+            closing.Cancel();
+            closing.Dispose();
             toolTip.Dispose();
         }
 
@@ -204,7 +253,7 @@ internal sealed class MainForm : Form
         return header;
     }
 
-    private static TableLayoutPanel BuildContent(MainWindowState state)
+    private TableLayoutPanel BuildContent(MainWindowState state)
     {
         var content = new TableLayoutPanel
         {
@@ -212,18 +261,140 @@ internal sealed class MainForm : Form
             AccessibleName = DesktopText.Get("Main_ContentName"),
             AccessibleRole = AccessibleRole.Grouping,
             Dock = DockStyle.Fill,
-            ColumnCount = 3,
-            RowCount = 3,
+            ColumnCount = 1,
+            RowCount = 2,
             Margin = Padding.Empty,
             Padding = Theme.All(Spacing.Large),
         };
-        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
-        content.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
-        content.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
+        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        content.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
+        content.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 
+        // List and empty state share one panel instead of one table cell; only one of them is visible.
+        toolbar = BuildToolbar();
+        list = BuildList();
+        var stage = new Panel { Name = "documentStage", AccessibleName = DesktopText.Get("Documents_ListName"), Dock = DockStyle.Fill, Margin = Padding.Empty };
+        emptyState = BuildEmptyHolder(state);
+        stage.Controls.Add(list);
+        stage.Controls.Add(emptyState);
+        content.Controls.Add(toolbar, 0, 0);
+        content.Controls.Add(stage, 0, 1);
+        return content;
+    }
+
+    private FlowLayoutPanel BuildToolbar()
+    {
+        var bar = new FlowLayoutPanel
+        {
+            Name = "documentToolbar",
+            AccessibleName = DesktopText.Get("Documents_ToolbarName"),
+            AccessibleRole = AccessibleRole.ToolBar,
+            AutoSize = true,
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 0, 0, Spacing.Small),
+            Visible = false,
+        };
+        var open = new Button
+        {
+            Name = "openFiles",
+            Text = DesktopText.Get("Documents_Open"),
+            AccessibleName = DesktopText.Get("Documents_Open"),
+            Margin = new Padding(0, 0, Spacing.Small, 0),
+        };
+        Theme.StyleSecondary(open);
+        open.Click += (_, _) => ChooseFiles();
+        toolTip.SetToolTip(open, DesktopText.Get("Documents_OpenToolTip"));
+        removeButton = new Button
+        {
+            Name = "removeDocuments",
+            Text = DesktopText.Get("Documents_Remove"),
+            AccessibleName = DesktopText.Get("Documents_Remove"),
+            Enabled = false,
+            Margin = Padding.Empty,
+        };
+        Theme.StyleSecondary(removeButton);
+        removeButton.Click += (_, _) => RemoveSelected();
+        toolTip.SetToolTip(removeButton, DesktopText.Get("Documents_RemoveToolTip"));
+        bar.Controls.Add(open);
+        bar.Controls.Add(removeButton);
+        return bar;
+    }
+
+    private ListView BuildList()
+    {
+        var view = new ListView
+        {
+            Name = "documentList",
+            AccessibleName = DesktopText.Get("Documents_ListName"),
+            AccessibleRole = AccessibleRole.List,
+            Dock = DockStyle.Fill,
+            View = View.Details,
+            FullRowSelect = true,
+            MultiSelect = true,
+            HideSelection = false,
+            HeaderStyle = ColumnHeaderStyle.Nonclickable,
+            ShowItemToolTips = true,
+            BorderStyle = BorderStyle.FixedSingle,
+            BackColor = Theme.Window,
+            ForeColor = Theme.Text,
+            Margin = Padding.Empty,
+            Visible = false,
+        };
+        view.Columns.Add(new ColumnHeader { Name = "colSymbol", Text = string.Empty });
+        view.Columns.Add(new ColumnHeader { Name = "colStatus", Text = DesktopText.Get("Documents_ColumnStatus") });
+        view.Columns.Add(new ColumnHeader { Name = "colDocument", Text = DesktopText.Get("Documents_ColumnDocument") });
+        view.Columns.Add(new ColumnHeader { Name = "colFindings", Text = DesktopText.Get("Documents_ColumnFindings") });
+        view.SizeChanged += (_, _) => FitColumns();
+        view.HandleCreated += (_, _) => FitColumns();
+        view.SelectedIndexChanged += (_, _) => removeButton.Enabled = view.SelectedItems.Count > 0;
+        view.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.Delete && view.SelectedItems.Count > 0)
+            {
+                e.Handled = true;
+                RemoveSelected();
+            }
+        };
+        return view;
+    }
+
+    // Status and findings have a fixed width; the document name takes the rest and is cut with „…“ by the list.
+    private void FitColumns()
+    {
+        // The symbol has a column of its own, so that the words of all statuses start at the same edge whatever the symbol is.
+        var symbol = LogicalToDeviceUnits(4 * Spacing.Unit);
+        var status = LogicalToDeviceUnits(14 * Spacing.Unit);
+        var findings = LogicalToDeviceUnits(24 * Spacing.Unit);
+        list.Columns[0].Width = symbol;
+        list.Columns[1].Width = status;
+        list.Columns[3].Width = findings;
+        list.Columns[2].Width = Math.Max(LogicalToDeviceUnits(10 * Spacing.Unit), list.ClientSize.Width - symbol - status - findings);
+    }
+
+    // The empty state sits in the middle of the area, like in the first version of the window.
+    private TableLayoutPanel BuildEmptyHolder(MainWindowState state)
+    {
+        var holder = new TableLayoutPanel
+        {
+            Name = "emptyHolder",
+            AccessibleName = state.EmptyHeading,
+            Dock = DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 3,
+            Margin = Padding.Empty,
+        };
+        holder.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+        holder.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        holder.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+        holder.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
+        holder.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        holder.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
+        holder.Controls.Add(BuildEmptyState(state), 1, 1);
+        return holder;
+    }
+
+    private FlowLayoutPanel BuildEmptyState(MainWindowState state)
+    {
         var empty = new FlowLayoutPanel
         {
             Name = "emptyState",
@@ -251,10 +422,174 @@ internal sealed class MainForm : Form
             ForeColor = Theme.TextMuted,
             AutoSize = true,
             MaximumSize = new Size(70 * Spacing.Unit, 0),
-            Margin = Padding.Empty,
+            Margin = new Padding(0, 0, 0, Spacing.Medium),
         });
-        content.Controls.Add(empty, 1, 1);
-        return content;
+        if (documents is not null)
+        {
+            // The one clear next action of the empty list, and the one accent of this view.
+            var open = new Button
+            {
+                Name = "emptyOpenFiles",
+                Text = DesktopText.Get("Documents_Open"),
+                AccessibleName = DesktopText.Get("Documents_Open"),
+                Margin = Padding.Empty,
+            };
+            Theme.StylePrimary(open);
+            open.Click += (_, _) => ChooseFiles();
+            toolTip.SetToolTip(open, DesktopText.Get("Documents_OpenToolTip"));
+            empty.Controls.Add(open);
+        }
+
+        return empty;
+    }
+
+    // Shows the list with its status, or the empty state, and puts the summary or the progress into the status bar.
+    private void ShowList()
+    {
+        if (rebuilding)
+        {
+            return;
+        }
+
+        rebuilding = true;
+        try
+        {
+            var state = documents?.State ?? new DocumentListState();
+            var hasDocuments = state.DocumentCount > 0;
+            toolbar.Visible = hasDocuments;
+            list.Visible = hasDocuments;
+            emptyState.Visible = !hasDocuments;
+
+            var selected = list.SelectedIndices.Cast<int>().ToHashSet();
+            list.BeginUpdate();
+            list.Items.Clear();
+            foreach (var (row, index) in state.Rows.Select((row, index) => (row, index)))
+            {
+                var name = row.IsInvoice ? "      " + row.Name : row.Name;
+                var item = new ListViewItem(row.Symbol) { UseItemStyleForSubItems = false, ToolTipText = row.ToolTip, Selected = selected.Contains(index) };
+                item.SubItems[0].ForeColor = Theme.StatusColor(row.Status);
+                item.SubItems.Add(new ListViewItem.ListViewSubItem(item, row.StatusWord) { ForeColor = Theme.StatusColor(row.Status) });
+                item.SubItems.Add(new ListViewItem.ListViewSubItem(item, name) { ForeColor = row.IsInvoice ? Theme.TextMuted : Theme.Text });
+                item.SubItems.Add(new ListViewItem.ListViewSubItem(item, row.Findings) { ForeColor = Theme.TextMuted });
+                item.Tag = row.EntryIndex;
+                list.Items.Add(item);
+            }
+
+            list.EndUpdate();
+            ShowStatus(state);
+            removeButton.Enabled = list.SelectedItems.Count > 0;
+        }
+        finally
+        {
+            rebuilding = false;
+        }
+    }
+
+    // Order of what the status bar says: the progress of a run, a note about skipped files, the summary, else the configuration.
+    private void ShowStatus(DocumentListState state)
+    {
+        progress.Visible = state.IsChecking;
+        cancelChecking.Visible = state.IsChecking;
+        if (state.IsChecking)
+        {
+            progress.Maximum = state.ProgressMax;
+            progress.Value = Math.Min(state.ProgressValue, state.ProgressMax);
+        }
+
+        var (text, problem, tip) = state switch
+        {
+            { IsChecking: true } => (state.ProgressText, false, state.ProgressText),
+            { Notice.Length: > 0 } => (state.Notice + "   " + state.Summary, true, state.Notice),
+            { Summary.Length: > 0 } => (state.Summary, false, state.Summary),
+            _ => (windowState.StatusText, windowState.StatusIsProblem, windowState.StatusToolTip),
+        };
+        statusSymbol.Visible = problem;
+        statusText.Text = text.TrimEnd();
+        statusText.AccessibleName = text.TrimEnd();
+        statusText.ForeColor = problem ? Theme.Text : Theme.TextMuted;
+        toolTip.SetToolTip(statusText, tip);
+    }
+
+    private void ChooseFiles()
+    {
+        using var dialog = new OpenFileDialog
+        {
+            Title = DesktopText.Get("Documents_OpenDialogTitle"),
+            Filter = DesktopText.Get("Documents_OpenFilter"),
+            Multiselect = true,
+            CheckFileExists = true,
+        };
+        if (dialog.ShowDialog(this) == DialogResult.OK)
+        {
+            OpenFiles(dialog.FileNames);
+        }
+    }
+
+    private void RemoveSelected()
+    {
+        if (documents is null)
+        {
+            return;
+        }
+
+        var indexes = list.SelectedItems.Cast<ListViewItem>().Select(item => (int)item.Tag!).Distinct().OrderDescending().ToList();
+        if (indexes.Count == 0 || !ConfirmDialog.Ask(this, DocumentRemovePresenter.Confirmation(indexes.Count)))
+        {
+            return;
+        }
+
+        foreach (var index in indexes)
+        {
+            documents.Remove(index);
+        }
+    }
+
+    // The checks run in the background one after the other; the window stays usable and shows progress with „Abbrechen“.
+    private async void StartChecks()
+    {
+        if (documents is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await documents.CheckPendingAsync(closing.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // The window was closed during the run.
+        }
+    }
+
+    private static string MakeFullPath(string path)
+    {
+        try
+        {
+            return Path.GetFullPath(path);
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return path;
+        }
+    }
+
+    // Files can be dropped onto the window and onto everything in it, not only onto the background.
+    private void EnableDrop(Control control)
+    {
+        control.AllowDrop = true;
+        control.DragEnter += (_, e) => e.Effect = e.Data?.GetDataPresent(DataFormats.FileDrop) == true ? DragDropEffects.Copy : DragDropEffects.None;
+        control.DragDrop += (_, e) =>
+        {
+            if (e.Data?.GetData(DataFormats.FileDrop) is string[] files)
+            {
+                OpenFiles(files);
+            }
+        };
+        foreach (Control child in control.Controls)
+        {
+            EnableDrop(child);
+        }
     }
 
     private TableLayoutPanel BuildStatusBar(MainWindowState state)
@@ -267,7 +602,7 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             AutoSize = true,
             BackColor = Theme.Surface,
-            ColumnCount = 3,
+            ColumnCount = 5,
             RowCount = 1,
             Margin = Padding.Empty,
             Padding = new Padding(Spacing.Medium, Spacing.Half, Spacing.Medium, Spacing.Half),
@@ -275,26 +610,26 @@ internal sealed class MainForm : Form
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
         // A problem is marked with a symbol and its words, never by colour alone.
         var symbolName = DesktopText.Get("Main_StatusProblemSymbolName");
-        bar.Controls.Add(
-            new Label
-            {
-                Name = "statusSymbol",
-                Text = DesktopText.Get("Symbol_Problem"),
-                AccessibleName = symbolName,
-                ForeColor = Theme.StatusMissing,
-                AutoSize = true,
-                Visible = state.StatusIsProblem,
-                Anchor = AnchorStyles.Left,
-                Margin = new Padding(0, 0, Spacing.Half, 0),
-            },
-            0,
-            0);
+        statusSymbol = new Label
+        {
+            Name = "statusSymbol",
+            Text = DesktopText.Get("Symbol_Problem"),
+            AccessibleName = symbolName,
+            ForeColor = Theme.StatusMissing,
+            AutoSize = true,
+            Visible = state.StatusIsProblem,
+            Anchor = AnchorStyles.Left,
+            Margin = new Padding(0, 0, Spacing.Half, 0),
+        };
+        bar.Controls.Add(statusSymbol, 0, 0);
 
         // Always one line: a long path is cut with „…“, the tooltip shows the whole text.
-        var status = new SingleLineLabel
+        statusText = new SingleLineLabel
         {
             Name = "statusText",
             Text = state.StatusText,
@@ -304,9 +639,33 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             Margin = Padding.Empty,
         };
+        toolTip.SetToolTip(statusText, state.StatusToolTip);
+        bar.Controls.Add(statusText, 1, 0);
 
-        toolTip.SetToolTip(status, state.StatusToolTip);
-        bar.Controls.Add(status, 1, 0);
+        // Progress and „Abbrechen“ appear only while documents are being checked.
+        progress = new ProgressBar
+        {
+            Name = "checkProgress",
+            AccessibleName = DesktopText.Get("Documents_StatusBarProgressName"),
+            Style = ProgressBarStyle.Continuous,
+            Width = 20 * Spacing.Unit,
+            Anchor = AnchorStyles.Right,
+            Margin = new Padding(Spacing.Medium, 0, 0, 0),
+            Visible = false,
+        };
+        bar.Controls.Add(progress, 2, 0);
+        cancelChecking = new Button
+        {
+            Name = "cancelChecking",
+            Text = DesktopText.Get("Documents_CancelChecking"),
+            AccessibleName = DesktopText.Get("Documents_CancelChecking"),
+            Anchor = AnchorStyles.Right,
+            Margin = new Padding(Spacing.Small, 0, 0, 0),
+            Visible = false,
+        };
+        Theme.StyleSecondary(cancelChecking);
+        cancelChecking.Click += (_, _) => documents?.CancelChecking();
+        bar.Controls.Add(cancelChecking, 3, 0);
         bar.Controls.Add(
             new Label
             {
@@ -318,7 +677,7 @@ internal sealed class MainForm : Form
                 Anchor = AnchorStyles.Right,
                 Margin = new Padding(Spacing.Medium, 0, 0, 0),
             },
-            2,
+            4,
             0);
         return bar;
     }

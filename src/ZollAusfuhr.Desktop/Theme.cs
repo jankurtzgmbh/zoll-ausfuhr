@@ -1,3 +1,4 @@
+using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Theming;
 
 namespace ZollAusfuhr.Desktop;
@@ -25,6 +26,19 @@ internal static class Theme
     public static Color TextOnAccent { get; } = ToColor(Palette.TextOnAccent);
 
     public static Color StatusMissing { get; } = ToColor(Palette.StatusMissing);
+
+    public static Color StatusReady { get; } = ToColor(Palette.StatusReady);
+
+    public static Color StatusCheck { get; } = ToColor(Palette.StatusCheck);
+
+    /// <summary>Gets the colour of the symbol of a document status. The word always stands beside it.</summary>
+    public static Color StatusColor(DocumentStatus status) => status switch
+    {
+        DocumentStatus.Ready => StatusReady,
+        DocumentStatus.Review => StatusCheck,
+        DocumentStatus.DataMissing or DocumentStatus.Unreadable => StatusMissing,
+        _ => TextMuted,
+    };
 
     /// <summary>Gets the font of normal text: Segoe UI 9 pt.</summary>
     public static Font Body { get; } = new("Segoe UI", 9f, FontStyle.Regular, GraphicsUnit.Point);

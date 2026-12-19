@@ -1,5 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\..\src\ZollAusfuhr.Desktop.Presentation\ZollAusfuhr.Desktop.Presentation.csproj" />
+    <!-- The sample tests run the real check service, wired as the application wires it. -->
+    <ProjectReference Include="..\..\src\ZollAusfuhr.Composition\ZollAusfuhr.Composition.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\samples\config\**\*" LinkBase="samples\config" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\samples\invoices\*.pdf" LinkBase="samples\invoices" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The results of `invoice check` for the sample invoices, as the command line tests keep them. -->
+    <None Include="..\ZollAusfuhr.Cli.Tests\ExpectedCheck\*.json" LinkBase="ExpectedCheck" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
