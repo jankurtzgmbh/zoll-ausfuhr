@@ -332,6 +332,7 @@ public sealed class JsonExportLog : IExportLog
         FileName = entry.FileName,
         InvoiceFileName = entry.InvoiceFileName.Length == 0 ? null : entry.InvoiceFileName,
         EmbeddedFonts = entry.EmbeddedFonts.Count == 0 ? null : [.. entry.EmbeddedFonts],
+        ArchiveFileName = entry.ArchiveFileName.Length == 0 ? null : entry.ArchiveFileName,
         RateDay = entry.RateDay?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         Rates = entry.Rates.Count == 0
             ? null
@@ -395,6 +396,7 @@ public sealed class JsonExportLog : IExportLog
             FileName = dto.FileName ?? throw new MappingException("fileName"),
             InvoiceFileName = dto.InvoiceFileName ?? string.Empty,
             EmbeddedFonts = dto.EmbeddedFonts ?? [],
+            ArchiveFileName = dto.ArchiveFileName ?? string.Empty,
             RateDay = dto.RateDay is null ? null : ParseDay(dto.RateDay, "rateDay"),
             Rates = [.. (dto.Rates ?? []).Select(rate => new ExportLogRate(
                 rate.Currency ?? throw new MappingException("rates.currency"),

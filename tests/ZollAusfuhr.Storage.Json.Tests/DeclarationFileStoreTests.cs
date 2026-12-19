@@ -152,6 +152,22 @@ public sealed class DeclarationFileStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task SeveralCompanionsCarryTheirOwnNumberBehindTheNameOfTheMainFile()
+    {
+        await _store.SaveNewAsync(Target, "MUSTER", "a.pdf", [1], TestContext.Current.CancellationToken);
+
+        var result = await _store.SaveAllNewAsync(
+            [
+                new NewFile(Target, "MUSTER", "a.pdf", [2], MakeNameUnique: true),
+                new NewFile(Target, "MUSTER", "a.xml", [3], NameFollows: 0, NameSuffix: "_Anmeldung01"),
+                new NewFile(Target, "MUSTER", "a.xml", [4], NameFollows: 0, NameSuffix: "_Anmeldung02"),
+            ],
+            TestContext.Current.CancellationToken);
+
+        result.Value.Select(Path.GetFileName).ShouldBe(["a_2.pdf", "a_2_Anmeldung01.xml", "a_2_Anmeldung02.xml"]);
+    }
+
+    [Fact]
     public async Task ACompanionWhoseNameIsTakenStopsTheWholeBatch()
     {
         var archive = Path.Combine(_folder.Path, "archive");

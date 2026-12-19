@@ -419,7 +419,9 @@ public sealed class DeclarationExportTests : IDisposable
         // The correction is an incremental update: the original bytes stay in front of it.
         written.Length.ShouldBeGreaterThan(original.Length);
         written.AsSpan(0, original.Length).SequenceEqual(original).ShouldBeTrue();
-        PublishedLines().ShouldHaveSingleItem().ShouldContain("\"invoiceFileName\":\"900601-18012027_HR.pdf\"");
+        var published = PublishedLines().ShouldHaveSingleItem();
+        published.ShouldContain("\"invoiceFileName\":\"900601-18012027_HR.pdf\"");
+        published.ShouldContain("\"archiveFileName\":\"900601-18012027_HR.xml\"");
         Directory.GetFiles(OutputFolder).ShouldHaveSingleItem();
     }
 

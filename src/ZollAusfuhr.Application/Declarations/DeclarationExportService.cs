@@ -1,3 +1,4 @@
+using System.Globalization;
 using ZollAusfuhr.Application.Corrections;
 using ZollAusfuhr.Application.Currency;
 using ZollAusfuhr.Application.Extraction;
@@ -421,8 +422,11 @@ public sealed class DeclarationExportService(
     {
         var tenant = preparation.Check.Read.Tenant;
         var errors = new List<OperationError>();
-        foreach (var entry in LogEntries(preparation, input, invoiceFileName, outcome.EmbeddedFonts, ExportLogStatus.Published, operationId))
+        var entries = LogEntries(preparation, input, invoiceFileName, outcome.EmbeddedFonts, ExportLogStatus.Published, operationId);
+        for (var index = 0; index < entries.Count; index++)
         {
+            // The archive copies are in the order of the declarations (see WriteAsync); their names are final only after writing.
+            var entry = index < outcome.ArchiveFiles.Count ? entries[index] with { ArchiveFileName = LastSegment(outcome.ArchiveFiles[index]) } : entries[index];
             var appended = await log.AppendAsync(tenant.Id, entry, cancellationToken).ConfigureAwait(false);
             if (!appended.IsSuccess)
             {
@@ -612,14 +616,17 @@ public sealed class DeclarationExportService(
         }
 
         var archiveFolder = tenant.Storage.XmlArchiveFolder.Length > 0 ? tenant.Storage.XmlArchiveFolder : tenant.Storage.InvoicesFolder;
-        var stem = Path.GetFileNameWithoutExtension(invoiceName);
+        // The Application layer does not use System.IO: the name ends with .pdf by construction (InvoiceFileName).
+        var stem = invoiceName[..^".pdf".Length];
+        var several = preparation.Files.Count > 1;
         for (var index = 0; index < preparation.Files.Count; index++)
         {
-            // One declaration per invoice: the copies of the second and later declarations get _2, _3, … behind the name.
-            var name = index == 0 ? stem + ".xml" : $"{stem}_{index + 1}.xml";
-            files.Add(invoice is not null && index == 0
-                ? new NewFile(archiveFolder, tenant.Id.Value, name, preparation.Files[index].Content, NameFollows: 0)
-                : new NewFile(archiveFolder, tenant.Id.Value, name, preparation.Files[index].Content, MakeNameUnique: invoice is null));
+            // One declaration per invoice: the copies are numbered by declaration (_Anmeldung01, …), a number of their own that cannot
+            // meet the _2, _3, … of a repeated export of the invoice file.
+            var suffix = several ? string.Create(CultureInfo.InvariantCulture, $"_Anmeldung{index + 1:00}") : string.Empty;
+            files.Add(invoice is not null
+                ? new NewFile(archiveFolder, tenant.Id.Value, stem + ".xml", preparation.Files[index].Content, NameFollows: 0, NameSuffix: suffix)
+                : new NewFile(archiveFolder, tenant.Id.Value, stem + suffix + ".xml", preparation.Files[index].Content, MakeNameUnique: true));
         }
 
         files.AddRange(preparation.Files.Select(file => new NewFile(tenant.Storage.DeclarationsFolder, tenant.Id.Value, file.FileName, file.Content)));

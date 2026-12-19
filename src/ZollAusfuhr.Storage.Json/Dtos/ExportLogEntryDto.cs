@@ -31,6 +31,8 @@ internal sealed record ExportLogEntryDto
 
     public List<string>? EmbeddedFonts { get; init; }
 
+    public string? ArchiveFileName { get; init; }
+
     public string? RateDay { get; init; }
 
     public List<ExportLogRateDto>? Rates { get; init; }

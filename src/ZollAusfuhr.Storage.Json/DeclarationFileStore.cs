@@ -34,7 +34,7 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
             }
 
             var resolved = Resolve(file.NameFollows is { } leader
-                ? file with { FileName = Path.GetFileNameWithoutExtension(targets[leader].Target) + Path.GetExtension(file.FileName) }
+                ? file with { FileName = Path.GetFileNameWithoutExtension(targets[leader].Target) + file.NameSuffix + Path.GetExtension(file.FileName) }
                 : file);
             if (!resolved.IsSuccess)
             {

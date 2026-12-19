@@ -48,6 +48,9 @@ public sealed record ExportLogEntry
     /// <summary>Gets the fonts in which the corrected invoice shows new text, e.g. <c>Arial-BoldMT (installed)</c>, <c>NotoSans-Regular (bundled)</c> or <c>Arial-BoldMT (invoice)</c> (the font of the invoice itself); empty if no text was inserted or in entries made before the font was logged.</summary>
     public IReadOnlyList<string> EmbeddedFonts { get; init; } = [];
 
+    /// <summary>Gets the name of the archive copy of the declaration file (without folder); empty in lines written before publishing and in entries made before the copy was logged.</summary>
+    public string ArchiveFileName { get; init; } = string.Empty;
+
     /// <summary>Gets the day whose customs exchange rate was used; <see langword="null"/> if no foreign currency was converted (and in entries made before the rate was logged).</summary>
     public DateOnly? RateDay { get; init; }
 

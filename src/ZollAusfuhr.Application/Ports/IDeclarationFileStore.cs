@@ -47,5 +47,6 @@ public interface IDeclarationFileStore
 /// <param name="FileName">The file name without a folder.</param>
 /// <param name="Content">The content.</param>
 /// <param name="MakeNameUnique">If the name is taken, <c>_2</c>, <c>_3</c>, … is put before the extension until a free name is found, instead of failing.</param>
-/// <param name="NameFollows">The index of an earlier file of the batch whose final name (after <paramref name="MakeNameUnique"/>) this file takes, with its own extension: a companion that always carries the name of its main file. Its own name and <paramref name="MakeNameUnique"/> are ignored apart from the extension.</param>
-public sealed record NewFile(string FolderPattern, string TenantId, string FileName, byte[] Content, bool MakeNameUnique = false, int? NameFollows = null);
+/// <param name="NameFollows">The index of an earlier file of the batch whose final name (after <paramref name="MakeNameUnique"/>) this file takes, with its own extension: a companion that always carries the name of its main file. Its own name is ignored apart from the extension.</param>
+/// <param name="NameSuffix">Put between the name of the main file and the extension of this file (only with <paramref name="NameFollows"/>).</param>
+public sealed record NewFile(string FolderPattern, string TenantId, string FileName, byte[] Content, bool MakeNameUnique = false, int? NameFollows = null, string NameSuffix = "");
