@@ -86,6 +86,19 @@ public sealed class DeclarationReplayTests : IDisposable
     }
 
     [Fact]
+    public async Task AnArchiveCopyWithADeclarationNumberIsAssignedToTheInvoiceFileBeforeIt()
+    {
+        var old = await PrepareOldFolder();
+        var invoice = Directory.GetFiles(OldFolder, "*.pdf").ShouldHaveSingleItem();
+        var stem = Path.GetFileNameWithoutExtension(invoice);
+        File.Move(old, Path.Combine(OldFolder, stem + "_Anmeldung01.xml"));
+
+        (await Run("replay", OldFolder, "--tenant", "MUSTER", "--output", NewFolder)).ShouldBe(ExitCodes.Ok);
+
+        _out.ToString().ShouldContain("1 Paar(e) verglichen, 0 mit");
+    }
+
+    [Fact]
     public async Task ReplayReportsEveryDifferenceToTheOldFile()
     {
         var old = await PrepareOldFolder();
