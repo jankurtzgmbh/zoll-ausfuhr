@@ -159,7 +159,7 @@ internal sealed class TenantTile : Control
         var y = pad + box + LogicalToDeviceUnits(Spacing.Small);
         var nameHeight = TextRenderer.MeasureText(graphics, "Ag", Theme.BodyStrong).Height * 2;
         TextRenderer.DrawText(graphics, state.DisplayName, Theme.BodyStrong, new Rectangle(pad, y, textWidth, nameHeight), textColour, NameFlags | TextFormatFlags.Top);
-        y += nameHeight;
+        y += nameHeight + LogicalToDeviceUnits(Spacing.Half);
         var line = TextRenderer.MeasureText(graphics, "Ag", Font).Height;
         if (!string.Equals(state.DisplayName, state.Id, StringComparison.Ordinal))
         {

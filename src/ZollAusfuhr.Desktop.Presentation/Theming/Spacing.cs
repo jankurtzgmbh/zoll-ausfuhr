@@ -33,6 +33,6 @@ public static class Spacing
     /// <summary>Width of a tile in the tenant selection.</summary>
     public const int TileWidth = 24 * Unit;
 
-    /// <summary>Height of a tile in the tenant selection: padding, logo box, name (two lines), code, note.</summary>
-    public const int TileHeight = 25 * Unit;
+    /// <summary>Height of a tile in the tenant selection: padding, logo box, name (two lines), a gap, code, note.</summary>
+    public const int TileHeight = 26 * Unit;
 }

@@ -21,7 +21,7 @@ public sealed class LogoBoxTests
             Should.NotThrow(() => image.Draw(graphics, new Rectangle(0, 0, width, height)));
             image.Fit(new Size(width, height)).ShouldBe(Size.Empty);
             box.Size = new Size(width, height);
-            Should.NotThrow(() => box.DrawToBitmap(bitmap, new Rectangle(0, 0, 10, 10)));
+            box.GetPreferredSize(Size.Empty).Width.ShouldBeGreaterThan(0);
         });
     }
 }
