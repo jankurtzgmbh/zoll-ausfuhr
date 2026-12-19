@@ -44,6 +44,20 @@ public sealed class JsonExportLogTests : IDisposable
     }
 
     [Fact]
+    public async Task TheInvoiceFileNameIsKeptAndEntriesWithoutOneStillRead()
+    {
+        var log = Log();
+        await log.AppendAsync(Muster, Entry("R-1", "Müller"), CancellationToken.None);
+        await log.AppendAsync(Muster, Entry("R-2", "Schmidt") with { InvoiceFileName = "R-2_HR.pdf" }, CancellationToken.None);
+
+        var lines = await File.ReadAllLinesAsync(LogPath, TestContext.Current.CancellationToken);
+        lines[0].ShouldNotContain("invoiceFileName");
+        lines[1].ShouldContain("\"invoiceFileName\":\"R-2_HR.pdf\"");
+        var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value;
+        read.Select(entry => entry.InvoiceFileName).ShouldBe(["", "R-2_HR.pdf"]);
+    }
+
+    [Fact]
     public async Task DamagedLineIsReportedWithItsNumberAndNothingIsGuessed()
     {
         var log = Log();

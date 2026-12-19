@@ -9,7 +9,7 @@
 | Microsoft.CodeAnalysis.BannedApiAnalyzers | 5.6.0 | MIT | Build-time analyzer for banned APIs (not shipped) |
 | Microsoft.Extensions.Hosting | 10.0.16 | MIT | Dependency injection and hosting in the composition roots |
 | System.CommandLine | 2.0.16 | MIT | Command line parsing |
-| PdfPig | 0.1.16 | Apache-2.0 | Reads invoice PDFs and is the base of the PDF writer in the application; writes the synthetic sample invoices (tool) |
+| PdfPig | 0.1.16 | Apache-2.0 (`src/ZollAusfuhr.Pdf/Licenses/PdfPig-LICENSE.txt`, shipped as `licenses/PdfPig-LICENSE.txt`) | Reads invoice PDFs and is the base of the PDF writer in the application (shipped); writes the synthetic sample invoices (tool) |
 
 The table lists direct dependencies. Transitive dependencies are pinned in the committed `packages.lock.json` files; their licences are checked on every pull request by the dependency review (allowed: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, MS-PL).
 
@@ -18,3 +18,7 @@ The table lists direct dependencies. Transitive dependencies are pinned in the c
 | Font | Licence | Purpose |
 |------|---------|---------|
 | Noto Sans Regular (Copyright 2022 The Noto Project Authors) | SIL Open Font License 1.1 (`src/ZollAusfuhr.Pdf/Fonts/OFL.txt`, shipped as `licenses/NotoSans-OFL.txt`) | Replacement font for text written into corrected invoices (embedded in `ZollAusfuhr.Pdf` and as a subset in the corrected PDF); also used for the synthetic sample invoices. The font is not modified, only subset. |
+
+## What is shipped with the application
+
+The folder `licenses` next to the program holds: `LICENSE.txt` and `NOTICE.txt` of this project, `PdfPig-LICENSE.txt` (Apache-2.0 with the notices PdfPig carries for the Adobe glyph list), `NotoSans-OFL.txt` (SIL Open Font License 1.1) and this file. A test (`ShippedLicensesTests`) fails if one of them is missing from the build output.

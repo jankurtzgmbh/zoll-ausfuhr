@@ -30,10 +30,14 @@ public sealed class DeclarationReplayTests : IDisposable
         var tenantFile = Path.Combine(_config, "tenants", "MUSTER", "tenant.json");
         var json = File.ReadAllText(tenantFile).Replace("%DOCUMENTS%\\\\Zoll\\\\%TENANT%\\\\XML", Escaped(ExportFolder), StringComparison.Ordinal);
         json.ShouldContain(Escaped(ExportFolder));
+        json = json.Replace("%DOCUMENTS%\\\\Zoll\\\\%TENANT%\\\\HR", Escaped(InvoiceFolder), StringComparison.Ordinal);
+        json.ShouldContain(Escaped(InvoiceFolder));
         File.WriteAllText(tenantFile, json);
     }
 
     private string ExportFolder => Path.Combine(_root, "export");
+
+    private string InvoiceFolder => Path.Combine(_root, "invoices");
 
     private string OldFolder => Path.Combine(_root, "old");
 

@@ -27,5 +27,7 @@ internal sealed record ExportLogEntryDto
 
     public string? FileName { get; init; }
 
+    public string? InvoiceFileName { get; init; }
+
     public List<string>? AcceptedWarnings { get; init; }
 }

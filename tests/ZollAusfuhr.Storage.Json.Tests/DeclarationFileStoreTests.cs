@@ -79,4 +79,62 @@ public sealed class DeclarationFileStoreTests : IDisposable
 
         File.Exists(saved.Value).ShouldBeFalse();
     }
+
+    [Fact]
+    public async Task ABatchIsWrittenIntoItsFolders()
+    {
+        var other = Path.Combine(_folder.Path, "invoices");
+
+        var result = await _store.SaveAllNewAsync([new NewFile(Target, "MUSTER", "a.xml", [1]), new NewFile(other, "MUSTER", "a.pdf", [2])], TestContext.Current.CancellationToken);
+
+        result.Value.ShouldBe([Path.Combine(Target, "a.xml"), Path.Combine(other, "a.pdf")]);
+        File.ReadAllBytes(result.Value[1]).ShouldBe([2]);
+        Directory.GetFiles(Target).Length.ShouldBe(1);
+        Directory.GetFiles(other).Length.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task ABatchWithATakenNameWritesNothing()
+    {
+        var other = Path.Combine(_folder.Path, "invoices");
+        await _store.SaveNewAsync(other, "MUSTER", "a.pdf", [9], TestContext.Current.CancellationToken);
+
+        var result = await _store.SaveAllNewAsync([new NewFile(Target, "MUSTER", "a.xml", [1]), new NewFile(other, "MUSTER", "a.pdf", [2])], TestContext.Current.CancellationToken);
+
+        result.Error!.MessageKey.ShouldBe(ExportMessageKeys.FileExists);
+        Directory.GetFiles(Target).ShouldBeEmpty();
+        File.ReadAllBytes(Path.Combine(other, "a.pdf")).ShouldBe([9]);
+        Directory.GetFiles(other).Length.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task ABatchWithAnUnusableFolderWritesNothing()
+    {
+        var result = await _store.SaveAllNewAsync([new NewFile(Target, "MUSTER", "a.xml", [1]), new NewFile("relative", "MUSTER", "a.pdf", [2])], TestContext.Current.CancellationToken);
+
+        result.Error!.MessageKey.ShouldBe(ExportMessageKeys.FolderInvalid);
+        Directory.Exists(Target).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task TwoFilesOfABatchWithTheSameNameAreRefused()
+    {
+        var result = await _store.SaveAllNewAsync([new NewFile(Target, "MUSTER", "a.xml", [1]), new NewFile(Target, "MUSTER", "A.XML", [2])], TestContext.Current.CancellationToken);
+
+        result.Error!.MessageKey.ShouldBe(ExportMessageKeys.FileExists);
+        Directory.Exists(Target).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task ANameThatIsTakenCanGetANumberInstead()
+    {
+        await _store.SaveNewAsync(Target, "MUSTER", "a.pdf", [1], TestContext.Current.CancellationToken);
+        await _store.SaveNewAsync(Target, "MUSTER", "a_2.pdf", [2], TestContext.Current.CancellationToken);
+
+        var result = await _store.SaveAllNewAsync([new NewFile(Target, "MUSTER", "a.pdf", [3], MakeNameUnique: true)], TestContext.Current.CancellationToken);
+
+        result.Value.ShouldBe([Path.Combine(Target, "a_3.pdf")]);
+        File.ReadAllBytes(Path.Combine(Target, "a.pdf")).ShouldBe([1]);
+        File.ReadAllBytes(Path.Combine(Target, "a_3.pdf")).ShouldBe([3]);
+    }
 }

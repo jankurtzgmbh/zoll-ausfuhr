@@ -10,6 +10,7 @@ Windows desktop application that turns commercial invoices (PDF) into export dec
 ## Documentation
 
 - [Specification](docs/specification.md)
+- [Export of a document](docs/export.md)
 - [Coding guidelines](docs/coding-guidelines.md)
 - [UI guidelines](docs/ui-guidelines.md)
 - [Security](docs/security.md) · [Security policy](SECURITY.md)

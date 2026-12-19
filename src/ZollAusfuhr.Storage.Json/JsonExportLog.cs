@@ -136,6 +136,7 @@ public sealed class JsonExportLog : IExportLog
         GrossMassKilograms = entry.GrossMassKilograms,
         PreferenceMode = entry.PreferenceMode,
         FileName = entry.FileName,
+        InvoiceFileName = entry.InvoiceFileName.Length == 0 ? null : entry.InvoiceFileName,
         AcceptedWarnings = [.. entry.AcceptedWarnings],
     };
 
@@ -165,6 +166,7 @@ public sealed class JsonExportLog : IExportLog
             GrossMassKilograms = dto.GrossMassKilograms ?? throw new MappingException("grossMassKilograms"),
             PreferenceMode = dto.PreferenceMode ?? throw new MappingException("preferenceMode"),
             FileName = dto.FileName ?? throw new MappingException("fileName"),
+            InvoiceFileName = dto.InvoiceFileName ?? string.Empty,
             AcceptedWarnings = dto.AcceptedWarnings ?? [],
         };
     }

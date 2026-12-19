@@ -27,6 +27,9 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
     private const double FontStep = 0.25;
     private const double Tolerance = 0.5;
 
+    /// <summary>A word further from the value than this (in font sizes) is not its unit but other text on the line.</summary>
+    private const double MaxUnitGapInFontSizes = 1.0;
+
     /// <summary>Plans the correction of one invoice.</summary>
     /// <param name="target">The invoice whose PDF is corrected.</param>
     /// <param name="declaration">All invoices of the declaration, including <paramref name="target"/>; sums and the value limit are taken over them.</param>
@@ -103,11 +106,31 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
         }
 
         // The printed value is followed by its unit; both are written again so that the longer number cannot run into the unit.
-        var rest = found.Line.Words.Where(word => word.Left >= source.Left - Tolerance).ToList();
+        var rest = ValueAndUnit(found.Line.Words, source);
         var removals = rest.Select(word => new TextRemoval(source.Page, word.Left, word.Right, source.Top, word.Text)).ToList();
         var text = string.Join(' ', rest.Skip(1).Select(word => word.Text).Prepend(Number(sum, context.Layout.AmountSeparator)));
         var size = rest[0].FontSize;
         context.Steps.Add(new CorrectionStep(kind, removals, [new TextInsertion(source.Page, source.Left, source.Top, text, size, source.Left, source.Top)]));
+    }
+
+    /// <summary>
+    /// The printed value and the words that follow it closely (its unit). Other text on the same baseline, such as a statement that stands
+    /// in a column to the right of the totals, does not belong to the value and must neither be removed nor moved next to it.
+    /// </summary>
+    private static List<TextWord> ValueAndUnit(IReadOnlyList<TextWord> words, ValueSource source)
+    {
+        var rest = new List<TextWord>();
+        foreach (var word in words.Where(word => word.Left >= source.Left - Tolerance).OrderBy(word => word.Left))
+        {
+            if (rest.Count > 0 && word.Left - rest[^1].Right > rest[0].FontSize * MaxUnitGapInFontSizes)
+            {
+                break;
+            }
+
+            rest.Add(word);
+        }
+
+        return rest;
     }
 
     /// <summary>Returns the line below which new lines are written, and writes the gross mass including load carriers.</summary>
@@ -118,7 +141,7 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
         var declarationInvoices = context.Declaration.Select(extracted => extracted.Invoice).ToList();
         var printed = declarationInvoices.Sum(invoice => invoice.GrossMassIncludingLoadCarriers?.Kilograms ?? 0m);
         var mass = GrossMassRule.For(declarationInvoices, context.Tenant, context.Input.LoadCarriers);
-        if (printed > 0m || mass <= 0m)
+        if (printed > 0m || mass <= 0m || !context.Input.WriteDeclarationTotals)
         {
             return anchor;
         }
@@ -150,7 +173,7 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
 
     private static Anchor? Packages(Context context, Anchor? anchor)
     {
-        if (context.Target.Invoice.Packages is > 0 || context.Input.Packages is not > 0)
+        if (context.Target.Invoice.Packages is > 0 || context.Input.Packages is not > 0 || !context.Input.WriteDeclarationTotals)
         {
             return anchor;
         }
@@ -205,7 +228,11 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
 
         if (printed.Count == 0)
         {
-            AddStatement(context, anchor, wanted);
+            // One statement per declaration is enough: a document of several invoices prints it once, at the end, with the totals.
+            if (context.Input.WriteDeclarationTotals && context.Declaration.All(extracted => extracted.PrintedPreferenceStatement is null))
+            {
+                AddStatement(context, anchor, wanted);
+            }
         }
         else if (Normalize(string.Join(' ', printed.Select(source => source.Text))) != Normalize(wanted))
         {

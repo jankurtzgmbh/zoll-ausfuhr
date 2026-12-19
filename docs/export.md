@@ -1,0 +1,25 @@
+# Export of a document
+
+`DeclarationExportService.ExportAsync` (`src/ZollAusfuhr.Application/Declarations`) is the one entry for an export (specification 4, step 6). It writes everything that belongs to a document as one unit: the declaration file(s), the corrected invoice and the entry in the export log. Nothing is written if one part cannot be made.
+
+## Order
+
+1. **Check and prepare** (`PrepareAsync`): read and validate the invoices, put the declaration(s) together, create the XML (checked against the XSD). A missing datum, an error finding or a warning that was not accepted stops here, as before.
+2. **Make the corrected invoice** (`InvoiceCorrectionService`):
+   1. Open the invoice file once more (`IPdfCorrectionEngine`) and compare its text with the text that was checked. If it differs the file changed in between: `Export_DocumentChanged`.
+   2. Plan the correction of every invoice (`CorrectionPlanner`), with the invoices of its declaration. What belongs to the whole declaration (gross mass with load carriers, packages, a statement that no invoice prints) is written on the last invoice of the declaration only (`CorrectionInput.WriteDeclarationTotals`); the totals of a consolidated document stand there.
+   3. Findings of the plan (`COR…`) are warnings: they need `--accept-warnings` like any other warning, and the invoice is then corrected without that entry.
+   4. Carry out the plan, verify the file (writer and `CorrectedPdfVerifier`, see `pdf-writer.md`).
+   5. Read the corrected file again with the same layout profile and compare **invoice values** with the original (`CorrectedInvoiceComparison`): what the plan writes reads as the value that was meant (sum of the lines, the declaration's gross mass, the packages the user gave, the statement as planned), and every other value of the invoice (items, value, addresses, dates, Incoterm) reads as before. A difference is `Export_CorrectedInvoiceDiffers` and nothing is written.
+3. **Write** (`IDeclarationFileStore.SaveAllNewAsync`): all files are written to temporary files first; only when every one is complete are they moved to their names. If anything fails, no file of the export remains. Existing files are never replaced.
+4. **Record**: entry in the export log (with the name of the corrected invoice), learn the items, learn exit customs offices. These steps run after the files exist; a failure is reported (exit code 1) and the files stay.
+
+## Corrected invoice file
+
+- Folder: `storage.invoices` of the tenant; name: `storage.invoiceFileName` with `{InvoiceNo}` replaced by the number of the **first** invoice of the document (characters that are not allowed in file names become `_`), plus `.pdf`.
+- If the name is taken the next free `_2`, `_3`, … is used; an archived invoice is never replaced.
+- The file is written for every export. If no correction is needed it is a copy of the original.
+
+## Licences in the output
+
+The folder `licenses` next to the programs holds the licence texts that PdfPig (Apache-2.0), Noto Sans (OFL 1.1) and this project ask to be passed on, plus `THIRD-PARTY-NOTICES.md`. `ShippedLicensesTests` checks the build output.

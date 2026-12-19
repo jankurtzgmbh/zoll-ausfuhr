@@ -177,8 +177,11 @@
   <data name="Export_LogUnreadable" xml:space="preserve"><value>Das Exportprotokoll des Mandanten „{0}“ ist nicht lesbar. Es wurde nichts exportiert, weil eine schon angemeldete Rechnung sonst unbemerkt bliebe.</value></data>
   <data name="Export_LogNotWritten" xml:space="preserve"><value>Die Datei „{0}“ ist geschrieben, aber der Eintrag im Exportprotokoll fehlt. Ein erneuter Export dieser Rechnung wird deshalb nicht gewarnt.</value></data>
   <data name="Export_LearningFailed" xml:space="preserve"><value>Die Datei ist geschrieben, aber „{0}“ konnte nicht gespeichert werden.</value></data>
+  <data name="Export_DocumentChanged" xml:space="preserve"><value>Die Datei „{0}“ hat sich während des Exports geändert. Es wurde nichts geschrieben; bitte den Export wiederholen.</value></data>
+  <data name="Export_CorrectedInvoiceDiffers" xml:space="preserve"><value>Die korrigierte Rechnung „{0}“ enthält nach erneutem Einlesen nicht die erwarteten Werte ({1}). Es wurde nichts geschrieben.</value></data>
+  <data name="Export_InvoicesNotAssignable" xml:space="preserve"><value>Die Rechnungen der Datei „{0}“ lassen sich den Anmeldungen nicht zuordnen (interner Fehler, es wurde nichts geschrieben).</value></data>
   <data name="Export_SchemaViolation" xml:space="preserve"><value>Die erzeugte Importdatei entspricht nicht dem Format (interner Fehler, es wurde nichts geschrieben): {0}</value></data>
-  <data name="Export_FolderInvalid" xml:space="preserve"><value>Der Ausgabeordner für Anmeldungen ist nicht nutzbar: „{0}“. Erwartet wird ein vollständiger Pfad, in der Mandanteneinstellung unter storage.declarations.</value></data>
+  <data name="Export_FolderInvalid" xml:space="preserve"><value>Der Ausgabeordner ist nicht nutzbar: „{0}“. Erwartet wird ein vollständiger Pfad, in der Mandanteneinstellung unter storage.declarations (Anmeldungen) bzw. storage.invoices (korrigierte Rechnungen).</value></data>
   <data name="Export_FileExists" xml:space="preserve"><value>Die Datei „{0}“ gibt es bereits. Sie wird nicht überschrieben.</value></data>
   <data name="Export_OutsideFolder" xml:space="preserve"><value>Der Dateiname „{0}“ würde den Ausgabeordner verlassen. Es wurde nichts geschrieben.</value></data>
   <data name="Export_WriteFailed" xml:space="preserve"><value>Die Datei konnte nicht in den Ordner „{0}“ geschrieben werden.</value></data>

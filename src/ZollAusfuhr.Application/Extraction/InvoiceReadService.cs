@@ -53,9 +53,22 @@ public sealed class InvoiceReadService(
             return profile.Error!;
         }
 
-        var settings = new ExtractionSettings(global.Value.Value) { FreightItemPattern = tenant.Value.Value.Rules.FreightItemPattern };
+        var settings = SettingsFor(tenant.Value.Value, global.Value.Value);
         var document = InvoiceExtractor.Extract(text.Value, profile.Value, settings);
-        return document.IsSuccess ? new InvoiceReadResult(profile.Value.Id, document.Value, tenant.Value.Value, global.Value.Value) : document.Error!;
+        return document.IsSuccess
+            ? new InvoiceReadResult(profile.Value.Id, document.Value, tenant.Value.Value, global.Value.Value) { Profile = profile.Value, Text = text.Value }
+            : document.Error!;
+    }
+
+    /// <summary>Returns the settings with which a document of a tenant is read; reading a corrected file again must use the same.</summary>
+    /// <param name="tenant">The tenant.</param>
+    /// <param name="global">The global settings.</param>
+    /// <returns>The settings of the extraction.</returns>
+    public static ExtractionSettings SettingsFor(Tenant tenant, Domain.Configuration.GlobalSettings global)
+    {
+        ArgumentNullException.ThrowIfNull(tenant);
+        ArgumentNullException.ThrowIfNull(global);
+        return new ExtractionSettings(global) { FreightItemPattern = tenant.Rules.FreightItemPattern };
     }
 
     private async Task<Result<LayoutProfile>> FindProfileAsync(Tenant tenant, DocumentText text, CancellationToken cancellationToken)
