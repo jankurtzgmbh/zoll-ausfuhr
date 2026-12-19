@@ -12,6 +12,8 @@ internal sealed record LayoutItemTableDto
 
     public string? WeightPattern { get; init; }
 
+    public string? SetHeaderPattern { get; init; }
+
     public double? OriginMinLeft { get; init; }
 
     public string? PreferentialMark { get; init; }

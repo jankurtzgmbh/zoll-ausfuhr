@@ -184,6 +184,51 @@ public sealed class InvoiceExtractorTests
     }
 
     [Fact]
+    public void SetHeadingWithItsTextIsNoItemAndItsComponentsAre()
+    {
+        var text = new TextBuilder().Header().Item(160, "1")
+            .Add(40, 225, "2 S-2 Oak set of two,")
+            .Add(100, 237, "consisting of:")
+            .Item(250, "2-1")
+            .Item(310, "2-2")
+            .Totals(380).Build();
+
+        var document = Extract(text, WithSetHeading());
+
+        document.Issues.ShouldBeEmpty();
+        var items = document.Invoices[0].Invoice.Items;
+        items.Select(item => item.Position).ShouldBe(["1", "2-1", "2-2"]);
+        // The text below the heading does not join the item above it.
+        items[0].Description.ShouldNotContain("consisting");
+        items[0].Description.ShouldBe("Oak shelf oiled");
+    }
+
+    [Fact]
+    public void SetHeadingWithoutComponentsIsReportedAndNotSkippedSilently()
+    {
+        var text = new TextBuilder().Header().Item(160, "1")
+            .Add(40, 225, "2 S-2 Oak set of two,")
+            .Item(250, "3")
+            .Add(40, 310, "4 S-4 Oak set of three,")
+            .Totals(340).Build();
+
+        var document = Extract(text, WithSetHeading());
+
+        document.Invoices[0].Invoice.Items.Select(item => item.Position).ShouldBe(["1", "3"]);
+        document.Issues.Select(issue => issue.Code).ShouldBe(["EXT003", "EXT003"]);
+        document.Issues.Select(issue => issue.Arguments[1]).ShouldBe(["2 S-2 Oak set of two,", "4 S-4 Oak set of three,"]);
+    }
+
+    [Fact]
+    public void WithoutASetHeadingPatternTheHeadingIsReported()
+    {
+        var text = new TextBuilder().Header().Item(160, "1").Add(40, 225, "2 S-2 Oak set of two,").Item(250, "2-1").Totals(320).Build();
+
+        Extract(text, WithSetHeading() with { ItemTable = WithSetHeading().ItemTable with { SetHeaderPattern = string.Empty } })
+            .Issues.Select(issue => issue.Arguments[1]).ShouldContain("2 S-2 Oak set of two,");
+    }
+
+    [Fact]
     public void LineBetweenRowStartAndContinuationColumnIsReported()
     {
         var text = new TextBuilder().Header().Item(160, "1").Add(65, 225, "stray text").Build();
@@ -567,6 +612,16 @@ public sealed class InvoiceExtractorTests
     {
         LayoutProfileValidator.Validate(TestLayout.Profile).ShouldBeEmpty();
     }
+
+    // Positions of components read like 2-1; the profile under test reads them and the headings of sets.
+    private static LayoutProfile WithSetHeading() => TestLayout.Profile with
+    {
+        ItemTable = TestLayout.Profile.ItemTable with
+        {
+            RowPattern = TestLayout.Profile.ItemTable.RowPattern.Replace(@"(?<position>\d+)", @"(?<position>\d+(?:-\d+)?)", StringComparison.Ordinal),
+            SetHeaderPattern = @"^(?<position>\d+)\s+S-\d+\b",
+        },
+    };
 
     private static ExtractedDocument Extract(DocumentText text, LayoutProfile? profile = null)
     {
