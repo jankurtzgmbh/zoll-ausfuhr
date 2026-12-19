@@ -1,13 +1,14 @@
 using ZollAusfuhr.Application.Corrections;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Pdf.Text;
+using ZollAusfuhr.Pdf.Verification;
 
 namespace ZollAusfuhr.Pdf.Writing;
 
 /// <summary>Carries out a correction plan on an invoice PDF (see <c>docs/pdf-writer.md</c>).</summary>
 public static class PdfCorrectionWriter
 {
-    /// <summary>Removes and writes the texts of all steps of a plan in one incremental update.</summary>
+    /// <summary>Removes and writes the texts of all steps of a plan in one incremental update, then verifies the result.</summary>
     /// <param name="pdf">The bytes of the original file.</param>
     /// <param name="plan">The plan; its texts must have been measured with a <see cref="PdfTextMeasurer"/> of the same file.</param>
     /// <param name="name">The file name for messages.</param>
@@ -17,7 +18,14 @@ public static class PdfCorrectionWriter
     {
         ArgumentNullException.ThrowIfNull(pdf);
         ArgumentNullException.ThrowIfNull(plan);
-        return PdfTextWriter.Write(
+        var corrected = PdfTextWriter.Write(
             pdf, [.. plan.Steps.SelectMany(step => step.Removals)], [.. plan.Steps.SelectMany(step => step.Insertions)], name, options);
+        if (!corrected.IsSuccess || plan.IsEmpty)
+        {
+            return corrected;
+        }
+
+        // The writer checks its own work letter by letter; this second look does not share its code (docs/pdf-writer.md).
+        return CorrectedPdfVerifier.Verify(pdf, corrected.Value, plan, name, options) is { } error ? error : corrected;
     }
 }
