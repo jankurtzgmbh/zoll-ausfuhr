@@ -83,6 +83,7 @@
   <data name="Output_CorrectWarnings" xml:space="preserve"><value>Nicht korrigiert: Es gibt Warnungen. Prüfen Sie sie und wiederholen Sie den Befehl mit --accept-warnings, wenn Sie sie bewusst akzeptieren. Es wurde nichts geschrieben.</value></data>
   <data name="Output_CorrectUnchanged" xml:space="preserve"><value>Die Rechnung brauchte keine Korrektur; die Datei entspricht dem Original.</value></data>
   <data name="Output_InvoiceWritten" xml:space="preserve"><value>Korrigierte Rechnung geschrieben: {0}</value></data>
+  <data name="Output_ExportArchived" xml:space="preserve"><value>Kopie der Importdatei archiviert: {0}</value></data>
   <data name="Output_ExportWritten" xml:space="preserve"><value>Importdatei geschrieben: {0}</value></data>
   <data name="Command_DeclarationCompare" xml:space="preserve"><value>Zwei Importdateien (oder zwei Ordner) vergleichen und jede Abweichung zeigen. Die erste Datei ist die der Altlösung 1.0.3.</value></data>
   <data name="Command_DeclarationReplay" xml:space="preserve"><value>Aus den Dateien der Altlösung 1.0.3 in einem Ordner mit den zugehörigen Rechnungen neue Importdateien erzeugen und mit den alten vergleichen. Gesendet wird nichts.</value></data>

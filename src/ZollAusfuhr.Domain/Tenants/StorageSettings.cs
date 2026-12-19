@@ -9,6 +9,12 @@ public sealed record StorageSettings
     /// <summary>Gets the folder for corrected invoices; may contain <c>%DOCUMENTS%</c> and <c>%TENANT%</c>.</summary>
     public string InvoicesFolder { get; init; } = string.Empty;
 
+    /// <summary>
+    /// Gets the folder for the copies of the declaration files (kept because the customs software removes its file after the import);
+    /// may contain <c>%DOCUMENTS%</c> and <c>%TENANT%</c>. Empty means the folder of the corrected invoices.
+    /// </summary>
+    public string XmlArchiveFolder { get; init; } = string.Empty;
+
     /// <summary>Gets the file name pattern of corrected invoices; must contain <c>{InvoiceNo}</c>.</summary>
     public string InvoiceFileNamePattern { get; init; } = "{InvoiceNo}_HR";
 }

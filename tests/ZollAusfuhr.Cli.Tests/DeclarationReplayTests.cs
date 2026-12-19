@@ -66,6 +66,39 @@ public sealed class DeclarationReplayTests : IDisposable
     }
 
     [Fact]
+    public async Task AnArchiveCopyOfAnExportCanBeReplayedAndComparedWithoutRenaming()
+    {
+        var sample = Path.Combine(AppContext.BaseDirectory, "samples", "invoices", "standard-single-invoice.pdf");
+        (await CliApplication.RunAsync(
+            ["declaration", "export", sample, "--tenant", "MUSTER", "--date", "2026-03-10", "--packages", "3", "--config", _config],
+            new CliConsole(StringWriter.Null, _error, _ => null, new FixedTimeProvider(new DateTimeOffset(2026, 3, 9, 9, 0, 0, TimeSpan.Zero))),
+            CancellationToken.None)).ShouldBe(ExitCodes.Ok);
+        var archive = Directory.GetFiles(InvoiceFolder, "*.xml").ShouldHaveSingleItem();
+        Path.GetFileName(archive).ShouldBe("900101-11012027_HR.xml");
+
+        // The invoice folder holds the pair; nothing is renamed or moved.
+        (await Run("replay", InvoiceFolder, "--tenant", "MUSTER", "--output", NewFolder)).ShouldBe(ExitCodes.Ok);
+
+        _out.ToString().ShouldContain("1 Paar(e) verglichen, 0 mit");
+        var created = Directory.GetFiles(NewFolder).ShouldHaveSingleItem();
+        (await Run("compare", archive, created)).ShouldBe(ExitCodes.Ok);
+        (await Run("compare", InvoiceFolder, NewFolder)).ShouldBe(ExitCodes.Ok);
+    }
+
+    [Fact]
+    public async Task AnArchiveCopyWithADeclarationNumberIsAssignedToTheInvoiceFileBeforeIt()
+    {
+        var old = await PrepareOldFolder();
+        var invoice = Directory.GetFiles(OldFolder, "*.pdf").ShouldHaveSingleItem();
+        var stem = Path.GetFileNameWithoutExtension(invoice);
+        File.Move(old, Path.Combine(OldFolder, stem + "_Anmeldung01.xml"));
+
+        (await Run("replay", OldFolder, "--tenant", "MUSTER", "--output", NewFolder)).ShouldBe(ExitCodes.Ok);
+
+        _out.ToString().ShouldContain("1 Paar(e) verglichen, 0 mit");
+    }
+
+    [Fact]
     public async Task ReplayReportsEveryDifferenceToTheOldFile()
     {
         var old = await PrepareOldFolder();

@@ -23,6 +23,9 @@ public sealed record DeclarationExportOutcome(
     /// <summary>Gets the path of the corrected invoice file that was written with the declarations; <see langword="null"/> if the export does not write the invoice.</summary>
     public string? InvoiceFile { get; init; }
 
+    /// <summary>Gets the paths of the archive copies of the declaration files (same name as the invoice file, ending <c>.xml</c>); empty if the export was blocked.</summary>
+    public IReadOnlyList<string> ArchiveFiles { get; init; } = [];
+
     /// <summary>Gets what was corrected on the invoice (gross mass, packages, statement, …); empty if the invoice needed no correction.</summary>
     public IReadOnlyList<Corrections.CorrectionKind> Corrections { get; init; } = [];
 

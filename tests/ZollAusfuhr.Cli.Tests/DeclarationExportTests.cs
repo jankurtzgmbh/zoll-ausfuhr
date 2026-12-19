@@ -400,7 +400,7 @@ public sealed class DeclarationExportTests : IDisposable
 
         (await Run(sample, "--date", "2026-03-10", "--exit-customs-office", "DE004055", "--packages", "3", "--load-carriers", "1")).ShouldBe(ExitCodes.Ok);
 
-        var corrected = Directory.GetFiles(InvoiceFolder).ShouldHaveSingleItem();
+        var corrected = Directory.GetFiles(InvoiceFolder, "*.pdf").ShouldHaveSingleItem();
         Path.GetFileName(corrected).ShouldBe("900601-18012027_HR.pdf");
         _out.ToString().ShouldContain(corrected);
         var original = await File.ReadAllBytesAsync(sample, TestContext.Current.CancellationToken);
@@ -443,8 +443,46 @@ public sealed class DeclarationExportTests : IDisposable
         _now = _now.AddMinutes(5);
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.Ok);
 
+        // The copy of the declaration file always carries the name of its invoice file, also the second time.
         Directory.GetFiles(InvoiceFolder).Select(Path.GetFileName).Order(StringComparer.Ordinal)
-            .ShouldBe(["900101-11012027_HR.pdf", "900101-11012027_HR_2.pdf"]);
+            .ShouldBe(["900101-11012027_HR.pdf", "900101-11012027_HR.xml", "900101-11012027_HR_2.pdf", "900101-11012027_HR_2.xml"]);
+    }
+
+    [Fact]
+    public async Task TheDeclarationFileIsArchivedBesideTheInvoiceWithTheSameNameAndTheEndingXml()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+
+        var archived = Path.Combine(InvoiceFolder, "900101-11012027_HR.xml");
+        File.Exists(archived).ShouldBeTrue();
+        var declaration = Directory.GetFiles(OutputFolder).ShouldHaveSingleItem();
+        (await File.ReadAllBytesAsync(archived, TestContext.Current.CancellationToken))
+            .ShouldBe(await File.ReadAllBytesAsync(declaration, TestContext.Current.CancellationToken));
+        _out.ToString().ShouldContain(archived);
+    }
+
+    [Fact]
+    public async Task AnArchiveFolderOfTheTenantTakesTheCopiesInsteadOfTheInvoiceFolder()
+    {
+        var archive = Path.Combine(_root, "archive");
+        var tenantFile = Path.Combine(_config, "tenants", "MUSTER", "tenant.json");
+        var json = await File.ReadAllTextAsync(tenantFile, TestContext.Current.CancellationToken);
+        const string Name = "\"invoiceFileName\": \"{InvoiceNo}_HR\"";
+        json.ShouldContain(Name);
+        await File.WriteAllTextAsync(tenantFile, json.Replace(Name, Name + ", \"xmlArchive\": \"" + archive.Replace("\\", "\\\\", StringComparison.Ordinal) + "\"", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+
+        Path.GetFileName(Directory.GetFiles(InvoiceFolder).ShouldHaveSingleItem()).ShouldBe("900101-11012027_HR.pdf");
+        Path.GetFileName(Directory.GetFiles(archive).ShouldHaveSingleItem()).ShouldBe("900101-11012027_HR.xml");
+    }
+
+    [Fact]
+    public async Task ABlockedExportArchivesNothing()
+    {
+        (await Run(Pdf("eu-destination"), "--date", "2026-03-10")).ShouldBe(ExitCodes.ValidationErrors);
+
+        Directory.Exists(InvoiceFolder).ShouldBeFalse();
     }
 
     [Fact]
@@ -452,7 +490,7 @@ public sealed class DeclarationExportTests : IDisposable
     {
         (await Run(Pdf("consolidated-two-invoices"), "--date", "2026-03-10", "--packages", "5", "--load-carriers", "2")).ShouldBe(ExitCodes.Ok);
 
-        Path.GetFileName(Directory.GetFiles(InvoiceFolder).ShouldHaveSingleItem()).ShouldBe("900201-12012027_HR.pdf");
+        Path.GetFileName(Directory.GetFiles(InvoiceFolder, "*.pdf").ShouldHaveSingleItem()).ShouldBe("900201-12012027_HR.pdf");
     }
 
     private static string Pdf(string sample) => Path.Combine(AppContext.BaseDirectory, "samples", "invoices", sample + ".pdf");
