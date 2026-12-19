@@ -5,6 +5,10 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Added
+- A layout profile can name the currency of amounts that print none (`defaultCurrency`, `LAY014`); without it such an amount is unreadable. The program no longer assumes EUR on its own
+- Negative line values stop the check and the export (`INV045`, `EXP015`); a gross mass below the sum of the net masses stops the export (`EXP016`)
+- `--load-carriers 0` is accepted as "Colli lose" (for example parcel shipments): the gross mass of the goods counts as gross mass including load carriers
+- The global setting `maxDeclarationItems` may not exceed the 999 items of the format (`GLB007`)
 - Release workflow that builds the Windows binaries and signs them with Artifact Signing (Authenticode, timestamped); it runs only for version tags or by hand and waits for approval in the `signing` environment
 - PDF writer, first part: printed text is removed from an invoice by taking the glyphs out of the content stream, the change is appended as an incremental update and checked by reading the file again (`Document_TextNotFound`, `Document_NotCorrectable`, `Document_CorrectionCheckFailed`); text is measured in the font of the printed word (ADR 0007, `docs/pdf-writer.md`)
 - PDF writer, second part: new text is written in the font of the page if the page already shows all its characters, otherwise the whole line in Noto Sans, embedded as a subset with Identity-H and ToUnicode; removals and insertions of a whole correction plan go into one incremental update and every new glyph is checked at its place (`PdfCorrectionWriter`, `Document_TextNotWritable`). The OFL licence text of Noto Sans is shipped with the application (`licenses/NotoSans-OFL.txt`)
@@ -14,6 +18,10 @@ All notable changes to this project are documented in this file. The format foll
 - The licence texts of PdfPig, Noto Sans and this project and `THIRD-PARTY-NOTICES.md` are part of the build output (folder `licenses`) of the CLI and the desktop program
 
 ### Fixed
+- `INV038` (simplified declaration) compares the value in euros and counts load carriers given by hand
+- `INV040` counts customs items (lines with the same commodity code, origin and federal state become one item), not invoice lines
+- Printed amounts are rounded the same way in the correction plan and in the check of the corrected invoice (half away from zero)
+- The export log records the preference mode that applied (EUR.1 above the value limit) and only the accepted warnings of the invoices of that declaration
 - Correction plan: a total weight that the invoice prints as 0,00 is replaced together with its unit only; other text on the same line (for example a preference statement printed in a column to the right of the totals) is no longer removed and moved next to the weight
 - Correction plan: in a document of several invoices the gross mass with load carriers, the packages and a missing preference statement are written once per declaration (on the last invoice), not on every invoice
 - Correction plan: a load carrier blank that the reader joins to its label ("Ladungsträger:____") is filled where the underscores start, not over the label

@@ -147,10 +147,12 @@ internal sealed class ItemTableReader(LayoutProfile profile, ProfilePatterns pat
     private Money? ReadValue(string field, PageLine line, Match row)
     {
         var total = row.Groups["total"];
+        // A currency is read from the row or named by the profile for rows without one; it is never assumed (a foreign currency
+        // read as euros would bypass the conversion).
         var currency = row.Groups["currency"].Value is { Length: > 0 } printed
             ? printed.Replace("€", "EUR", StringComparison.Ordinal)
-            : settings.DefaultCurrency;
-        var money = NumberText.Parse(total.Value, profile.AmountSeparator) is { } amount
+            : profile.DefaultCurrency;
+        var money = currency is not null && NumberText.Parse(total.Value, profile.AmountSeparator) is { } amount
             ? Optional(Money.TryCreate(amount, currency))
             : null;
         Report(money, field, line, total);

@@ -106,7 +106,7 @@ public static class CorrectedInvoiceComparison
         {
             Same(what, was, now, differs);
         }
-        else if (now is null || Math.Round(now.Kilograms, 2) != Math.Round(expected, 2))
+        else if (now is null || CorrectionPlanner.Printed(now.Kilograms) != CorrectionPlanner.Printed(expected))
         {
             differs(what, expected.ToString("0.00", CultureInfo.InvariantCulture) + " kg", now?.Kilograms.ToString("0.00", CultureInfo.InvariantCulture) + " kg");
         }

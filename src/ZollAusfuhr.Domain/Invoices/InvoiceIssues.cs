@@ -136,4 +136,7 @@ public static class InvoiceIssues
 
     /// <summary>The invoice is in a foreign currency for which no customs exchange rate is available (no connection, or the currency is not published); the value in euros cannot be determined.</summary>
     public static readonly IssueDefinition ExchangeRateMissing = new("INV044", Severity.Error, "Validation_InvoiceExchangeRateMissing");
+
+    /// <summary>The value of an item is negative (a discount or credit line); such lines do not occur in an export invoice and are not declared.</summary>
+    public static readonly IssueDefinition ValueNegative = new("INV045", Severity.Error, "Validation_InvoiceValueNegative");
 }

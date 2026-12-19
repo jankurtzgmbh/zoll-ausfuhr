@@ -25,6 +25,8 @@ internal sealed record LayoutProfileDto
 
     public DecimalSeparator? ItemWeightSeparator { get; init; }
 
+    public string? DefaultCurrency { get; init; }
+
     public LayoutAddressesDto? Addresses { get; init; }
 
     public LayoutItemTableDto? ItemTable { get; init; }

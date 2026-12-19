@@ -16,6 +16,7 @@
   <data name="Validation_GlobalCountryNameInvalid" xml:space="preserve"><value>Der Ländername „{0}“ verweist auf den ungültigen Ländercode „{1}“.</value></data>
   <data name="Validation_GlobalCustomsOfficeInvalid" xml:space="preserve"><value>Die Zollstellennummer „{0}“ im Zollstellenverzeichnis ist ungültig.</value></data>
   <data name="Validation_GlobalEuMemberInvalid" xml:space="preserve"><value>Der EU-Mitgliedstaat „{0}“ ist kein gültiger Ländercode.</value></data>
+  <data name="Validation_GlobalMaxItemsAboveFormat" xml:space="preserve"><value>Die Höchstzahl der Positionen je Anmeldung ({0}) ist größer, als das Zielformat erlaubt ({1}).</value></data>
   <data name="Validation_GlobalEuMembersMissing" xml:space="preserve"><value>Die Liste der EU-Mitgliedstaaten ist leer. Bitte tragen Sie die Mitgliedstaaten in den globalen Einstellungen ein.</value></data>
   <data name="Validation_GlobalFederalStateInvalid" xml:space="preserve"><value>Der Bundesland-Eintrag „{0}“ ist ungültig oder hat keinen Namen.</value></data>
   <data name="Validation_GlobalLimitInvalid" xml:space="preserve"><value>Der Grenzwert „{0}“ muss größer als 0 sein.</value></data>
@@ -100,6 +101,7 @@
   <data name="Validation_LayoutDateFormatInvalid" xml:space="preserve"><value>Das Datumsformat im Rechnungslayout fehlt oder ist ungültig.</value></data>
   <data name="Validation_LayoutFingerprintMissing" xml:space="preserve"><value>Das Rechnungslayout hat keine Erkennungstexte und kann einer Rechnung nicht automatisch zugeordnet werden.</value></data>
   <data name="Validation_LayoutPreferenceMarksInvalid" xml:space="preserve"><value>Die Kennzeichen für „präferenzbegünstigt“ und „nicht präferenzbegünstigt“ müssen beide angegeben und verschieden sein.</value></data>
+  <data name="Validation_LayoutDefaultCurrencyInvalid" xml:space="preserve"><value>Die Vorgabewährung „{0}“ im Rechnungslayout ist kein dreistelliger ISO-Währungscode wie EUR.</value></data>
   <data name="Validation_LayoutTextContainsControlCharacters" xml:space="preserve"><value>Ein Text im Rechnungslayout enthält Steuerzeichen wie Zeilenumbrüche.</value></data>
   <data name="Storage_LayoutIdMismatch" xml:space="preserve"><value>Die Datei „{0}“ enthält das Rechnungslayout „{1}“. Bitte prüfen Sie den Dateinamen und den Namen in der Datei.</value></data>
   <data name="Validation_ExtractionValueUnreadable" xml:space="preserve"><value>Der Text „{0}“ in der Rechnung konnte nicht als Wert gelesen werden. Bitte prüfen Sie die Angabe.</value></data>
@@ -172,6 +174,9 @@
   <data name="Validation_DeclarationPartiesDiffer" xml:space="preserve"><value>Die Rechnungen einer Sammelanmeldung nennen verschiedene Empfänger, Lieferbedingungen oder Lieferorte. Die Anmeldung hat nur einen Kopf; bitte melden Sie die Rechnungen einzeln an.</value></data>
   <data name="Validation_DeclarationAlreadyExported" xml:space="preserve"><value>Die Rechnung {0} wurde schon am {1} von {2} exportiert. Wenn Sie sie erneut exportieren, entsteht eine zweite Anmeldung.</value></data>
   <data name="Validation_InvoiceExchangeRateMissing" xml:space="preserve"><value>Für die Währung {0} liegt kein Zollkurs für den {1} vor. Ohne Kurs lässt sich der Wert in Euro nicht bestimmen. Bitte prüfen Sie die Internetverbindung und versuchen Sie es erneut.</value></data>
+  <data name="Validation_InvoiceValueNegative" xml:space="preserve"><value>Position {0} hat einen negativen Wert. Rabatt- oder Gutschriftzeilen kommen in einer Ausfuhrrechnung nicht vor; die Rechnung kann so nicht exportiert werden.</value></data>
+  <data name="Validation_DeclarationValueNegative" xml:space="preserve"><value>Position {0} hat einen negativen Wert und kann nicht angemeldet werden.</value></data>
+  <data name="Validation_DeclarationGrossMassBelowNetMass" xml:space="preserve"><value>Die Rohmasse der Anmeldung ({0:N2} kg) ist kleiner als die Summe der Eigenmassen ({1:N2} kg). Bitte Gewichte und Ladungsträger prüfen.</value></data>
   <data name="Validation_DeclarationExchangeRateMissing" xml:space="preserve"><value>Für die Währung {0} liegt kein Zollkurs vor. Der statistische Wert in Euro kann nicht berechnet werden.</value></data>
   <data name="Export_RatesUnavailable" xml:space="preserve"><value>Die Zollkurse für den {0} konnten nicht abgerufen werden.</value></data>
   <data name="Export_LogUnreadable" xml:space="preserve"><value>Das Exportprotokoll des Mandanten „{0}“ ist nicht lesbar. Es wurde nichts exportiert, weil eine schon angemeldete Rechnung sonst unbemerkt bliebe.</value></data>

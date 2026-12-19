@@ -28,6 +28,12 @@ public sealed record LayoutProfile(LayoutProfileId Id)
     /// <summary>Gets how the weights in the item table are written.</summary>
     public DecimalSeparator ItemWeightSeparator { get; init; } = DecimalSeparator.Comma;
 
+    /// <summary>
+    /// Gets the currency of an amount in the item table that shows none (ISO 4217, e.g. <c>EUR</c>). Without it such an amount is
+    /// unreadable: the currency is never assumed by the program, only by a profile that says so for invoices that print no currency.
+    /// </summary>
+    public string? DefaultCurrency { get; init; }
+
     /// <summary>Gets the rules for the address block.</summary>
     public AddressRules Addresses { get; init; } = new();
 

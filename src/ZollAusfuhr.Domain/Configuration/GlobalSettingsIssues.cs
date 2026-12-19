@@ -22,4 +22,7 @@ public static class GlobalSettingsIssues
 
     /// <summary>GLB006: the list of EU member states is empty.</summary>
     public static readonly IssueDefinition EuMembersMissing = new("GLB006", Severity.Error, "Validation_GlobalEuMembersMissing");
+
+    /// <summary>GLB007: the maximum number of items of a declaration is above what the target format allows.</summary>
+    public static readonly IssueDefinition MaxItemsAboveFormat = new("GLB007", Severity.Error, "Validation_GlobalMaxItemsAboveFormat");
 }

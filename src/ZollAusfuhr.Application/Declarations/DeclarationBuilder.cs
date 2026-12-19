@@ -1,3 +1,4 @@
+using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.Configuration;
 using ZollAusfuhr.Domain.Currency;
@@ -45,6 +46,19 @@ public static class DeclarationBuilder
             return new DeclarationBuildResult(null, issues);
         }
 
+        for (var invoice = 0; invoice < invoices.Count; invoice++)
+        {
+            var items = invoices[invoice].Items;
+            for (var item = 0; item < items.Count; item++)
+            {
+                if (items[item].Value is { Amount: < 0m })
+                {
+                    var field = InvoiceFieldNames.Invoice(invoice, InvoiceFieldNames.Item(item, InvoiceFieldNames.Value));
+                    issues.Add(DeclarationIssues.ValueNegative.For(field, items[item].Position));
+                }
+            }
+        }
+
         var parties = PartyReader.Read(invoices, tenant, global, input, issues);
         var currency = CurrencyOf(invoices, issues);
         if (currency is not null && converter.TryToEuro(currency, 0m) is null)
@@ -54,7 +68,7 @@ public static class DeclarationBuilder
         }
 
         var groups = ItemGrouper.Group(invoices, issues);
-        var goods = ReadGoods(invoices, groups.Count, tenant, global, input, issues);
+        var goods = ReadGoods(invoices, groups, tenant, global, input, issues);
         if (parties is null || goods is null || currency is null || issues.Any(issue => issue.Severity == Severity.Error))
         {
             return new DeclarationBuildResult(null, issues);
@@ -82,15 +96,15 @@ public static class DeclarationBuilder
 
     private static Goods? ReadGoods(
         IReadOnlyList<Invoice> invoices,
-        int itemCount,
+        IReadOnlyList<ItemGroup> groups,
         Tenant tenant,
         GlobalSettings global,
         ExportInput input,
         List<ValidationIssue> issues)
     {
-        if (itemCount > global.Limits.MaxDeclarationItems)
+        if (groups.Count > global.Limits.MaxDeclarationItems)
         {
-            issues.Add(DeclarationIssues.TooManyItems.For("declaration.items", itemCount, global.Limits.MaxDeclarationItems));
+            issues.Add(DeclarationIssues.TooManyItems.For("declaration.items", groups.Count, global.Limits.MaxDeclarationItems));
         }
 
         var packages = input.Packages ?? invoices.Sum(invoice => invoice.Packages ?? 0);
@@ -99,10 +113,17 @@ public static class DeclarationBuilder
             issues.Add(DeclarationIssues.PackagesMissing.For("declaration.packages"));
         }
 
-        var gross = GrossMassRule.For(invoices, tenant, input.LoadCarriers);
+        var gross = GrossMassRule.For(invoices, tenant, input.LoadCarriers ?? 0);
         if (gross <= 0m)
         {
             issues.Add(DeclarationIssues.GrossMassUnknown.For("declaration.grossMass"));
+        }
+
+        // The gross mass includes the packaging; less than the goods themselves weigh is impossible and would be refused by customs.
+        var net = groups.Sum(group => group.NetMass);
+        if (gross > 0m && gross < net)
+        {
+            issues.Add(DeclarationIssues.GrossMassBelowNetMass.For("declaration.grossMass", gross, net));
         }
 
         return packages > 0 && gross > 0m ? new Goods(packages, gross) : null;
@@ -137,7 +158,7 @@ public static class DeclarationBuilder
             GrossMass = Mass.TryCreate(goods.GrossMass).Value,
             Packages = goods.Packages,
             Repacked = input.Repacked,
-            LoadCarriers = Math.Max(input.LoadCarriers, 0),
+            LoadCarriers = Math.Max(input.LoadCarriers ?? 0, 0),
             PresentationFrom = input.PresentationDate!.Value.ToDateTime(tenant.Presentation.TimeWindowFrom),
             PresentationTo = input.PresentationDate.Value.ToDateTime(tenant.Presentation.TimeWindowTo),
             Items = items,

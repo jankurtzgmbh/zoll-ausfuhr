@@ -229,6 +229,21 @@ public sealed class LayoutProfileValidatorTests
         issues.Select(issue => issue.Field).ShouldBe(["displayName", "fingerprint[1]", "addresses.deliveryColumnText"]);
     }
 
+    [Theory]
+    [InlineData("eur")]
+    [InlineData("€")]
+    [InlineData("EURO")]
+    public void ADefaultCurrencyThatIsNoIsoCodeIsReported(string currency)
+    {
+        Single(Valid with { DefaultCurrency = currency }).Code.ShouldBe("LAY014");
+    }
+
+    [Fact]
+    public void AnIsoDefaultCurrencyIsAccepted()
+    {
+        LayoutProfileValidator.Validate(Valid with { DefaultCurrency = "EUR" }).ShouldBeEmpty();
+    }
+
     private static ValidationIssue Single(LayoutProfile profile) =>
         LayoutProfileValidator.Validate(profile).ShouldHaveSingleItem();
 

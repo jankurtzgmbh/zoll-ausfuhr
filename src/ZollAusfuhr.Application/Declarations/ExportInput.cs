@@ -31,7 +31,7 @@ public sealed record ExportInput
     public bool Repacked { get; init; }
 
     /// <summary>Gets the number of load carriers (pallets); they add to the gross mass unless the invoice prints it.</summary>
-    public int LoadCarriers { get; init; }
+    public int? LoadCarriers { get; init; }
 
     /// <summary>Gets the name of the goods location; <see langword="null"/> takes the tenant's default location.</summary>
     public string? GoodsLocation { get; init; }

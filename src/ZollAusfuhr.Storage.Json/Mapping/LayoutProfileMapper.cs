@@ -18,6 +18,7 @@ internal static class LayoutProfileMapper
             DateFormat = dto.DateFormat ?? defaults.DateFormat,
             AmountSeparator = dto.AmountSeparator ?? defaults.AmountSeparator,
             ItemWeightSeparator = dto.ItemWeightSeparator ?? defaults.ItemWeightSeparator,
+            DefaultCurrency = string.IsNullOrWhiteSpace(dto.DefaultCurrency) ? null : dto.DefaultCurrency,
             Addresses = ToDomain(dto.Addresses ?? new LayoutAddressesDto()),
             ItemTable = ToDomain(dto.ItemTable ?? new LayoutItemTableDto()),
             Statement = new StatementRules
@@ -41,6 +42,7 @@ internal static class LayoutProfileMapper
         DateFormat = profile.DateFormat,
         AmountSeparator = profile.AmountSeparator,
         ItemWeightSeparator = profile.ItemWeightSeparator,
+        DefaultCurrency = profile.DefaultCurrency,
         Addresses = new LayoutAddressesDto
         {
             HeadingPattern = profile.Addresses.HeadingPattern,

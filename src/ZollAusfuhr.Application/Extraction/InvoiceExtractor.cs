@@ -89,7 +89,7 @@ public static class InvoiceExtractor
         var table = new ItemTableReader(profile, patterns, settings, log);
         var items = table.Read(section);
         var (importer, delivery) = new AddressReader(profile, patterns, log).Read(section);
-        var currency = table.Currency ?? settings.DefaultCurrency;
+        var currency = table.Currency ?? profile.DefaultCurrency;
         var invoice = new Invoice(number)
         {
             DeliveryNoteNumber = header.DeliveryNoteNumber(),
@@ -99,7 +99,7 @@ public static class InvoiceExtractor
             DeliveryAddress = delivery,
             Items = items,
             Freight = table.Freight,
-            TotalValue = header.Money(HeaderField.TotalValue, InvoiceFieldNames.TotalValue, currency),
+            TotalValue = currency is null ? null : header.Money(HeaderField.TotalValue, InvoiceFieldNames.TotalValue, currency),
             TotalGrossMass = header.Mass(HeaderField.TotalGrossMass, InvoiceFieldNames.TotalGrossMass),
             TotalNetMass = header.Mass(HeaderField.TotalNetMass, InvoiceFieldNames.TotalNetMass),
             GrossMassIncludingLoadCarriers = header.Mass(

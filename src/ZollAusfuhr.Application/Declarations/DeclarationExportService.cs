@@ -4,6 +4,7 @@ using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Application.Presentation;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Domain.Common;
+using ZollAusfuhr.Domain.Currency;
 using ZollAusfuhr.Domain.Declarations;
 using ZollAusfuhr.Domain.Tenants;
 using ZollAusfuhr.Domain.ValueObjects;
@@ -121,7 +122,7 @@ public sealed class DeclarationExportService(
         var groups = tenant.Rules.ShipmentDeclaration == ShipmentDeclarationMode.OneDeclarationPerInvoice
             ? invoices.Select(invoice => (IReadOnlyList<Domain.Invoices.Invoice>)[invoice]).ToList()
             : [invoices];
-        if (groups.Count > 1 && (input.Packages is not null || input.LoadCarriers != 0))
+        if (groups.Count > 1 && (input.Packages is not null || input.LoadCarriers is not null))
         {
             return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.InputForOneDeclaration);
         }
@@ -221,13 +222,15 @@ public sealed class DeclarationExportService(
     {
         var tenant = preparation.Check.Read.Tenant;
         var errors = new List<OperationError>();
-        var accepted = input.AcceptWarnings
-            ? preparation.Check.Check.Issues.Concat(preparation.BuildIssues)
-                .Where(issue => issue.Severity == Severity.Warning).Select(issue => issue.Code).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList()
+        var warnings = input.AcceptWarnings
+            ? preparation.Check.Check.Issues.Concat(preparation.BuildIssues).Where(issue => issue.Severity == Severity.Warning).ToList()
             : [];
+        var invoices = preparation.Check.Read.Document.Invoices;
         for (var index = 0; index < preparation.Declarations.Count; index++)
         {
-            var entry = LogEntry(preparation.Declarations[index], preparation.Files[index], tenant, accepted, invoiceFileName, outcome.EmbeddedFonts);
+            var declaration = preparation.Declarations[index];
+            var accepted = AcceptedFor(declaration, invoices, warnings);
+            var entry = LogEntry(declaration, preparation.Files[index], tenant, preparation.Check.Converter, accepted, invoiceFileName, outcome.EmbeddedFonts);
             var appended = await log.AppendAsync(tenant.Id, entry, cancellationToken).ConfigureAwait(false);
             if (!appended.IsSuccess)
             {
@@ -260,24 +263,46 @@ public sealed class DeclarationExportService(
         };
     }
 
-    private ExportLogEntry LogEntry(ExportDeclaration declaration, SerializedDeclaration file, Tenant tenant, IReadOnlyList<string> accepted, string invoiceFileName, IReadOnlyList<string> embeddedFonts) => new()
+    // A warning about an invoice belongs to the declaration of that invoice; a warning about the document or a declaration as a whole
+    // (no invoice in its field) is entered for every declaration of the document.
+    private static List<string> AcceptedFor(ExportDeclaration declaration, IReadOnlyList<Extraction.ExtractedInvoice> invoices, List<ValidationIssue> warnings)
     {
-        Timestamp = time.GetLocalNow(),
-        User = logContext.User,
-        Machine = logContext.Machine,
-        ApplicationVersion = logContext.ApplicationVersion,
-        InvoiceNumbers = declaration.InvoiceNumbers,
-        DeliveryNoteReference = declaration.DeliveryNoteReference,
-        Destination = declaration.Destination.Value,
-        Value = declaration.InvoiceValue.Amount,
-        Currency = declaration.InvoiceValue.Currency,
-        GrossMassKilograms = declaration.GrossMass.Kilograms,
-        PreferenceMode = PreferenceStatementDefaults.For(tenant, declaration.Destination.Value).Mode.ToString(),
-        FileName = file.FileName,
-        InvoiceFileName = invoiceFileName,
-        EmbeddedFonts = embeddedFonts,
-        AcceptedWarnings = accepted,
-    };
+        var own = Enumerable.Range(0, invoices.Count)
+            .Where(index => declaration.InvoiceNumbers.Contains(invoices[index].Invoice.Number.Value, StringComparer.OrdinalIgnoreCase))
+            .Select(index => FormattableString.Invariant($"invoices[{index}]."))
+            .ToList();
+        return [.. warnings
+            .Where(issue => !issue.Field.StartsWith("invoices[", StringComparison.Ordinal) || own.Any(prefix => issue.Field.StartsWith(prefix, StringComparison.Ordinal)))
+            .Select(issue => issue.Code).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+    }
+
+    private ExportLogEntry LogEntry(
+        ExportDeclaration declaration,
+        SerializedDeclaration file,
+        Tenant tenant,
+        EuroConverter converter,
+        IReadOnlyList<string> accepted,
+        string invoiceFileName,
+        IReadOnlyList<string> embeddedFonts) => new()
+        {
+            Timestamp = time.GetLocalNow(),
+            User = logContext.User,
+            Machine = logContext.Machine,
+            ApplicationVersion = logContext.ApplicationVersion,
+            InvoiceNumbers = declaration.InvoiceNumbers,
+            DeliveryNoteReference = declaration.DeliveryNoteReference,
+            Destination = declaration.Destination.Value,
+            Value = declaration.InvoiceValue.Amount,
+            Currency = declaration.InvoiceValue.Currency,
+            GrossMassKilograms = declaration.GrossMass.Kilograms,
+            // The mode in effect: above the value threshold the statement gives way to a movement certificate.
+            PreferenceMode = PreferenceRules.Effective(
+            PreferenceStatementDefaults.For(tenant, declaration.Destination.Value).Mode, converter.TryToEuro(declaration.InvoiceValue), tenant).ToString(),
+            FileName = file.FileName,
+            InvoiceFileName = invoiceFileName,
+            EmbeddedFonts = embeddedFonts,
+            AcceptedWarnings = accepted,
+        };
 
     // An exit customs office typed in for a destination that has none yet is the answer for that country from now on (as in the
     // previous solution). A country that has an office configured is never changed this way: the entry is then a one-time exception.

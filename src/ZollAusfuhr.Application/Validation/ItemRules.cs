@@ -130,6 +130,13 @@ internal static class ItemRules
             return;
         }
 
+        // A negative line would lower the checked sum but drop out of the declaration; it does not occur and is refused.
+        if (row.Value.Amount < 0m)
+        {
+            findings.Add(InvoiceIssues.ValueNegative, index, field, position);
+            return;
+        }
+
         var main = MainPosition(position);
         var parent = invoice.Items.FirstOrDefault(other =>
             !ReferenceEquals(other, row) && other.Value is { Amount: > 0m } && MainPosition(other.Position) == main);

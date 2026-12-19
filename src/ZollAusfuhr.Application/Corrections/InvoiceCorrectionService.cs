@@ -106,7 +106,7 @@ public sealed class InvoiceCorrectionService(IPdfCorrectionEngine engine)
                 {
                     Packages = input.Packages,
                     Repacked = input.Repacked,
-                    LoadCarriers = input.LoadCarriers,
+                    LoadCarriers = input.LoadCarriers ?? 0,
                     Converter = preparation.Check.Converter,
                     WriteDeclarationTotals = index == group[^1],
                 };

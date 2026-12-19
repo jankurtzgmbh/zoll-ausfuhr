@@ -41,8 +41,8 @@ public sealed class InvoiceValidatorTests
         var codes = typeof(InvoiceIssues).GetFields().Select(field => ((IssueDefinition)field.GetValue(null)!).Code).ToList();
         var tested = typeof(InvoiceValidatorTests).GetMethods().Select(method => method.Name).ToList();
 
-        codes.Count.ShouldBe(44);
-        codes.Distinct().Count().ShouldBe(44);
+        codes.Count.ShouldBe(45);
+        codes.Distinct().Count().ShouldBe(45);
         foreach (var code in codes)
         {
             tested.ShouldContain(name => name.StartsWith(code, StringComparison.Ordinal), code);
@@ -118,6 +118,17 @@ public sealed class InvoiceValidatorTests
     [Fact] public void INV022DescriptionMissing() => Raises("INV022", WithItem(Item() with { Description = string.Empty }));
 
     [Fact] public void INV023ValueMissing() => Raises("INV023", WithItem(Item() with { Value = null }, valueTotal: 0m));
+
+    [Fact]
+    public void INV045ValueNegative()
+    {
+        var invoice = Invoice() with { Items = [Item("1"), Item("1-1", -20m)], TotalValue = Money.Euro(80m) };
+
+        var result = Check(invoice);
+
+        Issue(result, "INV045").Severity.ShouldBe(Severity.Error);
+        result.Issues.ShouldNotContain(issue => issue.Code == "INV024");
+    }
 
     [Fact]
     public void INV024ZeroValueLineBelongsToTheMainItem()
@@ -327,11 +338,29 @@ public sealed class InvoiceValidatorTests
     public void INV040TooManyItems()
     {
         var global = Global with { Limits = Global.Limits with { MaxDeclarationItems = 1 } };
-        var invoice = Invoice() with { Items = [Item("1"), Item("2")], TotalValue = Money.Euro(200m), TotalNetMass = Mass.TryCreate(20m).Value, TotalGrossMass = Mass.TryCreate(24m).Value };
+        var invoice = Invoice() with
+        {
+            Items = [Item("1"), Item("2") with { HsCode = HsCode.TryCreate("94016900").Value }],
+            TotalValue = Money.Euro(200m),
+            TotalNetMass = Mass.TryCreate(20m).Value,
+            TotalGrossMass = Mass.TryCreate(24m).Value,
+        };
 
         var result = InvoiceValidator.Validate(Document(Extracted(invoice)), Tenant(), global);
 
         Issue(result, "INV040");
+    }
+
+    [Fact]
+    public void LinesThatBecomeOneCustomsItemCountOnceForTheItemLimit()
+    {
+        // Two lines with the same commodity code, origin and federal state are one item of the declaration.
+        var global = Global with { Limits = Global.Limits with { MaxDeclarationItems = 1 } };
+        var invoice = Invoice() with { Items = [Item("1"), Item("2")], TotalValue = Money.Euro(200m), TotalNetMass = Mass.TryCreate(20m).Value, TotalGrossMass = Mass.TryCreate(24m).Value };
+
+        var result = InvoiceValidator.Validate(Document(Extracted(invoice)), Tenant(), global);
+
+        result.Issues.ShouldNotContain(issue => issue.Code == "INV040");
     }
 
     [Fact]
@@ -512,11 +541,23 @@ public sealed class InvoiceValidatorTests
     public void ManualEntriesThatAreEmptyCoverNothing()
     {
         var invoice = Invoice() with { DeliveryAddress = Address("JP"), GrossMassIncludingLoadCarriers = null, Packages = null };
-        var manual = new ManualEntries { ExitCustomsOffice = " ", Packages = 0, LoadCarriers = 0 };
+        var manual = new ManualEntries { ExitCustomsOffice = " ", Packages = 0, LoadCarriers = null };
 
         var result = InvoiceValidator.Validate(Document(Extracted(invoice)), Tenant(), Global, ItemMemory.Empty, manual);
 
         result.Issues.Where(issue => issue.Severity == Severity.Error).Select(issue => issue.Code).ShouldBe(["INV009", "INV013", "INV015"], ignoreOrder: true);
+    }
+
+    [Fact]
+    public void ZeroLoadCarriersGivenByHandMeanLoosePackages()
+    {
+        // "Colli lose": 0 load carriers is an answer, not a missing one; the gross mass of the goods counts.
+        var invoice = Invoice() with { GrossMassIncludingLoadCarriers = null };
+        var manual = new ManualEntries { LoadCarriers = 0 };
+
+        var result = InvoiceValidator.Validate(Document(Extracted(invoice)), Tenant(), Global, ItemMemory.Empty, manual);
+
+        result.Issues.ShouldNotContain(issue => issue.Code == "INV013");
     }
 
     [Fact]

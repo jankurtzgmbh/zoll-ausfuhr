@@ -64,7 +64,7 @@
   <data name="Option_Date" xml:space="preserve"><value>Gestellungsdatum (JJJJ-MM-TT); ohne Angabe der nächste Arbeitstag nach Annahmeschluss. Ein Datum in der Vergangenheit ist ein Fehler, ein Tag ohne Arbeitstag oder weit voraus eine Warnung.</value></data>
   <data name="Option_Packages" xml:space="preserve"><value>Anzahl Colli; ohne Angabe die Summe der gedruckten Colli der Rechnungen.</value></data>
   <data name="Option_Repacked" xml:space="preserve"><value>Die Ware wurde umverpackt.</value></data>
-  <data name="Option_LoadCarriers" xml:space="preserve"><value>Anzahl Ladungsträger (Paletten); sie erhöhen die Rohmasse, wenn die Rechnung sie nicht schon enthält.</value></data>
+  <data name="Option_LoadCarriers" xml:space="preserve"><value>Anzahl Ladungsträger (Paletten); sie erhöhen die Rohmasse, wenn die Rechnung sie nicht schon enthält. 0 heißt Colli lose ohne Ladungsträger (z. B. Paketversand): dann gilt die Rohmasse der Ware.</value></data>
   <data name="Option_GoodsLocation" xml:space="preserve"><value>Name des Warenorts; ohne Angabe der Standard-Warenort des Mandanten.</value></data>
   <data name="Option_ExitCustomsOffice" xml:space="preserve"><value>Ausgangszollstelle; ersetzt die Einstellung des Bestimmungslandes (nur für ein Land ohne Einstellung).</value></data>
   <data name="Option_AcceptWarnings" xml:space="preserve"><value>Warnungen bewusst akzeptieren; ohne diese Angabe wird eine Anmeldung mit Warnungen nicht exportiert.</value></data>

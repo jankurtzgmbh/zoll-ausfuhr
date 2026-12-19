@@ -116,7 +116,7 @@ When a user corrects an extracted value repeatedly at the same place, the applic
 - **Freight items**: items matching the tenant's freight pattern are not customs items; their value is summed as freight and counts towards the invoice value. Check: items + freight = invoice total (tolerance from tenant).
 - **Several invoices per PDF**: all invoice numbers are listed as documents (N380) on item 1; delivery note numbers are collected.
 - **Origin**: country name → ISO code (normalised: ä→ae, ö→oe, ü→ue, ß→ss; ordinal comparison). `DE/06` = Germany + federal state. When a preference statement applies to the declaration: non-EU origin → warning unless the item is marked non-preferential, and preferential mark with non-EU origin → warning. Without a preference statement neither warning is raised (behaviour of the previous solution). The preference mark column (`EU`/`NU`) is never read as origin.
-- **Weights**: weight totals are only recalculated when the document shows zero. Gross mass incl. load carriers = gross weight + load carriers × configured weight, unless present in the document.
+- **Weights**: weight totals are only recalculated when the document shows zero. Gross mass incl. load carriers = gross weight + load carriers × configured weight, unless present in the document. 0 load carriers given by hand means "Colli lose" (for example a parcel shipment): the gross weight of the goods counts.
 - **Destination**: EU member state → error (no export declaration). Unknown country → ask for exit customs office and store it.
 - **Item memory**: HS code and origin are remembered per item number and tenant and proposed when missing.
 

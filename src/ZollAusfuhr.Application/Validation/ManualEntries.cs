@@ -15,8 +15,11 @@ public sealed record ManualEntries
     /// <summary>Gets the number of packages; it makes up for packages missing on the invoice.</summary>
     public int? Packages { get; init; }
 
-    /// <summary>Gets the number of load carriers; a number above zero makes up for the gross mass with load carriers missing on the invoice.</summary>
-    public int LoadCarriers { get; init; }
+    /// <summary>
+    /// Gets the number of load carriers, or <see langword="null"/> if none was given. A number makes up for the gross mass with load carriers
+    /// missing on the invoice; 0 means loose packages without load carriers (e.g. parcels), so the gross mass of the goods counts.
+    /// </summary>
+    public int? LoadCarriers { get; init; }
 
     /// <summary>Gets a value indicating whether an exit customs office was given.</summary>
     public bool HasExitCustomsOffice => !string.IsNullOrWhiteSpace(ExitCustomsOffice);
@@ -24,6 +27,6 @@ public sealed record ManualEntries
     /// <summary>Gets a value indicating whether a positive number of packages was given.</summary>
     public bool HasPackages => Packages is > 0;
 
-    /// <summary>Gets a value indicating whether load carriers were given.</summary>
-    public bool HasLoadCarriers => LoadCarriers > 0;
+    /// <summary>Gets a value indicating whether the number of load carriers was given, 0 (loose packages) included.</summary>
+    public bool HasLoadCarriers => LoadCarriers is >= 0;
 }

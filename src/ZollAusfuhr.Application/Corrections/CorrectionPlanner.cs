@@ -61,8 +61,11 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
         return new CorrectionPlan(context.Steps, context.Issues);
     }
 
+    /// <summary>Rounds a printed value to two decimals, half away from zero; the check of the corrected invoice uses the same rule.</summary>
+    internal static decimal Printed(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+
     private static string Number(decimal value, DecimalSeparator separator) =>
-        value.ToString("N2", CultureInfo.GetCultureInfo(separator == DecimalSeparator.Comma ? "de-DE" : "en-US"));
+        Printed(value).ToString("N2", CultureInfo.GetCultureInfo(separator == DecimalSeparator.Comma ? "de-DE" : "en-US"));
 
     private static string Normalize(string text) =>
         string.Concat(text.Where(character => !char.IsWhiteSpace(character))).ToLowerInvariant();
@@ -203,8 +206,7 @@ public sealed class CorrectionPlanner(ITextMeasurer measurer)
         var printed = context.Target.Sources.Where(source => source.Field == InvoiceFieldNames.PreferenceStatement).ToList();
         // The limit is in euros: the value in the invoice currency is converted like in the check; without a rate the value is unknown.
         var value = TotalsRules.ValueInEuro(new Declaration([], context.Declaration), context.Input.Converter);
-        var threshold = context.Tenant.Preference.ValueThresholdEur;
-        if (mode == PreferenceMode.WithoutAuthorisation && threshold is > 0m && value > threshold)
+        if (PreferenceRules.AboveThreshold(mode, value, context.Tenant))
         {
             // Above the threshold a movement certificate replaces the statement (specification 8).
             if (printed.Count > 0)

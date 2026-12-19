@@ -11,7 +11,4 @@ public sealed record ExtractionSettings(GlobalSettings Global)
     /// empty means that the invoice has no freight rows.
     /// </summary>
     public string FreightItemPattern { get; init; } = string.Empty;
-
-    /// <summary>Gets the currency used when an item row shows none.</summary>
-    public string DefaultCurrency { get; init; } = "EUR";
 }

@@ -101,4 +101,4 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Mess
 
 /// <summary>What the user gave on the command line for an export.</summary>
 internal sealed record ExportOptions(
-    string? Date, int? Packages, bool Repacked, int LoadCarriers, string? GoodsLocation, string? ExitCustomsOffice, bool AcceptWarnings);
+    string? Date, int? Packages, bool Repacked, int? LoadCarriers, string? GoodsLocation, string? ExitCustomsOffice, bool AcceptWarnings);
