@@ -187,7 +187,7 @@ Fill the official EUR.1 form from invoice data (exporter, consignee, countries, 
 
 - Entries: gross mass incl. load carriers, packages (`Colli: {0} Col.` / repacked variant, texts from tenant), recalculated weight totals (only if zero), preference statement (replace or add).
 - Remove original text at the affected positions by editing the content stream; write new text in the page font. Missing glyphs (subset fonts) are filled with an embedded fallback font.
-- Library: PDFsharp 6 (MIT). Content stream editing is the main technical risk → prototype first.
+- Library: own narrow writer on PdfPig (ADR 0007, `docs/pdf-writer.md`); original text is taken out of the content stream, changes are appended as an incremental update.
 - Verification: re-read the corrected file and compare values; structural validation.
 
 ## 10. Users, rights, logging
