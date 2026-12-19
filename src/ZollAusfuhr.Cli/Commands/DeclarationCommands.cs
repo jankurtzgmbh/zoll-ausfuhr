@@ -1,6 +1,7 @@
 using System.Globalization;
 using ZollAusfuhr.Application.Declarations;
 using ZollAusfuhr.Application.Messages;
+using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Cli.Resources;
 using ZollAusfuhr.Domain.ValueObjects;
@@ -8,7 +9,7 @@ using ZollAusfuhr.Domain.ValueObjects;
 namespace ZollAusfuhr.Cli.Commands;
 
 /// <summary>Implements the <c>declaration</c> commands. Returns exit codes; writes German text.</summary>
-internal sealed class DeclarationCommands(DeclarationExportService service, MessageCatalog messages, CliConsole console)
+internal sealed class DeclarationCommands(DeclarationExportService service, OpenExportService openExports, MessageCatalog messages, CliConsole console)
 {
     public async Task<int> ExportAsync(string path, string tenant, ExportOptions options, CancellationToken cancellationToken)
     {
@@ -29,6 +30,14 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Mess
         if (!result.IsSuccess)
         {
             await ErrorAsync(messages.Format(result.Error!)).ConfigureAwait(false);
+
+            // Files that could not be removed after a failed write may include a published declaration file: the export stays open.
+            if (result.Error!.MessageKey == ExportMessageKeys.RollbackFailed)
+            {
+                await ErrorAsync(CliText.Get("Output_ExportDoNotRepeat")).ConfigureAwait(false);
+                return ExitCodes.PublishedIncomplete;
+            }
+
             return ExitCodes.ValidationErrors;
         }
 
@@ -70,13 +79,87 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Mess
             await OutAsync(CliText.Format("Output_ExitOfficeLearned", country)).ConfigureAwait(false);
         }
 
-        // The files are written, but the log or the memory is not up to date: say so and do not report plain success.
+        // The files are published, but the log or the memory is not up to date: say so, and that the export must not be repeated.
         foreach (var error in outcome.FollowUpErrors)
         {
             await ErrorAsync(CliText.Format("Output_ExportFollowUp", messages.Format(error))).ConfigureAwait(false);
         }
 
-        return outcome.FollowUpErrors.Count == 0 ? ExitCodes.Ok : ExitCodes.ValidationErrors;
+        if (outcome.FollowUpErrors.Count == 0)
+        {
+            return ExitCodes.Ok;
+        }
+
+        await ErrorAsync(CliText.Get("Output_ExportDoNotRepeat")).ConfigureAwait(false);
+        return ExitCodes.PublishedIncomplete;
+    }
+
+    /// <summary>
+    /// Without an invoice number lists the open exports of the tenant; with one clears them, saying whether the customs software has
+    /// the declaration (exactly one of <paramref name="imported"/> and <paramref name="notImported"/>).
+    /// </summary>
+    public async Task<int> ResolveAsync(string tenant, string? invoice, bool imported, bool notImported, CancellationToken cancellationToken)
+    {
+        var tenantId = TenantId.TryCreate(tenant);
+        if (!tenantId.IsSuccess)
+        {
+            await ErrorAsync(messages.Format(tenantId.Error!)).ConfigureAwait(false);
+            return ExitCodes.Usage;
+        }
+
+        if (string.IsNullOrWhiteSpace(invoice))
+        {
+            if (imported || notImported)
+            {
+                await ErrorAsync(CliText.Get("Error_ResolveNeedsInvoice")).ConfigureAwait(false);
+                return ExitCodes.Usage;
+            }
+
+            var listed = await openExports.ListAsync(tenantId.Value, cancellationToken).ConfigureAwait(false);
+            if (!listed.IsSuccess)
+            {
+                await ErrorAsync(messages.Format(listed.Error!)).ConfigureAwait(false);
+                return ExitCodes.ValidationErrors;
+            }
+
+            if (listed.Value.Count == 0)
+            {
+                await OutAsync(CliText.Get("Output_NoOpenExports")).ConfigureAwait(false);
+            }
+
+            foreach (var open in listed.Value)
+            {
+                var entry = open.Entry;
+                await OutAsync(CliText.Format(
+                    open.FileWaiting ? "Output_OpenExportWaiting" : "Output_OpenExport",
+                    string.Join(", ", entry.InvoiceNumbers),
+                    entry.Timestamp.DateTime,
+                    entry.User,
+                    entry.FileName)).ConfigureAwait(false);
+            }
+
+            return ExitCodes.Ok;
+        }
+
+        if (imported == notImported)
+        {
+            await ErrorAsync(CliText.Get("Error_ResolveNeedsAnswer")).ConfigureAwait(false);
+            return ExitCodes.Usage;
+        }
+
+        var result = await openExports.ResolveAsync(tenantId.Value, invoice, imported, cancellationToken).ConfigureAwait(false);
+        if (!result.IsSuccess)
+        {
+            await ErrorAsync(messages.Format(result.Error!)).ConfigureAwait(false);
+            return ExitCodes.ValidationErrors;
+        }
+
+        foreach (var entry in result.Value)
+        {
+            await OutAsync(CliText.Format(imported ? "Output_ResolvedImported" : "Output_ResolvedNotImported", string.Join(", ", entry.InvoiceNumbers), entry.FileName)).ConfigureAwait(false);
+        }
+
+        return ExitCodes.Ok;
     }
 
     /// <summary>Corrects the invoice file only: no declaration file, no export log entry, no learning.</summary>

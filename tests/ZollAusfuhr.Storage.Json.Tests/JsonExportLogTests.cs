@@ -44,6 +44,35 @@ public sealed class JsonExportLogTests : IDisposable
     }
 
     [Fact]
+    public async Task StateAndExportIdentifierAreKeptAndLinesWithoutThemArePublished()
+    {
+        var log = Log();
+        await log.AppendAsync(Muster, Entry("R-1", "Müller") with { Status = ExportLogStatus.Started, OperationId = "op1" }, CancellationToken.None);
+        await log.AppendAsync(Muster, Entry("R-1", "Müller") with { Status = ExportLogStatus.ResolvedNotImported, OperationId = "op1" }, CancellationToken.None);
+        await File.AppendAllTextAsync(LogPath, File.ReadAllLines(LogPath)[0].Replace(",\"status\":\"started\",\"operationId\":\"op1\"", string.Empty, StringComparison.Ordinal) + "\n", TestContext.Current.CancellationToken);
+
+        var lines = await File.ReadAllLinesAsync(LogPath, TestContext.Current.CancellationToken);
+        lines[0].ShouldContain("\"status\":\"started\"");
+        lines[1].ShouldContain("\"status\":\"resolvedNotImported\"");
+        lines[2].ShouldNotContain("status");
+        var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value.Entries;
+        read.Select(entry => entry.Status).ShouldBe([ExportLogStatus.Started, ExportLogStatus.ResolvedNotImported, ExportLogStatus.Published]);
+        read.Select(entry => entry.OperationId).ShouldBe(["op1", "op1", ""]);
+    }
+
+    [Fact]
+    public async Task AnUnknownStateIsDamage()
+    {
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(LogPath)!);
+        var log = Log();
+        await log.AppendAsync(Muster, Entry("R-1", "Müller"), CancellationToken.None);
+        var line = File.ReadAllLines(LogPath)[0].Replace("\"status\":\"published\"", "\"status\":\"maybe\"", StringComparison.Ordinal);
+        await File.WriteAllTextAsync(LogPath, line + "\n" + line + "\n", TestContext.Current.CancellationToken);
+
+        (await log.ReadAsync(Muster, CancellationToken.None)).IsSuccess.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task TheInvoiceFileNameIsKeptAndEntriesWithoutOneStillRead()
     {
         var log = Log();

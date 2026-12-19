@@ -26,6 +26,16 @@ public interface IDeclarationFileStore
     /// <returns>The full paths in the order of <paramref name="files"/>, or an error.</returns>
     Task<Result<IReadOnlyList<string>>> SaveAllNewAsync(IReadOnlyList<NewFile> files, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Tells whether a file of that name is in the folder, for example a declaration file that the customs software has not picked
+    /// up yet. A folder or name that cannot be used counts as no file.
+    /// </summary>
+    /// <param name="folderPattern">The folder; <c>%DOCUMENTS%</c> and <c>%TENANT%</c> are replaced.</param>
+    /// <param name="tenantId">The tenant code for <c>%TENANT%</c>.</param>
+    /// <param name="fileName">The file name without a folder.</param>
+    /// <returns><see langword="true"/> if the file exists.</returns>
+    bool Exists(string folderPattern, string tenantId, string fileName);
+
     /// <summary>Removes a file written by <see cref="SaveNewAsync"/>; used to undo a partly written export.</summary>
     /// <param name="path">The full path returned by <see cref="SaveNewAsync"/>.</param>
     void Remove(string path);

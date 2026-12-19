@@ -76,6 +76,18 @@
   <data name="Output_ExportBlocked" xml:space="preserve"><value>Nicht exportiert: Es fehlen Angaben oder es gibt Fehler. Es wurde nichts geschrieben.</value></data>
   <data name="Output_ExportWarnings" xml:space="preserve"><value>Nicht exportiert: Es gibt Warnungen. Prüfen Sie sie und wiederholen Sie den Export mit --accept-warnings, wenn Sie sie bewusst akzeptieren. Es wurde nichts geschrieben.</value></data>
   <data name="Output_ExportFollowUp" xml:space="preserve"><value>Achtung: {0}</value></data>
+  <data name="Output_ExportDoNotRepeat" xml:space="preserve"><value>Die Importdatei kann schon bei Z-ATLAS sein. Bitte den Export NICHT wiederholen; prüfen Sie in Z-ATLAS, ob die Anmeldung vorhanden ist, und klären Sie offene Exporte mit „declaration resolve“.</value></data>
+  <data name="Output_NoOpenExports" xml:space="preserve"><value>Keine offenen Exporte.</value></data>
+  <data name="Output_OpenExport" xml:space="preserve"><value>Offen: Rechnung {0}, begonnen am {1:dd.MM.yyyy HH:mm} von {2}, Importdatei „{3}“ (nicht mehr im Importordner, in Z-ATLAS prüfen)</value></data>
+  <data name="Output_OpenExportWaiting" xml:space="preserve"><value>Offen: Rechnung {0}, begonnen am {1:dd.MM.yyyy HH:mm} von {2}, Importdatei „{3}“ (liegt noch im Importordner, ist bereitgestellt)</value></data>
+  <data name="Output_ResolvedImported" xml:space="preserve"><value>Geklärt: Rechnung {0} ist in Z-ATLAS angemeldet (Importdatei „{1}“). Ein erneuter Export wird als Doppelexport gewarnt.</value></data>
+  <data name="Output_ResolvedNotImported" xml:space="preserve"><value>Geklärt: Rechnung {0} ist nicht in Z-ATLAS angemeldet (Importdatei „{1}“). Sie kann neu exportiert werden.</value></data>
+  <data name="Error_ResolveNeedsInvoice" xml:space="preserve"><value>--imported und --not-imported gelten für eine Rechnung: bitte mit --invoice angeben.</value></data>
+  <data name="Error_ResolveNeedsAnswer" xml:space="preserve"><value>Bitte genau eine Antwort angeben: --imported (Z-ATLAS hat die Anmeldung) oder --not-imported (Z-ATLAS hat sie nicht).</value></data>
+  <data name="Command_DeclarationResolve" xml:space="preserve"><value>Offene Exporte anzeigen (ohne --invoice) oder einen offenen Export einer Rechnung klären, nachdem in Z-ATLAS nachgesehen wurde.</value></data>
+  <data name="Option_ResolveInvoice" xml:space="preserve"><value>Rechnungsnummer des offenen Exports.</value></data>
+  <data name="Option_ResolveImported" xml:space="preserve"><value>Z-ATLAS hat die Anmeldung: die Rechnung gilt als exportiert.</value></data>
+  <data name="Option_ResolveNotImported" xml:space="preserve"><value>Z-ATLAS hat die Anmeldung nicht: die Rechnung kann neu exportiert werden.</value></data>
   <data name="Output_ExitOfficeLearned" xml:space="preserve"><value>Ausgangszollstelle für {0} gemerkt: Sie ist künftig die Vorgabe für dieses Land.</value></data>
   <data name="Command_InvoiceCorrect" xml:space="preserve"><value>Eine Handelsrechnung (PDF) wie beim Export korrigieren und nur die korrigierte Rechnung in den Rechnungsordner des Mandanten schreiben. Es entstehen keine Importdatei, kein Protokolleintrag und keine Lerneinträge; für den Parallelbetrieb mit einer anderen Anmeldelösung.</value></data>
   <data name="Option_CorrectDate" xml:space="preserve"><value>Gestellungsdatum (JJJJ-MM-TT); es legt nur den Zollkurs fest und wird nicht auf Vergangenheit oder Arbeitstag geprüft. Ohne Angabe der nächste Arbeitstag nach Annahmeschluss.</value></data>

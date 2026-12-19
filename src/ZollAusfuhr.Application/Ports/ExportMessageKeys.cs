@@ -45,6 +45,12 @@ public static class ExportMessageKeys
     /// <summary>The file name cannot be used on Windows (device name, trailing dot or space, ...). Argument: file name.</summary>
     public const string FileNameInvalid = "Export_FileNameInvalid";
 
+    /// <summary>The export cannot be entered in the export log as begun; nothing was published. Argument: tenant.</summary>
+    public const string LogNotStarted = "Export_LogNotStarted";
+
+    /// <summary>No open export of the invoice is in the export log. Arguments: invoice number, tenant.</summary>
+    public const string NoOpenExport = "Export_NoOpenExport";
+
     /// <summary>The files were written, but the entry in the export log was not. Argument: file name.</summary>
     public const string LogNotWritten = "Export_LogNotWritten";
 

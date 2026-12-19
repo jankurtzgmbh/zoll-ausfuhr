@@ -188,6 +188,16 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
     }
 
     /// <inheritdoc/>
+    public bool Exists(string folderPattern, string tenantId, string fileName)
+    {
+        ArgumentNullException.ThrowIfNull(folderPattern);
+        ArgumentNullException.ThrowIfNull(tenantId);
+        ArgumentNullException.ThrowIfNull(fileName);
+        var resolved = Resolve(new NewFile(folderPattern, tenantId, fileName, []));
+        return resolved.IsSuccess && File.Exists(resolved.Value.Target);
+    }
+
+    /// <inheritdoc/>
     public void Remove(string path)
     {
         ArgumentNullException.ThrowIfNull(path);

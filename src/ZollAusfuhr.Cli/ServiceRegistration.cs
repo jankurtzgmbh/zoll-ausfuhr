@@ -49,6 +49,7 @@ internal static class ServiceRegistration
         services.AddSingleton<InvoiceCorrectionService>();
         services.AddSingleton<PresentationDateService>();
         services.AddSingleton<DeclarationExportService>();
+        services.AddSingleton<OpenExportService>();
         services.AddSingleton<DeclarationReplayService>();
         services.AddSingleton<MessageCatalog>();
         return services;

@@ -48,6 +48,9 @@ public sealed record ExportLogEntry
     /// <summary>Gets the fonts in which the corrected invoice shows new text, e.g. <c>Arial-BoldMT (installed)</c>, <c>NotoSans-Regular (bundled)</c> or <c>Arial-BoldMT (invoice)</c> (the font of the invoice itself); empty if no text was inserted or in entries made before the font was logged.</summary>
     public IReadOnlyList<string> EmbeddedFonts { get; init; } = [];
 
+    /// <summary>Gets the name of the archive copy of the declaration file (without folder); empty in lines written before publishing and in entries made before the copy was logged.</summary>
+    public string ArchiveFileName { get; init; } = string.Empty;
+
     /// <summary>Gets the day whose customs exchange rate was used; <see langword="null"/> if no foreign currency was converted (and in entries made before the rate was logged).</summary>
     public DateOnly? RateDay { get; init; }
 
@@ -56,4 +59,13 @@ public sealed record ExportLogEntry
 
     /// <summary>Gets the codes of the warnings that the user accepted on purpose.</summary>
     public IReadOnlyList<string> AcceptedWarnings { get; init; } = [];
+
+    /// <summary>Gets what the line says about the declaration; lines written before the state was logged are <see cref="ExportLogStatus.Published"/>.</summary>
+    public ExportLogStatus Status { get; init; } = ExportLogStatus.Published;
+
+    /// <summary>
+    /// Gets the identifier of the export that wrote the line; all lines of one export share it, and with <see cref="FileName"/> it names
+    /// one declaration of the export. Empty in lines written before the state was logged.
+    /// </summary>
+    public string OperationId { get; init; } = string.Empty;
 }

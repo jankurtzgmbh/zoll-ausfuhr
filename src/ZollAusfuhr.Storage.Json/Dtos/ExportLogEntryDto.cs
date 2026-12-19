@@ -31,11 +31,17 @@ internal sealed record ExportLogEntryDto
 
     public List<string>? EmbeddedFonts { get; init; }
 
+    public string? ArchiveFileName { get; init; }
+
     public string? RateDay { get; init; }
 
     public List<ExportLogRateDto>? Rates { get; init; }
 
     public List<string>? AcceptedWarnings { get; init; }
+
+    public string? Status { get; init; }
+
+    public string? OperationId { get; init; }
 }
 
 /// <summary>A customs exchange rate in a line of the export log.</summary>
