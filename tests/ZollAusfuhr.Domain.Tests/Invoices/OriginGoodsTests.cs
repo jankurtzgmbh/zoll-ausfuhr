@@ -12,13 +12,14 @@ public sealed class OriginGoodsTests
 
     [Theory]
     [InlineData("DE", PreferenceMark.Preferential, true)]
-    [InlineData("SI", PreferenceMark.Unspecified, true)]
-    [InlineData(null, PreferenceMark.Unspecified, true)]
+    [InlineData("SI", PreferenceMark.Unspecified, false)]
+    [InlineData(null, PreferenceMark.Preferential, true)]
+    [InlineData(null, PreferenceMark.Unspecified, false)]
     [InlineData("DE", PreferenceMark.NonPreferential, false)]
     [InlineData("CN", PreferenceMark.NonPreferential, false)]
     [InlineData("CN", PreferenceMark.Unspecified, false)]
     [InlineData("CN", PreferenceMark.Preferential, false)]
-    public void OnlyGoodsOfEuOriginThatAreNotMarkedNonPreferentialAreOriginating(string? origin, PreferenceMark mark, bool expected)
+    public void OnlyGoodsMarkedPreferentialAndNotOfNonEuOriginAreOriginating(string? origin, PreferenceMark mark, bool expected)
     {
         var item = new LineItem
         {

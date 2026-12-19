@@ -339,7 +339,8 @@ public sealed class CorrectionPlannerTests
         Plan(Invoice().Totals(240), tenant, Nothing, invoice => Marked(invoice, ZollAusfuhr.Domain.Invoices.PreferenceMark.Preferential, "DE"))
             .Steps.ShouldHaveSingleItem().Kind.ShouldBe(CorrectionKind.RemoveStatement);
 
-        // ... but not if it is marked non-preferential or comes from outside the EU: the statement stays.
+        // ... but not if it is marked non-preferential, has no mark or comes from outside the EU: the statement stays.
+        Plan(Invoice().Totals(240), tenant, Nothing, invoice => Marked(invoice, ZollAusfuhr.Domain.Invoices.PreferenceMark.Unspecified, "DE")).Steps.ShouldBeEmpty();
         Plan(Invoice().Totals(240), tenant, Nothing, invoice => Marked(invoice, ZollAusfuhr.Domain.Invoices.PreferenceMark.NonPreferential, "DE")).Steps.ShouldBeEmpty();
         Plan(Invoice().Totals(240), tenant, Nothing, invoice => Marked(invoice, ZollAusfuhr.Domain.Invoices.PreferenceMark.Preferential, "CN")).Steps.ShouldBeEmpty();
     }

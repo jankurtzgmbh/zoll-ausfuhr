@@ -189,7 +189,7 @@ public sealed class InvoiceValidatorTests
     [Fact]
     public void INV032NonEuOriginWithoutMark()
     {
-        Raises("INV032", WithItem(Item() with { Origin = CountryCode.TryCreate("ID").Value, FederalStateOfOrigin = null }), tenant: WithPreference());
+        Raises("INV032", WithItem(Item() with { Origin = CountryCode.TryCreate("ID").Value, FederalStateOfOrigin = null, PreferenceMark = PreferenceMark.Unspecified }), tenant: WithPreference());
     }
 
     [Fact]
@@ -222,7 +222,7 @@ public sealed class InvoiceValidatorTests
     [Fact]
     public void APrintedStatementMakesThePreferenceWarningsApplyEvenWithoutConfiguredMode()
     {
-        var item = Item() with { Origin = CountryCode.TryCreate("ID").Value, FederalStateOfOrigin = null };
+        var item = Item() with { Origin = CountryCode.TryCreate("ID").Value, FederalStateOfOrigin = null, PreferenceMark = PreferenceMark.Unspecified };
 
         var result = Check(Document(Extracted(WithItem(item), "statement")), Tenant());
 
