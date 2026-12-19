@@ -25,7 +25,7 @@ public sealed class PdfTextReader(PdfReaderOptions options, TimeProvider timePro
 
         // PdfPig cannot be cancelled. On timeout the caller gets an error at once; the abandoned parser thread
         // ends on its own and holds no file handle, because it works on the bytes in memory.
-        var parsing = Task.Run(() => Parse(content.Value, name, cancellationToken), cancellationToken);
+        var parsing = Task.Run(() => Read(content.Value, name, cancellationToken), cancellationToken);
         try
         {
             return await parsing.WaitAsync(options.Timeout, timeProvider, cancellationToken).ConfigureAwait(false);
@@ -64,7 +64,8 @@ public sealed class PdfTextReader(PdfReaderOptions options, TimeProvider timePro
         }
     }
 
-    private Result<DocumentText> Parse(byte[] content, string name, CancellationToken cancellationToken)
+    /// <summary>Reads the text of a document held in memory (no timeout; the caller has limited its size). A bad file ends in an error result.</summary>
+    internal Result<DocumentText> Read(byte[] content, string name, CancellationToken cancellationToken)
     {
         try
         {

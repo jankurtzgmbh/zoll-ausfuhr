@@ -25,6 +25,27 @@ A `TextInsertion` names the place (left edge, baseline), the text, the font size
 
 `PdfTextMeasurer` measures with the same choice of font, so the planner wraps a statement exactly as the writer sets it.
 
+## How the result is verified
+
+`PdfCorrectionWriter.Apply` hands every corrected file to `CorrectedPdfVerifier.Verify` (`src/ZollAusfuhr.Pdf/Verification`) before it returns it. The step 8 check above is done by the writer itself on the letters of the changed pages; the verifier looks at the file as a whole and shares no code with the writer. It can also be used on any pair of original and corrected file.
+
+**Structure** (`UpdateStructureCheck`, reads the appended part by itself and does not use `IncrementalUpdate`):
+
+1. The corrected file starts with the original bytes, unchanged, and is longer.
+2. It ends with `%%EOF`; the last `startxref` names a cross-reference section inside the appended part, a table (fixed 20-byte entries) or a stream (`/W`, `/Index`).
+3. The section's `/Prev` is the `startxref` of the original, `/Root` is the original catalog, `/Size` is at least the size of the original and above every object of the update.
+4. Every entry lists a new object once and points exactly to its `n g obj` header. An object of the original may only be replaced if it is a page that the plan changes; at least one such page is replaced.
+5. Every reference in the new objects stays below `/Size`.
+6. If the original opens in PdfPig's strict mode (no repair of wrong offsets), the corrected file must open that way too, and every object of the update and everything it refers to must read as something other than `null`. A sloppy original (some programs write them) is not asked for more than it has.
+
+**Text** (`CorrectionOutcomeCheck` in Application, on `DocumentText` of both files):
+
+1. Same number of pages.
+2. Every new text is read at its place (the first words from the planned left edge on that line spell it); every removed text is no longer read at its place, unless the plan writes it there again.
+3. Every line the plan does not touch (not within 3.5 pt of a changed baseline, the reader's line tolerance plus a margin) reads as in the original, and no new line appears elsewhere.
+
+Anything else ends in `Document_CorrectionCheckFailed` with the findings as detail (`PdfWriterFuzzTests` and `CorrectedPdfVerifierTests` show examples). The verifier never throws on a damaged file.
+
 ## What is refused
 
 | Case | Result |
@@ -44,7 +65,7 @@ A refused invoice is not corrected; the declaration is not affected.
 
 ## Changing the writer
 
-- Tests: `tests/ZollAusfuhr.Pdf.Tests/Writing`. `ContentStreamEditorTests` checks with a fixed-width test font that every operator keeps all other glyphs in place; add a stream there for a new operator. `PdfTextWriterRemovalTests` removes every word of every sample invoice. `PdfTextWriterInsertionTests` writes text in the page font and in Noto Sans, checks that the measurer and the written text agree, and corrects every sample invoice as the planner plans it.
+- Tests: `tests/ZollAusfuhr.Pdf.Tests/Writing`. `ContentStreamEditorTests` checks with a fixed-width test font that every operator keeps all other glyphs in place; add a stream there for a new operator. `PdfTextWriterRemovalTests` removes every word of every sample invoice. `CorrectedPdfVerifierTests` corrects every sample and damages the result in single places (prefix, `startxref`, an offset, `/Prev`, `/Size`, the end marker); `PdfWriterFuzzTests` damages originals and corrections with seeded random mutations (flipped, cut, cleared, duplicated and removed bytes: 40 rounds per file in the build, set `Rounds` higher for a long run) and demands an error result or a verified file, never an exception. `PdfTextWriterInsertionTests` writes text in the page font and in Noto Sans, checks that the measurer and the written text agree, and corrects every sample invoice as the planner plans it.
 - Real invoices: the local reference test `RealInvoiceRemovalTests` removes every word of every PDF in `ZOLLAUSFUHR_REFERENCE_DATA` and its subfolders (see coding guidelines 7).
 - The look of new text on real invoices (font, size, place) can only be judged by eye: correct a few real invoices at the laptop and compare them with the output of 1.0.3.
 - Useful tools for a manual look: `qpdf --check corrected.pdf`, `pdftoppm -png` on original and corrected file.
