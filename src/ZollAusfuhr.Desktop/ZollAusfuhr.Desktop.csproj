@@ -2,8 +2,14 @@
   <PropertyGroup>
     <RootNamespace>ZollAusfuhr.Desktop</RootNamespace>
     <AssemblyName>ZollAusfuhr.Desktop</AssemblyName>
+    <OutputType>WinExe</OutputType>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <UseWindowsForms>true</UseWindowsForms>
+    <!-- docs/ui-guidelines.md 1 and 2: per-monitor DPI, Segoe UI 9 pt. Read by ApplicationConfiguration.Initialize(). -->
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <ApplicationUseCompatibleTextRendering>false</ApplicationUseCompatibleTextRendering>
+    <ApplicationDefaultFont>Segoe UI, 9pt</ApplicationDefaultFont>
   </PropertyGroup>
   <ItemGroup>
     <!-- The licence texts that go with the application: its own licence, the notices of third parties (PdfPig and Noto Sans come with ZollAusfuhr.Pdf). -->
@@ -13,9 +19,12 @@
     <None Include="..\..\MIT-LICENSES.txt" CopyToOutputDirectory="PreserveNewest" Link="licenses\MIT-LICENSES.txt" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\ZollAusfuhr.Application\ZollAusfuhr.Application.csproj" />
-    <ProjectReference Include="..\ZollAusfuhr.Pdf\ZollAusfuhr.Pdf.csproj" />
-    <ProjectReference Include="..\ZollAusfuhr.Export.ZAtlas\ZollAusfuhr.Export.ZAtlas.csproj" />
-    <ProjectReference Include="..\ZollAusfuhr.Storage.Json\ZollAusfuhr.Storage.Json.csproj" />
+    <!-- Forms only lay out what the presenters compute; the services come in through the shared composition (docs/ui-guidelines.md 7). -->
+    <ProjectReference Include="..\ZollAusfuhr.Desktop.Presentation\ZollAusfuhr.Desktop.Presentation.csproj" />
+    <ProjectReference Include="..\ZollAusfuhr.Composition\ZollAusfuhr.Composition.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ZollAusfuhr.Desktop.Tests" />
+    <InternalsVisibleTo Include="DesktopScreenshots" />
   </ItemGroup>
 </Project>

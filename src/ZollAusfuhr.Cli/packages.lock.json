@@ -302,7 +302,18 @@
       "zollausfuhr.application": {
         "type": "Project",
         "dependencies": {
-          "ZollAusfuhr.Domain": "[0.1.0, )"
+          "ZollAusfuhr.Domain": "[0.0.0-dev, )"
+        }
+      },
+      "zollausfuhr.composition": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.Hosting": "[10.0.16, )",
+          "ZollAusfuhr.Application": "[0.0.0-dev, )",
+          "ZollAusfuhr.Export.ZAtlas": "[0.0.0-dev, )",
+          "ZollAusfuhr.Pdf": "[0.0.0-dev, )",
+          "ZollAusfuhr.Rates.Zoll": "[0.0.0-dev, )",
+          "ZollAusfuhr.Storage.Json": "[0.0.0-dev, )"
         }
       },
       "zollausfuhr.domain": {
@@ -311,26 +322,26 @@
       "zollausfuhr.export.zatlas": {
         "type": "Project",
         "dependencies": {
-          "ZollAusfuhr.Application": "[0.1.0, )"
+          "ZollAusfuhr.Application": "[0.0.0-dev, )"
         }
       },
       "zollausfuhr.pdf": {
         "type": "Project",
         "dependencies": {
           "PdfPig": "[0.1.16, )",
-          "ZollAusfuhr.Application": "[0.1.0, )"
+          "ZollAusfuhr.Application": "[0.0.0-dev, )"
         }
       },
       "zollausfuhr.rates.zoll": {
         "type": "Project",
         "dependencies": {
-          "ZollAusfuhr.Application": "[0.1.0, )"
+          "ZollAusfuhr.Application": "[0.0.0-dev, )"
         }
       },
       "zollausfuhr.storage.json": {
         "type": "Project",
         "dependencies": {
-          "ZollAusfuhr.Application": "[0.1.0, )"
+          "ZollAusfuhr.Application": "[0.0.0-dev, )"
         }
       },
       "PdfPig": {

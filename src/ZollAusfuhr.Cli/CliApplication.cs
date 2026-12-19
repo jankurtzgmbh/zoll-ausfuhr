@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ZollAusfuhr.Cli.Commands;
 using ZollAusfuhr.Cli.Resources;
+using ZollAusfuhr.Composition;
 
 namespace ZollAusfuhr.Cli;
 

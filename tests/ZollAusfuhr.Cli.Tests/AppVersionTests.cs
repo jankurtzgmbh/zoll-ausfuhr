@@ -1,5 +1,6 @@
 using Shouldly;
 using Xunit;
+using ZollAusfuhr.Composition;
 
 namespace ZollAusfuhr.Cli.Tests;
 

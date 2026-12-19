@@ -209,12 +209,15 @@ src/
   ZollAusfuhr.Pdf/           text extraction, layout engine, rendering, correction
   ZollAusfuhr.Export.ZAtlas/ E_EXP_DAT writer + XSD
   ZollAusfuhr.Storage.Json/  repositories on JSON files
+  ZollAusfuhr.Composition/   wiring of ports to adapters, shared by Cli and Desktop
+  ZollAusfuhr.Desktop.Presentation/  presenters and screen state of the UI, no WinForms
   ZollAusfuhr.Desktop/       WinForms UI (German), layout editor
   ZollAusfuhr.Cli/           command line for automation and tests
 tests/
   *.Tests                    xUnit; golden-file tests on synthetic invoices
 tools/
   SampleInvoiceGenerator/    creates synthetic test invoices (fictitious data)
+  DesktopScreenshots/        PNGs of every form in fixed states for the UI review
 ```
 
 Binding rules: [coding guidelines](coding-guidelines.md), [UI guidelines](ui-guidelines.md), [security](security.md), [ADRs](adr/).

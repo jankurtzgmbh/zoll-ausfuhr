@@ -16,6 +16,8 @@ public sealed class LayerRulesTests
     private static readonly Assembly Export = ZollAusfuhr.Export.ZAtlas.AssemblyReference.Assembly;
     private static readonly Assembly Rates = ZollAusfuhr.Rates.Zoll.AssemblyReference.Assembly;
     private static readonly Assembly Storage = ZollAusfuhr.Storage.Json.AssemblyReference.Assembly;
+    private static readonly Assembly Composition = ZollAusfuhr.Composition.AssemblyReference.Assembly;
+    private static readonly Assembly Presentation = ZollAusfuhr.Desktop.Presentation.AssemblyReference.Assembly;
     private static readonly Assembly Desktop = ZollAusfuhr.Desktop.AssemblyReference.Assembly;
     private static readonly Assembly Cli = ZollAusfuhr.Cli.AssemblyReference.Assembly;
 
@@ -28,19 +30,17 @@ public sealed class LayerRulesTests
         { Storage, ["ZollAusfuhr.Application", "ZollAusfuhr.Domain"] },
         { Rates, ["ZollAusfuhr.Application", "ZollAusfuhr.Domain"] },
         {
-            Desktop,
+            Composition,
             [
                 "ZollAusfuhr.Application", "ZollAusfuhr.Domain", "ZollAusfuhr.Pdf",
                 "ZollAusfuhr.Export.ZAtlas", "ZollAusfuhr.Storage.Json", "ZollAusfuhr.Rates.Zoll",
             ]
         },
-        {
-            Cli,
-            [
-                "ZollAusfuhr.Application", "ZollAusfuhr.Domain", "ZollAusfuhr.Pdf",
-                "ZollAusfuhr.Export.ZAtlas", "ZollAusfuhr.Storage.Json", "ZollAusfuhr.Rates.Zoll",
-            ]
-        },
+        { Presentation, ["ZollAusfuhr.Application", "ZollAusfuhr.Domain"] },
+
+        // The desktop reaches the adapters only through the shared composition, never directly.
+        { Desktop, ["ZollAusfuhr.Desktop.Presentation", "ZollAusfuhr.Composition", "ZollAusfuhr.Application", "ZollAusfuhr.Domain"] },
+        { Cli, ["ZollAusfuhr.Composition", "ZollAusfuhr.Application", "ZollAusfuhr.Domain", "ZollAusfuhr.Export.ZAtlas"] },
     };
 
     [Theory]
@@ -89,6 +89,32 @@ public sealed class LayerRulesTests
     public void ApplicationDoesNotUseInfrastructureNamespaces(string forbiddenNamespace)
     {
         var result = Types.InAssembly(Application).ShouldNot().HaveDependencyOn(forbiddenNamespace).GetResult();
+
+        result.IsSuccessful.ShouldBeTrue(string.Join(", ", result.FailingTypeNames ?? []));
+    }
+
+    [Theory]
+    [InlineData("System.Windows.Forms")]
+    [InlineData("System.Drawing")]
+    [InlineData("System.IO")]
+    [InlineData("System.Net")]
+    public void DesktopPresentationDoesNotUseUserInterfaceOrInfrastructureNamespaces(string forbiddenNamespace)
+    {
+        var result = Types.InAssembly(Presentation).ShouldNot().HaveDependencyOn(forbiddenNamespace).GetResult();
+
+        result.IsSuccessful.ShouldBeTrue(string.Join(", ", result.FailingTypeNames ?? []));
+    }
+
+    [Theory]
+    [InlineData("ZollAusfuhr.Domain")]
+    [InlineData("ZollAusfuhr.Pdf")]
+    [InlineData("ZollAusfuhr.Storage.Json")]
+    [InlineData("ZollAusfuhr.Export.ZAtlas")]
+    [InlineData("ZollAusfuhr.Rates.Zoll")]
+    public void DesktopFormsHoldNoBusinessLogic(string forbiddenNamespace)
+    {
+        // Forms only lay out what the presenters compute (docs/ui-guidelines.md 7); domain rules and adapters stay out.
+        var result = Types.InAssembly(Desktop).ShouldNot().HaveDependencyOn(forbiddenNamespace).GetResult();
 
         result.IsSuccessful.ShouldBeTrue(string.Join(", ", result.FailingTypeNames ?? []));
     }

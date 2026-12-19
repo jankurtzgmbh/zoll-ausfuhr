@@ -5,6 +5,7 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Changed
+- The wiring of ports to adapters moved from the command line into the new project `ZollAusfuhr.Composition`, which the command line and the desktop application share; the command line behaves as before
 - Release workflow: a new job `gate` requires successful CI, CodeQL and Real-data check runs for exactly the tagged commit before anything is built, signed or released
 
 ### Fixed
@@ -17,6 +18,7 @@ All notable changes to this project are documented in this file. The format foll
 - `declaration compare` and `declaration replay` no longer report success for an incomplete basis: a second file with the same reference, an unreadable file, a file without partner and two empty folders now fail. `compare` ends with a summary (files found, compared, identical, only intended differences, unexplained, without partner, duplicate references, unreadable, skipped)
 
 ### Added
+- Desktop application, first step: an empty main window (header, empty state, status bar with the configuration folder and version) that takes `--config` / `ZOLLAUSFUHR_CONFIG` like the command line, per-monitor DPI, a German error dialog instead of a crash, one colour scheme with tested contrast (`Palette`, `Theme`), the presentation project `ZollAusfuhr.Desktop.Presentation` without WinForms, architecture tests for both, rules for every screen (`docs/ui-guidelines.md` section 7) and the screenshot tool `tools/DesktopScreenshots`, whose PNGs CI uploads as the artifact `desktop-screenshots`
 - `declaration export` archives a copy of each declaration file with the name of the corrected invoice file and the ending `.xml` (folder: `storage.xmlArchive` of the tenant, default the invoice folder), because the customs software deletes the import file after the import. The copy is written in the same all-or-nothing step as the invoice and the declaration file. `declaration compare` and `declaration replay` find these copies without renaming (an `.xml` with an invoice file of the same name beside it)
 - Versioning: the version comes from the Git tag `v<x.y.z>` (`docs/release.md`). `ZollAusfuhr.Cli --version` prints it and the export log records it (`applicationVersion`); builds without a tag report `0.0.0-dev`. The release workflow checks the tag (format, commit on `main`), builds with that version, checks the built program reports it and creates the GitHub release with the signed archive and a SHA-256 file. A version with a suffix is a pre-release, otherwise the release is “latest”
 - Real-data check in CI (`Real-data check`): every pull request is scanned for IBANs, EORI / VAT IDs, e-mail addresses and phone numbers, and for entries of a private blocklist kept as GitHub secret; hits are reported as file and line only. See `docs/real-data-check.md`

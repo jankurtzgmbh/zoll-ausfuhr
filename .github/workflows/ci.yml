@@ -43,6 +43,17 @@ jobs:
       - name: Test
         if: steps.sln.outputs.exists == 'true'
         run: dotnet test --no-build -c Release --coverlet --coverlet-output-format cobertura --filter-not-namespace ZollAusfuhr.Architecture.Tests --ignore-exit-code 8
+      # Screenshots of every desktop form in fixed states for the UI review (docs/ui-guidelines.md 7.2).
+      - name: Desktop screenshots
+        if: steps.sln.outputs.exists == 'true'
+        run: dotnet run --no-build -c Release --project tools/DesktopScreenshots -- artifacts/screenshots
+      - name: Upload desktop screenshots
+        if: steps.sln.outputs.exists == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-screenshots
+          path: artifacts/screenshots
+          if-no-files-found: error
       - name: Vulnerable packages
         if: steps.sln.outputs.exists == 'true'
         shell: pwsh

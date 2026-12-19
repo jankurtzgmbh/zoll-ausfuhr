@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace ZollAusfuhr.Cli;
+namespace ZollAusfuhr.Composition;
 
 /// <summary>The version of the application. It is set at build time from the Git tag of the release (<c>docs/release.md</c>).</summary>
 public static class AppVersion
