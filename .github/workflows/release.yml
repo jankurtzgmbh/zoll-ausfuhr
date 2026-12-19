@@ -49,7 +49,8 @@ jobs:
         uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
         with:
           endpoint: https://neu.codesigning.azure.net/
-          signing-account-name: jankurtzgmbh
+          # The name of the signing account is a repository variable (Settings > Secrets and variables > Actions > Variables).
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT_NAME }}
           certificate-profile-name: zoll-ausfuhr-public
           files-folder: ${{ github.workspace }}\artifacts
           files-folder-filter: ZollAusfuhr.*.exe,ZollAusfuhr.*.dll
