@@ -33,7 +33,7 @@ public sealed class PdfTextWriterInsertionTests
         var corrected = Write(bytes, [], [insertion]);
 
         var update = Update(bytes, corrected);
-        update.ShouldNotContain("/ZaNoto");
+        update.ShouldNotContain("/ZaFont");
         update.ShouldNotContain("/FontFile2");
         Inserted(await Read(corrected), insertion).ShouldBe(text);
     }
@@ -48,12 +48,92 @@ public sealed class PdfTextWriterInsertionTests
         var corrected = Write(bytes, [], [insertion]);
 
         var update = Update(bytes, corrected);
-        update.ShouldContain("/ZaNoto0");
+        update.ShouldContain("/ZaFont0");
         update.ShouldContain("/Identity-H");
         update.ShouldContain("/CIDFontType2");
         update.ShouldContain($"+{ReplacementFont.FontName}");
         update.ShouldContain("/ToUnicode");
         Inserted(await Read(corrected), insertion).ShouldBe(insertion.Text);
+    }
+
+    [Fact]
+    public async Task TextTheInvoiceFontCannotShowIsSetInTheInstalledFontOfTheSameName()
+    {
+        var bytes = await Bytes(Standard);
+        var style = await StyleWord(Standard);
+        var insertion = Below(style, "Rohmasse Ω");
+        var used = new List<string>();
+
+        var result = PdfTextWriter.Write(bytes, [], [insertion], "test.pdf", new PdfReaderOptions(), new TestFonts.Source(TestFonts.Noto()), used);
+
+        result.IsSuccess.ShouldBeTrue($"{result.Error?.MessageKey} {result.Error?.Detail}");
+        used.Count.ShouldBe(1);
+        used[0].ShouldEndWith(" (installed)");
+        Update(bytes, result.Value).ShouldContain("/CIDFontType2");
+        Inserted(await Read(result.Value), insertion).ShouldBe(insertion.Text);
+    }
+
+    [Theory]
+    [InlineData(0x0002)]
+    [InlineData(0x0100)]
+    [InlineData(0x0200)]
+    public async Task AnInstalledFontThatMayNotBeEmbeddedIsNotUsed(int fsType)
+    {
+        var bytes = await Bytes(Standard);
+        var insertion = Below(await StyleWord(Standard), "Rohmasse Ω");
+        var used = new List<string>();
+
+        var result = PdfTextWriter.Write(
+            bytes, [], [insertion], "test.pdf", new PdfReaderOptions(), new TestFonts.Source(TestFonts.NotoWithFsType((ushort)fsType)), used);
+
+        result.IsSuccess.ShouldBeTrue($"{result.Error?.MessageKey} {result.Error?.Detail}");
+        used.ShouldBe([$"{ReplacementFont.FontName} (bundled)"]);
+    }
+
+    [Fact]
+    public async Task AnInstalledFileThatIsNoFontIsNotUsed()
+    {
+        var bytes = await Bytes(Standard);
+        var insertion = Below(await StyleWord(Standard), "Rohmasse Ω");
+        var used = new List<string>();
+
+        var result = PdfTextWriter.Write(bytes, [], [insertion], "test.pdf", new PdfReaderOptions(), new TestFonts.Source([1, 2, 3, 4]), used);
+
+        result.IsSuccess.ShouldBeTrue($"{result.Error?.MessageKey} {result.Error?.Detail}");
+        used.ShouldBe([$"{ReplacementFont.FontName} (bundled)"]);
+    }
+
+    [Fact]
+    public async Task TheLogLineNamesTheFontOfTheInvoiceWhenItIsUsedAndNoneWhenNothingIsInserted()
+    {
+        var bytes = await Bytes(Standard);
+        var style = await StyleWord(Standard);
+        var used = new List<string>();
+
+        PdfTextWriter.Write(bytes, [], [Below(style, Digits(await Read(bytes)))], "test.pdf", new PdfReaderOptions(), new TestFonts.Source(TestFonts.Noto()), used)
+            .IsSuccess.ShouldBeTrue();
+        used.Count.ShouldBe(1);
+        used[0].ShouldEndWith(" (invoice)");
+
+        used.Clear();
+        PdfTextWriter.Write(bytes, [], [], "test.pdf", new PdfReaderOptions(), null, used).IsSuccess.ShouldBeTrue();
+        used.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task TheMeasurerAndTheWriterAgreeOnAnInstalledFont()
+    {
+        var bytes = await Bytes(Standard);
+        var style = await StyleWord(Standard);
+        var insertion = Below(style, "Rohmasse Ω");
+        var source = new TestFonts.Source(TestFonts.Noto());
+        using var measurer = PdfTextMeasurer.Open(bytes, "test.pdf", source).Value;
+        var width = measurer.Width(1, style.Left, style.Top, insertion.Text, insertion.FontSize);
+
+        var result = PdfTextWriter.Write(bytes, [], [insertion], "test.pdf", new PdfReaderOptions(), source);
+
+        var words = Words(await Read(result.Value), insertion);
+        (words[^1].Right - words[0].Left).ShouldBe(width, 0.01);
     }
 
     [Theory]
@@ -135,7 +215,7 @@ public sealed class PdfTextWriterInsertionTests
 
         var corrected = Write(bytes, [], [insertion]);
 
-        Update(bytes, corrected).ShouldNotContain("/ZaNoto");
+        Update(bytes, corrected).ShouldNotContain("/ZaFont");
         Inserted(await Read(corrected), insertion).ShouldBe("Welt Hallo");
     }
 

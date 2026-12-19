@@ -29,5 +29,7 @@ internal sealed record ExportLogEntryDto
 
     public string? InvoiceFileName { get; init; }
 
+    public List<string>? EmbeddedFonts { get; init; }
+
     public List<string>? AcceptedWarnings { get; init; }
 }

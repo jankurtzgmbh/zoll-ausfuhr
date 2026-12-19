@@ -90,6 +90,7 @@ public sealed class DeclarationExportService(
         {
             InvoiceFile = invoice is null ? null : files[^1],
             Corrections = invoice?.Kinds ?? [],
+            EmbeddedFonts = invoice?.Fonts ?? [],
         };
         return await RecordAsync(outcome, preparation, input, invoice is null ? string.Empty : LastSegment(files[^1]), cancellationToken).ConfigureAwait(false);
     }
@@ -226,7 +227,7 @@ public sealed class DeclarationExportService(
             : [];
         for (var index = 0; index < preparation.Declarations.Count; index++)
         {
-            var entry = LogEntry(preparation.Declarations[index], preparation.Files[index], tenant, accepted, invoiceFileName);
+            var entry = LogEntry(preparation.Declarations[index], preparation.Files[index], tenant, accepted, invoiceFileName, outcome.EmbeddedFonts);
             var appended = await log.AppendAsync(tenant.Id, entry, cancellationToken).ConfigureAwait(false);
             if (!appended.IsSuccess)
             {
@@ -259,7 +260,7 @@ public sealed class DeclarationExportService(
         };
     }
 
-    private ExportLogEntry LogEntry(ExportDeclaration declaration, SerializedDeclaration file, Tenant tenant, IReadOnlyList<string> accepted, string invoiceFileName) => new()
+    private ExportLogEntry LogEntry(ExportDeclaration declaration, SerializedDeclaration file, Tenant tenant, IReadOnlyList<string> accepted, string invoiceFileName, IReadOnlyList<string> embeddedFonts) => new()
     {
         Timestamp = time.GetLocalNow(),
         User = logContext.User,
@@ -274,6 +275,7 @@ public sealed class DeclarationExportService(
         PreferenceMode = PreferenceStatementDefaults.For(tenant, declaration.Destination.Value).Mode.ToString(),
         FileName = file.FileName,
         InvoiceFileName = invoiceFileName,
+        EmbeddedFonts = embeddedFonts,
         AcceptedWarnings = accepted,
     };
 

@@ -63,14 +63,14 @@ public sealed class InvoiceCorrectionService(IPdfCorrectionEngine engine)
 
         if (!plan.IsEmpty)
         {
-            var differs = CompareReadAgain(session, corrected.Value, read, plans, name);
+            var differs = CompareReadAgain(session, corrected.Value.Content, read, plans, name);
             if (differs is not null)
             {
                 return differs;
             }
         }
 
-        return new CorrectedInvoice(corrected.Value, plan.Issues, [.. plan.Steps.Select(step => step.Kind).Distinct()]);
+        return new CorrectedInvoice(corrected.Value.Content, plan.Issues, [.. plan.Steps.Select(step => step.Kind).Distinct()], corrected.Value.Fonts);
     }
 
     // The same words at the same places; the text reader is deterministic, so any difference means a different file.
@@ -156,4 +156,5 @@ public sealed class InvoiceCorrectionService(IPdfCorrectionEngine engine)
 /// <param name="Content">The bytes of the file; the original bytes if the invoices needed no correction.</param>
 /// <param name="Issues">Findings of the planning (<c>COR…</c>); an entry that could not be planned is missing from the file.</param>
 /// <param name="Kinds">What was corrected; empty if nothing was.</param>
-public sealed record CorrectedInvoice(byte[] Content, IReadOnlyList<ValidationIssue> Issues, IReadOnlyList<CorrectionKind> Kinds);
+/// <param name="Fonts">The fonts in which new text was set, see <see cref="CorrectedPdf.Fonts"/>; empty if no text was inserted.</param>
+public sealed record CorrectedInvoice(byte[] Content, IReadOnlyList<ValidationIssue> Issues, IReadOnlyList<CorrectionKind> Kinds, IReadOnlyList<string> Fonts);

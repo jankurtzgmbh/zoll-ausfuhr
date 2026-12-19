@@ -1,22 +1,26 @@
 using System.Globalization;
 using System.IO.Compression;
+using System.Runtime.CompilerServices;
 using System.Text;
 using UglyToad.PdfPig.Core;
 using UglyToad.PdfPig.Fonts.TrueType;
 using UglyToad.PdfPig.Fonts.TrueType.Parser;
 using UglyToad.PdfPig.Fonts.TrueType.Subsetting;
 using UglyToad.PdfPig.Tokens;
+using ZollAusfuhr.Application.Ports;
 
 namespace ZollAusfuhr.Pdf.Writing;
 
 /// <summary>
-/// Noto Sans Regular (SIL Open Font License 1.1, licence text in <c>Fonts/OFL.txt</c>), the font for inserted text
-/// that the font of the invoice cannot show. It is embedded as a subset of the characters used, as a composite font
-/// with the encoding Identity-H (ISO 32000-1, 9.7): the character code is the glyph number of the subset.
+/// A TrueType font that is embedded for inserted text that the font of the invoice cannot show: Noto Sans Regular
+/// (SIL Open Font License 1.1, licence text in <c>Fonts/OFL.txt</c>, always available) or a font installed on the
+/// computer that has the name of the font of the invoice and may be embedded. It is embedded as a subset of the
+/// characters used, as a composite font with the encoding Identity-H (ISO 32000-1, 9.7): the character code is the
+/// glyph number of the subset.
 /// </summary>
 internal sealed class ReplacementFont
 {
-    /// <summary>The base font name without the subset tag.</summary>
+    /// <summary>The base font name of Noto Sans without the subset tag.</summary>
     public const string FontName = "NotoSans-Regular";
 
     private const string ResourceName = "ZollAusfuhr.Pdf.NotoSans-Regular.ttf";
@@ -24,21 +28,46 @@ internal sealed class ReplacementFont
     // A subset holds one glyph per character code of a simple font, so at most 255 characters besides .notdef.
     private const int MaxCharacters = 255;
 
+    private static readonly char[] TrialCharacters = ['A', 'a', '0'];
+
     private static readonly Lazy<ReplacementFont> Loaded = new(Load);
+
+    // One parsed font per installed font, so that planning and writing do not read a font file again for every text.
+    private static readonly ConditionalWeakTable<InstalledFont, ReplacementFont?> Installed = [];
 
     private readonly byte[] program;
     private readonly TrueTypeFont font;
     private readonly double scale;
 
-    private ReplacementFont(byte[] program, TrueTypeFont font)
+    private ReplacementFont(byte[] program, TrueTypeFont font, string name, FontOrigin origin)
     {
         this.program = program;
         this.font = font;
         scale = 1.0 / font.GetUnitsPerEm();
+        Name = name;
+        Origin = origin;
     }
 
-    /// <summary>The font, read once from the assembly.</summary>
+    /// <summary>The font Noto Sans, read once from the assembly.</summary>
     public static ReplacementFont Instance => Loaded.Value;
+
+    /// <summary>Gets the base font name without the subset tag.</summary>
+    public string Name { get; }
+
+    /// <summary>Gets where the font comes from.</summary>
+    public FontOrigin Origin { get; }
+
+    /// <summary>
+    /// Opens an installed font for embedding.
+    /// </summary>
+    /// <param name="installed">The font file found by the font source.</param>
+    /// <returns>The font, or null if the file is no TrueType font with outlines, may not be embedded (OS/2 <c>fsType</c>: restricted
+    /// licence, bitmap only, no subsetting) or cannot be subset.</returns>
+    public static ReplacementFont? From(InstalledFont installed)
+    {
+        ArgumentNullException.ThrowIfNull(installed);
+        return Installed.GetValue(installed, Open);
+    }
 
     /// <summary>Whether the font has a glyph for the character.</summary>
     public bool Has(char character) =>
@@ -65,7 +94,7 @@ internal sealed class ReplacementFont
         Check(subset, used);
 
         var tag = Tag(used);
-        var baseFont = NameToken.Create($"{tag}+{FontName}");
+        var baseFont = NameToken.Create($"{tag}+{Name}");
         var file = update.Add(Stream(subset, new Dictionary<NameToken, IToken> { [NameToken.Length1] = new NumericToken(subset.Length) }));
         var descriptor = update.Add(Descriptor(baseFont, file));
         var widths = new ArrayToken([
@@ -109,7 +138,40 @@ internal sealed class ReplacementFont
             ?? throw new InvalidOperationException($"The embedded font '{ResourceName}' is missing.");
         var program = new byte[stream.Length];
         stream.ReadExactly(program);
-        return new ReplacementFont(program, TrueTypeFontParser.Parse(new TrueTypeDataBytes(new MemoryInputBytes(program))));
+        return new ReplacementFont(program, TrueTypeFontParser.Parse(new TrueTypeDataBytes(new MemoryInputBytes(program))), FontName, FontOrigin.Bundled);
+    }
+
+    private static ReplacementFont? Open(InstalledFont installed)
+    {
+        try
+        {
+            if (!TrueTypeFile.MayBeEmbedded(installed.Program))
+            {
+                return null;
+            }
+
+            var font = new ReplacementFont(
+                installed.Program,
+                TrueTypeFontParser.Parse(new TrueTypeDataBytes(new MemoryInputBytes(installed.Program))),
+                TrueTypeFile.SafeName(installed.Name),
+                FontOrigin.Installed);
+
+            // Try the font once, so that a file PdfPig cannot subset is not chosen and then fails the whole correction.
+            var sample = TrialCharacters.Where(font.Has).ToList();
+            if (sample.Count == 0)
+            {
+                return null;
+            }
+
+            var subset = TrueTypeSubsetter.Subset(font.program, new TrueTypeSubsetEncoding(sample));
+            font.Check(subset, sample);
+            return font;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException and not OutOfMemoryException)
+        {
+            // Installed fonts are arbitrary files; whatever is wrong with one, the text is set in Noto Sans instead.
+            return null;
+        }
     }
 
     /// <summary>Makes sure the subset holds the glyphs in the expected order, by comparing their widths with the full font.</summary>

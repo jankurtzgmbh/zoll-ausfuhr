@@ -137,6 +137,7 @@ public sealed class JsonExportLog : IExportLog
         PreferenceMode = entry.PreferenceMode,
         FileName = entry.FileName,
         InvoiceFileName = entry.InvoiceFileName.Length == 0 ? null : entry.InvoiceFileName,
+        EmbeddedFonts = entry.EmbeddedFonts.Count == 0 ? null : [.. entry.EmbeddedFonts],
         AcceptedWarnings = [.. entry.AcceptedWarnings],
     };
 
@@ -167,6 +168,7 @@ public sealed class JsonExportLog : IExportLog
             PreferenceMode = dto.PreferenceMode ?? throw new MappingException("preferenceMode"),
             FileName = dto.FileName ?? throw new MappingException("fileName"),
             InvoiceFileName = dto.InvoiceFileName ?? string.Empty,
+            EmbeddedFonts = dto.EmbeddedFonts ?? [],
             AcceptedWarnings = dto.AcceptedWarnings ?? [],
         };
     }

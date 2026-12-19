@@ -24,8 +24,10 @@ internal static class PdfTextWriter
     private const double SamePlace = 0.01;
 
     public static Result<byte[]> Write(
-        byte[] pdf, IReadOnlyList<TextRemoval> removals, IReadOnlyList<TextInsertion> insertions, string name, PdfReaderOptions options)
+        byte[] pdf, IReadOnlyList<TextRemoval> removals, IReadOnlyList<TextInsertion> insertions, string name, PdfReaderOptions options,
+        IFontSource? fonts = null, List<string>? usedFonts = null)
     {
+        fonts ??= InstalledFont.None;
         if (removals.Count == 0 && insertions.Count == 0)
         {
             return pdf;
@@ -56,7 +58,8 @@ internal static class PdfTextWriter
                     PageContent.Read(document, references, number),
                     [.. removals.Where(removal => removal.Page == number)],
                     [.. insertions.Where(insertion => insertion.Page == number)],
-                    name);
+                    name,
+                    fonts);
                 if (!page.IsSuccess)
                 {
                     return page.Error!;
@@ -65,14 +68,21 @@ internal static class PdfTextWriter
                 pages[number] = page.Value;
             }
 
-            var replacement = Embed(pages.Values, update);
+            var embedded = Embed(pages.Values, update);
             foreach (var page in pages.Values)
             {
-                WritePage(page, replacement, update);
+                WritePage(page, embedded, update);
             }
 
             var corrected = update.Write();
-            return Verify(document, corrected, pages.Values, name) ?? (Result<byte[]>)corrected;
+            var failed = Verify(document, corrected, pages.Values, name);
+            if (failed is not null)
+            {
+                return failed;
+            }
+
+            usedFonts?.AddRange(pages.Values.SelectMany(page => page.Runs).Select(entry => entry.Run.Description).Distinct(StringComparer.Ordinal));
+            return corrected;
         }
         catch (PdfDocumentEncryptedException)
         {
@@ -86,7 +96,7 @@ internal static class PdfTextWriter
         }
     }
 
-    private static Result<PagePlan> PlanPage(PageContent page, List<TextRemoval> removals, List<TextInsertion> insertions, string name)
+    private static Result<PagePlan> PlanPage(PageContent page, List<TextRemoval> removals, List<TextInsertion> insertions, string name, IFontSource fonts)
     {
         var removed = new HashSet<ShownGlyph>();
         foreach (var removal in removals)
@@ -103,8 +113,8 @@ internal static class PdfTextWriter
         var runs = new List<(TextInsertion Insertion, InsertionRun Run)>();
         foreach (var insertion in insertions)
         {
-            var run = page.Choose(insertion.Text, insertion.StyleLeft, insertion.StyleBaseline);
-            if (run.Font is null && run.Glyphs.FirstOrDefault(glyph => !ReplacementFont.Instance.Has(glyph.Character)) is { } missing)
+            var run = page.Choose(insertion.Text, insertion.StyleLeft, insertion.StyleBaseline, fonts);
+            if (run.Substitute is { } substitute && run.Glyphs.FirstOrDefault(glyph => !substitute.Has(glyph.Character)) is { } missing)
             {
                 return NotWritable(name, insertion, $"The replacement font has no glyph for U+{(int)missing.Character:X4}.");
             }
@@ -115,28 +125,42 @@ internal static class PdfTextWriter
         return new PagePlan(page, removed, runs);
     }
 
-    private static ReplacementFont.Embedded? Embed(IEnumerable<PagePlan> pages, IncrementalUpdate update)
+    // One embedded font per replacement font used, shared by all pages; it holds the characters of all texts set in it.
+    private static Dictionary<ReplacementFont, ReplacementFont.Embedded> Embed(IEnumerable<PagePlan> pages, IncrementalUpdate update)
     {
-        var characters = pages
-            .SelectMany(page => page.Runs)
-            .Where(entry => entry.Run.Font is null)
-            .SelectMany(entry => entry.Run.Glyphs.Select(glyph => glyph.Character))
-            .ToHashSet();
-        return characters.Count == 0 ? null : ReplacementFont.Instance.Embed(characters, update);
+        var characters = new Dictionary<ReplacementFont, HashSet<char>>();
+        foreach (var run in pages.SelectMany(page => page.Runs).Select(entry => entry.Run).Where(run => run.Substitute is not null))
+        {
+            if (!characters.TryGetValue(run.Substitute!, out var set))
+            {
+                characters[run.Substitute!] = set = [];
+            }
+
+            set.UnionWith(run.Glyphs.Select(glyph => glyph.Character));
+        }
+
+        // In the order of first use, so that the same input always gives the same file.
+        return characters.ToDictionary(pair => pair.Key, pair => pair.Key.Embed(pair.Value, update));
     }
 
-    private static void WritePage(PagePlan plan, ReplacementFont.Embedded? replacement, IncrementalUpdate update)
+    private static void WritePage(PagePlan plan, Dictionary<ReplacementFont, ReplacementFont.Embedded> embedded, IncrementalUpdate update)
     {
         var page = plan.Page;
         var content = plan.Removed.Count == 0 ? page.Content : ContentStreamEditor.Remove(page.Content, page.Operations, plan.Removed);
         var dictionary = page.Dictionary;
         if (plan.Runs.Count > 0)
         {
-            var resourceName = replacement is null || plan.Runs.All(entry => entry.Run.Font is not null) ? null : FreeFontName(page.FontResources);
-            content = Append(content, page, plan.Runs, resourceName, replacement);
-            if (resourceName is not null)
+            // Every replacement font of this page gets a resource name the page does not use yet.
+            var names = new Dictionary<ReplacementFont, string>();
+            foreach (var font in plan.Runs.Select(entry => entry.Run.Substitute).OfType<ReplacementFont>().Distinct())
             {
-                dictionary = dictionary.With(NameToken.Resources, WithFont(page, resourceName, replacement!.Font));
+                names[font] = FreeFontName(page.FontResources, names.Values);
+            }
+
+            content = Append(content, page, plan.Runs, names, embedded);
+            if (names.Count > 0)
+            {
+                dictionary = dictionary.With(NameToken.Resources, WithFonts(page, names.ToDictionary(pair => pair.Value, pair => embedded[pair.Key].Font)));
             }
         }
 
@@ -149,7 +173,8 @@ internal static class PdfTextWriter
     /// whatever the content leaves behind, and writes the new text behind it.
     /// </summary>
     private static byte[] Append(
-        byte[] content, PageContent page, List<(TextInsertion Insertion, InsertionRun Run)> runs, string? replacementName, ReplacementFont.Embedded? replacement)
+        byte[] content, PageContent page, List<(TextInsertion Insertion, InsertionRun Run)> runs,
+        Dictionary<ReplacementFont, string> names, Dictionary<ReplacementFont, ReplacementFont.Embedded> embedded)
     {
         // A content stream may restore more states than it saves, or leave some open; enough q in front and Q behind close every one.
         var depth = 0;
@@ -169,13 +194,13 @@ internal static class PdfTextWriter
 
         foreach (var (insertion, run) in runs)
         {
-            var font = run.Font ?? replacementName!;
+            var font = run.Font ?? names[run.Substitute!];
             var x = insertion.Left + page.Origin.X;
             var y = page.Page.Height - insertion.Baseline + page.Origin.Y;
             text.Append(CultureInfo.InvariantCulture, $"q BT 0 g 0 Tr 0 Tc 0 Tw 100 Tz 0 Ts /{font} {Number(insertion.FontSize)} Tf 1 0 0 1 {Number(x)} {Number(y)} Tm [");
             foreach (var glyph in run.Glyphs)
             {
-                var code = run.Font is null ? ReplacementFont.Bytes(replacement!.Codes[glyph.Character]) : glyph.Code;
+                var code = run.Font is null ? ReplacementFont.Bytes(embedded[run.Substitute!].Codes[glyph.Character]) : glyph.Code;
                 text.Append(code is null ? $" {Number(-glyph.Width * 1000)} " : $"<{Convert.ToHexString(code)}>");
             }
 
@@ -195,28 +220,32 @@ internal static class PdfTextWriter
 
     private static string Number(double value) => Math.Round(value, 4).ToString("0.####", CultureInfo.InvariantCulture);
 
-    /// <summary>A resource name for the replacement font that the page does not use yet.</summary>
-    private static string FreeFontName(DictionaryToken? fonts)
+    /// <summary>A resource name for a replacement font that neither the page nor an earlier font of the page uses yet.</summary>
+    private static string FreeFontName(DictionaryToken? fonts, IEnumerable<string> taken)
     {
-        var used = fonts?.Data.Keys.ToHashSet(StringComparer.Ordinal) ?? [];
+        var used = (fonts?.Data.Keys ?? []).Concat(taken).ToHashSet(StringComparer.Ordinal);
         var number = 0;
-        while (used.Contains($"ZaNoto{number}"))
+        while (used.Contains($"ZaFont{number}"))
         {
             number++;
         }
 
-        return $"ZaNoto{number}";
+        return $"ZaFont{number}";
     }
 
     /// <summary>
-    /// The resources of the page with the replacement font added. The original resources and font dictionary are copied
+    /// The resources of the page with the replacement fonts added. The original resources and font dictionary are copied
     /// (a font dictionary stored as its own object is copied into the page), not changed, so other pages keep theirs.
     /// </summary>
-    private static DictionaryToken WithFont(PageContent page, string name, IndirectReferenceToken font)
+    private static DictionaryToken WithFonts(PageContent page, Dictionary<string, IndirectReferenceToken> added)
     {
         var entries = page.Resources?.Data.ToDictionary(pair => NameToken.Create(pair.Key), pair => pair.Value) ?? [];
         var fonts = page.FontResources?.Data.ToDictionary(pair => NameToken.Create(pair.Key), pair => pair.Value) ?? [];
-        fonts[NameToken.Create(name)] = font;
+        foreach (var (name, font) in added)
+        {
+            fonts[NameToken.Create(name)] = font;
+        }
+
         entries[NameToken.Font] = new DictionaryToken(fonts);
         return new DictionaryToken(entries);
     }
