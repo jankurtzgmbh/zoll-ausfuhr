@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed
+- A damaged last line of the export log is saved aside (`export-log.damaged-<UTC time>.txt`) and cut off before the next entry is appended. Before, it stayed and the next entry made it a damaged line in the middle, which blocked every export after that (`Export_LogUnreadable`)
+- `declaration compare` and `declaration replay` no longer report success for an incomplete basis: a second file with the same reference, an unreadable file, a file without partner and two empty folders now fail. `compare` ends with a summary (files found, compared, identical, only intended differences, unexplained, without partner, duplicate references, unreadable, skipped)
+
 ### Added
 - `invoice correct <pdf> --tenant <ID>`: corrects the invoice file as the export does and writes only that file to the invoice folder, with no declaration file, no export log entry and no learning; it takes the inputs of `declaration export` (`docs/export.md`). For the parallel operation next to another program that declares the invoices
 - Free-text notes of an invoice PDF are read like printed text on the line they overlap (within 15 pt), as the previous solution did for the gross mass including load carriers

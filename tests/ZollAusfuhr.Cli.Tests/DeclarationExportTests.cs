@@ -342,10 +342,21 @@ public sealed class DeclarationExportTests : IDisposable
 
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.Ok);
 
-        // The new entry stands on a line of its own, behind the damaged one.
+        // The damaged line was saved aside and cut off: the new entry follows the first one directly.
         var lines = File.ReadAllLines(LogFile);
-        lines.Length.ShouldBe(3);
-        lines[2].ShouldContain("\"acceptedWarnings\":[\"EXP013\",\"EXP018\"]");
+        lines.Length.ShouldBe(2);
+        lines[1].ShouldContain("\"acceptedWarnings\":[\"EXP013\",\"EXP018\"]");
+        Directory.GetFiles(Path.GetDirectoryName(LogFile)!, "export-log.damaged-*.txt").ShouldHaveSingleItem();
+
+        // Export C: the log is valid again, so the third export is not blocked by it (only by the duplicate warning EXP013).
+        _now = _now.AddMinutes(5);
+        _out.GetStringBuilder().Clear();
+        _error.GetStringBuilder().Clear();
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.ValidationErrors);
+        _out.ToString().ShouldNotContain("EXP018");
+        _out.ToString().ShouldContain("EXP013");
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.Ok);
+        File.ReadAllLines(LogFile).Length.ShouldBe(3);
     }
 
     [Fact]

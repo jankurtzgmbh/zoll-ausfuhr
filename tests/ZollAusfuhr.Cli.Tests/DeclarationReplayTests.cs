@@ -138,6 +138,79 @@ public sealed class DeclarationReplayTests : IDisposable
         _out.ToString().ShouldContain("keine lesbare Importdatei");
     }
 
+    [Fact]
+    public async Task CompareOfIdenticalFoldersSaysHowManyFilesWereCompared()
+    {
+        await PrepareOldFolder();
+        CopyFolder(OldFolder, NewFolder);
+
+        (await Run("compare", OldFolder, NewFolder)).ShouldBe(ExitCodes.Ok);
+
+        _out.ToString().ShouldContain("Verglichen (Paare): 1");
+        _out.ToString().ShouldContain("Vollständig identisch: 1");
+        _out.ToString().ShouldContain("Übersprungene Dateien: 0");
+    }
+
+    [Fact]
+    public async Task CompareOfTwoEmptyFoldersIsNotASuccess()
+    {
+        Directory.CreateDirectory(OldFolder);
+        Directory.CreateDirectory(NewFolder);
+
+        (await Run("compare", OldFolder, NewFolder)).ShouldBe(ExitCodes.ValidationErrors);
+
+        _out.ToString().ShouldContain("Verglichen (Paare): 0");
+        _out.ToString().ShouldContain("keine Datei E_EXP_DAT_*.xml");
+    }
+
+    [Fact]
+    public async Task CompareWithASecondFileOfTheSameReferenceFailsAndCountsIt()
+    {
+        var old = await PrepareOldFolder();
+        CopyFolder(OldFolder, NewFolder);
+        File.Copy(old, Path.Combine(NewFolder, "E_EXP_DAT_zweite_Kopie.xml"));
+
+        (await Run("compare", OldFolder, NewFolder)).ShouldBe(ExitCodes.ValidationErrors);
+
+        _out.ToString().ShouldContain("Doppelte Referenzen: 1");
+        _out.ToString().ShouldContain("Verglichen (Paare): 1");
+        _out.ToString().ShouldContain("Übersprungene Dateien: 1");
+        _out.ToString().ShouldContain("unvollständig");
+    }
+
+    [Fact]
+    public async Task CompareWithAnUnreadableFileInAFolderFailsAndCountsIt()
+    {
+        var old = await PrepareOldFolder();
+        CopyFolder(OldFolder, NewFolder);
+        await File.WriteAllTextAsync(Path.Combine(NewFolder, "E_EXP_DAT_kaputt.xml"), "kein XML", TestContext.Current.CancellationToken);
+
+        (await Run("compare", OldFolder, NewFolder)).ShouldBe(ExitCodes.ValidationErrors);
+
+        _out.ToString().ShouldContain("Nicht lesbare Dateien: 1");
+        _out.ToString().ShouldContain("Übersprungene Dateien: 1");
+        File.Exists(old).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task ReplayOfAnEmptyFolderIsNotASuccess()
+    {
+        Directory.CreateDirectory(OldFolder);
+
+        (await Run("replay", OldFolder, "--tenant", "MUSTER", "--output", NewFolder)).ShouldBe(ExitCodes.ValidationErrors);
+
+        _out.ToString().ShouldContain("keine Datei E_EXP_DAT_*.xml");
+    }
+
+    private static void CopyFolder(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (var file in Directory.GetFiles(from, "E_EXP_DAT_*.xml"))
+        {
+            File.Copy(file, Path.Combine(to, Path.GetFileName(file)));
+        }
+    }
+
     // Exports the sample invoice into the export folder and copies file and invoice, named after the reference, to the "old" folder.
     private async Task<string> PrepareOldFolder()
     {

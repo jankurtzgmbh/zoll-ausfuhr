@@ -21,18 +21,23 @@ internal sealed class DeclarationComparisonCommands(
     {
         var ignored = ignore.ToHashSet(StringComparer.Ordinal);
         var pairs = new List<(string Label, string? Expected, string? Actual)>();
+        var tally = new CompareTally();
         if (File.Exists(expected) && File.Exists(actual))
         {
             pairs.Add((Path.GetFileName(expected), expected, actual));
+            tally.ExpectedFiles = 1;
+            tally.ActualFiles = 1;
         }
         else if (Directory.Exists(expected) && Directory.Exists(actual))
         {
-            var left = await IndexAsync(expected, cancellationToken).ConfigureAwait(false);
-            var right = await IndexAsync(actual, cancellationToken).ConfigureAwait(false);
-            foreach (var reference in left.Keys.Union(right.Keys).Order(StringComparer.Ordinal))
+            var left = await IndexAsync(expected, tally, cancellationToken).ConfigureAwait(false);
+            var right = await IndexAsync(actual, tally, cancellationToken).ConfigureAwait(false);
+            tally.ExpectedFiles = left.Files;
+            tally.ActualFiles = right.Files;
+            foreach (var reference in left.Index.Keys.Union(right.Index.Keys).Order(StringComparer.Ordinal))
             {
-                left.TryGetValue(reference, out var leftPath);
-                right.TryGetValue(reference, out var rightPath);
+                left.Index.TryGetValue(reference, out var leftPath);
+                right.Index.TryGetValue(reference, out var rightPath);
                 pairs.Add((reference, leftPath, rightPath));
             }
         }
@@ -43,26 +48,43 @@ internal sealed class DeclarationComparisonCommands(
             return ExitCodes.Usage;
         }
 
-        var problems = 0;
         foreach (var (label, leftPath, rightPath) in pairs)
         {
             if (leftPath is null || rightPath is null)
             {
                 await OutAsync(CliText.Format("Output_CompareUnpaired", leftPath ?? rightPath ?? label, label)).ConfigureAwait(false);
-                problems++;
+                tally.Unpaired++;
                 continue;
             }
 
             var left = await ReadTextAsync(leftPath, "expected", cancellationToken).ConfigureAwait(false);
             var right = await ReadTextAsync(rightPath, "actual", cancellationToken).ConfigureAwait(false);
-            if (!await ReportAsync(label, left, right, ignored).ConfigureAwait(false))
-            {
-                problems++;
-            }
+            tally.Add(await ReportAsync(label, left, right, ignored).ConfigureAwait(false));
         }
 
-        await OutAsync(CliText.Format("Output_CompareSummary", pairs.Count, problems)).ConfigureAwait(false);
-        return problems == 0 ? ExitCodes.Ok : ExitCodes.ValidationErrors;
+        return await SummarizeAsync(tally).ConfigureAwait(false);
+    }
+
+    // The summary says how many files were really compared; a run is only a success if nothing was left out.
+    private async Task<int> SummarizeAsync(CompareTally tally)
+    {
+        await OutAsync(CliText.Format(
+            "Output_CompareTotals",
+            tally.ExpectedFiles, tally.ActualFiles, tally.Compared, tally.Identical, tally.OnlyIntended, tally.Unexplained,
+            tally.Unpaired, tally.Duplicates, tally.Unreadable, tally.Skipped)).ConfigureAwait(false);
+        if (tally.ExpectedFiles + tally.ActualFiles == 0)
+        {
+            await OutAsync(CliText.Get("Output_CompareNothing")).ConfigureAwait(false);
+            return ExitCodes.ValidationErrors;
+        }
+
+        if (!tally.IsComplete)
+        {
+            await OutAsync(CliText.Get("Output_CompareIncomplete")).ConfigureAwait(false);
+            return ExitCodes.ValidationErrors;
+        }
+
+        return tally.Unexplained == 0 ? ExitCodes.Ok : ExitCodes.ValidationErrors;
     }
 
     public async Task<int> ReplayAsync(
@@ -103,6 +125,13 @@ internal sealed class DeclarationComparisonCommands(
         }
 
         await OutAsync(CliText.Format("Output_CompareSummary", files.Count, problems)).ConfigureAwait(false);
+        if (files.Count == 0)
+        {
+            // An empty folder proves nothing.
+            await OutAsync(CliText.Format("Output_ReplayNoFiles", xmlFolder)).ConfigureAwait(false);
+            return ExitCodes.ValidationErrors;
+        }
+
         return problems == 0 ? ExitCodes.Ok : ExitCodes.ValidationErrors;
     }
 
@@ -155,11 +184,11 @@ internal sealed class DeclarationComparisonCommands(
 
         await OutAsync(CliText.Format("Output_ReplayWritten", name, saved.Value)).ConfigureAwait(false);
         var actual = await ReadTextAsync(saved.Value, "actual", cancellationToken).ConfigureAwait(false);
-        return await ReportAsync(name, text, actual, ignored).ConfigureAwait(false);
+        return await ReportAsync(name, text, actual, ignored).ConfigureAwait(false) is CompareOutcome.Identical or CompareOutcome.Intended;
     }
 
-    /// <summary>Prints the differences of one pair; returns <see langword="true"/> if all of them are explained.</summary>
-    private async Task<bool> ReportAsync(string label, Result<string> expected, Result<string> actual, HashSet<string> ignored)
+    /// <summary>Prints the differences of one pair and says how it ended.</summary>
+    private async Task<CompareOutcome> ReportAsync(string label, Result<string> expected, Result<string> actual, HashSet<string> ignored)
     {
         var compared = expected.IsSuccess && actual.IsSuccess
             ? ExpDatComparer.Compare(expected.Value, actual.Value, ignored)
@@ -167,7 +196,7 @@ internal sealed class DeclarationComparisonCommands(
         if (!compared.IsSuccess)
         {
             await OutAsync(CliText.Format("Output_ReplayFailed", label, messages.Format(compared.Error!))).ConfigureAwait(false);
-            return false;
+            return CompareOutcome.Unreadable;
         }
 
         var differences = compared.Value;
@@ -185,28 +214,33 @@ internal sealed class DeclarationComparisonCommands(
             await OutAsync(CliText.Format(key, difference.Path, difference.Expected ?? string.Empty, difference.Actual ?? string.Empty, note)).ConfigureAwait(false);
         }
 
-        return intended == differences.Count;
+        return differences.Count == 0 ? CompareOutcome.Identical : intended == differences.Count ? CompareOutcome.Intended : CompareOutcome.Unexplained;
     }
 
     // Pairs the files of a folder by the reference inside them; the file names carry a time that differs.
-    private async Task<Dictionary<string, string>> IndexAsync(string folder, CancellationToken cancellationToken)
+    // A second file with the same reference is not compared and is counted: it must not be overlooked.
+    private async Task<(Dictionary<string, string> Index, int Files)> IndexAsync(string folder, CompareTally tally, CancellationToken cancellationToken)
     {
         var index = new Dictionary<string, string>(StringComparer.Ordinal);
+        var files = 0;
         foreach (var file in Directory.EnumerateFiles(folder, FilePattern).Order(StringComparer.Ordinal))
         {
+            files++;
             var text = await ReadTextAsync(file, "file", cancellationToken).ConfigureAwait(false);
             var reference = text.IsSuccess ? ExpDatComparer.ReferenceOf(text.Value) : text.Error!;
-            if (reference.IsSuccess)
-            {
-                index.TryAdd(reference.Value, file);
-            }
-            else
+            if (!reference.IsSuccess)
             {
                 await OutAsync(CliText.Format("Output_ReplayFailed", Path.GetFileName(file), messages.Format(reference.Error!))).ConfigureAwait(false);
+                tally.Unreadable++;
+            }
+            else if (!index.TryAdd(reference.Value, file))
+            {
+                await OutAsync(CliText.Format("Output_CompareDuplicate", Path.GetFileName(file), reference.Value, Path.GetFileName(index[reference.Value]))).ConfigureAwait(false);
+                tally.Duplicates++;
             }
         }
 
-        return index;
+        return (index, files);
     }
 
     private static async Task<Result<string>> ReadTextAsync(string path, string which, CancellationToken cancellationToken)
@@ -231,4 +265,57 @@ internal sealed class DeclarationComparisonCommands(
     private Task OutAsync(string line) => console.Out.WriteLineAsync(DeclarationCommands.Printable(line));
 
     private Task ErrorAsync(string line) => console.Error.WriteLineAsync(DeclarationCommands.Printable(line));
+
+    private enum CompareOutcome
+    {
+        Identical,
+        Intended,
+        Unexplained,
+        Unreadable,
+    }
+
+    private sealed class CompareTally
+    {
+        public int ExpectedFiles { get; set; }
+
+        public int ActualFiles { get; set; }
+
+        public int Identical { get; private set; }
+
+        public int OnlyIntended { get; private set; }
+
+        public int Unexplained { get; private set; }
+
+        public int Unpaired { get; set; }
+
+        public int Duplicates { get; set; }
+
+        public int Unreadable { get; set; }
+
+        public int Compared => Identical + OnlyIntended + Unexplained;
+
+        // Files that did not go into a comparison: all found files minus the two sides of every compared pair.
+        public int Skipped => ExpectedFiles + ActualFiles - (2 * Compared);
+
+        public bool IsComplete => Compared > 0 && Unpaired == 0 && Duplicates == 0 && Unreadable == 0 && Skipped == 0;
+
+        public void Add(CompareOutcome outcome)
+        {
+            switch (outcome)
+            {
+                case CompareOutcome.Identical:
+                    Identical++;
+                    break;
+                case CompareOutcome.Intended:
+                    OnlyIntended++;
+                    break;
+                case CompareOutcome.Unexplained:
+                    Unexplained++;
+                    break;
+                default:
+                    Unreadable++;
+                    break;
+            }
+        }
+    }
 }

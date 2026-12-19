@@ -28,7 +28,7 @@
 
 `tenants/<ID>/data/export-log.jsonl`, one JSON line per declaration, only appended to. Besides who, when and what it holds the customs exchange rate used for foreign currencies: `rateDay` and, per currency, `rates` (`currency`, `unitsPerEuro`, `validFrom`, `validTo`).
 
-- A damaged **last** line (what a crash while writing leaves) does not stop exports: it is left out and `EXP018` (warning) names it. The next entry is written on a line of its own. A damaged line in the middle still stops the export (`Export_LogUnreadable`): that is real damage.
+- A damaged **last** line (what a crash while writing leaves) does not stop exports: it is left out and `EXP018` (warning) names it. Before the next entry is written the damaged line is copied to `export-log.damaged-<UTC time>.txt` next to the log and cut off, so it never ends up in the middle of the log (which would block later exports); a last line that is valid but lacks its line break only gets the break. A damaged line in the middle still stops the export (`Export_LogUnreadable`): that is real damage.
 - A log that has reached 16 MiB (half of the 32 MiB limit) is moved to `export-log.<UTC time>.jsonl` and a new one is started when the next entry is written. Archive files are read with the log, so the check for invoices exported before sees all of them. A file above 32 MiB (for example grown by hand) is not read and named in `EXP018`.
 
 ## Customs exchange rate
