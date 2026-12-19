@@ -28,7 +28,7 @@ AI tools are used in the development of this project. Every domain decision, suc
 
 ## Status
 
-Early development. The command line is complete enough for a parallel run next to the previous solution (1.0.3); the desktop user interface is still a library without a window, and the declarations are still sent with the previous solution. The application is signed in the release workflow (Artifact Signing), there is no installer yet.
+Early development. The command line is complete enough for a parallel run next to the previous solution (1.0.3); the desktop user interface is still a library without a window, and the declarations are still sent with the previous solution. The application is signed in the release workflow (Artifact Signing), there is no installer yet. Versions follow Semantic Versioning and come from the Git tag; see [docs/release.md](docs/release.md).
 
 ## What it does today
 

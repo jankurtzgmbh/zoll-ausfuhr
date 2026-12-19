@@ -23,12 +23,13 @@
 | T10 | Tampered update or installer | Authenticode signing with timestamp, Velopack feed over HTTPS, signature check before applying updates |
 | T11 | Secrets in repository | No secrets needed in code; GitHub secret scanning + push protection; signing certificate only in CI secrets or on a hardware token |
 | T12 | Personal data in logs or crash reports | Logging rules (coding guidelines §5), no telemetry, retention limits |
+| T13 | Real company, partner or customer data in the public repository | Workflow `Real-data check` on every PR: general patterns plus private blocklist as secret, blocks the merge (docs/real-data-check.md) |
 
 ## 3. Security gates
 
 | When | Check |
 |------|-------|
-| Every pull request | CI build + tests, CodeQL, dependency review, `dotnet list package --vulnerable` |
+| Every pull request | CI build + tests, CodeQL, dependency review, `dotnet list package --vulnerable`, real-data check |
 | End of every phase | Security review against this threat model (findings as issues, high findings block the phase) |
 | Before every release | Full review: threat model up to date, dependencies and licences, signing, update path, fuzz test run |
 | Weekly | Dependabot updates, CodeQL scheduled scan |
