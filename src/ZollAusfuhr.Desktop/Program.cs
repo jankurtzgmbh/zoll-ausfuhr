@@ -1,6 +1,5 @@
 using System.Globalization;
 using ZollAusfuhr.Composition;
-using ZollAusfuhr.Desktop.Presentation.Shell;
 using ZollAusfuhr.Desktop.Presentation.Startup;
 
 namespace ZollAusfuhr.Desktop;
@@ -31,9 +30,7 @@ internal static class Program
         {
             var options = StartupOptions.Parse(args, Environment.GetEnvironmentVariable, Directory.Exists);
             using var services = DesktopHost.Build(options);
-            using var form = new MainForm(MainWindowPresenter.Initial(options, AppVersion.Current));
-            System.Windows.Forms.Application.Run(form);
-            return 0;
+            return new AppRunner(options, services, DesktopSettingsFile.ForCurrentUser(), AppVersion.Current).Run();
         }
 #pragma warning disable CA1031 // The composition root catches everything that escaped, by design (coding guidelines 4).
         catch (Exception exception)

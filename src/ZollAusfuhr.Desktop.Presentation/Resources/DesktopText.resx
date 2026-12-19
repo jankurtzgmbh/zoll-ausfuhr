@@ -28,4 +28,39 @@
   <data name="Error_HideDetails" xml:space="preserve"><value>Details ausblenden</value></data>
   <data name="Error_Continue" xml:space="preserve"><value>Weiterarbeiten</value></data>
   <data name="Error_Exit" xml:space="preserve"><value>Programm beenden</value></data>
+  <data name="Main_WindowTitleTenant" xml:space="preserve"><value>Zoll-Ausfuhr {0} – {1} ({2})</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="Tenant_SelectWindowTitle" xml:space="preserve"><value>Zoll-Ausfuhr {0} – Mandant wählen</value></data>
+  <data name="Tenant_SelectHeading" xml:space="preserve"><value>Mandant wählen</value></data>
+  <data name="Tenant_SelectText" xml:space="preserve"><value>Für welchen Mandanten möchten Sie Rechnungen bearbeiten?</value></data>
+  <data name="Tenant_Loading" xml:space="preserve"><value>Mandanten werden gelesen …</value></data>
+  <data name="Tenant_None" xml:space="preserve"><value>Im Konfigurationsordner wurde kein Mandant gefunden. Bitte prüfen Sie den Konfigurationsordner.</value></data>
+  <data name="Tenant_ListFailed" xml:space="preserve"><value>Die Mandanten konnten nicht gelesen werden. {0}</value></data>
+  <data name="Tenant_Unreadable" xml:space="preserve"><value>Nicht lesbar</value></data>
+  <data name="Tenant_LogoRejected" xml:space="preserve"><value>Logo nicht verwendbar</value></data>
+  <data name="Tenant_TileTitle" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Tenant_TileAccessible" xml:space="preserve"><value>{0}, Mandant {1}</value></data>
+  <data name="Tenant_TileAccessibleWithNote" xml:space="preserve"><value>{0}, Mandant {1}, {2}</value></data>
+  <data name="Tenant_CancelExit" xml:space="preserve"><value>Beenden</value></data>
+  <data name="Tenant_InvalidCode" xml:space="preserve"><value>Der Mandantencode „{0}“ ist ungültig.</value></data>
+  <data name="Tenant_CannotOpen" xml:space="preserve"><value>Der Mandant „{0}“ kann nicht geöffnet werden: {1}</value></data>
+  <data name="Tenant_Switch" xml:space="preserve"><value>Mandant wechseln …</value></data>
+  <data name="Tenant_SwitchToolTip" xml:space="preserve"><value>Einen anderen Mandanten wählen (Strg+M)</value></data>
+  <data name="Tenant_SwitchConfirmHeading" xml:space="preserve"><value>Mandant wechseln?</value></data>
+  <data name="Tenant_SwitchConfirmOne" xml:space="preserve"><value>Die Liste mit 1 Dokument wird geleert, bevor der andere Mandant geöffnet wird. Nicht exportierte Rechnungen müssen Sie danach erneut laden.</value></data>
+  <data name="Tenant_SwitchConfirmMany" xml:space="preserve"><value>Die Liste mit {0} Dokumenten wird geleert, bevor der andere Mandant geöffnet wird. Nicht exportierte Rechnungen müssen Sie danach erneut laden.</value></data>
+  <data name="Tenant_SwitchConfirmButton" xml:space="preserve"><value>Mandant wechseln</value></data>
+  <data name="Tenant_HeaderLogoProblem" xml:space="preserve"><value>{0}   {1} {2}</value></data>
+  <data name="Tenant_HeaderName" xml:space="preserve"><value>Aktiver Mandant</value></data>
+  <data name="Tenant_LogoAccessible" xml:space="preserve"><value>Logo von {0}</value></data>
+  <data name="Tenant_TilesName" xml:space="preserve"><value>Mandanten</value></data>
+  <data name="Tenant_TilePlaceholderName" xml:space="preserve"><value>Kein Logo</value></data>
+  <data name="Tenant_SelectCancelName" xml:space="preserve"><value>Auswahl schließen</value></data>
+  <data name="Tenant_SelectStatusName" xml:space="preserve"><value>Hinweis</value></data>
+  <data name="Logo_TooLarge" xml:space="preserve"><value>Das Logo ist größer als 1 MB.</value></data>
+  <data name="Logo_Format" xml:space="preserve"><value>Das Logo muss eine PNG- oder JPEG-Datei sein.</value></data>
+  <data name="Logo_Dimensions" xml:space="preserve"><value>Das Logo ist größer als 2000 × 2000 Pixel.</value></data>
+  <data name="Logo_Missing" xml:space="preserve"><value>Die Logo-Datei „{0}“ wurde nicht gefunden.</value></data>
+  <data name="Logo_Unreadable" xml:space="preserve"><value>Die Logo-Datei kann nicht gelesen werden.</value></data>
+  <data name="Logo_Invalid" xml:space="preserve"><value>Die Logo-Datei ist keine lesbare Bilddatei.</value></data>
 </root>

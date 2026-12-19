@@ -29,6 +29,9 @@ internal static class Theme
     /// <summary>Gets the font of normal text: Segoe UI 9 pt.</summary>
     public static Font Body { get; } = new("Segoe UI", 9f, FontStyle.Regular, GraphicsUnit.Point);
 
+    /// <summary>Gets the font of names in lists and tiles.</summary>
+    public static Font BodyStrong { get; } = new("Segoe UI Semibold", 9f, FontStyle.Regular, GraphicsUnit.Point);
+
     /// <summary>Gets the font of headings inside a window.</summary>
     public static Font Heading { get; } = new("Segoe UI Semibold", 12f, FontStyle.Regular, GraphicsUnit.Point);
 

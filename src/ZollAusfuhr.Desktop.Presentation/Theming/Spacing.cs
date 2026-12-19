@@ -26,4 +26,13 @@ public static class Spacing
 
     /// <summary>Maximum width of the tenant logo box in the header (<c>docs/ui-guidelines.md</c> 2.1).</summary>
     public const int HeaderLogoMaxWidth = 25 * Unit;
+
+    /// <summary>Side of the square logo box of a tile in the tenant selection (<c>docs/ui-guidelines.md</c> 2.1).</summary>
+    public const int TileLogoSize = 12 * Unit;
+
+    /// <summary>Width of a tile in the tenant selection.</summary>
+    public const int TileWidth = 24 * Unit;
+
+    /// <summary>Height of a tile in the tenant selection: padding, logo box, name (two lines), a gap, code, note.</summary>
+    public const int TileHeight = 26 * Unit;
 }

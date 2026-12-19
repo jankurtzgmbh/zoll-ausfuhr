@@ -1,0 +1,112 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using ZollAusfuhr.Application.Messages;
+using ZollAusfuhr.Application.Ports;
+using ZollAusfuhr.Desktop.Presentation.Settings;
+using ZollAusfuhr.Desktop.Presentation.Shell;
+using ZollAusfuhr.Desktop.Presentation.Startup;
+using ZollAusfuhr.Desktop.Presentation.Tenants;
+
+namespace ZollAusfuhr.Desktop;
+
+/// <summary>
+/// Runs the windows of the application in their order: the tenant (given with <c>--tenant</c>, or chosen in the selection), then the main
+/// window of that tenant, and again the selection if the user switches. Without a usable configuration folder only the main window with
+/// the problem is shown. It decides nothing about tenants itself; that is the presenters' work.
+/// </summary>
+internal sealed class AppRunner(StartupOptions options, IHost? host, IDesktopSettingsStore settings, string version)
+{
+    /// <summary>Runs the application until the user ends it.</summary>
+    /// <returns>The exit code.</returns>
+    public int Run()
+    {
+        if (host is null)
+        {
+            using var problem = new MainForm(MainWindowPresenter.Initial(options, version));
+            System.Windows.Forms.Application.Run(problem);
+            return 0;
+        }
+
+        var presenter = new TenantSelectionPresenter(
+            host.Services.GetRequiredService<ITenantRepository>(),
+            host.Services.GetRequiredService<ITenantLogoSource>(),
+            host.Services.GetRequiredService<MessageCatalog>());
+
+        var tenant = OpenRequestedTenant(presenter, out var notice) ?? Select(presenter, owner: null, switching: false, notice);
+        while (tenant is not null)
+        {
+            settings.Save(settings.Load() with { LastTenant = tenant.Id });
+            tenant = RunMainWindow(presenter, tenant);
+        }
+
+        return 0;
+    }
+
+    // --tenant skips the selection. If that tenant cannot be opened, the selection comes with the reason.
+    private ActiveTenant? OpenRequestedTenant(TenantSelectionPresenter presenter, out string? notice)
+    {
+        notice = null;
+        if (options.Tenant is null)
+        {
+            return null;
+        }
+
+        var opening = Task.Run(() => presenter.OpenAsync(options.Tenant, CancellationToken.None)).GetAwaiter().GetResult();
+        notice = opening.Problem;
+        return opening.Tenant;
+    }
+
+    // Runs the main window of one tenant. Returns the tenant to switch to, or null if the user ended the application.
+    private ActiveTenant? RunMainWindow(TenantSelectionPresenter presenter, ActiveTenant tenant)
+    {
+        using var main = new MainForm(MainWindowPresenter.Initial(options, version, tenant));
+        ActiveTenant? next = null;
+        main.SwitchTenantRequested += (_, _) =>
+        {
+            var chosen = Select(presenter, main, switching: true, notice: null);
+            if (chosen is null || string.Equals(chosen.Id, tenant.Id, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            // A switch empties the list: nothing is lost without asking (ui-guidelines 4).
+            var confirmation = TenantSwitchPresenter.Confirmation(main.OpenDocumentCount);
+            if (confirmation is not null && !ConfirmDialog.Ask(main, confirmation))
+            {
+                return;
+            }
+
+            next = chosen;
+            main.Close();
+        };
+        System.Windows.Forms.Application.Run(main);
+        return next;
+    }
+
+    // Shows the selection; the tenants are read while it is open and shows „Mandanten werden gelesen …“.
+    private ActiveTenant? Select(TenantSelectionPresenter presenter, IWin32Window? owner, bool switching, string? notice)
+    {
+        using var cancellation = new CancellationTokenSource();
+        using var form = new TenantSelectionForm(TenantSelectionPresenter.Loading(version, switching, notice));
+        if (owner is null)
+        {
+            form.StartPosition = FormStartPosition.CenterScreen;
+            form.ShowInTaskbar = true;
+        }
+
+        form.FormClosed += (_, _) => cancellation.Cancel();
+        form.Shown += async (_, _) =>
+        {
+            try
+            {
+                var state = await presenter.LoadAsync(version, settings.Load().LastTenant, switching, notice, cancellation.Token);
+                form.SetState(state);
+            }
+            catch (OperationCanceledException)
+            {
+                // The selection was closed while the tenants were being read.
+            }
+        };
+        return form.ShowDialog(owner) == DialogResult.OK ? form.Chosen : null;
+    }
+}

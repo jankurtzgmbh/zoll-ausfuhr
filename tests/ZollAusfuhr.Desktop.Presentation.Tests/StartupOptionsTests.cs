@@ -64,6 +64,32 @@ public sealed class StartupOptionsTests
     }
 
     [Fact]
+    public void TenantOptionGivesTheTenantToOpen()
+    {
+        var options = Parse(["--tenant", " MUSTER ", "--config", Folder], environment: null);
+
+        options.Tenant.ShouldBe("MUSTER");
+        options.UnknownOptions.ShouldBeEmpty();
+        options.Files.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void WithoutTenantOptionTheSelectionIsShown()
+    {
+        Parse(["--config", Folder], environment: null).Tenant.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("--tenant")]
+    public void TenantOptionWithoutValueIsUnknown(string option)
+    {
+        var options = Parse([option], environment: null);
+
+        options.Tenant.ShouldBeNull();
+        options.UnknownOptions.ShouldBe([option]);
+    }
+
+    [Fact]
     public void ConfigOptionWithoutValueIsUnknown()
     {
         var options = Parse(["--config"], environment: null);
