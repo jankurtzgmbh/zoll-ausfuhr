@@ -21,3 +21,7 @@ The previous solution wrote the amounts of an invoice in a foreign currency as e
 ## What a replay cannot know
 
 `declaration replay` reads from the old file what the user typed in at the time: the day of presentation, the number of packages and the goods location (found again in the tenant settings by its address). It cannot read whether the goods were repacked, how many load carriers there were or whether freight was typed in for an invoice that prints no freight row. A difference in the gross mass can therefore come from load carriers; rerun that invoice with `declaration export --load-carriers`; a difference in the invoice price can come from freight: rerun it with `--freight`; a difference in the net mass of an item can come from a net mass typed in for a row that prints none: rerun it with `--net-mass`.
+
+## Summary and exit code of the folder comparison
+
+`declaration compare` ends with a summary: reference files (old), comparison files (new), compared pairs, fully identical, only intended differences, unexplained differences, without partner, duplicate references, unreadable and skipped files. The exit code is `0` only if at least one pair was compared, every file went into a pair (nothing without partner, duplicated, unreadable or skipped) and no difference is unexplained. Two empty folders are an error. `declaration replay` fails for a folder without `E_EXP_DAT_*.xml`.

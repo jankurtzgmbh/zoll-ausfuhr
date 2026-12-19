@@ -14,6 +14,7 @@ namespace ZollAusfuhr.Storage.Json;
 /// <summary>
 /// The export log in <c>&lt;root&gt;/tenants/&lt;ID&gt;/data/export-log.jsonl</c>: JSON Lines, one entry per line, only ever appended to.
 /// A line is written in one piece, so a crash leaves at most a damaged last line, which is reported with its line number.
+/// The next append saves a damaged last line aside (<c>export-log.damaged-&lt;time&gt;.txt</c>) and removes it from the log.
 /// </summary>
 public sealed class JsonExportLog : IExportLog
 {
@@ -86,10 +87,9 @@ public sealed class JsonExportLog : IExportLog
                     // Another process may append at the same moment: it holds the file for a short time only.
                     RotateIfLarge(path);
                     await using var stream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read, 4096, FileOptions.Asynchronous);
-                    stream.Seek(0, SeekOrigin.End);
-
-                    // A crash can leave a last line without its line break: the new entry must not grow into it.
-                    var separator = stream.Length > 0 && !EndsWithLineBreak(stream) ? "\n"u8.ToArray() : Array.Empty<byte>();
+                    // A crash can leave a damaged last line: it is saved aside and cut off, so it never ends up in the middle of the log.
+                    // A last line that is valid but lacks its line break only gets the break: the new entry must not grow into it.
+                    var separator = await RepairTailAsync(stream, path, cancellationToken).ConfigureAwait(false) ? "\n"u8.ToArray() : [];
                     stream.Seek(0, SeekOrigin.End);
                     await stream.WriteAsync(separator.Concat(bytes).ToArray(), cancellationToken).ConfigureAwait(false);
                     stream.Flush(flushToDisk: true);
@@ -225,6 +225,56 @@ public sealed class JsonExportLog : IExportLog
         }
 
         File.Move(path, archive);
+    }
+
+    // Looks at the last line before an entry is appended. A damaged one is copied to "export-log.damaged-<time>.txt" next to the log
+    // and removed from it (the copy is written first, so nothing is lost). Returns whether a line break must be written first.
+    private async Task<bool> RepairTailAsync(FileStream stream, string path, CancellationToken cancellationToken)
+    {
+        if (stream.Length == 0 || stream.Length > _maxBytes)
+        {
+            // Too large to look at: the read reports it, as before.
+            return stream.Length > 0 && !EndsWithLineBreak(stream);
+        }
+
+        var content = new byte[stream.Length];
+        stream.Seek(0, SeekOrigin.Begin);
+        await stream.ReadExactlyAsync(content, cancellationToken).ConfigureAwait(false);
+        var end = content.Length;
+        while (end > 0 && content[end - 1] is (byte)'\n' or (byte)'\r')
+        {
+            end--;
+        }
+
+        if (end == 0)
+        {
+            // Only empty lines.
+            stream.SetLength(0);
+            return false;
+        }
+
+        var start = Array.LastIndexOf(content, (byte)'\n', end - 1) + 1;
+        var line = Encoding.UTF8.GetString(content, start, end - start);
+        var endsWithLineBreak = content[^1] == (byte)'\n';
+        try
+        {
+            ToDomain(JsonSerializer.Deserialize<ExportLogEntryDto>(line, LineOptions));
+            return !endsWithLineBreak;
+        }
+        catch (Exception exception) when (exception is JsonException or MappingException)
+        {
+            var stem = Path.GetFileNameWithoutExtension(path);
+            var stamp = _clock.GetUtcNow().ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
+            var aside = Path.Combine(Path.GetDirectoryName(path)!, $"{stem}.damaged-{stamp}.txt");
+            for (var number = 2; File.Exists(aside); number++)
+            {
+                aside = Path.Combine(Path.GetDirectoryName(path)!, $"{stem}.damaged-{stamp}-{number}.txt");
+            }
+
+            await File.WriteAllBytesAsync(aside, content.AsMemory(start, content.Length - start).ToArray(), cancellationToken).ConfigureAwait(false);
+            stream.SetLength(start);
+            return false;
+        }
     }
 
     private static bool EndsWithLineBreak(FileStream stream)

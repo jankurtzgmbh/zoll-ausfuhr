@@ -78,7 +78,9 @@ public sealed class JsonExportLogTests : IDisposable
         var log = Log();
         await log.AppendAsync(Muster, Entry("R-1", "Müller"), CancellationToken.None);
         await File.AppendAllTextAsync(LogPath, "{\"timestamp\":\n", TestContext.Current.CancellationToken);
-        await log.AppendAsync(Muster, Entry("R-2", "Schmidt"), CancellationToken.None);
+
+        // A damaged line followed by a valid one (from an older version or edited by hand) is not repaired: it is reported.
+        await File.AppendAllTextAsync(LogPath, (await File.ReadAllLinesAsync(LogPath, TestContext.Current.CancellationToken))[0] + "\n", TestContext.Current.CancellationToken);
 
         var read = await log.ReadAsync(Muster, CancellationToken.None);
 
@@ -110,7 +112,7 @@ public sealed class JsonExportLogTests : IDisposable
     }
 
     [Fact]
-    public async Task AnEntryAppendedAfterADamagedLastLineDoesNotGrowIntoIt()
+    public async Task ADamagedLastLineIsSavedAsideAndCutOffBeforeTheNextEntry()
     {
         var log = Log();
         await log.AppendAsync(Muster, Entry("R-1", "Müller"), CancellationToken.None);
@@ -119,8 +121,59 @@ public sealed class JsonExportLogTests : IDisposable
         await log.AppendAsync(Muster, Entry("R-2", "Schmidt"), CancellationToken.None);
 
         var lines = await File.ReadAllLinesAsync(LogPath, TestContext.Current.CancellationToken);
-        lines.Length.ShouldBe(3);
-        lines[2].ShouldContain("R-2");
+        lines.Length.ShouldBe(2);
+        lines[1].ShouldContain("R-2");
+        var aside = Directory.GetFiles(System.IO.Path.GetDirectoryName(LogPath)!, "export-log.damaged-*.txt").ShouldHaveSingleItem();
+        (await File.ReadAllTextAsync(aside, TestContext.Current.CancellationToken)).ShouldBe("{\"timestamp\":\"2026");
+    }
+
+    [Fact]
+    public async Task ADamagedLastLineWithItsLineBreakIsTreatedTheSame()
+    {
+        var log = Log();
+        await log.AppendAsync(Muster, Entry("R-1", "Müller"), CancellationToken.None);
+        await File.AppendAllTextAsync(LogPath, "kaputt\n\n", TestContext.Current.CancellationToken);
+
+        await log.AppendAsync(Muster, Entry("R-2", "Schmidt"), CancellationToken.None);
+
+        (await File.ReadAllLinesAsync(LogPath, TestContext.Current.CancellationToken)).Length.ShouldBe(2);
+        (await File.ReadAllTextAsync(Directory.GetFiles(System.IO.Path.GetDirectoryName(LogPath)!, "export-log.damaged-*.txt").Single(), TestContext.Current.CancellationToken))
+            .ShouldContain("kaputt");
+    }
+
+    [Fact]
+    public async Task ALastLineThatIsValidButLacksItsLineBreakIsKept()
+    {
+        var log = Log();
+        await log.AppendAsync(Muster, Entry("R-1", "Müller"), CancellationToken.None);
+        var text = (await File.ReadAllTextAsync(LogPath, TestContext.Current.CancellationToken)).TrimEnd('\n');
+        await File.WriteAllTextAsync(LogPath, text, TestContext.Current.CancellationToken);
+
+        await log.AppendAsync(Muster, Entry("R-2", "Schmidt"), CancellationToken.None);
+
+        var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value;
+        read.Entries.Select(entry => entry.InvoiceNumbers.Single()).ShouldBe(["R-1", "R-2"]);
+        Directory.GetFiles(System.IO.Path.GetDirectoryName(LogPath)!, "export-log.damaged-*").ShouldBeEmpty();
+    }
+
+    // The case from the review: export A, a crash while writing, export B (with the warning), then export C must still be able to read the log.
+    [Fact]
+    public async Task ThreeExportsAfterACrashLeaveALogThatCanStillBeRead()
+    {
+        var log = Log();
+        await log.AppendAsync(Muster, Entry("R-A", "Müller"), CancellationToken.None);
+        await File.AppendAllTextAsync(LogPath, "{\"timestamp\":\"2026", TestContext.Current.CancellationToken);
+        var beforeB = (await log.ReadAsync(Muster, CancellationToken.None)).Value;
+        beforeB.Problems.Count.ShouldBe(1);
+
+        await log.AppendAsync(Muster, Entry("R-B", "Schmidt"), CancellationToken.None);
+
+        var beforeC = await log.ReadAsync(Muster, CancellationToken.None);
+        beforeC.IsSuccess.ShouldBeTrue();
+        beforeC.Value.Problems.ShouldBeEmpty();
+        beforeC.Value.Entries.Select(entry => entry.InvoiceNumbers.Single()).ShouldBe(["R-A", "R-B"]);
+        await log.AppendAsync(Muster, Entry("R-C", "Müller"), CancellationToken.None);
+        (await log.ReadAsync(Muster, CancellationToken.None)).Value.Entries.Count.ShouldBe(3);
     }
 
     [Fact]
