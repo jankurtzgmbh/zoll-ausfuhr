@@ -244,11 +244,42 @@ public sealed class DeclarationExportTests : IDisposable
     public async Task UnreadableExportLogStopsTheExport()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(LogFile)!);
-        await File.WriteAllTextAsync(LogFile, "not json\n", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(LogFile, "not json\nalso not json\n", TestContext.Current.CancellationToken);
 
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.ValidationErrors);
 
         _error.ToString().ShouldContain("Exportprotokoll");
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task DamagedLastLineOfTheExportLogIsAWarningNotAStop()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+        await File.AppendAllTextAsync(LogFile, "{\"timestamp\":\"20", TestContext.Current.CancellationToken);
+        _now = _now.AddMinutes(5);
+        _out.GetStringBuilder().Clear();
+        _error.GetStringBuilder().Clear();
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.ValidationErrors);
+
+        _out.ToString().ShouldContain("[Warnung] EXP018");
+        _out.ToString().ShouldContain("EXP013");
+        _error.ToString().ShouldContain("--accept-warnings");
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.Ok);
+
+        // The new entry stands on a line of its own, behind the damaged one.
+        var lines = File.ReadAllLines(LogFile);
+        lines.Length.ShouldBe(3);
+        lines[2].ShouldContain("\"acceptedWarnings\":[\"EXP013\",\"EXP018\"]");
+    }
+
+    [Fact]
+    public async Task ARateDayThatIsNotADateIsAUsageError()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--rate-day", "10.03.2026")).ShouldBe(ExitCodes.Usage);
+
         Directory.Exists(OutputFolder).ShouldBeFalse();
     }
 

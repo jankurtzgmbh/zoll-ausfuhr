@@ -36,6 +36,15 @@ public static class ExportMessageKeys
     /// <summary>The export log of the tenant cannot be read; it could hide an invoice that was exported before. Argument: tenant.</summary>
     public const string LogUnreadable = "Export_LogUnreadable";
 
+    /// <summary>Another export of the tenant is running. Argument: tenant.</summary>
+    public const string TenantBusy = "Export_TenantBusy";
+
+    /// <summary>The write failed and files already written could not be removed again. Argument: the files.</summary>
+    public const string RollbackFailed = "Export_RollbackFailed";
+
+    /// <summary>The file name cannot be used on Windows (device name, trailing dot or space, ...). Argument: file name.</summary>
+    public const string FileNameInvalid = "Export_FileNameInvalid";
+
     /// <summary>The files were written, but the entry in the export log was not. Argument: file name.</summary>
     public const string LogNotWritten = "Export_LogNotWritten";
 

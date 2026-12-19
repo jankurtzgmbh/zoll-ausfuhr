@@ -28,7 +28,7 @@ public sealed class InvoiceCheckService(InvoiceReadService reader, IItemMemoryRe
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The invoices with their findings and statuses, or the error of reading the document.</returns>
     public Task<Result<InvoiceCheckReport>> CheckAsync(TenantId tenantId, string path, ManualEntries manual, CancellationToken cancellationToken) =>
-        CheckAsync(tenantId, path, manual, null, cancellationToken);
+        CheckAsync(tenantId, path, manual, (DateOnly?)null, cancellationToken);
 
     /// <summary>Reads and validates a document; invoices in a foreign currency are converted with the customs exchange rate of a day.</summary>
     /// <param name="tenantId">The tenant.</param>
@@ -37,10 +37,22 @@ public sealed class InvoiceCheckService(InvoiceReadService reader, IItemMemoryRe
     /// <param name="rateDay">The day whose rate applies; <see langword="null"/> takes today.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The invoices with their findings and statuses, or the error of reading the document.</returns>
+    public Task<Result<InvoiceCheckReport>> CheckAsync(
+        TenantId tenantId, string path, ManualEntries manual, DateOnly? rateDay, CancellationToken cancellationToken) =>
+        CheckAsync(tenantId, path, manual, _ => rateDay, cancellationToken);
+
+    /// <summary>Reads and validates a document; the day whose customs exchange rate applies is chosen once the tenant is known (for example from its presentation date).</summary>
+    /// <param name="tenantId">The tenant.</param>
+    /// <param name="path">The path of the document.</param>
+    /// <param name="manual">Data the user gives by hand; what they cover is not reported as missing.</param>
+    /// <param name="rateDay">Gives the day whose rate applies for the tenant; <see langword="null"/> takes today.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The invoices with their findings and statuses, or the error of reading the document.</returns>
     public async Task<Result<InvoiceCheckReport>> CheckAsync(
-        TenantId tenantId, string path, ManualEntries manual, DateOnly? rateDay, CancellationToken cancellationToken)
+        TenantId tenantId, string path, ManualEntries manual, Func<Domain.Tenants.Tenant, DateOnly?> rateDay, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(manual);
+        ArgumentNullException.ThrowIfNull(rateDay);
         var read = await reader.ReadAsync(tenantId, path, cancellationToken).ConfigureAwait(false);
         if (!read.IsSuccess)
         {
@@ -56,7 +68,7 @@ public sealed class InvoiceCheckService(InvoiceReadService reader, IItemMemoryRe
         var currencies = read.Value.Document.Invoices.SelectMany(extracted => CurrencyConversionService.CurrenciesOf(extracted.Invoice));
         var converter = conversion is null
             ? EuroConverter.EuroOnly
-            : await conversion.PrepareAsync(currencies, rateDay, cancellationToken).ConfigureAwait(false);
+            : await conversion.PrepareAsync(currencies, rateDay(read.Value.Tenant), cancellationToken).ConfigureAwait(false);
         var check = InvoiceValidator.Validate(read.Value.Document, read.Value.Tenant, read.Value.Global, memory.Value.Value, manual, converter);
         return new InvoiceCheckReport(read.Value, check) { Converter = converter };
     }

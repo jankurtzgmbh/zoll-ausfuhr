@@ -19,6 +19,12 @@ All notable changes to this project are documented in this file. The format foll
 - The licence texts of PdfPig, Noto Sans and this project and `THIRD-PARTY-NOTICES.md` are part of the build output (folder `licenses`) of the CLI and the desktop program
 
 ### Fixed
+- Export order: the corrected invoice is published first and the declaration file last; if writing fails, the files already named are removed again and a file that cannot be removed is named in the error (`Export_RollbackFailed`)
+- Export log: a damaged last line or a file above the size limit no longer blocks all exports (warning `EXP018`); the next entry is written on a line of its own; a log of 16 MiB is archived (`export-log.<time>.jsonl`) and archives are read with it
+- Two exports of one tenant cannot run at the same time (`Export_TenantBusy`), so one invoice cannot be exported twice at once
+- Customs exchange rate: the day is the presentation date of the goods (new option `--rate-day` to name another day); the month change is shown (`EXP019`); rate, rate day and validity are written to the export log; the retrieval has a total deadline of 30 seconds including reading the answer; a currency listed twice with different rates no longer throws (it has no rate); the XML reader accepts ASCII digits only
+- File names that Windows cannot create (device names, trailing dot or space, `:`) and paths that cannot be resolved are refused with a message instead of an exception
+- The clock of the application is German time (Europe/Berlin) whatever zone the computer is set to
 - `INV038` (simplified declaration) compares the value in euros and counts load carriers given by hand
 - `INV040` counts customs items (lines with the same commodity code, origin and federal state become one item), not invoice lines
 - Printed amounts are rounded the same way in the correction plan and in the check of the corrected invoice (half away from zero)

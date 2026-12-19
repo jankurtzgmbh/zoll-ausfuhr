@@ -20,7 +20,7 @@ public sealed class JsonExportLogTests : IDisposable
         var entries = await Log().ReadAsync(Muster, CancellationToken.None);
 
         entries.IsSuccess.ShouldBeTrue();
-        entries.Value.ShouldBeEmpty();
+        entries.Value.Entries.ShouldBeEmpty();
     }
 
     [Fact]
@@ -36,7 +36,7 @@ public sealed class JsonExportLogTests : IDisposable
         var lines = await File.ReadAllLinesAsync(LogPath, TestContext.Current.CancellationToken);
         lines.Length.ShouldBe(2);
         lines[0].ShouldContain("Müller");
-        var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value;
+        var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value.Entries;
         read.Select(entry => entry.InvoiceNumbers.Single()).ShouldBe(["R-1", "R-2"]);
         read[1].AcceptedWarnings.ShouldBe(["EXP013"]);
         read[0].Timestamp.ShouldBe(first.Timestamp);
@@ -53,7 +53,7 @@ public sealed class JsonExportLogTests : IDisposable
         var lines = await File.ReadAllLinesAsync(LogPath, TestContext.Current.CancellationToken);
         lines[0].ShouldNotContain("invoiceFileName");
         lines[1].ShouldContain("\"invoiceFileName\":\"R-2_HR.pdf\"");
-        var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value;
+        var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value.Entries;
         read.Select(entry => entry.InvoiceFileName).ShouldBe(["", "R-2_HR.pdf"]);
     }
 
@@ -67,7 +67,7 @@ public sealed class JsonExportLogTests : IDisposable
         var lines = await File.ReadAllLinesAsync(LogPath, TestContext.Current.CancellationToken);
         lines[0].ShouldNotContain("embeddedFonts");
         lines[1].ShouldContain("\"embeddedFonts\":[\"Arial-BoldMT (installed)\",\"NotoSans-Regular (bundled)\"]");
-        var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value;
+        var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value.Entries;
         read[0].EmbeddedFonts.ShouldBeEmpty();
         read[1].EmbeddedFonts.ShouldBe(["Arial-BoldMT (installed)", "NotoSans-Regular (bundled)"]);
     }
@@ -78,6 +78,7 @@ public sealed class JsonExportLogTests : IDisposable
         var log = Log();
         await log.AppendAsync(Muster, Entry("R-1", "Müller"), CancellationToken.None);
         await File.AppendAllTextAsync(LogPath, "{\"timestamp\":\n", TestContext.Current.CancellationToken);
+        await log.AppendAsync(Muster, Entry("R-2", "Schmidt"), CancellationToken.None);
 
         var read = await log.ReadAsync(Muster, CancellationToken.None);
 
@@ -89,18 +90,99 @@ public sealed class JsonExportLogTests : IDisposable
     public async Task LineWithAnUnknownPropertyIsRefused()
     {
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(LogPath)!);
-        await File.WriteAllTextAsync(LogPath, "{\"surprise\":1}\n", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(LogPath, "{\"surprise\":1}\n{\"surprise\":2}\n", TestContext.Current.CancellationToken);
 
         (await Log().ReadAsync(Muster, CancellationToken.None)).IsSuccess.ShouldBeFalse();
     }
 
     [Fact]
-    public async Task LogAboveTheSizeLimitIsRefused()
+    public async Task DamagedLastLineIsLeftOutAndNamedNotAnError()
     {
-        var log = new JsonExportLog(Stores.Options(_folder) with { MaxFileBytes = 1 });
+        var log = Log();
         await log.AppendAsync(Muster, Entry("R-1", "Müller"), CancellationToken.None);
+        await File.AppendAllTextAsync(LogPath, "{\"timestamp\":\"2026", TestContext.Current.CancellationToken);
 
-        (await log.ReadAsync(Muster, CancellationToken.None)).IsSuccess.ShouldBeFalse();
+        var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value;
+
+        read.Entries.Select(entry => entry.InvoiceNumbers.Single()).ShouldBe(["R-1"]);
+        read.Problems.Count.ShouldBe(1);
+        read.Problems[0].ShouldContain("Zeile 2");
+    }
+
+    [Fact]
+    public async Task AnEntryAppendedAfterADamagedLastLineDoesNotGrowIntoIt()
+    {
+        var log = Log();
+        await log.AppendAsync(Muster, Entry("R-1", "Müller"), CancellationToken.None);
+        await File.AppendAllTextAsync(LogPath, "{\"timestamp\":\"2026", TestContext.Current.CancellationToken);
+
+        await log.AppendAsync(Muster, Entry("R-2", "Schmidt"), CancellationToken.None);
+
+        var lines = await File.ReadAllLinesAsync(LogPath, TestContext.Current.CancellationToken);
+        lines.Length.ShouldBe(3);
+        lines[2].ShouldContain("R-2");
+    }
+
+    [Fact]
+    public async Task LogAboveTheSizeLimitIsLeftOutAndNamedNotAnError()
+    {
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(LogPath)!);
+        await File.WriteAllTextAsync(LogPath, new string('x', 200) + "\n", TestContext.Current.CancellationToken);
+        var log = new JsonExportLog(Stores.Options(_folder) with { MaxFileBytes = 1 });
+
+        var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value;
+
+        read.Entries.ShouldBeEmpty();
+        read.Problems.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task ALogThatReachedHalfTheLimitIsMovedAsideAndStillRead()
+    {
+        var log = new JsonExportLog(Stores.Options(_folder) with { MaxFileBytes = 40 });
+        for (var number = 1; number <= 6; number++)
+        {
+            (await log.AppendAsync(Muster, Entry($"R-{number}", "Müller"), CancellationToken.None)).IsSuccess.ShouldBeTrue();
+        }
+
+        var folder = System.IO.Path.GetDirectoryName(LogPath)!;
+        Directory.GetFiles(folder, "export-log.*.jsonl").Length.ShouldBeGreaterThan(0);
+        var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value;
+        read.Problems.ShouldBeEmpty();
+        read.Entries.Select(entry => entry.InvoiceNumbers.Single()).ShouldBe(["R-1", "R-2", "R-3", "R-4", "R-5", "R-6"]);
+    }
+
+    [Fact]
+    public async Task RateAndItsValidityAreKept()
+    {
+        var log = Log();
+        var rate = new ExportLogRate("USD", 1.1234m, new DateOnly(2026, 4, 1), new DateOnly(2026, 4, 30));
+        await log.AppendAsync(Muster, Entry("R-1", "Müller") with { RateDay = new DateOnly(2026, 4, 2), Rates = [rate] }, CancellationToken.None);
+        await log.AppendAsync(Muster, Entry("R-2", "Müller"), CancellationToken.None);
+
+        var lines = await File.ReadAllLinesAsync(LogPath, TestContext.Current.CancellationToken);
+        lines[1].ShouldNotContain("rateDay");
+        var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value.Entries;
+        read[0].RateDay.ShouldBe(new DateOnly(2026, 4, 2));
+        read[0].Rates.ShouldBe([rate]);
+        read[1].Rates.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task OnlyOneExportPerTenantRunsAtATime()
+    {
+        var log = new JsonExportLog(Stores.Options(_folder) with { LockRetryDelay = TimeSpan.FromMilliseconds(1) });
+        var first = await log.ReserveAsync(Muster, CancellationToken.None);
+        first.IsSuccess.ShouldBeTrue();
+
+        var second = await log.ReserveAsync(Muster, CancellationToken.None);
+        second.IsSuccess.ShouldBeFalse();
+        second.Error!.MessageKey.ShouldBe("Export_TenantBusy");
+
+        await first.Value.DisposeAsync();
+        var third = await log.ReserveAsync(Muster, CancellationToken.None);
+        third.IsSuccess.ShouldBeTrue();
+        await third.Value.DisposeAsync();
     }
 
     private static ExportLogEntry Entry(string invoice, string user) => new()

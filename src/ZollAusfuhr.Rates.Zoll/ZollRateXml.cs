@@ -55,7 +55,11 @@ internal static partial class ZollRateXml
                 return Fail(failureKey, "a 'kurs' element is not in the expected form");
             }
 
-            var units = decimal.Parse(value.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+            if (!decimal.TryParse(value.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var units))
+            {
+                return Fail(failureKey, "a rate is not a number");
+            }
+
             if (units <= 0m)
             {
                 return Fail(failureKey, "a rate is not positive");
@@ -75,6 +79,6 @@ internal static partial class ZollRateXml
 
     private static Result<IReadOnlyList<ExchangeRate>> Fail(string key, string detail) => Error(key, detail);
 
-    [GeneratedRegex(@"^\d{1,9}(,\d{1,8})?$")]
+    [GeneratedRegex("^[0-9]{1,9}(,[0-9]{1,8})?$")]
     private static partial Regex DecimalComma();
 }

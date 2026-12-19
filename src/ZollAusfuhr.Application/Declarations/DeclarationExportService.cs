@@ -1,4 +1,5 @@
 using ZollAusfuhr.Application.Corrections;
+using ZollAusfuhr.Application.Currency;
 using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Application.Items;
 using ZollAusfuhr.Application.Ports;
@@ -17,7 +18,8 @@ namespace ZollAusfuhr.Application.Declarations;
 /// Exports a document: checks the invoices, puts the declarations together, corrects the invoice file and writes both.
 /// Nothing is written if an invoice lacks data, a finding of severity error remains, a warning has not been accepted on
 /// purpose, a file does not conform to the target format, or the corrected invoice does not read as the declaration says;
-/// the declaration files and the corrected invoice are written as one unit, so either all of them exist or none.
+/// the declaration files and the corrected invoice are written as one unit, so either all of them exist or none (the corrected
+/// invoice is published first and the declaration files last).
 /// After writing, each declaration is entered in the export log of the tenant, the items of the invoices are remembered and an
 /// exit customs office typed in for a country without settings is remembered for that country.
 /// </summary>
@@ -52,6 +54,15 @@ public sealed class DeclarationExportService(
     public async Task<Result<DeclarationExportOutcome>> ExportAsync(
         TenantId tenantId, string path, ExportInput input, CancellationToken cancellationToken)
     {
+        // From the check of the export log to the entry in it only one export of the tenant runs: two exports of the same invoice
+        // cannot both find the log empty.
+        var reserved = await log.ReserveAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        if (!reserved.IsSuccess)
+        {
+            return reserved.Error!;
+        }
+
+        await using var reservation = reserved.Value;
         var prepared = await PrepareAsync(tenantId, path, input, cancellationToken).ConfigureAwait(false);
         if (!prepared.IsSuccess)
         {
@@ -89,13 +100,15 @@ public sealed class DeclarationExportService(
 
         // The files are written and stay; what follows is reported, not undone.
         var files = written.Value;
-        var outcome = new DeclarationExportOutcome(preparation.Check, preparation.BuildIssues, [.. files.Take(preparation.Files.Count)])
+        // The corrected invoice comes first in the list, the declaration files after it (see WriteAsync).
+        var skip = invoice is null ? 0 : 1;
+        var outcome = new DeclarationExportOutcome(preparation.Check, preparation.BuildIssues, [.. files.Skip(skip)])
         {
-            InvoiceFile = invoice is null ? null : files[^1],
+            InvoiceFile = invoice is null ? null : files[0],
             Corrections = invoice?.Kinds ?? [],
             EmbeddedFonts = invoice?.Fonts ?? [],
         };
-        return await RecordAsync(outcome, preparation, input, invoice is null ? string.Empty : LastSegment(files[^1]), cancellationToken).ConfigureAwait(false);
+        return await RecordAsync(outcome, preparation, input, invoice is null ? string.Empty : LastSegment(files[0]), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -112,7 +125,20 @@ public sealed class DeclarationExportService(
     {
         ArgumentNullException.ThrowIfNull(tenantId);
         ArgumentNullException.ThrowIfNull(input);
-        var checkedDocument = await checker.CheckAsync(tenantId, path, input.Manual, input.RateDay, cancellationToken).ConfigureAwait(false);
+
+        // The customs exchange rate is the one of the day the goods are presented (unless a day is given): the presentation date is
+        // worked out as soon as the tenant is read and used again below.
+        Result<(DateOnly Date, List<ValidationIssue> Issues)>? resolved = null;
+        var checkedDocument = await checker.CheckAsync(
+            tenantId,
+            path,
+            input.Manual,
+            tenant =>
+            {
+                resolved = ResolvePresentationDate(tenant, input);
+                return input.RateDay ?? (resolved.IsSuccess ? resolved.Value.Date : null);
+            },
+            cancellationToken).ConfigureAwait(false);
         if (!checkedDocument.IsSuccess)
         {
             return checkedDocument.Error!;
@@ -134,13 +160,14 @@ public sealed class DeclarationExportService(
             return new DeclarationPreparation(report, [], []);
         }
 
-        var dated = ResolvePresentationDate(tenant, input);
+        var dated = resolved ?? ResolvePresentationDate(tenant, input);
         if (!dated.IsSuccess)
         {
             return dated.Error!;
         }
 
         var (date, issues) = dated.Value;
+        AddRateMonthNotice(report.Converter, issues);
         if (issues.Any(issue => issue.Severity == Severity.Error))
         {
             return new DeclarationPreparation(report, issues, []);
@@ -195,19 +222,36 @@ public sealed class DeclarationExportService(
         return new DeclarationPreparation(report, issues, files) { Declarations = declarations };
     }
 
+    // The rate of a month other than the month of the export (goods presented in the following month, or a day given by hand) is
+    // shown, so that nobody is surprised by a rate that does not match the one on the customs page today.
+    private void AddRateMonthNotice(EuroConverter converter, List<ValidationIssue> issues)
+    {
+        var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
+        if (converter.Rates.Any() && (converter.ReferenceDay.Year, converter.ReferenceDay.Month) != (today.Year, today.Month))
+        {
+            issues.Add(ExportLogIssues.RateMonthDiffers.For("declaration.rateDay", converter.ReferenceDay, today));
+        }
+    }
+
     // An invoice number in the export log means the invoice was declared before: a warning, accepted on purpose or not at all.
     private async Task<Result> FindEarlierExportsAsync(
         TenantId tenant, List<ExportDeclaration> declarations, List<ValidationIssue> issues, CancellationToken cancellationToken)
     {
-        var entries = await log.ReadAsync(tenant, cancellationToken).ConfigureAwait(false);
-        if (!entries.IsSuccess)
+        var read = await log.ReadAsync(tenant, cancellationToken).ConfigureAwait(false);
+        if (!read.IsSuccess)
         {
-            return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.LogUnreadable, tenant.Value) with { Detail = entries.Error!.MessageKey };
+            return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.LogUnreadable, tenant.Value) with { Detail = read.Error!.MessageKey };
+        }
+
+        var entries = read.Value.Entries;
+        if (read.Value.Problems.Count > 0)
+        {
+            issues.Add(ExportLogIssues.LogIncomplete.For("declaration.invoiceNumbers", string.Join("; ", read.Value.Problems)));
         }
 
         foreach (var declaration in declarations)
         {
-            var earlier = entries.Value.LastOrDefault(entry =>
+            var earlier = entries.LastOrDefault(entry =>
                 entry.InvoiceNumbers.Any(number => declaration.InvoiceNumbers.Contains(number, StringComparer.OrdinalIgnoreCase)));
             if (earlier is not null)
             {
@@ -288,7 +332,18 @@ public sealed class DeclarationExportService(
         EuroConverter converter,
         IReadOnlyList<string> accepted,
         string invoiceFileName,
-        IReadOnlyList<string> embeddedFonts) => new()
+        IReadOnlyList<string> embeddedFonts)
+    {
+        // The rate and its validity are part of the record: the value in euros can be reproduced later.
+        var rates = members
+            .SelectMany(member => CurrencyConversionService.CurrenciesOf(member.Invoice))
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .Select(converter.RateOf)
+            .OfType<ExchangeRate>()
+            .Select(rate => new ExportLogRate(rate.Currency, rate.UnitsPerEuro, rate.ValidFrom, rate.ValidTo))
+            .ToList();
+        return new ExportLogEntry
         {
             Timestamp = time.GetLocalNow(),
             User = logContext.User,
@@ -306,8 +361,11 @@ public sealed class DeclarationExportService(
             FileName = file.FileName,
             InvoiceFileName = invoiceFileName,
             EmbeddedFonts = embeddedFonts,
+            RateDay = rates.Count == 0 ? null : converter.ReferenceDay,
+            Rates = rates,
             AcceptedWarnings = accepted,
         };
+    }
 
     // An exit customs office typed in for a destination that has none yet is the answer for that country from now on (as in the
     // previous solution). A country that has an office configured is never changed this way: the entry is then a one-time exception.
@@ -393,14 +451,17 @@ public sealed class DeclarationExportService(
     private async Task<Result<IReadOnlyList<string>>> WriteAsync(DeclarationPreparation preparation, CorrectedInvoice? invoice, CancellationToken cancellationToken)
     {
         var tenant = preparation.Check.Read.Tenant;
-        var files = preparation.Files
-            .Select(file => new NewFile(tenant.Storage.DeclarationsFolder, tenant.Id.Value, file.FileName, file.Content))
-            .ToList();
+
+        // The order is the order of publishing: the corrected invoice first, the declaration file (what the customs software picks
+        // up) last. If something fails in between, no declaration exists for an invoice that was not written.
+        var files = new List<NewFile>();
         if (invoice is not null)
         {
             var first = preparation.Check.Read.Document.Invoices[0].Invoice.Number.Value;
             files.Add(new NewFile(tenant.Storage.InvoicesFolder, tenant.Id.Value, InvoiceFileName(tenant, first), invoice.Content, MakeNameUnique: true));
         }
+
+        files.AddRange(preparation.Files.Select(file => new NewFile(tenant.Storage.DeclarationsFolder, tenant.Id.Value, file.FileName, file.Content)));
 
         return await store.SaveAllNewAsync(files, cancellationToken).ConfigureAwait(false);
     }
@@ -410,7 +471,7 @@ public sealed class DeclarationExportService(
     // The name of the corrected invoice follows the pattern of the tenant; a document of several invoices carries the number of the first.
     private static string InvoiceFileName(Tenant tenant, string invoiceNumber)
     {
-        var safe = string.Concat(invoiceNumber.Select(character => char.IsControl(character) || "\\/:*?\"<>|".Contains(character, StringComparison.Ordinal) ? '_' : character));
-        return tenant.Storage.InvoiceFileNamePattern.Replace("{InvoiceNo}", safe, StringComparison.Ordinal) + ".pdf";
+        var name = tenant.Storage.InvoiceFileNamePattern.Replace("{InvoiceNo}", FileNames.Safe(invoiceNumber), StringComparison.Ordinal) + ".pdf";
+        return FileNames.AvoidDeviceName(name);
     }
 }

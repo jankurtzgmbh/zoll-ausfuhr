@@ -9,6 +9,7 @@ using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Application.Presentation;
 using ZollAusfuhr.Application.Tenants;
 using ZollAusfuhr.Application.Validation;
+using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Export.ZAtlas.ExpDat;
 using ZollAusfuhr.Pdf.Fonts;
 using ZollAusfuhr.Pdf.Text;
@@ -23,7 +24,7 @@ internal static class ServiceRegistration
 {
     public static IServiceCollection AddZollAusfuhr(this IServiceCollection services, string configRoot)
     {
-        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<TimeProvider>(BerlinTimeProvider.Instance);
         services.AddSingleton(new JsonStorageOptions { ConfigRoot = configRoot });
         services.AddSingleton<ITenantRepository>(p => new JsonTenantRepository(p.GetRequiredService<JsonStorageOptions>(), p.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IGlobalSettingsRepository>(p => new JsonGlobalSettingsRepository(p.GetRequiredService<JsonStorageOptions>(), p.GetRequiredService<TimeProvider>()));

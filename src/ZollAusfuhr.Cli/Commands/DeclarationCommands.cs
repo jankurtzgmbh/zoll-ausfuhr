@@ -31,9 +31,22 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Mess
             date = parsed;
         }
 
+        DateOnly? rateDay = null;
+        if (options.RateDay is not null)
+        {
+            if (!DateOnly.TryParseExact(options.RateDay, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedRate))
+            {
+                await ErrorAsync(CliText.Format("Error_DateInvalid", options.RateDay)).ConfigureAwait(false);
+                return ExitCodes.Usage;
+            }
+
+            rateDay = parsedRate;
+        }
+
         var input = new ExportInput
         {
             PresentationDate = date,
+            RateDay = rateDay,
             Packages = options.Packages,
             Repacked = options.Repacked,
             LoadCarriers = options.LoadCarriers,
@@ -101,4 +114,4 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Mess
 
 /// <summary>What the user gave on the command line for an export.</summary>
 internal sealed record ExportOptions(
-    string? Date, int? Packages, bool Repacked, int? LoadCarriers, string? GoodsLocation, string? ExitCustomsOffice, bool AcceptWarnings);
+    string? Date, int? Packages, bool Repacked, int? LoadCarriers, string? GoodsLocation, string? ExitCustomsOffice, bool AcceptWarnings, string? RateDay = null);

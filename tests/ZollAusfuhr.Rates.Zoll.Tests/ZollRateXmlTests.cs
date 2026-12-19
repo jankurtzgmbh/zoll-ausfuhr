@@ -35,6 +35,8 @@ public sealed class ZollRateXmlTests
     [InlineData("<kurse><kurs><iso3>USD</iso3><kurswert>1.2000</kurswert><startdatum>01.11.2026</startdatum><enddatum>30.11.2026</enddatum></kurs></kurse>")]
     [InlineData("<kurse><kurs><iso3>USD</iso3><kurswert>0,0000</kurswert><startdatum>01.11.2026</startdatum><enddatum>30.11.2026</enddatum></kurs></kurse>")]
     [InlineData("<kurse><kurs><iso3>USD</iso3><kurswert>1,2</kurswert><startdatum>30.11.2026</startdatum><enddatum>01.11.2026</enddatum></kurs></kurse>")]
+    [InlineData("<kurse><kurs><iso3>USD</iso3><kurswert>\u0661,\u0662</kurswert><startdatum>01.11.2026</startdatum><enddatum>30.11.2026</enddatum></kurs></kurse>")]
+    [InlineData("<kurse><kurs><iso3>USD</iso3><kurswert>1,2</kurswert><startdatum>01.11.2026</startdatum><enddatum>\u0663\u0660.11.2026</enddatum></kurs></kurse>")]
     [InlineData("<anderes/>")]
     [InlineData("kein xml")]
     [InlineData("<!DOCTYPE kurse [<!ENTITY x \"y\">]><kurse/>")]
@@ -72,6 +74,65 @@ public sealed class ZollRateXmlTests
 
         result.IsSuccess.ShouldBeFalse();
         result.Error!.MessageKey.ShouldBe(ExportMessageKeys.RatesUnavailable);
+    }
+
+    [Fact]
+    public async Task AServerThatSendsTheHeadersAndThenStallsEndsWithTheDeadline()
+    {
+        var provider = new ZollExchangeRateProvider(
+            new HttpClient(new Stalling()), new Uri("https://example.test/export.xml"), TimeSpan.FromMilliseconds(200));
+
+        var result = await provider.GetRatesAsync(new DateOnly(2026, 11, 15), TestContext.Current.CancellationToken);
+
+        result.IsSuccess.ShouldBeFalse();
+        result.Error!.Detail.ShouldBe("timeout");
+    }
+
+    [Fact]
+    public async Task CancellationByTheCallerIsNotReportedAsATimeout()
+    {
+        using var cancel = new CancellationTokenSource();
+        var provider = new ZollExchangeRateProvider(new HttpClient(new Stalling()), new Uri("https://example.test/export.xml"), TimeSpan.FromSeconds(30));
+        cancel.CancelAfter(100);
+
+        await Should.ThrowAsync<OperationCanceledException>(() => provider.GetRatesAsync(new DateOnly(2026, 11, 15), cancel.Token));
+    }
+
+    private sealed class Stalling : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new StallingStream()) });
+
+        private sealed class StallingStream : Stream
+        {
+            public override bool CanRead => true;
+
+            public override bool CanSeek => false;
+
+            public override bool CanWrite => false;
+
+            public override long Length => throw new NotSupportedException();
+
+            public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+
+            public override void Flush()
+            {
+            }
+
+            public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+            public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+                return 0;
+            }
+
+            public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+            public override void SetLength(long value) => throw new NotSupportedException();
+
+            public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        }
     }
 
     private sealed class Stub(HttpStatusCode status, string body) : HttpMessageHandler
