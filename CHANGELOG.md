@@ -23,6 +23,8 @@ All notable changes to this project are documented in this file. The format foll
 - The licence texts of PdfPig, Noto Sans and this project and `THIRD-PARTY-NOTICES.md` are part of the build output (folder `licenses`) of the CLI and the desktop program
 
 ### Fixed
+- `declaration compare` compares only amounts, quantities and counts as numbers; codes such as commodity codes keep their text, so `0123` and `123` are a difference. Only further documents of type `N380` are an intended deviation (`DEV001`); any other further document is reported
+- The local test that removes every word of the real invoices reports a file it cannot read as a failure instead of skipping it silently
 - The release workflow reads the name of the signing account from the repository variable `SIGNING_ACCOUNT_NAME` instead of having it in the file. The variable must exist before the next release is built.
 - Export order: the corrected invoice is published first and the declaration file last; if writing fails, the files already named are removed again and a file that cannot be removed is named in the error (`Export_RollbackFailed`)
 - Layout profiles can name the heading of a set (`itemTable.setHeaderPattern`, group `position`): a row without a price of its own that stands for a set existing on paper only, followed by components with positions such as `7-1`. The heading and the text below it are no item and no longer join the item above; the components are the items. A heading that no component follows is reported (`EXT003`) instead of being skipped silently.

@@ -30,6 +30,41 @@ public sealed class ExpDatComparerTests
         Compare(Sample(), Sample().Replace("<ja10GvRechnungspreis>2398.00<", "<ja10GvRechnungspreis>2398<", StringComparison.Ordinal)).ShouldBeEmpty();
 
     [Fact]
+    public void CommodityCodesAreTextAndKeepTheirLeadingZero()
+    {
+        var sample = Sample();
+        // Only the first item's code is changed, so that one difference remains.
+        var actual = ReplaceFirst(sample, "<ja12WarenNrKn8>", "<ja12WarenNrKn8>0");
+
+        Compare(sample, actual).ShouldHaveSingleItem().Path.ShouldEndWith("/ja12WarenNrKn8");
+    }
+
+    [Fact]
+    public void FurtherDocumentOfAnotherTypeIsNotAnIntendedDeviation()
+    {
+        // The second document is of type N935 instead of N380: it is a difference, not the intended further invoice number.
+        var current = Sample();
+        var oldXml = RemoveSecondDocument(current);
+        var actual = ReplaceSecond(current, "<ja16Typ>N380</ja16Typ>", "<ja16Typ>N935</ja16Typ>");
+
+        Compare(oldXml, actual).ShouldNotBeEmpty();
+        Compare(oldXml, actual).ShouldAllBe(difference => difference.DeviationCode == null);
+    }
+
+    private static string ReplaceFirst(string text, string search, string replacement)
+    {
+        var index = text.IndexOf(search, StringComparison.Ordinal);
+        return text.Remove(index, search.Length).Insert(index, replacement);
+    }
+
+    private static string ReplaceSecond(string text, string search, string replacement)
+    {
+        var first = text.IndexOf(search, StringComparison.Ordinal);
+        var second = text.IndexOf(search, first + search.Length, StringComparison.Ordinal);
+        return text.Remove(second, search.Length).Insert(second, replacement);
+    }
+
+    [Fact]
     public void ChangedValueIsReportedWithItsPath()
     {
         var actual = Sample().Replace("<ja10Bestimmungsland>CH<", "<ja10Bestimmungsland>NO<", StringComparison.Ordinal);
