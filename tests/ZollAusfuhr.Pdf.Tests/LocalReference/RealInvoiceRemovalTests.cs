@@ -37,7 +37,8 @@ public sealed class RealInvoiceRemovalTests
         var text = await reader.ReadAsync(file, TestContext.Current.CancellationToken);
         if (!text.IsSuccess)
         {
-            return [];
+            // Reported, not skipped: a real invoice that cannot be read is not a passed case.
+            return [$"{Path.GetFileName(file)}: text not readable ({text.Error!.MessageKey})"];
         }
 
         var bytes = await File.ReadAllBytesAsync(file, TestContext.Current.CancellationToken);

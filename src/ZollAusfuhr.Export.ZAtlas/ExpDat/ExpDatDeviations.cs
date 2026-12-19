@@ -18,16 +18,19 @@ public static class ExpDatDeviations
 
     /// <summary>Finds the deviation that explains a difference.</summary>
     /// <param name="difference">The difference.</param>
+    /// <param name="actual">The values of the file of this application, by path (to read the document type of an entry).</param>
     /// <returns>The code of the deviation, or <see langword="null"/> if none explains it.</returns>
-    public static string? Explain(ExpDatDifference difference)
+    public static string? Explain(ExpDatDifference difference, IReadOnlyDictionary<string, string> actual)
     {
         ArgumentNullException.ThrowIfNull(difference);
-        return IsFurtherInvoiceNumber(difference) ? AllInvoiceNumbers
+        ArgumentNullException.ThrowIfNull(actual);
+        return IsFurtherInvoiceNumber(difference, actual) ? AllInvoiceNumbers
             : IsGrossMassFallback(difference) ? GrossMassFallback
             : null;
     }
 
-    private static bool IsFurtherInvoiceNumber(ExpDatDifference difference)
+    // Only the further documents of type N380 (invoice) are explained; any other further document is a difference to look at.
+    private static bool IsFurtherInvoiceNumber(ExpDatDifference difference, IReadOnlyDictionary<string, string> actual)
     {
         if (difference.Kind != ExpDatDifferenceKind.OnlyInActual)
         {
@@ -42,7 +45,13 @@ public static class ExpDatDeviations
 
         var digits = difference.Path.AsSpan(start + DocumentEntry.Length);
         var end = digits.IndexOf(']');
-        return end > 0 && int.TryParse(digits[..end], NumberStyles.None, CultureInfo.InvariantCulture, out var index) && index >= 2;
+        if (end <= 0 || !int.TryParse(digits[..end], NumberStyles.None, CultureInfo.InvariantCulture, out var index) || index < 2)
+        {
+            return false;
+        }
+
+        var entry = difference.Path[..(start + DocumentEntry.Length + end + 1)];
+        return actual.TryGetValue(entry + "/ja16Typ", out var type) && type == ExpDatConstants.InvoiceDocumentType;
     }
 
     private static bool IsGrossMassFallback(ExpDatDifference difference) =>
