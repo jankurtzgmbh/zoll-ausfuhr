@@ -19,6 +19,7 @@ All notable changes to this project are documented in this file. The format foll
 - The licence texts of PdfPig, Noto Sans and this project and `THIRD-PARTY-NOTICES.md` are part of the build output (folder `licenses`) of the CLI and the desktop program
 
 ### Fixed
+- PDF correction checks: a page that shows text that is read but not seen (render mode 3 to 7, fill opacity 0, outside the clipping path, e.g. an OCR layer under a scan) is not corrected (`Document_HiddenText`); the content names fonts exactly as the resource dictionary does; the structure check demands every page of the plan with its generation and a cross-reference stream of `/Type /XRef`; the text check demands the new text at its left edge, finds leftovers of removed text and compares the words of the lines next to a change
 - `INV038` (simplified declaration) compares the value in euros and counts load carriers given by hand
 - `INV040` counts customs items (lines with the same commodity code, origin and federal state become one item), not invoice lines
 - Printed amounts are rounded the same way in the correction plan and in the check of the corrected invoice (half away from zero)

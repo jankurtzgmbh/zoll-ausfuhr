@@ -81,7 +81,7 @@ internal sealed class PageContent
         var operations = ContentStreamParser.Parse(content);
         var initial = TransformationMatrix.GetTranslationMatrix(-page.CropBox.Bounds.Left, -page.CropBox.Bounds.Bottom);
         var fonts = PageFonts.Lookup(structure, page, resources);
-        var glyphs = TextLayout.Glyphs(operations, fonts, initial, page.Height);
+        var glyphs = TextLayout.Glyphs(operations, fonts, initial, page.Height, Transparency(structure, resources));
         var fontNames = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (resourceName, value) in fontResources?.Data ?? new Dictionary<string, IToken>())
         {
@@ -92,6 +92,19 @@ internal sealed class PageContent
         }
 
         return new PageContent(number, page, reference, dictionary, resources, fontResources, fontNames, content, operations, glyphs);
+    }
+
+    /// <summary>Tells for an <c>ExtGState</c> resource name whether it makes filled text invisible (<c>/ca 0</c>).</summary>
+    private static Func<string, bool> Transparency(Structure structure, DictionaryToken? resources)
+    {
+        var states = resources is not null && resources.TryGet(NameToken.ExtGState, out var token)
+            ? PageObjects.Resolve<DictionaryToken>(structure, token)
+            : null;
+        return name => states is not null && states.TryGet(NameToken.Create(name), out var state)
+            && PageObjects.Resolve<DictionaryToken>(structure, state) is { } dictionary
+            && dictionary.TryGet(NameToken.Create("ca"), out var opacity)
+            && PageObjects.Resolve<NumericToken>(structure, opacity) is { } value
+            && value.Double <= 0;
     }
 
     /// <summary>

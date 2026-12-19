@@ -135,6 +135,55 @@ public sealed class CorrectedPdfVerifierTests
         Failure(Verify(bytes, other, plan)).ShouldNotBeEmpty();
     }
 
+    [Fact]
+    public void APageReplacedWithAnotherGenerationIsReported()
+    {
+        var (bytes, plan, corrected) = Standard();
+        using var document = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        var page = ZollAusfuhr.Pdf.Writing.PageObjects.References(document.Structure)[0].ObjectNumber;
+        var text = Latin1(corrected, bytes.Length);
+        var row = text.IndexOf($"\n{page} 1\n", text.IndexOf("xref\n", StringComparison.Ordinal), StringComparison.Ordinal) + $"\n{page} 1\n".Length;
+
+        var broken = Replace(corrected, bytes.Length, $"{page} 0 obj", $"{page} 1 obj");
+        broken = Replace(broken, bytes.Length, text.Substring(row, 20), string.Concat(text.AsSpan(row, 11), "00001 n \n"));
+
+        Failure(Verify(bytes, broken, plan)).ShouldContain($"Page object {page} is replaced with generation 1");
+    }
+
+    [Fact]
+    public void APageOfThePlanThatIsNotReplacedIsReported()
+    {
+        var bytes = File.ReadAllBytes(Path.Combine(CorrectionFixture.SampleFolder, "consolidated-two-invoices.pdf"));
+        var corrected = CorrectionFixture.Correct(bytes, CorrectionFixture.Plan(bytes));
+
+        var findings = UpdateStructureCheck.Check(bytes, corrected, [1, 2]);
+
+        findings.ShouldContain(finding => finding.Contains("does not replace page object", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void APlanPageThatTheOriginalDoesNotHaveIsReported()
+    {
+        var (bytes, _, corrected) = Standard();
+
+        UpdateStructureCheck.Check(bytes, corrected, [1, 7]).ShouldHaveSingleItem().ShouldContain("page 7");
+    }
+
+    [Fact]
+    public void ACrossReferenceStreamOfAnotherTypeIsReported()
+    {
+        var bytes = CorrectionFixture.ObjectStreams();
+        var plan = CorrectionFixture.Plan(bytes);
+        var corrected = CorrectionFixture.Correct(bytes, plan);
+        var text = Latin1(corrected, bytes.Length);
+
+        // The cross-reference stream is the last object; renaming its type shifts nothing that is referenced.
+        var at = text.LastIndexOf("/XRef", StringComparison.Ordinal);
+        var broken = Replace(corrected, bytes.Length + at, "/XRef", "/XRefs");
+
+        Failure(Verify(bytes, broken, plan)).ShouldContain("/XRef");
+    }
+
     private static CorrectionPlan SecondPlan(byte[] bytes)
     {
         var page = CorrectionFixture.Read(bytes).Pages[0];

@@ -39,6 +39,9 @@ public static class DocumentMessageKeys
     /// <summary>The file is built in a way that cannot be corrected (rotated page, unusual structure). Argument: file name.</summary>
     public const string NotCorrectable = "Document_NotCorrectable";
 
+    /// <summary>A page to be corrected holds text that is read but not seen (render mode, clipping, transparency). Arguments: file name, page.</summary>
+    public const string HiddenText = "Document_HiddenText";
+
     /// <summary>A new text cannot be written, neither in the font of the invoice nor in the replacement font. Arguments: file name, page, text.</summary>
     public const string TextNotWritable = "Document_TextNotWritable";
 

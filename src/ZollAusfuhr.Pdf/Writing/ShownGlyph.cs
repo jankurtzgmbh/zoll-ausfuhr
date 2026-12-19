@@ -13,6 +13,7 @@ namespace ZollAusfuhr.Pdf.Writing;
 /// <param name="Font">The resource name of the font.</param>
 /// <param name="Code">The character code, read from <paramref name="ByteLength"/> bytes, most significant first.</param>
 /// <param name="Width">The width of the glyph per unit of font size, without character and word spacing.</param>
+/// <param name="Hidden">Why the glyph is not seen although the reader reads it (render mode, clipping, transparency); null if it is painted.</param>
 internal sealed record ShownGlyph(
     int Operation,
     int Element,
@@ -25,7 +26,8 @@ internal sealed record ShownGlyph(
     string Text,
     string Font,
     int Code,
-    double Width)
+    double Width,
+    string? Hidden = null)
 {
     public double Center => (Left + Right) / 2;
 }
