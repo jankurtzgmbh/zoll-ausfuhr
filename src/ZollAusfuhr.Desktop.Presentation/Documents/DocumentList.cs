@@ -240,7 +240,7 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
 
         var reason = (result.AlreadyListed, result.NotPdf) switch
         {
-            (> 0, 0) => DesktopText.Get("Documents_ReasonListed"),
+            ( > 0, 0) => DesktopText.Get("Documents_ReasonListed"),
             (0, > 0) => DesktopText.Get("Documents_ReasonNotPdf"),
             _ => DesktopText.Get("Documents_ReasonBoth"),
         };
