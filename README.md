@@ -6,11 +6,16 @@ Windows desktop application that turns commercial invoices (PDF) into export dec
 - Invoice layouts taught in the application, no code changes required
 - First export target: Z-ATLAS `E_EXP_DAT` V30
 - User interface in German
+- Customs exchange rates for invoices in a foreign currency (month of the presentation date)
 
 ## Documentation
 
 - [Specification](docs/specification.md)
 - [Export of a document](docs/export.md)
+- [Intended differences from the previous solution](docs/xml-deviations.md)
+- [Companion file for reference cases](docs/replay-companion.md)
+- [Correction plan](docs/correction-plan.md) · [PDF writer](docs/pdf-writer.md)
+- [Validation codes](docs/validation-codes.md)
 - [Coding guidelines](docs/coding-guidelines.md)
 - [UI guidelines](docs/ui-guidelines.md)
 - [Security](docs/security.md) · [Security policy](SECURITY.md)
@@ -23,7 +28,16 @@ AI tools are used in the development of this project. Every domain decision, suc
 
 ## Status
 
-Early development.
+Early development. The command line is complete enough for a parallel run next to the previous solution (1.0.3); the desktop user interface is still a library without a window, and the declarations are still sent with the previous solution. The application is signed in the release workflow (Artifact Signing), there is no installer yet.
+
+## What it does today
+
+- `invoice read`, `invoice check`, `invoice learn`: read an invoice PDF with a taught layout, validate it, remember layouts.
+- `invoice correct`: write only the corrected invoice PDF (gross mass, packages, preference statement, missing totals), with no declaration file and no log entry. Meant for the parallel run.
+- `declaration export`: validate, then write the `E_EXP_DAT` file(s) and the corrected PDF as one unit, with an export log; foreign currencies are converted with the customs rate of the presentation date (`--rate-day` for another day).
+- `declaration compare` and `declaration replay`: compare files with those of the previous solution, or recreate old reference cases (optionally with a companion file for their manual inputs); intended differences are listed in `docs/xml-deviations.md` and counted for spot checks.
+- `items list|set|forget`: the memory of HS codes and origins per tenant.
+- `tenants list|validate`: tenant configuration.
 
 ## Build
 
@@ -47,6 +61,7 @@ dotnet run --project src/ZollAusfuhr.Cli -- tenants list --config samples/config
 dotnet run --project src/ZollAusfuhr.Cli -- tenants validate MUSTER --config samples/config
 dotnet run --project src/ZollAusfuhr.Cli -- invoice read samples/invoices/standard-single-invoice.pdf --tenant MUSTER --config samples/config
 dotnet run --project src/ZollAusfuhr.Cli -- invoice check samples/invoices/standard-single-invoice.pdf --tenant MUSTER --config samples/config
+dotnet run --project src/ZollAusfuhr.Cli -- declaration export samples/invoices/standard-single-invoice.pdf --tenant MUSTER --config samples/config --packages 3
 ```
 
 Exit codes: 0 success, 1 validation errors or unreadable configuration, 2 invalid command line, 3 not implemented yet, 70 unexpected error, 130 cancelled. Set `ZOLLAUSFUHR_DEBUG=1` to print technical details of an unexpected error.
