@@ -8,7 +8,8 @@ namespace ZollAusfuhr.Application.Declarations;
 /// <summary>
 /// Recreates the declaration of an invoice with the inputs that were entered for an earlier export (read from the file of the
 /// previous solution), so that both files can be compared. Nothing is written. Not recoverable from a file: whether the goods
-/// were repacked and how many load carriers there were; a difference in the gross mass can come from the latter.
+/// were repacked, the load carriers, freight, net masses typed in and the rate day; the user can document them in a companion
+/// file (<see cref="ReplayManualInputs"/>).
 /// </summary>
 /// <param name="tenants">Gives the goods locations of the tenant.</param>
 /// <param name="export">Puts the declarations together.</param>
@@ -37,7 +38,21 @@ public sealed class DeclarationReplayService(ITenantRepository tenants, Declarat
             return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.ReplayLocationUnknown, address);
         }
 
-        var input = new ExportInput { PresentationDate = request.PresentationDate, CheckPresentationDate = false, CheckExportLog = false, AcceptWarnings = true, Packages = request.Packages, GoodsLocation = location.Name };
+        var manual = request.Manual;
+        var input = new ExportInput
+        {
+            PresentationDate = request.PresentationDate,
+            CheckPresentationDate = false,
+            CheckExportLog = false,
+            AcceptWarnings = true,
+            Packages = manual?.Packages ?? request.Packages,
+            GoodsLocation = location.Name,
+            Freight = manual?.Freight,
+            LoadCarriers = manual?.LoadCarriers,
+            RateDay = manual?.RateDay,
+            Repacked = manual?.Repacked ?? false,
+            ItemNetMasses = manual?.ItemNetMasses ?? [],
+        };
         var prepared = await export.PrepareAsync(tenantId, path, input, cancellationToken).ConfigureAwait(false);
         if (!prepared.IsSuccess)
         {

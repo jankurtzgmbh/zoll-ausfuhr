@@ -202,6 +202,41 @@ public sealed class DeclarationReplayTests : IDisposable
         _out.ToString().ShouldContain("keine Datei E_EXP_DAT_*.xml");
     }
 
+    [Fact]
+    public async Task ReplayWithoutTheCompanionFileMissesTheLoadCarriersAndWithItReproducesThem()
+    {
+        var old = await PrepareOldFolder("consolidated-two-invoices", "--packages", "5", "--load-carriers", "2");
+
+        (await Run("replay", OldFolder, "--tenant", "MUSTER", "--output", NewFolder)).ShouldBe(ExitCodes.ValidationErrors);
+        _out.ToString().ShouldContain("1 mit ungeklärten");
+
+        _out.GetStringBuilder().Clear();
+        await File.WriteAllTextAsync(Path.ChangeExtension(old, ".replay.json"), """{ "note": "invented case", "loadCarriers": 2 }""", TestContext.Current.CancellationToken);
+
+        (await Run("replay", OldFolder, "--tenant", "MUSTER", "--output", NewFolder)).ShouldBe(ExitCodes.Ok);
+
+        _out.ToString().ShouldContain("Begleitdatei");
+        _out.ToString().ShouldContain("0 Abweichung(en)");
+    }
+
+    [Theory]
+    [InlineData("""{ "loadCarrier": 2 }""", "unbekannte Angabe")]
+    [InlineData("""{ "loadCarriers": -1 }""", "loadCarriers")]
+    [InlineData("""{ "rateDay": "10.03.2026" }""", "rateDay")]
+    [InlineData("""{ "netMasses": [ { "position": "1" } ] }""", "netMasses")]
+    [InlineData("not json", "kein gültiges JSON")]
+    public async Task ReplayWithAnInvalidCompanionFileFailsAndSaysWhy(string content, string expected)
+    {
+        var old = await PrepareOldFolder();
+        await File.WriteAllTextAsync(Path.ChangeExtension(old, ".replay.json"), content, TestContext.Current.CancellationToken);
+
+        (await Run("replay", OldFolder, "--tenant", "MUSTER", "--output", NewFolder)).ShouldBe(ExitCodes.ValidationErrors);
+
+        _out.ToString().ShouldContain("nicht verwendbar");
+        _out.ToString().ShouldContain(expected);
+        Directory.Exists(NewFolder).ShouldBeFalse();
+    }
+
     private static void CopyFolder(string from, string to)
     {
         Directory.CreateDirectory(to);
@@ -212,11 +247,13 @@ public sealed class DeclarationReplayTests : IDisposable
     }
 
     // Exports the sample invoice into the export folder and copies file and invoice, named after the reference, to the "old" folder.
-    private async Task<string> PrepareOldFolder()
+    private Task<string> PrepareOldFolder() => PrepareOldFolder("standard-single-invoice", "--packages", "3");
+
+    private async Task<string> PrepareOldFolder(string sampleName, params string[] exportOptions)
     {
-        var sample = Path.Combine(AppContext.BaseDirectory, "samples", "invoices", "standard-single-invoice.pdf");
+        var sample = Path.Combine(AppContext.BaseDirectory, "samples", "invoices", sampleName + ".pdf");
         (await CliApplication.RunAsync(
-            ["declaration", "export", sample, "--tenant", "MUSTER", "--date", "2026-03-10", "--packages", "3", "--config", _config],
+            ["declaration", "export", sample, "--tenant", "MUSTER", "--date", "2026-03-10", .. exportOptions, "--config", _config],
             new CliConsole(StringWriter.Null, _error, _ => null, new FixedTimeProvider(new DateTimeOffset(2026, 3, 9, 9, 0, 0, TimeSpan.Zero))),
             CancellationToken.None)).ShouldBe(ExitCodes.Ok);
         var exported = Directory.GetFiles(ExportFolder).ShouldHaveSingleItem();
