@@ -36,15 +36,28 @@ public static class ExpDatDeviations
     // DEV001: the further invoice numbers must be present and differ from each other and from the first one.
     private static bool InvoiceNumbersPlausible(IReadOnlyDictionary<string, string> actual)
     {
-        var numbers = actual
-            .Where(entry => entry.Key.Contains("/im81ExpDatPos[1]/", StringComparison.Ordinal)
-                && entry.Key.Contains(DocumentEntry, StringComparison.Ordinal)
-                && entry.Key.EndsWith("/ja16Referenz", StringComparison.Ordinal)
-                && actual.TryGetValue(entry.Key[..^"ja16Referenz".Length] + "ja16Typ", out var type)
-                && type == ExpDatConstants.InvoiceDocumentType)
-            .Select(entry => entry.Value.Trim())
-            .ToList();
-        return numbers.Count > 0 && numbers.All(number => number.Length > 0) && numbers.Distinct(StringComparer.Ordinal).Count() == numbers.Count;
+        // Start from the invoice documents (N380) at item 1, not from their references: the comparer drops empty elements, so a
+        // document without a reference would otherwise vanish before this check. Each one needs a non-empty reference.
+        var numbers = new List<string>();
+        foreach (var entry in actual)
+        {
+            if (!entry.Key.Contains("/im81ExpDatPos[1]/", StringComparison.Ordinal)
+                || !entry.Key.Contains(DocumentEntry, StringComparison.Ordinal)
+                || !entry.Key.EndsWith("/ja16Typ", StringComparison.Ordinal)
+                || entry.Value != ExpDatConstants.InvoiceDocumentType)
+            {
+                continue;
+            }
+
+            if (!actual.TryGetValue(entry.Key[..^"ja16Typ".Length] + "ja16Referenz", out var number) || string.IsNullOrWhiteSpace(number))
+            {
+                return false;
+            }
+
+            numbers.Add(number.Trim());
+        }
+
+        return numbers.Count > 0 && numbers.Distinct(StringComparer.Ordinal).Count() == numbers.Count;
     }
 
     // DEV002: the new gross mass of the declaration (header) is the mass of item 1 and is not below the net masses of all items.
@@ -61,9 +74,18 @@ public static class ExpDatDeviations
             return false;
         }
 
-        var net = actual
-            .Where(entry => entry.Key.EndsWith("/ja12Eigenmasse", StringComparison.Ordinal))
-            .Sum(entry => decimal.TryParse(entry.Value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var mass) ? mass : 0m);
+        // A net mass that cannot be read must not count as 0: then the plausibility is not confirmed.
+        var net = 0m;
+        foreach (var entry in actual.Where(entry => entry.Key.EndsWith("/ja12Eigenmasse", StringComparison.Ordinal)))
+        {
+            if (!decimal.TryParse(entry.Value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var mass))
+            {
+                return false;
+            }
+
+            net += mass;
+        }
+
         return total >= net;
     }
 

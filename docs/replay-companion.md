@@ -15,7 +15,7 @@ The file is optional. Without it, the replay behaves as before. With it, the rep
 
 ## Format
 
-A JSON object. Every property is optional. A property that is not known, or has an invalid value, makes the replay of that file fail with the reason, so that a typo cannot silently drop an input.
+A JSON object. Every property is optional. A property that is not known, has a value of the wrong type (for example `"packages": "12"`, `null`, `true` or a list where a number is expected) or appears twice (also inside `netMasses`) makes the replay of that file fail with the reason, so that a typo cannot silently drop an input.
 
 | Property | Type | Same as option of `declaration export` | Meaning |
 |----------|------|-----------------------------------------|---------|
