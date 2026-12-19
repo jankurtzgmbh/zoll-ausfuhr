@@ -1,5 +1,6 @@
 using System.Globalization;
 using ZollAusfuhr.Application.Extraction;
+using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Domain.ValueObjects;
 
 namespace ZollAusfuhr.Application.Corrections;
@@ -15,13 +16,16 @@ public static class CorrectedInvoiceComparison
     /// <param name="before">The invoices read from the original file.</param>
     /// <param name="after">The invoices read from the corrected file.</param>
     /// <param name="planned">What was planned for each invoice.</param>
+    /// <param name="manual">What the user gave by hand; net masses given for rows count in the totals the plan writes. <see langword="null"/> if nothing was.</param>
     /// <returns>What differs, one sentence each; empty if the corrected file reads as intended.</returns>
-    public static IReadOnlyList<string> Compare(ExtractedDocument before, ExtractedDocument after, IReadOnlyList<PlannedInvoice> planned)
+    public static IReadOnlyList<string> Compare(ExtractedDocument before, ExtractedDocument after, IReadOnlyList<PlannedInvoice> planned, ManualEntries? manual = null)
     {
         ArgumentNullException.ThrowIfNull(before);
         ArgumentNullException.ThrowIfNull(after);
         ArgumentNullException.ThrowIfNull(planned);
         var findings = new List<string>();
+        // The totals the plan writes were made from the rows with the net masses given by hand; the file prints none of them.
+        var counted = ManualItemNetMass.Apply(before, manual ?? ManualEntries.None);
         if (before.Invoices.Count != after.Invoices.Count)
         {
             findings.Add($"The corrected file holds {after.Invoices.Count} invoices, the original {before.Invoices.Count}.");
@@ -32,13 +36,13 @@ public static class CorrectedInvoiceComparison
         {
             var original = before.Invoices[entry.Index];
             var corrected = after.Invoices[entry.Index];
-            CompareInvoice(original, corrected, entry, before, findings);
+            CompareInvoice(original, corrected, entry, counted, findings);
         }
 
         return findings;
     }
 
-    private static void CompareInvoice(ExtractedInvoice original, ExtractedInvoice corrected, PlannedInvoice entry, ExtractedDocument before, List<string> findings)
+    private static void CompareInvoice(ExtractedInvoice original, ExtractedInvoice corrected, PlannedInvoice entry, ExtractedDocument counted, List<string> findings)
     {
         var a = original.Invoice;
         var b = corrected.Invoice;
@@ -66,7 +70,7 @@ public static class CorrectedInvoiceComparison
         }
 
         var kinds = entry.Plan.Steps.Select(step => step.Kind).ToHashSet();
-        var lines = entry.Group.SelectMany(index => before.Invoices[index].Invoice.Items);
+        var lines = entry.Group.SelectMany(index => counted.Invoices[index].Invoice.Items);
         Total(kinds.Contains(CorrectionKind.TotalGrossMass), "the total gross mass", a.TotalGrossMass, b.TotalGrossMass, lines.Sum(item => item.GrossMass?.Kilograms ?? 0m), Differs);
         Total(kinds.Contains(CorrectionKind.TotalNetMass), "the total net mass", a.TotalNetMass, b.TotalNetMass, lines.Sum(item => item.NetMass?.Kilograms ?? 0m), Differs);
         Total(

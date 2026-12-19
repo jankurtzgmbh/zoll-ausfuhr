@@ -163,6 +163,38 @@ public sealed class DeclarationExportTests : IDisposable
     }
 
     [Fact]
+    public async Task NetMassGivenByHandThatDiffersFromThePrintedNetMassStopsTheExport()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--net-mass", "1=0.5")).ShouldBe(ExitCodes.ValidationErrors);
+
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+        _out.ToString().ShouldContain("INV047");
+    }
+
+    [Fact]
+    public async Task NetMassGivenByHandForAPositionThatDoesNotExistStopsTheExport()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--net-mass", "99=1")).ShouldBe(ExitCodes.ValidationErrors);
+
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+        _out.ToString().ShouldContain("INV048");
+    }
+
+    [Theory]
+    [InlineData("5")]
+    [InlineData("=3")]
+    [InlineData("5=0")]
+    [InlineData("5=abc")]
+    [InlineData("/5=3")]
+    public async Task MalformedNetMassIsAUsageError(string entry)
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--net-mass", entry)).ShouldBe(ExitCodes.Usage);
+
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+        _error.ToString().ShouldContain("Eigenmasse");
+    }
+
+    [Fact]
     public async Task FreightGivenByHandCannotBeAssignedToSeveralDeclarations()
     {
         var tenantFile = Path.Combine(_config, "tenants", "MUSTER", "tenant.json");

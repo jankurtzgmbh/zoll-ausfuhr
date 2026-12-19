@@ -1,6 +1,7 @@
 using System.Globalization;
 using ZollAusfuhr.Application.Declarations;
 using ZollAusfuhr.Application.Messages;
+using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Cli.Resources;
 using ZollAusfuhr.Domain.ValueObjects;
 
@@ -43,8 +44,21 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Mess
             rateDay = parsedRate;
         }
 
+        var netMasses = new List<ItemNetMassEntry>();
+        foreach (var text in options.NetMasses ?? [])
+        {
+            if (!TryParseNetMass(text, out var entry))
+            {
+                await ErrorAsync(CliText.Format("Error_NetMassInvalid", text)).ConfigureAwait(false);
+                return ExitCodes.Usage;
+            }
+
+            netMasses.Add(entry);
+        }
+
         var input = new ExportInput
         {
+            ItemNetMasses = netMasses,
             PresentationDate = date,
             RateDay = rateDay,
             Packages = options.Packages,
@@ -104,6 +118,29 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Mess
         return outcome.FollowUpErrors.Count == 0 ? ExitCodes.Ok : ExitCodes.ValidationErrors;
     }
 
+    /// <summary>Parses <c>[invoice/]position=kilograms</c>; the number uses a decimal point.</summary>
+    internal static bool TryParseNetMass(string text, out ItemNetMassEntry entry)
+    {
+        entry = null!;
+        var equals = text.LastIndexOf('=');
+        if (equals <= 0 || !decimal.TryParse(text.AsSpan(equals + 1), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var kilograms) || kilograms <= 0m)
+        {
+            return false;
+        }
+
+        var left = text[..equals].Trim();
+        var slash = left.LastIndexOf('/');
+        var invoice = slash > 0 ? left[..slash].Trim() : null;
+        var position = (slash >= 0 ? left[(slash + 1)..] : left).Trim();
+        if (position.Length == 0 || (slash >= 0 && string.IsNullOrEmpty(invoice)))
+        {
+            return false;
+        }
+
+        entry = new ItemNetMassEntry(invoice, position, kilograms);
+        return true;
+    }
+
     // Document text is printed as data: control characters could forge or hide lines (threat T8).
     private Task OutAsync(string line) => console.Out.WriteLineAsync(Printable(line));
 
@@ -115,4 +152,4 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Mess
 
 /// <summary>What the user gave on the command line for an export.</summary>
 internal sealed record ExportOptions(
-    string? Date, int? Packages, bool Repacked, int? LoadCarriers, string? GoodsLocation, string? ExitCustomsOffice, bool AcceptWarnings, string? RateDay = null, decimal? Freight = null);
+    string? Date, int? Packages, bool Repacked, int? LoadCarriers, string? GoodsLocation, string? ExitCustomsOffice, bool AcceptWarnings, string? RateDay = null, decimal? Freight = null, IReadOnlyList<string>? NetMasses = null);

@@ -41,8 +41,8 @@ public sealed class InvoiceValidatorTests
         var codes = typeof(InvoiceIssues).GetFields().Select(field => ((IssueDefinition)field.GetValue(null)!).Code).ToList();
         var tested = typeof(InvoiceValidatorTests).GetMethods().Select(method => method.Name).ToList();
 
-        codes.Count.ShouldBe(46);
-        codes.Distinct().Count().ShouldBe(46);
+        codes.Count.ShouldBe(48);
+        codes.Distinct().Count().ShouldBe(48);
         foreach (var code in codes)
         {
             tested.ShouldContain(name => name.StartsWith(code, StringComparison.Ordinal), code);
@@ -612,6 +612,52 @@ public sealed class InvoiceValidatorTests
 
         Issue(differing, "INV046").Severity.ShouldBe(Severity.Error);
         agreeing.Issues.ShouldNotContain(issue => issue.Code == "INV046");
+    }
+
+    [Fact]
+    public void INV047NetMassDiffersFromEntry()
+    {
+        var document = Document(Extracted(Invoice()));
+
+        var differing = InvoiceValidator.Validate(document, Tenant(), Global, ItemMemory.Empty, new ManualEntries { ItemNetMasses = [new ItemNetMassEntry(null, "1", 3m)] });
+        var agreeing = InvoiceValidator.Validate(document, Tenant(), Global, ItemMemory.Empty, new ManualEntries { ItemNetMasses = [new ItemNetMassEntry(null, "1", 10m)] });
+
+        Issue(differing, "INV047").Severity.ShouldBe(Severity.Error);
+        agreeing.Issues.ShouldNotContain(issue => issue.Code == "INV047");
+    }
+
+    [Fact]
+    public void INV048NetMassEntryWithoutItem()
+    {
+        var document = Document(Extracted(Invoice()), Extracted(Invoice("1002")));
+
+        var unknownPosition = InvoiceValidator.Validate(document, Tenant(), Global, ItemMemory.Empty, new ManualEntries { ItemNetMasses = [new ItemNetMassEntry("1002", "7", 3m)] });
+        var unknownInvoice = InvoiceValidator.Validate(document, Tenant(), Global, ItemMemory.Empty, new ManualEntries { ItemNetMasses = [new ItemNetMassEntry("9999", "1", 3m)] });
+        // Without an invoice number the entry is ambiguous for a document of several invoices.
+        var ambiguous = InvoiceValidator.Validate(document, Tenant(), Global, ItemMemory.Empty, new ManualEntries { ItemNetMasses = [new ItemNetMassEntry(null, "1", 10m)] });
+
+        Issue(unknownPosition, "INV048").Severity.ShouldBe(Severity.Error);
+        Issue(unknownInvoice, "INV048").Severity.ShouldBe(Severity.Error);
+        Issue(ambiguous, "INV048").Severity.ShouldBe(Severity.Error);
+    }
+
+    [Fact]
+    public void NetMassGivenByHandMakesUpForARowThatPrintsNoneAndNeverReplacesAPrintedOne()
+    {
+        var document = Document(
+            Extracted(Invoice("1001")),
+            Extracted(Invoice("1002") with { Items = [Item("1"), Item("2") with { NetMass = Mass.Zero }] }));
+        var manual = new ManualEntries { ItemNetMasses = [new ItemNetMassEntry("1002", "2", 3m), new ItemNetMassEntry("1001", "1", 99m)] };
+
+        var applied = ManualItemNetMass.Apply(document, manual);
+
+        applied.Invoices[1].Invoice.Items[1].NetMass.ShouldBe(Mass.TryCreate(3m).Value);
+        applied.Invoices[1].Invoice.Items[0].NetMass.ShouldBe(Mass.TryCreate(10m).Value);
+        applied.Invoices[0].Invoice.Items[0].NetMass.ShouldBe(Mass.TryCreate(10m).Value);
+        ManualItemNetMass.Apply(document, ManualEntries.None).ShouldBeSameAs(document);
+        // The row without a net mass is an error without the entry and none with it.
+        InvoiceValidator.Validate(document, Tenant(), Global).Issues.ShouldContain(issue => issue.Code == "INV021");
+        InvoiceValidator.Validate(applied, Tenant(), Global, ItemMemory.Empty, manual).Issues.ShouldNotContain(issue => issue.Code == "INV021");
     }
 
     [Fact]
