@@ -1,15 +1,17 @@
 using ZollAusfuhr.Desktop.Presentation.Resources;
 using ZollAusfuhr.Desktop.Presentation.Startup;
+using ZollAusfuhr.Desktop.Presentation.Tenants;
 
 namespace ZollAusfuhr.Desktop.Presentation.Shell;
 
-/// <summary>Computes what the main window shows. In this first step: title, empty state and the status of the configuration.</summary>
+/// <summary>Computes what the main window shows: title, header with the tenant, empty state and the status of the configuration.</summary>
 public static class MainWindowPresenter
 {
     /// <summary>Builds the state of the main window right after the start.</summary>
     /// <param name="options">What the application was started with.</param>
     /// <param name="version">The version of the application, e.g. <c>0.3.0</c>.</param>
-    public static MainWindowState Initial(StartupOptions options, string version)
+    /// <param name="tenant">The tenant that is open, or <see langword="null"/> if none is (no configuration folder).</param>
+    public static MainWindowState Initial(StartupOptions options, string version, ActiveTenant? tenant = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentException.ThrowIfNullOrWhiteSpace(version);
@@ -30,10 +32,18 @@ public static class MainWindowPresenter
             problem = true;
         }
 
+        var title = tenant is null
+            ? DesktopText.Format("Main_WindowTitle", version)
+            : DesktopText.Format("Main_WindowTitleTenant", version, tenant.DisplayName, tenant.Id);
         return new MainWindowState
         {
-            WindowTitle = DesktopText.Format("Main_WindowTitle", version),
-            HeaderTitle = DesktopText.Get("App_Name"),
+            WindowTitle = title,
+            HeaderTitle = tenant?.DisplayName ?? DesktopText.Get("App_Name"),
+            Tenant = tenant,
+            TenantSubtitle = tenant is null ? string.Empty : Subtitle(tenant),
+            TenantSubtitleIsProblem = tenant?.LogoProblem is not null,
+            SwitchTenantText = DesktopText.Get("Tenant_Switch"),
+            SwitchTenantToolTip = DesktopText.Get("Tenant_SwitchToolTip"),
             EmptyHeading = DesktopText.Get("Main_EmptyHeading"),
             EmptyText = DesktopText.Get("Main_EmptyText"),
             StatusText = status,
@@ -42,4 +52,9 @@ public static class MainWindowPresenter
             VersionText = DesktopText.Format("Main_Version", version),
         };
     }
+
+    // The code, and a rejected logo with symbol and words (never colour alone).
+    private static string Subtitle(ActiveTenant tenant) => tenant.LogoProblem is null
+        ? tenant.Id
+        : DesktopText.Format("Tenant_HeaderLogoProblem", tenant.Id, DesktopText.Get("Symbol_Problem"), DesktopText.Get("Tenant_LogoRejected"));
 }

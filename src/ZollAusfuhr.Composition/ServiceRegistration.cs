@@ -34,6 +34,7 @@ public static class ServiceRegistration
         services.AddSingleton<TimeProvider>(BerlinTimeProvider.Instance);
         services.AddSingleton(new JsonStorageOptions { ConfigRoot = configRoot });
         services.AddSingleton<ITenantRepository>(p => new JsonTenantRepository(p.GetRequiredService<JsonStorageOptions>(), p.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<ITenantLogoSource>(p => new JsonTenantLogoSource(p.GetRequiredService<JsonStorageOptions>()));
         services.AddSingleton<IGlobalSettingsRepository>(p => new JsonGlobalSettingsRepository(p.GetRequiredService<JsonStorageOptions>(), p.GetRequiredService<TimeProvider>()));
         services.AddSingleton<ILayoutProfileRepository>(p => new JsonLayoutProfileRepository(p.GetRequiredService<JsonStorageOptions>(), p.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IItemMemoryRepository>(p => new JsonItemMemoryRepository(p.GetRequiredService<JsonStorageOptions>(), p.GetRequiredService<TimeProvider>()));

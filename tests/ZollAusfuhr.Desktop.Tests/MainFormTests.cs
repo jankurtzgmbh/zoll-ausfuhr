@@ -2,6 +2,7 @@ using Shouldly;
 using Xunit;
 using ZollAusfuhr.Desktop.Presentation.Shell;
 using ZollAusfuhr.Desktop.Presentation.Startup;
+using ZollAusfuhr.Desktop.Presentation.Tenants;
 
 namespace ZollAusfuhr.Desktop.Tests;
 
@@ -65,6 +66,83 @@ public sealed class MainFormTests
         MainForm.MinimumLogicalSize.Width.ShouldBeGreaterThanOrEqualTo(1280);
         MainForm.MinimumLogicalSize.Height.ShouldBeGreaterThanOrEqualTo(720);
     }
+
+    [Fact]
+    public void HeaderShowsLogoNameAndCodeOfTheTenantAndTheSwitchButton()
+    {
+        Sta.Run(() =>
+        {
+            var tenant = new ActiveTenant { Id = "MUSTER", DisplayName = "Muster Möbel GmbH", Logo = TestLogos.Png(400, 100) };
+            using var form = new MainForm(MainWindowPresenter.Initial(Found, "0.3.0", tenant));
+            form.CreateControl();
+            form.PerformLayout();
+
+            Find(form, "headerTitle").Text.ShouldBe("Muster Möbel GmbH");
+            Find(form, "headerSubtitle").Text.ShouldBe("MUSTER");
+            var logo = (LogoBox)Find(form, "headerLogo");
+            logo.IsDecoded.ShouldBeTrue();
+            // 400 × 100 is wide: limited by the width of 200 logical pixels, not by the height.
+            logo.GetPreferredSize(Size.Empty).Width.ShouldBe(form.LogicalToDeviceUnits(200));
+            Find(form, "switchTenant").Text.ShouldBe("Mandant wechseln …");
+            AllControls(form).Where(c => string.IsNullOrWhiteSpace(c.AccessibleName)).ShouldBeEmpty();
+        });
+    }
+
+    [Fact]
+    public void WithoutALogoThereIsNoLogoBox()
+    {
+        Sta.Run(() =>
+        {
+            using var form = new MainForm(MainWindowPresenter.Initial(Found, "0.3.0", new ActiveTenant { Id = "MUSTER", DisplayName = "Muster" }));
+
+            AllControls(form).Any(c => c.Name == "headerLogo").ShouldBeFalse();
+        });
+    }
+
+    [Fact]
+    public void ADamagedLogoIsReportedInTheHeaderWithSymbolAndWords()
+    {
+        Sta.Run(() =>
+        {
+            var tenant = new ActiveTenant { Id = "MUSTER", DisplayName = "Muster", Logo = TestLogos.Damaged() };
+            using var form = new MainForm(MainWindowPresenter.Initial(Found, "0.3.0", tenant));
+
+            AllControls(form).Any(c => c.Name == "headerLogo").ShouldBeFalse();
+            Find(form, "headerSubtitle").Text.ShouldBe("MUSTER   ⚠ Logo nicht verwendbar");
+        });
+    }
+
+    [Fact]
+    public void WithoutATenantThereIsNoSwitchButton()
+    {
+        Sta.Run(() =>
+        {
+            using var form = new MainForm(MainWindowPresenter.Initial(Found, "0.3.0"));
+
+            AllControls(form).Any(c => c.Name == "switchTenant").ShouldBeFalse();
+        });
+    }
+
+    [Fact]
+    public void ButtonAndShortcutAskForASwitch()
+    {
+        Sta.Run(() =>
+        {
+            using var form = new MainForm(MainWindowPresenter.Initial(Found, "0.3.0", new ActiveTenant { Id = "MUSTER", DisplayName = "Muster" }));
+            var requests = 0;
+            form.SwitchTenantRequested += (_, _) => requests++;
+
+            ((Button)Find(form, "switchTenant")).PerformClick();
+            var message = default(Message);
+            var handled = (bool)typeof(MainForm).GetMethod("ProcessCmdKey", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .Invoke(form, [message, Keys.Control | Keys.M])!;
+
+            handled.ShouldBeTrue();
+            requests.ShouldBe(2);
+        });
+    }
+
+    private static StartupOptions Found { get; } = new() { ConfigRoot = @"C:\config", ConfigStatus = ConfigFolderStatus.Found };
 
     // A control reports Visible only while its form is shown, so the form is shown invisibly for a moment.
     private static bool SymbolVisible(StartupOptions options)

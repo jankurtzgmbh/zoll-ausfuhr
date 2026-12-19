@@ -12,11 +12,17 @@ public sealed record StartupOptions
     /// <summary>Name of the environment variable with the configuration folder, the same as in the command line.</summary>
     public const string ConfigVariable = "ZOLLAUSFUHR_CONFIG";
 
+    /// <summary>Name of the option with the tenant to open, the same as in the command line. Without it, the tenant selection is shown.</summary>
+    public const string TenantOption = "--tenant";
+
     /// <summary>Gets the configuration folder, or <see langword="null"/> if none was given.</summary>
     public string? ConfigRoot { get; init; }
 
     /// <summary>Gets whether the configuration folder was found.</summary>
     public ConfigFolderStatus ConfigStatus { get; init; }
+
+    /// <summary>Gets the code of the tenant to open without the tenant selection, or <see langword="null"/> if none was given.</summary>
+    public string? Tenant { get; init; }
 
     /// <summary>Gets the files to open, in the order given.</summary>
     public IReadOnlyList<string> Files { get; init; } = [];
@@ -36,6 +42,7 @@ public sealed record StartupOptions
         ArgumentNullException.ThrowIfNull(directoryExists);
 
         string? configRoot = null;
+        string? tenant = null;
         var files = new List<string>();
         var unknown = new List<string>();
         for (var i = 0; i < args.Count; i++)
@@ -44,6 +51,11 @@ public sealed record StartupOptions
             if (string.Equals(arg, ConfigOption, StringComparison.OrdinalIgnoreCase) && i + 1 < args.Count)
             {
                 configRoot = args[++i];
+            }
+            else if (string.Equals(arg, TenantOption, StringComparison.OrdinalIgnoreCase) && i + 1 < args.Count
+                && !args[i + 1].StartsWith("--", StringComparison.Ordinal))
+            {
+                tenant = args[++i].Trim();
             }
             else if (arg.StartsWith("--", StringComparison.Ordinal))
             {
@@ -63,6 +75,7 @@ public sealed record StartupOptions
             ConfigStatus = configRoot is null ? ConfigFolderStatus.NotSet
                 : directoryExists(configRoot) ? ConfigFolderStatus.Found
                 : ConfigFolderStatus.FolderMissing,
+            Tenant = string.IsNullOrEmpty(tenant) ? null : tenant,
             Files = files,
             UnknownOptions = unknown,
         };

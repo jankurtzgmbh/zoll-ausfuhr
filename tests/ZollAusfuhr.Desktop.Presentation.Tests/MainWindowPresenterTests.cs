@@ -2,6 +2,7 @@ using Shouldly;
 using Xunit;
 using ZollAusfuhr.Desktop.Presentation.Shell;
 using ZollAusfuhr.Desktop.Presentation.Startup;
+using ZollAusfuhr.Desktop.Presentation.Tenants;
 
 namespace ZollAusfuhr.Desktop.Presentation.Tests;
 
@@ -71,6 +72,43 @@ public sealed class MainWindowPresenterTests
 
         state.EmptyHeading.ShouldNotBeNullOrWhiteSpace();
         state.EmptyText.ShouldContain("Kommandozeile");
+    }
+
+    [Fact]
+    public void WithoutATenantTheHeaderShowsTheProductName()
+    {
+        var state = MainWindowPresenter.Initial(Found(), "0.3.0");
+
+        state.Tenant.ShouldBeNull();
+        state.HeaderTitle.ShouldBe("Zoll-Ausfuhr");
+        state.TenantSubtitle.ShouldBeEmpty();
+        state.WindowTitle.ShouldBe("Zoll-Ausfuhr 0.3.0");
+    }
+
+    [Fact]
+    public void TheHeaderShowsNameAndCodeOfTheTenant()
+    {
+        var tenant = new ActiveTenant { Id = "MUSTER", DisplayName = "Muster Möbel GmbH" };
+
+        var state = MainWindowPresenter.Initial(Found(), "0.3.0", tenant);
+
+        state.HeaderTitle.ShouldBe("Muster Möbel GmbH");
+        state.TenantSubtitle.ShouldBe("MUSTER");
+        state.TenantSubtitleIsProblem.ShouldBeFalse();
+        state.WindowTitle.ShouldBe("Zoll-Ausfuhr 0.3.0 – Muster Möbel GmbH (MUSTER)");
+        state.SwitchTenantText.ShouldBe("Mandant wechseln …");
+        state.SwitchTenantToolTip.ShouldContain("Strg+M");
+    }
+
+    [Fact]
+    public void ARejectedLogoIsReportedWithSymbolAndWords()
+    {
+        var tenant = new ActiveTenant { Id = "MUSTER", DisplayName = "Muster", LogoProblem = "Das Logo ist größer als 1 MB." };
+
+        var state = MainWindowPresenter.Initial(Found(), "0.3.0", tenant);
+
+        state.TenantSubtitle.ShouldBe("MUSTER   ⚠ Logo nicht verwendbar");
+        state.TenantSubtitleIsProblem.ShouldBeTrue();
     }
 
     private static StartupOptions Found() => new() { ConfigRoot = @"C:\config", ConfigStatus = ConfigFolderStatus.Found };

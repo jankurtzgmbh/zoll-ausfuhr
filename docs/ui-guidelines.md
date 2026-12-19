@@ -28,7 +28,7 @@ The user interface is German. These guidelines describe layout, behaviour and wo
 
 | Screen | Purpose |
 |--------|---------|
-| Tenant selection | Tiles with logo and name; skipped when started with `--tenant` |
+| Tenant selection | Tiles with logo and name (arrow keys, Enter, click); the tenant used last has the focus; skipped when started with `--tenant`; a tenant that cannot be read stays visible with the reason |
 | Main window | Left: invoice list with status. Right: tabs "Kopfdaten", "Positionen", "Prüfung", "Vorschau". Header: tenant logo + name, goods location, presentation date |
 | Missing data dialog | One issue at a time, pick lists, "In Einstellungen merken", next/previous |
 | Export dialog | Presentation date (proposed, with hint "Vorschlag: nächster Werktag, Anmeldung bis 11:30 Uhr"), time window, packages, repacked, load carriers, summary, export button |
@@ -38,7 +38,7 @@ The user interface is German. These guidelines describe layout, behaviour and wo
 
 ## 4. Interaction
 
-- Keyboard first: every action has a shortcut (`Strg+O` laden, `F5` neu prüfen, `Strg+E` exportieren, `F2` bearbeiten, `Entf` entfernen). Logical tab order. Enter confirms, Esc cancels.
+- Keyboard first: every action has a shortcut (`Strg+O` laden, `F5` neu prüfen, `Strg+E` exportieren, `F2` bearbeiten, `Entf` entfernen, `Strg+M` Mandant wechseln). Logical tab order. Enter confirms, Esc cancels.
 - Drag & drop of PDFs onto the main window; "Senden an" and command line arguments open files directly.
 - Long operations (loading many PDFs) run in the background with progress and cancel; the UI never freezes.
 - Validation is live: editing a value re-validates the invoice immediately.
