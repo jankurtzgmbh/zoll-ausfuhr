@@ -39,6 +39,9 @@ public sealed record ExportInput
     /// </summary>
     public decimal? Freight { get; init; }
 
+    /// <summary>Gets the net masses given by hand for item rows that print none; the invoices keep a printed net mass.</summary>
+    public IReadOnlyList<ItemNetMassEntry> ItemNetMasses { get; init; } = [];
+
     /// <summary>Gets the name of the goods location; <see langword="null"/> takes the tenant's default location.</summary>
     public string? GoodsLocation { get; init; }
 
@@ -52,5 +55,5 @@ public sealed record ExportInput
     public bool AcceptWarnings { get; init; }
 
     /// <summary>Gets the entries that stand in for data the invoices lack; the check of the invoices takes them into account.</summary>
-    public ManualEntries Manual => new() { ExitCustomsOffice = ExitCustomsOffice, Packages = Packages, LoadCarriers = LoadCarriers, Freight = Freight };
+    public ManualEntries Manual => new() { ExitCustomsOffice = ExitCustomsOffice, Packages = Packages, LoadCarriers = LoadCarriers, Freight = Freight, ItemNetMasses = ItemNetMasses };
 }

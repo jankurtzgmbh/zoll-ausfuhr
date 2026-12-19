@@ -107,7 +107,8 @@ public static class CliApplication
         var acceptWarnings = new Option<bool>("--accept-warnings") { Description = CliText.Get("Option_AcceptWarnings") };
         var rateDay = new Option<string?>("--rate-day") { Description = CliText.Get("Option_RateDay") };
         var freight = new Option<decimal?>("--freight") { Description = CliText.Get("Option_Freight") };
-        var export = new Command("export", CliText.Get("Command_DeclarationExport")) { pdf, tenant, date, packages, repacked, loadCarriers, goodsLocation, exitCustomsOffice, acceptWarnings, rateDay, freight };
+        var netMass = new Option<string[]>("--net-mass") { Description = CliText.Get("Option_NetMass"), AllowMultipleArgumentsPerToken = true };
+        var export = new Command("export", CliText.Get("Command_DeclarationExport")) { pdf, tenant, date, packages, repacked, loadCarriers, goodsLocation, exitCustomsOffice, acceptWarnings, rateDay, freight, netMass };
         export.SetAction((result, token) =>
             WithCommandsAsync<DeclarationCommands>(
                 result,
@@ -125,7 +126,8 @@ public static class CliApplication
                         result.GetValue(exitCustomsOffice),
                         result.GetValue(acceptWarnings),
                         result.GetValue(rateDay),
-                        result.GetValue(freight)),
+                        result.GetValue(freight),
+                        result.GetValue(netMass) ?? []),
                     token)));
 
         var expected = new Argument<string>("expected") { Description = CliText.Get("Argument_Expected") };

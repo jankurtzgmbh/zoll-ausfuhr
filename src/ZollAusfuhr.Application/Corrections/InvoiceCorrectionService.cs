@@ -2,6 +2,7 @@ using ZollAusfuhr.Application.Declarations;
 using ZollAusfuhr.Application.Documents;
 using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Application.Ports;
+using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Domain.Common;
 
 namespace ZollAusfuhr.Application.Corrections;
@@ -63,7 +64,7 @@ public sealed class InvoiceCorrectionService(IPdfCorrectionEngine engine)
 
         if (!plan.IsEmpty)
         {
-            var differs = await CompareReadAgainAsync(session, corrected.Value.Content, read, plans, name, cancellationToken).ConfigureAwait(false);
+            var differs = await CompareReadAgainAsync(session, corrected.Value.Content, read, plans, input.Manual, name, cancellationToken).ConfigureAwait(false);
             if (differs is not null)
             {
                 return differs;
@@ -121,7 +122,7 @@ public sealed class InvoiceCorrectionService(IPdfCorrectionEngine engine)
     }
 
     private static async Task<OperationError?> CompareReadAgainAsync(
-        IPdfCorrectionSession session, byte[] corrected, InvoiceReadResult read, IReadOnlyList<PlannedInvoice> planned, string name, CancellationToken cancellationToken)
+        IPdfCorrectionSession session, byte[] corrected, InvoiceReadResult read, IReadOnlyList<PlannedInvoice> planned, ManualEntries manual, string name, CancellationToken cancellationToken)
     {
         var settings = InvoiceReadService.SettingsFor(read.Tenant, read.Global);
         var text = await session.ReadTextAsync(corrected, cancellationToken).ConfigureAwait(false);
@@ -138,7 +139,7 @@ public sealed class InvoiceCorrectionService(IPdfCorrectionEngine engine)
             return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.CorrectedInvoiceDiffers, name, failed.MessageKey);
         }
 
-        var findings = CorrectedInvoiceComparison.Compare(before.Value, after.Value, planned);
+        var findings = CorrectedInvoiceComparison.Compare(before.Value, after.Value, planned, manual);
         return findings.Count == 0
             ? null
             : OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.CorrectedInvoiceDiffers, name, string.Join(" ", findings.Take(5)));

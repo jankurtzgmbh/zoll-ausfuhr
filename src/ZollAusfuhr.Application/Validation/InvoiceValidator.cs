@@ -70,6 +70,7 @@ public static class InvoiceValidator
             CurrencyRules.Check(invoice, index, converter, findings);
         }
 
+        ManualItemNetMass.Check(document, manual, findings);
         CheckDuplicateNumbers(document, findings);
         var declarations = Declaration.Split(document, tenant.Rules.ShipmentDeclaration);
         // Packages and load carriers belong to one declaration; for several declarations they are ambiguous and the export refuses them.

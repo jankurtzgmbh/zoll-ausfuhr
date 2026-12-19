@@ -27,6 +27,12 @@ public sealed record ManualEntries
     /// </summary>
     public decimal? Freight { get; init; }
 
+    /// <summary>
+    /// Gets the net masses given by hand for item rows. They stand in for a net mass the invoice does not print (for example 0,00 kg on
+    /// a row); if the row prints one, the two must agree.
+    /// </summary>
+    public IReadOnlyList<ItemNetMassEntry> ItemNetMasses { get; init; } = [];
+
     /// <summary>Gets a value indicating whether freight costs were given.</summary>
     public bool HasFreight => Freight is not null;
 
