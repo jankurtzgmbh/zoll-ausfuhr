@@ -113,7 +113,9 @@
   Ohne Partner: {6}
   Doppelte Referenzen: {7}
   Nicht lesbare Dateien: {8}
-  Übersprungene Dateien: {9}</value></data>
+  Übersprungene Dateien: {9}
+  Paare mit gewollten Abweichungen (Werte stichprobenartig gegen die Rechnung prüfen): {10}</value></data>
+  <data name="Output_CompareSpotCheck" xml:space="preserve"><value>  Hinweis: „gewollt“ heißt, die Art der Abweichung ist entschieden. Der neue Wert ist nur auf Plausibilität in der neuen Datei geprüft, nicht gegen die Rechnung.</value></data>
   <data name="Output_CompareNothing" xml:space="preserve"><value>Fehler: In beiden Ordnern wurde keine Datei E_EXP_DAT_*.xml gefunden. Es wurde nichts verglichen.</value></data>
   <data name="Output_CompareIncomplete" xml:space="preserve"><value>Fehler: Die Vergleichsgrundlage ist unvollständig (Dateien ohne Partner, doppelt, nicht lesbar oder übersprungen). Das Ergebnis gilt nicht als bestanden.</value></data>
   <data name="Output_CompareDuplicate" xml:space="preserve"><value>{0}: die Referenz „{1}“ kommt schon in „{2}“ vor; diese Datei wird nicht verglichen.</value></data>

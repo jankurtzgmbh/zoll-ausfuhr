@@ -59,7 +59,12 @@ internal sealed class DeclarationComparisonCommands(
 
             var left = await ReadTextAsync(leftPath, "expected", cancellationToken).ConfigureAwait(false);
             var right = await ReadTextAsync(rightPath, "actual", cancellationToken).ConfigureAwait(false);
-            tally.Add(await ReportAsync(label, left, right, ignored).ConfigureAwait(false));
+            var outcome = await ReportAsync(label, left, right, ignored).ConfigureAwait(false);
+            tally.Add(outcome);
+            if (outcome.HasIntended)
+            {
+                tally.SpotChecks++;
+            }
         }
 
         return await SummarizeAsync(tally).ConfigureAwait(false);
@@ -71,7 +76,7 @@ internal sealed class DeclarationComparisonCommands(
         await OutAsync(CliText.Format(
             "Output_CompareTotals",
             tally.ExpectedFiles, tally.ActualFiles, tally.Compared, tally.Identical, tally.OnlyIntended, tally.Unexplained,
-            tally.Unpaired, tally.Duplicates, tally.Unreadable, tally.Skipped)).ConfigureAwait(false);
+            tally.Unpaired, tally.Duplicates, tally.Unreadable, tally.Skipped, tally.SpotChecks)).ConfigureAwait(false);
         if (tally.ExpectedFiles + tally.ActualFiles == 0)
         {
             await OutAsync(CliText.Get("Output_CompareNothing")).ConfigureAwait(false);
@@ -184,11 +189,11 @@ internal sealed class DeclarationComparisonCommands(
 
         await OutAsync(CliText.Format("Output_ReplayWritten", name, saved.Value)).ConfigureAwait(false);
         var actual = await ReadTextAsync(saved.Value, "actual", cancellationToken).ConfigureAwait(false);
-        return await ReportAsync(name, text, actual, ignored).ConfigureAwait(false) is CompareOutcome.Identical or CompareOutcome.Intended;
+        return (await ReportAsync(name, text, actual, ignored).ConfigureAwait(false)).Kind is CompareOutcome.Identical or CompareOutcome.Intended;
     }
 
     /// <summary>Prints the differences of one pair and says how it ended.</summary>
-    private async Task<CompareOutcome> ReportAsync(string label, Result<string> expected, Result<string> actual, HashSet<string> ignored)
+    private async Task<Reported> ReportAsync(string label, Result<string> expected, Result<string> actual, HashSet<string> ignored)
     {
         var compared = expected.IsSuccess && actual.IsSuccess
             ? ExpDatComparer.Compare(expected.Value, actual.Value, ignored)
@@ -196,7 +201,7 @@ internal sealed class DeclarationComparisonCommands(
         if (!compared.IsSuccess)
         {
             await OutAsync(CliText.Format("Output_ReplayFailed", label, messages.Format(compared.Error!))).ConfigureAwait(false);
-            return CompareOutcome.Unreadable;
+            return new Reported(CompareOutcome.Unreadable, false);
         }
 
         var differences = compared.Value;
@@ -214,7 +219,14 @@ internal sealed class DeclarationComparisonCommands(
             await OutAsync(CliText.Format(key, difference.Path, difference.Expected ?? string.Empty, difference.Actual ?? string.Empty, note)).ConfigureAwait(false);
         }
 
-        return differences.Count == 0 ? CompareOutcome.Identical : intended == differences.Count ? CompareOutcome.Intended : CompareOutcome.Unexplained;
+        if (intended > 0)
+        {
+            // The code explains the kind of difference, not the value: the new value is only checked for plausibility within the new file.
+            await OutAsync(CliText.Get("Output_CompareSpotCheck")).ConfigureAwait(false);
+        }
+
+        var kind = differences.Count == 0 ? CompareOutcome.Identical : intended == differences.Count ? CompareOutcome.Intended : CompareOutcome.Unexplained;
+        return new Reported(kind, intended > 0);
     }
 
     // Pairs the files of a folder by the reference inside them; the file names carry a time that differs.
@@ -266,6 +278,8 @@ internal sealed class DeclarationComparisonCommands(
 
     private Task ErrorAsync(string line) => console.Error.WriteLineAsync(DeclarationCommands.Printable(line));
 
+    private readonly record struct Reported(CompareOutcome Kind, bool HasIntended);
+
     private enum CompareOutcome
     {
         Identical,
@@ -292,6 +306,8 @@ internal sealed class DeclarationComparisonCommands(
 
         public int Unreadable { get; set; }
 
+        public int SpotChecks { get; set; }
+
         public int Compared => Identical + OnlyIntended + Unexplained;
 
         // Files that did not go into a comparison: all found files minus the two sides of every compared pair.
@@ -299,9 +315,9 @@ internal sealed class DeclarationComparisonCommands(
 
         public bool IsComplete => Compared > 0 && Unpaired == 0 && Duplicates == 0 && Unreadable == 0 && Skipped == 0;
 
-        public void Add(CompareOutcome outcome)
+        public void Add(Reported reported)
         {
-            switch (outcome)
+            switch (reported.Kind)
             {
                 case CompareOutcome.Identical:
                     Identical++;
