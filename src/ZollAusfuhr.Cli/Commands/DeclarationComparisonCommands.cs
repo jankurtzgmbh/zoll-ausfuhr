@@ -17,6 +17,19 @@ internal sealed class DeclarationComparisonCommands(
 {
     private const string FilePattern = "E_EXP_DAT_*.xml";
 
+    // The files of the previous solution are named E_EXP_DAT_*.xml. An archive copy of the export (see docs/export.md) carries the
+    // name of its invoice file instead (<name>_HR.xml), so it counts as a declaration file if the invoice file of the same name is
+    // beside it (in the invoice folder given for the replay, or in its own folder).
+    private static IEnumerable<string> DeclarationFiles(string xmlFolder, string pdfFolder) =>
+        Directory.EnumerateFiles(xmlFolder, "*.xml")
+            .Where(file =>
+            {
+                var name = Path.GetFileName(file);
+                return name.StartsWith("E_EXP_DAT_", StringComparison.OrdinalIgnoreCase)
+                    || File.Exists(Path.Combine(pdfFolder, Path.GetFileNameWithoutExtension(name) + ".pdf"));
+            })
+            .Order(StringComparer.Ordinal);
+
     public async Task<int> CompareAsync(string expected, string actual, string[] ignore, CancellationToken cancellationToken)
     {
         var ignored = ignore.ToHashSet(StringComparer.Ordinal);
@@ -118,7 +131,7 @@ internal sealed class DeclarationComparisonCommands(
 
         var ignored = ignore.ToHashSet(StringComparer.Ordinal);
         var pdfs = Directory.EnumerateFiles(pdfFolder, "*.pdf").Order(StringComparer.Ordinal).ToList();
-        var files = Directory.EnumerateFiles(xmlFolder, FilePattern).Order(StringComparer.Ordinal).ToList();
+        var files = DeclarationFiles(xmlFolder, pdfFolder).ToList();
         var problems = 0;
         foreach (var file in files)
         {
@@ -160,7 +173,14 @@ internal sealed class DeclarationComparisonCommands(
 
         var replayRequest = companion.Inputs is null ? request.Value : request.Value with { Manual = companion.Inputs };
         var reference = replayRequest.Reference;
-        var matches = pdfs.Where(pdf => Path.GetFileName(pdf).Contains(reference, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        // An archive copy belongs to the invoice file of the same name; for the other files the invoice is found by the reference.
+        var matches = pdfs.Where(pdf => string.Equals(Path.GetFileNameWithoutExtension(pdf), Path.GetFileNameWithoutExtension(file), StringComparison.OrdinalIgnoreCase)).ToList();
+        if (matches.Count == 0)
+        {
+            matches = pdfs.Where(pdf => Path.GetFileName(pdf).Contains(reference, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+
         if (matches.Count != 1)
         {
             await OutAsync(CliText.Format(matches.Count == 0 ? "Output_ReplayNoPdf" : "Output_ReplayManyPdfs", name, reference)).ConfigureAwait(false);
@@ -263,7 +283,7 @@ internal sealed class DeclarationComparisonCommands(
     {
         var index = new Dictionary<string, string>(StringComparer.Ordinal);
         var files = 0;
-        foreach (var file in Directory.EnumerateFiles(folder, FilePattern).Order(StringComparer.Ordinal))
+        foreach (var file in DeclarationFiles(folder, folder))
         {
             files++;
             var text = await ReadTextAsync(file, "file", cancellationToken).ConfigureAwait(false);
