@@ -15,6 +15,7 @@
     <None Include="..\..\LICENSE" CopyToOutputDirectory="PreserveNewest" Link="licenses\LICENSE.txt" />
     <None Include="..\..\NOTICE" CopyToOutputDirectory="PreserveNewest" Link="licenses\NOTICE.txt" />
     <None Include="..\..\THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" Link="licenses\THIRD-PARTY-NOTICES.md" />
+    <None Include="..\..\MIT-LICENSES.txt" CopyToOutputDirectory="PreserveNewest" Link="licenses\MIT-LICENSES.txt" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\ZollAusfuhr.Application\ZollAusfuhr.Application.csproj" />

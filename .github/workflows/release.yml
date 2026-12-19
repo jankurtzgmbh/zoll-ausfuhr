@@ -1,9 +1,10 @@
 name: Release
 
-# Builds the Windows binaries and signs them with Artifact Signing (Authenticode).
-# Runs only for version tags or by hand. The job waits in the "signing" environment
-# until a required reviewer approves it; the Azure sign-in uses OpenID Connect, so
-# no secret is stored in the repository.
+# Builds the command line tool, then signs it with Artifact Signing (Authenticode) in a second job.
+# Runs only for version tags or by hand. The signing job waits in the "signing" environment
+# until a required reviewer approves it. Its Azure sign-in uses OpenID Connect, so no secret is
+# stored in the repository. Only the command line tool is released until the desktop app is
+# ready for release (phase 4).
 on:
   push:
     tags: ['v*']
@@ -13,37 +14,60 @@ permissions:
   contents: read
 
 jobs:
-  sign:
+  build:
     runs-on: windows-latest
+    # No Azure sign-in and no OpenID Connect token in this job: it only builds and checks.
+    permissions:
+      contents: read
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+      # No runtime identifier: the repository uses locked package restore, and a RID would change the lock files.
+      # The result needs the .NET 10 Runtime on the target machine.
+      - name: Publish command line tool
+        run: dotnet publish src/ZollAusfuhr.Cli -c Release -o artifacts/ZollAusfuhr-cli
+      - name: Check licence texts in the output
+        shell: pwsh
+        run: |
+          foreach ($f in 'LICENSE.txt', 'NOTICE.txt', 'PdfPig-LICENSE.txt', 'NotoSans-OFL.txt', 'MIT-LICENSES.txt', 'THIRD-PARTY-NOTICES.md') {
+            if (-not (Test-Path (Join-Path artifacts/ZollAusfuhr-cli/licenses $f))) { throw "licenses/$f is missing from the output." }
+          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: unsigned-cli
+          path: artifacts/ZollAusfuhr-cli
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    runs-on: windows-latest
+    # Waits for the reviewer of the "signing" environment. The environment rule (only tags v* and main) is set in the repository settings.
     environment: signing
     permissions:
       contents: read
       id-token: write
     env:
-      DOTNET_NOLOGO: true
-      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      # The publisher name that the certificate must carry. Checked after signing.
+      EXPECTED_PUBLISHER: 'CN=Jan Kurtz GmbH'
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          global-json-file: global.json
-      # No runtime identifier: the repository uses locked package restore, and a RID would change the lock files.
-      # The result needs the .NET 10 Desktop Runtime on the target machine; a self-contained installer comes with Velopack.
-      - name: Publish desktop app
-        run: dotnet publish src/ZollAusfuhr.Desktop -c Release -o artifacts/ZollAusfuhr
-      - name: Publish command line tool
-        run: dotnet publish src/ZollAusfuhr.Cli -c Release -o artifacts/ZollAusfuhr-cli
+          name: unsigned-cli
+          path: artifacts/ZollAusfuhr-cli
+      # The job has no checkout, so no nuget.config is present and the signing action can install its tools.
       - name: Sign in to Azure
         uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      # The signing action installs its tools with `--add-source`, which NuGet refuses next to the
-      # package source mapping in our nuget.config. The build is finished, so the file is set aside.
-      - name: Set aside nuget.config for the signing action
-        shell: pwsh
-        run: Move-Item nuget.config "$env:RUNNER_TEMP\nuget.config.off"
       # Only our own binaries are signed; the .NET runtime files are already signed by Microsoft.
       - name: Sign binaries
         uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
@@ -52,31 +76,34 @@ jobs:
           # The name of the signing account is a repository variable (Settings > Secrets and variables > Actions > Variables).
           signing-account-name: ${{ vars.SIGNING_ACCOUNT_NAME }}
           certificate-profile-name: zoll-ausfuhr-public
-          files-folder: ${{ github.workspace }}\artifacts
+          files-folder: ${{ github.workspace }}\artifacts\ZollAusfuhr-cli
           files-folder-filter: ZollAusfuhr.*.exe,ZollAusfuhr.*.dll
           files-folder-recurse: true
           file-digest: SHA256
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
+      # Checks each binary: the signature must be valid, made by the expected publisher and carry a timestamp.
       - name: Verify signatures
         shell: pwsh
         run: |
-          $files = Get-ChildItem artifacts -Recurse -Include 'ZollAusfuhr.*.exe', 'ZollAusfuhr.*.dll'
+          $files = Get-ChildItem artifacts/ZollAusfuhr-cli -Recurse -Include 'ZollAusfuhr.*.exe', 'ZollAusfuhr.*.dll'
           if (-not $files) { throw 'No binaries found to verify.' }
-          $bad = $files | ForEach-Object { Get-AuthenticodeSignature $_.FullName } | Where-Object Status -ne 'Valid'
-          $files | ForEach-Object {
-            $s = Get-AuthenticodeSignature $_.FullName
-            "$($s.Status)  $($_.Name)  $($s.SignerCertificate.Subject)"
+          $problems = @()
+          foreach ($file in $files) {
+            $s = Get-AuthenticodeSignature $file.FullName
+            "$($s.Status)  $($file.Name)  $($s.SignerCertificate.Subject)"
+            if ($s.Status -ne 'Valid') { $problems += "$($file.Name): status $($s.Status)" }
+            if ($s.SignerCertificate.Subject -ne $env:EXPECTED_PUBLISHER) { $problems += "$($file.Name): publisher $($s.SignerCertificate.Subject)" }
+            if (-not $s.TimeStamperCertificate) { $problems += "$($file.Name): no timestamp" }
           }
-          if ($bad) { throw "Unsigned or invalid binaries: $($bad.Path -join ', ')" }
+          if ($problems) { throw ("Signature check failed:`n" + ($problems -join "`n")) }
       - name: Package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path artifacts/ZollAusfuhr/* -DestinationPath dist/ZollAusfuhr.zip
           Compress-Archive -Path artifacts/ZollAusfuhr-cli/* -DestinationPath dist/ZollAusfuhr-cli.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: signed-binaries
+          name: signed-cli
           path: dist/*.zip
           if-no-files-found: error
