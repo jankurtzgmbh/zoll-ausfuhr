@@ -21,4 +21,4 @@ The table lists direct dependencies. Transitive dependencies are pinned in the c
 
 ## What is shipped with the application
 
-The folder `licenses` next to the program holds: `LICENSE.txt` and `NOTICE.txt` of this project, `PdfPig-LICENSE.txt` (Apache-2.0 with the notices PdfPig carries for the Adobe glyph list), `NotoSans-OFL.txt` (SIL Open Font License 1.1) and this file. A test (`ShippedLicensesTests`) fails if one of them is missing from the build output.
+The folder `licenses` next to the program holds: `LICENSE.txt` and `NOTICE.txt` of this project, `PdfPig-LICENSE.txt` (Apache-2.0 with the notices PdfPig carries for the Adobe glyph list), `NotoSans-OFL.txt` (SIL Open Font License 1.1), `MIT-LICENSES.txt` (MIT texts of the shipped MIT packages, Microsoft.Extensions.Hosting and System.CommandLine) and this file. A test (`ShippedLicensesTests`) fails if one of them is missing from the build output.

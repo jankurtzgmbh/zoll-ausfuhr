@@ -11,6 +11,7 @@ public sealed class ShippedLicensesTests
     [InlineData("NOTICE.txt", "Jan Kurtz GmbH")]
     [InlineData("PdfPig-LICENSE.txt", "Apache License")]
     [InlineData("NotoSans-OFL.txt", "SIL OPEN FONT LICENSE")]
+    [InlineData("MIT-LICENSES.txt", "Permission is hereby granted")]
     [InlineData("THIRD-PARTY-NOTICES.md", "PdfPig")]
     public async Task TheLicenceTextIsInTheOutputFolder(string file, string expected)
     {
