@@ -18,8 +18,8 @@ A code says that the *kind* of difference was decided on purpose. It does not sa
 
 | Code | Plausibility check (new file) |
 |------|-------------------------------|
-| DEV001 | The further invoice numbers at item 1 are not empty, differ from each other and from the first invoice number. |
-| DEV002 | `ja10GesamtRohmasse` equals `ja12Rohmasse` of item 1 and is not below the sum of all `ja12Eigenmasse`. |
+| DEV001 | Every invoice document (`N380`) at item 1 has a reference that is not empty; the references differ from each other (so an empty reference cannot disappear unnoticed). |
+| DEV002 | `ja10GesamtRohmasse` equals `ja12Rohmasse` of item 1 and is not below the sum of all `ja12Eigenmasse`. A net mass that cannot be read as a number counts as "not confirmed", never as 0. |
 
 A plausible value is still not compared with the invoice. `declaration compare` and `declaration replay` print a note for every file with an intended difference, and the summary counts these files ("Werte stichprobenartig gegen die Rechnung prüfen"). Those values are checked by hand against the invoice during the parallel run.
 
