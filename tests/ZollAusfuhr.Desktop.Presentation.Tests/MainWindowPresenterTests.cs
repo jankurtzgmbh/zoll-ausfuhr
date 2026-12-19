@@ -23,6 +23,7 @@ public sealed class MainWindowPresenterTests
         var state = MainWindowPresenter.Initial(Found(), "0.3.0");
 
         state.StatusText.ShouldBe(@"Konfiguration: C:\config");
+        state.StatusToolTip.ShouldBe(state.StatusText);
         state.StatusIsProblem.ShouldBeFalse();
     }
 
@@ -32,8 +33,10 @@ public sealed class MainWindowPresenterTests
         var state = MainWindowPresenter.Initial(new StartupOptions { ConfigStatus = ConfigFolderStatus.NotSet }, "0.3.0");
 
         state.StatusIsProblem.ShouldBeTrue();
-        state.StatusText.ShouldContain("--config");
-        state.StatusText.ShouldContain("ZOLLAUSFUHR_CONFIG");
+        state.StatusText.ShouldBe("Kein Konfigurationsordner angegeben. Bitte das Programm mit Konfigurationsordner starten.");
+        state.StatusText.ShouldNotContain("--config");
+        state.StatusToolTip.ShouldContain("--config");
+        state.StatusToolTip.ShouldContain("ZOLLAUSFUHR_CONFIG");
     }
 
     [Fact]
@@ -44,7 +47,8 @@ public sealed class MainWindowPresenterTests
         var state = MainWindowPresenter.Initial(options, "0.3.0");
 
         state.StatusIsProblem.ShouldBeTrue();
-        state.StatusText.ShouldStartWith(@"Konfigurationsordner nicht gefunden: C:\missing");
+        // The next step comes before the path, so that a long path cut with „…“ never hides it.
+        state.StatusText.ShouldBe(@"Konfigurationsordner nicht gefunden, bitte Pfad prüfen: C:\missing");
     }
 
     [Fact]
@@ -55,7 +59,9 @@ public sealed class MainWindowPresenterTests
         var state = MainWindowPresenter.Initial(options, "0.3.0");
 
         state.StatusIsProblem.ShouldBeTrue();
-        state.StatusText.ShouldEndWith("Unbekannte Startangabe nicht beachtet: --tenant, --x.");
+        state.StatusText.ShouldStartWith("Eine Startangabe wurde nicht erkannt.");
+        state.StatusText.ShouldNotContain("--tenant");
+        state.StatusToolTip.ShouldEndWith("Nicht erkannte Startangaben: --tenant, --x");
     }
 
     [Fact]

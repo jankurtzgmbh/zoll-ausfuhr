@@ -18,6 +18,9 @@ public sealed record MainWindowState
     /// <summary>Gets the text of the status bar: the configuration folder or what is wrong with it.</summary>
     public required string StatusText { get; init; }
 
+    /// <summary>Gets the tooltip of the status bar: the whole status text and the technical details (option names), which stay out of the visible text.</summary>
+    public required string StatusToolTip { get; init; }
+
     /// <summary>Gets whether <see cref="StatusText"/> reports a problem (shown with a symbol, not only in colour).</summary>
     public bool StatusIsProblem { get; init; }
 

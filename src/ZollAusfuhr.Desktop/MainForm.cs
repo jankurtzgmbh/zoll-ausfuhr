@@ -197,13 +197,15 @@ internal sealed class MainForm : Form
             AutoSize = false,
             AutoEllipsis = true,
             Dock = DockStyle.Fill,
-            Height = Theme.Body.Height + Spacing.Half,
+
+            // The row takes its height from the version label (one line); a minimal height here keeps long texts on one line, cut with „…“.
+            Height = 1,
             TextAlign = ContentAlignment.MiddleLeft,
             Margin = Padding.Empty,
         };
 
         // Long paths are cut with „…“; the tooltip shows the whole text.
-        toolTip.SetToolTip(status, state.StatusText);
+        toolTip.SetToolTip(status, state.StatusToolTip);
         bar.Controls.Add(status, 1, 0);
         bar.Controls.Add(
             new Label

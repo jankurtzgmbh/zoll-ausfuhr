@@ -14,15 +14,19 @@ public static class MainWindowPresenter
         ArgumentNullException.ThrowIfNull(options);
         ArgumentException.ThrowIfNullOrWhiteSpace(version);
 
+        // The visible text names the problem and the next step; technical names (options, variables) go into the tooltip only.
+        var howTo = DesktopText.Format("Main_ConfigHowTo", StartupOptions.ConfigOption, StartupOptions.ConfigVariable);
         var (status, problem) = options.ConfigStatus switch
         {
             ConfigFolderStatus.Found => (DesktopText.Format("Main_ConfigFound", options.ConfigRoot!), false),
             ConfigFolderStatus.FolderMissing => (DesktopText.Format("Main_ConfigFolderMissing", options.ConfigRoot!), true),
-            _ => (DesktopText.Format("Main_ConfigNotSet", StartupOptions.ConfigOption, StartupOptions.ConfigVariable), true),
+            _ => (DesktopText.Get("Main_ConfigNotSet"), true),
         };
+        var toolTip = problem ? status + Environment.NewLine + howTo : status;
         if (options.UnknownOptions.Count > 0)
         {
-            status += " " + DesktopText.Format("Main_UnknownOptions", string.Join(", ", options.UnknownOptions));
+            status = DesktopText.Get("Main_UnknownOptions") + " " + status;
+            toolTip += Environment.NewLine + DesktopText.Format("Main_UnknownOptionsDetail", string.Join(", ", options.UnknownOptions));
             problem = true;
         }
 
@@ -33,6 +37,7 @@ public static class MainWindowPresenter
             EmptyHeading = DesktopText.Get("Main_EmptyHeading"),
             EmptyText = DesktopText.Get("Main_EmptyText"),
             StatusText = status,
+            StatusToolTip = toolTip,
             StatusIsProblem = problem,
             VersionText = DesktopText.Format("Main_Version", version),
         };

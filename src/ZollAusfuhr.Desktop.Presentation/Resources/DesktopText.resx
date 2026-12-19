@@ -7,11 +7,13 @@
   <data name="App_Name" xml:space="preserve"><value>Zoll-Ausfuhr</value></data>
   <data name="Main_WindowTitle" xml:space="preserve"><value>Zoll-Ausfuhr {0}</value></data>
   <data name="Main_EmptyHeading" xml:space="preserve"><value>Die Desktop-Oberfläche ist im Aufbau.</value></data>
-  <data name="Main_EmptyText" xml:space="preserve"><value>Mandantenauswahl, Rechnungsliste und Export folgen in den nächsten Versionen. Bis dahin prüfen und exportieren Sie Rechnungen mit der Kommandozeile (ZollAusfuhr.Cli).</value></data>
+  <data name="Main_EmptyText" xml:space="preserve"><value>Bis dahin prüfen und exportieren Sie Rechnungen mit der Kommandozeile.</value></data>
   <data name="Main_ConfigFound" xml:space="preserve"><value>Konfiguration: {0}</value></data>
-  <data name="Main_ConfigFolderMissing" xml:space="preserve"><value>Konfigurationsordner nicht gefunden: {0}. Bitte Pfad prüfen.</value></data>
-  <data name="Main_ConfigNotSet" xml:space="preserve"><value>Kein Konfigurationsordner angegeben. Bitte mit {0} oder der Umgebungsvariablen {1} festlegen.</value></data>
-  <data name="Main_UnknownOptions" xml:space="preserve"><value>Unbekannte Startangabe nicht beachtet: {0}.</value></data>
+  <data name="Main_ConfigFolderMissing" xml:space="preserve"><value>Konfigurationsordner nicht gefunden, bitte Pfad prüfen: {0}</value></data>
+  <data name="Main_ConfigNotSet" xml:space="preserve"><value>Kein Konfigurationsordner angegeben. Bitte das Programm mit Konfigurationsordner starten.</value></data>
+  <data name="Main_ConfigHowTo" xml:space="preserve"><value>Den Konfigurationsordner nennt die Startangabe {0} &lt;Ordner&gt; oder die Umgebungsvariable {1}.</value></data>
+  <data name="Main_UnknownOptions" xml:space="preserve"><value>Eine Startangabe wurde nicht erkannt.</value></data>
+  <data name="Main_UnknownOptionsDetail" xml:space="preserve"><value>Nicht erkannte Startangaben: {0}</value></data>
   <data name="Main_Version" xml:space="preserve"><value>Version {0}</value></data>
   <data name="Main_HeaderName" xml:space="preserve"><value>Kopfzeile</value></data>
   <data name="Main_ContentName" xml:space="preserve"><value>Inhalt</value></data>
