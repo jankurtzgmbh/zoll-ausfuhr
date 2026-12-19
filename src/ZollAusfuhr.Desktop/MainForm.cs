@@ -188,23 +188,18 @@ internal sealed class MainForm : Form
             0,
             0);
 
-        var status = new Label
+        // Always one line: a long path is cut with „…“, the tooltip shows the whole text.
+        var status = new SingleLineLabel
         {
             Name = "statusText",
             Text = state.StatusText,
             AccessibleName = state.StatusText,
             ForeColor = state.StatusIsProblem ? Theme.Text : Theme.TextMuted,
-            AutoSize = false,
-            AutoEllipsis = true,
+            BackColor = Theme.Surface,
             Dock = DockStyle.Fill,
-
-            // The row takes its height from the version label (one line); a minimal height here keeps long texts on one line, cut with „…“.
-            Height = 1,
-            TextAlign = ContentAlignment.MiddleLeft,
             Margin = Padding.Empty,
         };
 
-        // Long paths are cut with „…“; the tooltip shows the whole text.
         toolTip.SetToolTip(status, state.StatusToolTip);
         bar.Controls.Add(status, 1, 0);
         bar.Controls.Add(
