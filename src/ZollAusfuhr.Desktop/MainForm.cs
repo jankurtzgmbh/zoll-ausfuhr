@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using ZollAusfuhr.Desktop.PdfView;
 using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Resources;
 using ZollAusfuhr.Desktop.Presentation.Shell;
@@ -8,8 +9,8 @@ namespace ZollAusfuhr.Desktop;
 
 /// <summary>
 /// The main window. It shows the header with the tenant (logo, name, code, „Mandant wechseln …“), the list of loaded documents with their
-/// status (or the empty state), and the status bar with the summary and the progress of the checks; invoice and findings follow in the next
-/// steps (<c>docs/ui-guidelines.md</c> 3). It only lays out <see cref="MainWindowState"/> and <see cref="DocumentListState"/>.
+/// status (or the empty state), beside it the selected invoice as PDF with the places of the values marked, and the status bar with the
+/// summary and the progress of the checks; the data and findings follow in the next steps (<c>docs/ui-guidelines.md</c> 3). It only lays out <see cref="MainWindowState"/> and <see cref="DocumentListState"/>.
 /// </summary>
 internal sealed class MainForm : Form
 {
@@ -18,6 +19,9 @@ internal sealed class MainForm : Form
     private readonly MainWindowState windowState;
     private readonly DocumentList? documents;
     private readonly CancellationTokenSource closing = new();
+    private readonly IPdfRenderer? renderer;
+    private SplitContainer split = null!;
+    private PdfViewer? viewer;
     private ListView list = null!;
     private Control emptyState = null!;
     private Control toolbar = null!;
@@ -27,6 +31,7 @@ internal sealed class MainForm : Form
     private ProgressBar progress = null!;
     private Button cancelChecking = null!;
     private bool rebuilding;
+    private (string Path, int? Invoice)? shownSelection;
     private bool disposed;
 
     /// <summary>Gets the minimum window size of the guidelines in logical pixels. Windows lowers it on a screen that is smaller.</summary>
@@ -34,12 +39,14 @@ internal sealed class MainForm : Form
 
     /// <param name="state">What the window shows besides the list.</param>
     /// <param name="documents">The list of loaded documents, or <see langword="null"/> without a tenant (nothing can be loaded then).</param>
-    public MainForm(MainWindowState state, DocumentList? documents = null)
+    /// <param name="renderer">Draws the PDF pages; the renderer of Windows if <see langword="null"/> (ADR 0008).</param>
+    public MainForm(MainWindowState state, DocumentList? documents = null, IPdfRenderer? renderer = null)
     {
         ArgumentNullException.ThrowIfNull(state);
 
         windowState = state;
         this.documents = documents;
+        this.renderer = documents is null ? null : renderer ?? new WindowsPdfRenderer();
         canSwitchTenant = state.Tenant is not null;
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96f, 96f);
@@ -83,6 +90,9 @@ internal sealed class MainForm : Form
             Shown += (_, _) => ShowList();
         }
 
+        HandleCreated += (_, _) => PlaceSplitter();
+        DpiChanged += (_, _) => PlaceSplitter();
+
         ShowList();
         ResumeLayout(performLayout: true);
     }
@@ -94,7 +104,10 @@ internal sealed class MainForm : Form
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int OpenDocumentCount => documents?.Entries.Count ?? 0;
 
-    /// <summary>Adds PDFs (the command line, „Senden an“) and starts checking them.</summary>
+    /// <summary>Gets the PDF view beside the list, or <see langword="null"/> without a tenant.</summary>
+    internal PdfViewer? PdfView => viewer;
+
+    /// <summary>Adds PDFs (the command line, „Senden an“) and starts checking them. If nothing is selected, the first new one is shown.</summary>
     /// <param name="paths">The paths of the files.</param>
     public void OpenFiles(IEnumerable<string> paths)
     {
@@ -104,8 +117,31 @@ internal sealed class MainForm : Form
             return;
         }
 
+        var before = documents.Entries.Count;
         documents.Add(paths.Select(MakeFullPath));
+        if (list.SelectedItems.Count == 0 && documents.Entries.Count > before)
+        {
+            SelectEntry(before);
+        }
+
         StartChecks();
+    }
+
+    /// <summary>Selects the line of a document in the list, which shows it in the PDF view; a position without a line selects nothing.</summary>
+    /// <param name="entryIndex">The position of the document in the list.</param>
+    /// <param name="invoiceIndex">The invoice of a PDF with several invoices, to select its line instead.</param>
+    internal void SelectEntry(int entryIndex, int? invoiceIndex = null)
+    {
+        var item = list.Items.Cast<ListViewItem>().FirstOrDefault(item => item.Tag is DocumentRow row && row.EntryIndex == entryIndex && row.InvoiceIndex == invoiceIndex);
+        list.SelectedItems.Clear();
+        if (item is null)
+        {
+            return;
+        }
+
+        item.Selected = true;
+        item.Focused = true;
+        item.EnsureVisible();
     }
 
     /// <inheritdoc/>
@@ -135,6 +171,7 @@ internal sealed class MainForm : Form
             closing.Cancel();
             closing.Dispose();
             toolTip.Dispose();
+            viewer?.Dispose();
         }
 
         base.Dispose(disposing);
@@ -262,13 +299,27 @@ internal sealed class MainForm : Form
             AccessibleRole = AccessibleRole.Grouping,
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 2,
+            RowCount = 1,
             Margin = Padding.Empty,
             Padding = Theme.All(Spacing.Large),
         };
         content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         content.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+
+        // Left the list with its toolbar, right the invoice. Without documents only the empty state is shown, over the whole width.
+        var documentsArea = new TableLayoutPanel
+        {
+            Name = "documentArea",
+            AccessibleName = DesktopText.Get("Documents_ListName"),
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty,
+        };
+        documentsArea.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        documentsArea.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        documentsArea.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 
         // List and empty state share one panel instead of one table cell; only one of them is visible.
         toolbar = BuildToolbar();
@@ -277,10 +328,53 @@ internal sealed class MainForm : Form
         emptyState = BuildEmptyHolder(state);
         stage.Controls.Add(list);
         stage.Controls.Add(emptyState);
-        content.Controls.Add(toolbar, 0, 0);
-        content.Controls.Add(stage, 0, 1);
+        documentsArea.Controls.Add(toolbar, 0, 0);
+        documentsArea.Controls.Add(stage, 0, 1);
+
+        split = new SplitContainer
+        {
+            Name = "contentSplit",
+            AccessibleName = DesktopText.Get("Main_ContentName"),
+            Dock = DockStyle.Fill,
+            FixedPanel = FixedPanel.Panel1,
+            Panel2Collapsed = true,
+            Margin = Padding.Empty,
+        };
+        split.Panel1.AccessibleName = DesktopText.Get("Documents_ListName");
+        split.Panel2.AccessibleName = DesktopText.Get("Pdf_ViewName");
+        split.Panel1.Controls.Add(documentsArea);
+        if (renderer is not null)
+        {
+            viewer = new PdfViewer(renderer) { Dock = DockStyle.Fill };
+            split.Panel2.Padding = new Padding(Spacing.Medium, 0, 0, 0);
+            split.Panel2.Controls.Add(viewer);
+        }
+
+        content.Controls.Add(split, 0, 0);
         return content;
     }
+
+    // The list keeps its width when the window grows; the invoice gets the rest. Widths in logical pixels, scaled with the DPI.
+    private void PlaceSplitter()
+    {
+        // SplitContainer throws if the minimum sizes do not fit its width; on a screen smaller than the window they are left out.
+        var splitter = LogicalToDeviceUnits(Spacing.Half);
+        var listMinimum = LogicalToDeviceUnits(ListMinimumWidth);
+        var viewerMinimum = LogicalToDeviceUnits(ViewerMinimumWidth);
+        split.SplitterWidth = splitter;
+        if (split.Width < listMinimum + viewerMinimum + splitter)
+        {
+            return;
+        }
+
+        split.Panel1MinSize = listMinimum;
+        split.Panel2MinSize = viewerMinimum;
+        split.SplitterDistance = Math.Min(LogicalToDeviceUnits(ListWidth), split.Width - viewerMinimum - splitter);
+    }
+
+    private const int ListWidth = 60 * Spacing.Unit;
+    private const int ListMinimumWidth = 40 * Spacing.Unit;
+    private const int ViewerMinimumWidth = 50 * Spacing.Unit;
 
     private FlowLayoutPanel BuildToolbar()
     {
@@ -346,7 +440,14 @@ internal sealed class MainForm : Form
         view.Columns.Add(new ColumnHeader { Name = "colFindings", Text = DesktopText.Get("Documents_ColumnFindings") });
         view.SizeChanged += (_, _) => FitColumns();
         view.HandleCreated += (_, _) => FitColumns();
-        view.SelectedIndexChanged += (_, _) => removeButton.Enabled = view.SelectedItems.Count > 0;
+        view.SelectedIndexChanged += (_, _) =>
+        {
+            removeButton.Enabled = view.SelectedItems.Count > 0;
+            if (!rebuilding)
+            {
+                ShowSelected();
+            }
+        };
         view.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Keys.Delete && view.SelectedItems.Count > 0)
@@ -459,6 +560,7 @@ internal sealed class MainForm : Form
             toolbar.Visible = hasDocuments;
             list.Visible = hasDocuments;
             emptyState.Visible = !hasDocuments;
+            split.Panel2Collapsed = !hasDocuments || viewer is null;
 
             var selected = list.SelectedIndices.Cast<int>().ToHashSet();
             list.BeginUpdate();
@@ -471,7 +573,7 @@ internal sealed class MainForm : Form
                 item.SubItems.Add(new ListViewItem.ListViewSubItem(item, row.StatusWord) { ForeColor = Theme.StatusColor(row.Status) });
                 item.SubItems.Add(new ListViewItem.ListViewSubItem(item, name) { ForeColor = row.IsInvoice ? Theme.TextMuted : Theme.Text });
                 item.SubItems.Add(new ListViewItem.ListViewSubItem(item, row.Findings) { ForeColor = Theme.TextMuted });
-                item.Tag = row.EntryIndex;
+                item.Tag = row;
                 list.Items.Add(item);
             }
 
@@ -482,6 +584,57 @@ internal sealed class MainForm : Form
         finally
         {
             rebuilding = false;
+        }
+
+        ShowSelected();
+    }
+
+    // The view shows the document of the focused (or first) selected line; an invoice line goes to its invoice number on its page.
+    // A check that finished meanwhile only brings its marks, the page stays.
+    private async void ShowSelected()
+    {
+        if (viewer is null || documents is null)
+        {
+            return;
+        }
+
+        var item = list.FocusedItem is { Selected: true } focused ? focused : list.SelectedItems.Cast<ListViewItem>().FirstOrDefault();
+        if (item?.Tag is not DocumentRow row || row.EntryIndex >= documents.Entries.Count)
+        {
+            shownSelection = null;
+            if (viewer.DocumentPath is not null)
+            {
+                viewer.ShowNothing();
+            }
+
+            return;
+        }
+
+        var entry = documents.Entries[row.EntryIndex];
+        var selection = (entry.Path, row.InvoiceIndex);
+        if (selection == shownSelection)
+        {
+            viewer.UpdateCheck(entry.Check);
+            return;
+        }
+
+        shownSelection = selection;
+        if (viewer.DocumentPath != entry.Path)
+        {
+            await viewer.ShowDocumentAsync(entry.Path, entry.Check);
+            if (shownSelection != selection)
+            {
+                return;
+            }
+        }
+        else
+        {
+            viewer.UpdateCheck(entry.Check);
+        }
+
+        if (row.InvoiceIndex is { } invoice)
+        {
+            viewer.Reveal(FieldLabels.InvoiceNumberPath(invoice));
         }
     }
 
@@ -532,7 +685,7 @@ internal sealed class MainForm : Form
             return;
         }
 
-        var indexes = list.SelectedItems.Cast<ListViewItem>().Select(item => (int)item.Tag!).Distinct().OrderDescending().ToList();
+        var indexes = list.SelectedItems.Cast<ListViewItem>().Select(item => ((DocumentRow)item.Tag!).EntryIndex).Distinct().OrderDescending().ToList();
         if (indexes.Count == 0 || !ConfirmDialog.Ask(this, DocumentRemovePresenter.Confirmation(indexes.Count)))
         {
             return;

@@ -1,3 +1,4 @@
+using ZollAusfuhr.Application.Documents;
 using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Validation;
@@ -55,8 +56,62 @@ public sealed class InvoiceDocumentChecker(InvoiceCheckService service, MessageC
         return new DocumentCheck
         {
             Invoices = list,
+            Marks = Marks(report),
+            Pages = report.Read.Text?.Pages.Select(page => new PageSize(page.Width, page.Height)).ToList() ?? [],
             Errors = issues.Count(issue => issue.Severity == Severity.Error),
             Warnings = issues.Count(issue => issue.Severity == Severity.Warning),
         };
+    }
+
+    /// <summary>
+    /// Turns the places where the values were read into rectangles around the printed text. A place knows the baseline and the left and right
+    /// edge of its text; the height comes from the font size of the word there, so the rectangle covers the letters from the top of the capitals to
+    /// below the descenders.
+    /// </summary>
+    /// <param name="report">The report of the check.</param>
+    public static IReadOnlyList<SourceMark> Marks(InvoiceCheckReport report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        var invoices = report.Read.Document.Invoices;
+        var pages = report.Read.Text?.Pages ?? [];
+        var marks = new List<SourceMark>();
+        for (var index = 0; index < invoices.Count; index++)
+        {
+            foreach (var source in invoices[index].Sources)
+            {
+                var size = FontSizeAt(pages, source);
+                var field = InvoiceFieldNames.Invoice(index, source.Field);
+                marks.Add(new SourceMark(
+                    field,
+                    FieldLabels.Describe(source.Field),
+                    source.Text,
+                    source.Page,
+                    source.Left - (MarkPadding * size),
+                    source.Top - (Ascent * size),
+                    source.Right + (MarkPadding * size),
+                    source.Top + (Descent * size)));
+            }
+        }
+
+        return marks;
+    }
+
+    // Upper edge above the baseline and lower edge below it, in font sizes: covers capitals, accents and descenders of common fonts.
+    private const double Ascent = 0.95;
+    private const double Descent = 0.3;
+    private const double MarkPadding = 0.15;
+    private const double DefaultFontSize = 9;
+    private const double Tolerance = 0.5;
+
+    private static double FontSizeAt(IReadOnlyList<TextPage> pages, ValueSource source)
+    {
+        var line = pages.FirstOrDefault(page => page.Number == source.Page)?.Lines.FirstOrDefault(line => Math.Abs(line.Top - source.Top) <= Tolerance);
+        if (line is null || line.Words.Count == 0)
+        {
+            return DefaultFontSize;
+        }
+
+        var word = line.Words.FirstOrDefault(word => Math.Abs(word.Left - source.Left) <= Tolerance) ?? line.Words[0];
+        return word.FontSize > 0 ? word.FontSize : DefaultFontSize;
     }
 }

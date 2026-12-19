@@ -172,9 +172,10 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
             });
             if (entry.Check is { Invoices.Count: > 1 } check)
             {
-                rows.AddRange(check.Invoices.Select(invoice => new DocumentRow
+                rows.AddRange(check.Invoices.Select((invoice, invoiceIndex) => new DocumentRow
                 {
                     EntryIndex = index,
+                    InvoiceIndex = invoiceIndex,
                     IsInvoice = true,
                     Status = invoice.Status,
                     Symbol = Symbol(invoice.Status),

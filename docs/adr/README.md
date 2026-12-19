@@ -11,3 +11,4 @@ One file per decision: `NNNN-short-title.md`, sections *Context*, *Decision*, *C
 | [0005](0005-architecture-test-tooling.md) | Architecture test tooling | Accepted |
 | [0006](0006-tenant-settings-as-editable-draft.md) | Tenant settings as editable draft | Accepted |
 | [0007](0007-own-pdf-writer-on-pdfpig.md) | Own narrow PDF writer on PdfPig | Accepted |
+| [0008](0008-pdf-page-rendering-with-windows-data-pdf.md) | PDF page rendering with Windows.Data.Pdf (replaces PDFtoImage of 0001 for rendering) | Proposed |

@@ -20,6 +20,12 @@ public sealed record DocumentCheck
     /// <summary>Gets the number of warnings of the whole document.</summary>
     public int Warnings { get; init; }
 
+    /// <summary>Gets where the values were read, for the marks in the PDF view; empty if the file could not be read.</summary>
+    public IReadOnlyList<SourceMark> Marks { get; init; } = [];
+
+    /// <summary>Gets the size of every page as the reading saw it, in points; the marks are relative to it.</summary>
+    public IReadOnlyList<PageSize> Pages { get; init; } = [];
+
     /// <summary>Gets why the file could not be read, in German, or <see langword="null"/> if it could.</summary>
     public string? ReadProblem { get; init; }
 

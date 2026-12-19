@@ -118,4 +118,16 @@ public sealed class LayerRulesTests
 
         result.IsSuccessful.ShouldBeTrue(string.Join(", ", result.FailingTypeNames ?? []));
     }
+
+    [Fact]
+    public void OnlyThePdfRendererUsesTheWindowsApi()
+    {
+        // ADR 0008: the pages are drawn by Windows.Data.Pdf behind IPdfRenderer, so that another renderer can replace it in one place.
+        var users = Types.InAssembly(Desktop).That().HaveDependencyOnAny("Windows.Data", "Windows.Storage", "Windows.Foundation").GetTypes()
+            .Select(type => type.FullName!)
+            .ToList();
+
+        users.ShouldNotBeEmpty();
+        users.ShouldAllBe(name => name.StartsWith("ZollAusfuhr.Desktop.PdfView.WindowsPdfRenderer", StringComparison.Ordinal));
+    }
 }

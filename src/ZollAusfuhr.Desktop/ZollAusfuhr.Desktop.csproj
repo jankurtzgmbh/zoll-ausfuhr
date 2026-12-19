@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <TargetFramework>$(DesktopTargetFramework)</TargetFramework>
     <RootNamespace>ZollAusfuhr.Desktop</RootNamespace>
     <AssemblyName>ZollAusfuhr.Desktop</AssemblyName>
     <OutputType>WinExe</OutputType>

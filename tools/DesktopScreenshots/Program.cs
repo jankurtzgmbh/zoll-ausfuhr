@@ -1,5 +1,6 @@
 using System.Drawing.Imaging;
 using System.Globalization;
+using ZollAusfuhr.Desktop;
 using ZollAusfuhr.Tools.DesktopScreenshots;
 
 // Saves a PNG of every form in every state of Scenarios.All, for the UI review (docs/ui-guidelines.md 7.2).
@@ -15,6 +16,8 @@ CultureInfo.DefaultThreadCurrentCulture = german;
 CultureInfo.DefaultThreadCurrentUICulture = german;
 
 var output = Directory.CreateDirectory(args[0]);
+var work = Directory.CreateTempSubdirectory("zollausfuhr-screenshots-");
+var samples = await SampleInvoices.LoadAsync(work.FullName);
 var failures = 0;
 var thread = new Thread(() =>
 {
@@ -23,7 +26,7 @@ var thread = new Thread(() =>
     Application.EnableVisualStyles();
     Application.SetCompatibleTextRenderingDefault(false);
     Application.SetDefaultFont(new Font("Segoe UI", 9f));
-    foreach (var scenario in Scenarios.All)
+    foreach (var scenario in Scenarios.All(samples))
     {
         try
         {
@@ -42,6 +45,7 @@ var thread = new Thread(() =>
 thread.SetApartmentState(ApartmentState.STA);
 thread.Start();
 thread.Join();
+work.Delete(recursive: true);
 return failures == 0 ? 0 : 1;
 
 static void Capture(Scenario scenario, string path)
@@ -52,6 +56,21 @@ static void Capture(Scenario scenario, string path)
     form.ShowInTaskbar = false;
     form.Size = form.LogicalToDeviceUnits(scenario.Size);
     form.Show();
+    Application.DoEvents();
+    if (scenario.Prepare is { } prepare)
+    {
+        prepare(form);
+        Application.DoEvents();
+    }
+
+    // The PDF view opens and draws its page in the background; the picture waits for it (at most 20 seconds).
+    var waited = System.Diagnostics.Stopwatch.StartNew();
+    while ((form as MainForm)?.PdfView?.IsBusy == true && waited.Elapsed < TimeSpan.FromSeconds(20))
+    {
+        Application.DoEvents();
+        Thread.Sleep(20);
+    }
+
     Application.DoEvents();
     using var bitmap = new Bitmap(form.Width, form.Height);
     form.DrawToBitmap(bitmap, new Rectangle(Point.Empty, form.Size));

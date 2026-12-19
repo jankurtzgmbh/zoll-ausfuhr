@@ -110,4 +110,55 @@
   <data name="Documents_ToolbarName" xml:space="preserve"><value>Aktionen für Dokumente</value></data>
   <data name="Main_NoTenantHeading" xml:space="preserve"><value>Kein Mandant geöffnet.</value></data>
   <data name="Main_NoTenantText" xml:space="preserve"><value>Ohne Konfigurationsordner können keine Rechnungen geprüft werden. Die Statuszeile nennt den nächsten Schritt.</value></data>
+  <data name="Pdf_ViewName" xml:space="preserve"><value>Rechnung (PDF)</value></data>
+  <data name="Pdf_ToolbarName" xml:space="preserve"><value>Seiten und Größe</value></data>
+  <data name="Pdf_NothingSelected" xml:space="preserve"><value>Dokument in der Liste wählen, um die Rechnung zu sehen.</value></data>
+  <data name="Pdf_Loading" xml:space="preserve"><value>Rechnung wird geladen …</value></data>
+  <data name="Pdf_CannotShow" xml:space="preserve"><value>Die Rechnung kann hier nicht angezeigt werden. Bitte die PDF mit einem anderen Programm öffnen.</value></data>
+  <data name="Pdf_MarksUnavailable" xml:space="preserve"><value>Auf dieser Seite können die Fundstellen nicht markiert werden, weil die Seite gedreht oder beschnitten ist.</value></data>
+  <data name="Pdf_PageOf" xml:space="preserve"><value>Seite {0} von {1}</value></data>
+  <data name="Pdf_Back" xml:space="preserve"><value>◄</value></data>
+  <data name="Pdf_BackName" xml:space="preserve"><value>Vorherige Seite</value></data>
+  <data name="Pdf_BackToolTip" xml:space="preserve"><value>Vorherige Seite (Bild auf)</value></data>
+  <data name="Pdf_Forward" xml:space="preserve"><value>►</value></data>
+  <data name="Pdf_ForwardName" xml:space="preserve"><value>Nächste Seite</value></data>
+  <data name="Pdf_ForwardToolTip" xml:space="preserve"><value>Nächste Seite (Bild ab)</value></data>
+  <data name="Pdf_ZoomOut" xml:space="preserve"><value>−</value></data>
+  <data name="Pdf_ZoomOutName" xml:space="preserve"><value>Verkleinern</value></data>
+  <data name="Pdf_ZoomOutToolTip" xml:space="preserve"><value>Verkleinern (Strg+Minus)</value></data>
+  <data name="Pdf_ZoomIn" xml:space="preserve"><value>+</value></data>
+  <data name="Pdf_ZoomInName" xml:space="preserve"><value>Vergrößern</value></data>
+  <data name="Pdf_ZoomInToolTip" xml:space="preserve"><value>Vergrößern (Strg+Plus)</value></data>
+  <data name="Pdf_FitWidth" xml:space="preserve"><value>Seitenbreite</value></data>
+  <data name="Pdf_FitWidthToolTip" xml:space="preserve"><value>Seite an die Breite anpassen (Strg+0)</value></data>
+  <data name="Pdf_ZoomPercent" xml:space="preserve"><value>{0} %</value></data>
+  <data name="Pdf_ZoomName" xml:space="preserve"><value>Größe</value></data>
+  <data name="Pdf_MarkToolTip" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Pdf_AccessiblePage" xml:space="preserve"><value>Rechnung, {0}, {1} markierte Werte</value></data>
+  <data name="Pdf_AccessibleEmpty" xml:space="preserve"><value>Rechnung, {0}</value></data>
+  <data name="Field_Item" xml:space="preserve"><value>Position {0}: {1}</value></data>
+  <data name="Field_number" xml:space="preserve"><value>Rechnungsnummer</value></data>
+  <data name="Field_deliveryNoteNumber" xml:space="preserve"><value>Lieferscheinnummer</value></data>
+  <data name="Field_date" xml:space="preserve"><value>Rechnungsdatum</value></data>
+  <data name="Field_incoterm" xml:space="preserve"><value>Lieferbedingung</value></data>
+  <data name="Field_totalValue" xml:space="preserve"><value>Rechnungswert</value></data>
+  <data name="Field_totalGrossMass" xml:space="preserve"><value>Rohmasse gesamt</value></data>
+  <data name="Field_totalNetMass" xml:space="preserve"><value>Eigenmasse gesamt</value></data>
+  <data name="Field_grossMassIncludingLoadCarriers" xml:space="preserve"><value>Rohmasse mit Ladungsträgern</value></data>
+  <data name="Field_packages" xml:space="preserve"><value>Colli</value></data>
+  <data name="Field_importer" xml:space="preserve"><value>Importeur</value></data>
+  <data name="Field_deliveryAddress" xml:space="preserve"><value>Lieferadresse</value></data>
+  <data name="Field_freight" xml:space="preserve"><value>Fracht</value></data>
+  <data name="Field_preferenceStatement" xml:space="preserve"><value>Präferenzerklärung</value></data>
+  <data name="Field_items" xml:space="preserve"><value>Positionen</value></data>
+  <data name="Field_position" xml:space="preserve"><value>Positionsnummer</value></data>
+  <data name="Field_itemNumber" xml:space="preserve"><value>Artikelnummer</value></data>
+  <data name="Field_description" xml:space="preserve"><value>Warenbeschreibung</value></data>
+  <data name="Field_quantity" xml:space="preserve"><value>Menge</value></data>
+  <data name="Field_value" xml:space="preserve"><value>Wert</value></data>
+  <data name="Field_netMass" xml:space="preserve"><value>Eigenmasse</value></data>
+  <data name="Field_grossMass" xml:space="preserve"><value>Rohmasse</value></data>
+  <data name="Field_hsCode" xml:space="preserve"><value>Warennummer</value></data>
+  <data name="Field_origin" xml:space="preserve"><value>Ursprung</value></data>
+  <data name="Field_preferenceMark" xml:space="preserve"><value>Präferenzkennzeichen</value></data>
 </root>

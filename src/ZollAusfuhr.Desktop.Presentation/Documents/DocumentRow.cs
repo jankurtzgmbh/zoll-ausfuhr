@@ -6,6 +6,9 @@ public sealed record DocumentRow
     /// <summary>Gets the position of the document in the list. An invoice line has the one of its document.</summary>
     public required int EntryIndex { get; init; }
 
+    /// <summary>Gets the position of the invoice in its document for an invoice line, otherwise <see langword="null"/>.</summary>
+    public int? InvoiceIndex { get; init; }
+
     /// <summary>Gets whether this line is an invoice below its document (shown indented).</summary>
     public bool IsInvoice { get; init; }
 

@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <TargetFramework>$(DesktopTargetFramework)</TargetFramework>
     <OutputType>Exe</OutputType>
     <RootNamespace>ZollAusfuhr.Tools.DesktopScreenshots</RootNamespace>
     <UseWindowsForms>true</UseWindowsForms>

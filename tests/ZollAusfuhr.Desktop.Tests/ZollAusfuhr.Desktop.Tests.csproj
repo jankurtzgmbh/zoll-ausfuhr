@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <TargetFramework>$(DesktopTargetFramework)</TargetFramework>
     <!-- Builds forms, so these tests only run on Windows (CI). The presenters are tested in ZollAusfuhr.Desktop.Presentation.Tests on every platform. -->
     <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
