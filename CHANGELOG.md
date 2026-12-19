@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 - Release workflow that builds the Windows binaries and signs them with Artifact Signing (Authenticode, timestamped); it runs only for version tags or by hand and waits for approval in the `signing` environment
+- PDF writer, first part: printed text is removed from an invoice by taking the glyphs out of the content stream, the change is appended as an incremental update and checked by reading the file again (`Document_TextNotFound`, `Document_NotCorrectable`, `Document_CorrectionCheckFailed`); text is measured in the font of the printed word (ADR 0007, `docs/pdf-writer.md`)
 - Invoices in a foreign currency: the statistical value is converted to whole euros with the customs exchange rate of the month of the export (fetched online at every check and export); the value limit of the preference statement and the tolerance of the value sum are compared in euros; a missing rate stops the export (`INV044`, `EXP014`)
 - Specification, coding, UI and security guidelines
 - Specification: automatic presentation date proposal with cut-off time and working-day calendar

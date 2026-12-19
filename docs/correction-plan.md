@@ -23,4 +23,4 @@ See the table in the pull request. In short: the unit behind a replaced total is
 
 ## Not part of this step
 
-Measuring text, choosing and embedding fonts, and changing the PDF are the job of the writer (`ITextMeasurer` is the port it fills). The plan is only checked on synthetic text with fixed character widths here; the look of real corrected invoices has to be seen at the laptop.
+Measuring text, choosing and embedding fonts, and changing the PDF are the job of the writer (`docs/pdf-writer.md`); `PdfTextMeasurer` fills the port `ITextMeasurer`. The plan is only checked on synthetic text with fixed character widths here; the look of real corrected invoices has to be seen at the laptop.
