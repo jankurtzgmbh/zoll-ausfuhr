@@ -7,4 +7,6 @@ internal sealed record StorageDto
     public string? Invoices { get; init; }
 
     public string? InvoiceFileName { get; init; }
+
+    public string? XmlArchive { get; init; }
 }

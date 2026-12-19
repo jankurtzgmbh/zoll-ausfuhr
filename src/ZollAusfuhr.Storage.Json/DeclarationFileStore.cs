@@ -28,14 +28,21 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
         var targets = new List<(string Folder, string Root, string Target, byte[] Content)>();
         foreach (var file in files)
         {
-            var resolved = Resolve(file);
+            if (file.NameFollows is { } main && (main < 0 || main >= targets.Count))
+            {
+                throw new ArgumentException("A companion file must follow an earlier file of the batch.", nameof(files));
+            }
+
+            var resolved = Resolve(file.NameFollows is { } leader
+                ? file with { FileName = Path.GetFileNameWithoutExtension(targets[leader].Target) + file.NameSuffix + Path.GetExtension(file.FileName) }
+                : file);
             if (!resolved.IsSuccess)
             {
                 return resolved.Error!;
             }
 
             var (folder, root, target) = resolved.Value;
-            if (file.MakeNameUnique)
+            if (file.MakeNameUnique && file.NameFollows is null)
             {
                 target = FreeName(target, targets.Select(known => known.Target));
             }

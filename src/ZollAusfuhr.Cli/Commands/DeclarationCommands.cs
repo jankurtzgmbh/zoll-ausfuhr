@@ -55,6 +55,11 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Mess
             await OutAsync(CliText.Format("Output_InvoiceWritten", invoiceFile)).ConfigureAwait(false);
         }
 
+        foreach (var archived in outcome.ArchiveFiles)
+        {
+            await OutAsync(CliText.Format("Output_ExportArchived", archived)).ConfigureAwait(false);
+        }
+
         if (outcome.LearnedItems is { } learned)
         {
             await OutAsync(CliText.Format("Output_MemoryLearned", learned.Added, learned.Updated, learned.Unchanged, learned.Skipped)).ConfigureAwait(false);
