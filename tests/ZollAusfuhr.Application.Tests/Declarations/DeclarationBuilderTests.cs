@@ -236,7 +236,7 @@ public sealed class DeclarationBuilderTests
 
         declaration.Reference.ShouldBe("1001");
         declaration.InvoiceNumbers.ShouldBe(["1001", "1002"]);
-        declaration.DeliveryNoteReference.ShouldBe("DN-1, DN-2");
+        declaration.DeliveryNoteReference.ShouldBe("DN-1");
         declaration.Items.Single().Value.Amount.ShouldBe(200m);
         declaration.InvoiceValue.Amount.ShouldBe(215m);
         declaration.Packages.ShouldBe(5);

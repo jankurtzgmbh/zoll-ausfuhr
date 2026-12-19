@@ -96,6 +96,7 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | INV043 | Warning | The printed total value is missing or zero; the sum of the items and the freight cannot be compared with it. |
 | INV044 | Error | The invoice is in a foreign currency for which no customs exchange rate is available (no connection, or the currency is not published). |
 | INV045 | Error | The value of an item is negative (discount or credit line); such lines do not occur in an export invoice. |
+| INV046 | Error | The freight costs given by hand differ from the freight the invoice prints; the invoice keeps its printed freight, so invoice and declaration would disagree. |
 | LAY001 | Error | The display name is missing. |
 | LAY002 | Error | A required pattern is missing. |
 | LAY003 | Error | A pattern is not a valid regular expression. |

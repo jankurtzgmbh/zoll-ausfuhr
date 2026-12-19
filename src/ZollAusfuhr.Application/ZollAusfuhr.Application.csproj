@@ -6,4 +6,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ZollAusfuhr.Domain\ZollAusfuhr.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ZollAusfuhr.Application.Tests" />
+  </ItemGroup>
 </Project>

@@ -41,8 +41,8 @@ public sealed class InvoiceValidatorTests
         var codes = typeof(InvoiceIssues).GetFields().Select(field => ((IssueDefinition)field.GetValue(null)!).Code).ToList();
         var tested = typeof(InvoiceValidatorTests).GetMethods().Select(method => method.Name).ToList();
 
-        codes.Count.ShouldBe(45);
-        codes.Distinct().Count().ShouldBe(45);
+        codes.Count.ShouldBe(46);
+        codes.Distinct().Count().ShouldBe(46);
         foreach (var code in codes)
         {
             tested.ShouldContain(name => name.StartsWith(code, StringComparison.Ordinal), code);
@@ -600,6 +600,48 @@ public sealed class InvoiceValidatorTests
         var result = InvoiceValidator.Validate(Document(Extracted(invoice)), Tenant(), Global, ItemMemory.Empty, manual);
 
         result.Issues.ShouldNotContain(issue => issue.Code == "INV013");
+    }
+
+    [Fact]
+    public void INV046FreightDiffersFromEntry()
+    {
+        var invoice = Invoice() with { Freight = Money.Euro(15m), TotalValue = Money.Euro(115m) };
+
+        var differing = InvoiceValidator.Validate(Document(Extracted(invoice)), Tenant(), Global, ItemMemory.Empty, new ManualEntries { Freight = 20m });
+        var agreeing = InvoiceValidator.Validate(Document(Extracted(invoice)), Tenant(), Global, ItemMemory.Empty, new ManualEntries { Freight = 15m });
+
+        Issue(differing, "INV046").Severity.ShouldBe(Severity.Error);
+        agreeing.Issues.ShouldNotContain(issue => issue.Code == "INV046");
+    }
+
+    [Fact]
+    public void FreightGivenByHandIsOnTheInvoiceBeforeItIsChecked()
+    {
+        var manual = new ManualEntries { Freight = 15m };
+        var document = Document(Extracted(Invoice() with { TotalValue = Money.Euro(115m) }));
+
+        var without = InvoiceValidator.Validate(document, Tenant(), Global, ItemMemory.Empty, manual);
+        var applied = ManualFreight.Apply(document, manual, ShipmentDeclarationMode.OneDeclaration);
+        var with = InvoiceValidator.Validate(applied, Tenant(), Global, ItemMemory.Empty, manual);
+
+        // Without the freight on the invoice the entry contradicts the (empty) printed freight and the sum misses the printed total.
+        without.Issues.ShouldContain(issue => issue.Code == "INV046");
+        with.Issues.ShouldNotContain(issue => issue.Code == "INV026" || issue.Code == "INV046");
+        applied.Invoices[0].Invoice.Freight.ShouldBe(Money.Euro(15m));
+    }
+
+    [Fact]
+    public void FreightGivenByHandNeverReplacesPrintedFreightNorSpansSeveralDeclarations()
+    {
+        var printed = Document(Extracted(Invoice() with { Freight = Money.Euro(15m) }));
+        var manual = new ManualEntries { Freight = 20m };
+
+        ManualFreight.Apply(printed, manual, ShipmentDeclarationMode.OneDeclaration).ShouldBeSameAs(printed);
+        ManualFreight.Apply(printed, ManualEntries.None, ShipmentDeclarationMode.OneDeclaration).ShouldBeSameAs(printed);
+
+        var two = Document(Extracted(Invoice()), Extracted(Invoice("900102-11012027")));
+        ManualFreight.Apply(two, manual, ShipmentDeclarationMode.OneDeclarationPerInvoice).ShouldBeSameAs(two);
+        ManualFreight.Apply(two, manual, ShipmentDeclarationMode.OneDeclaration).Invoices[0].Invoice.Freight.ShouldBe(Money.Euro(20m));
     }
 
     [Fact]

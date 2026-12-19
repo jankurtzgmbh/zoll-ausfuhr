@@ -16,7 +16,7 @@ public sealed class AnnotationReadingTests
         var line = CorrectionFixture.Read(original).Pages[0].Lines.First(l => l.Words.Count > 2);
         var last = line.Words[^1];
 
-        var text = CorrectionFixture.Read(WithNote(original, last.Left, last.Top + 2, "12,5 kg"));
+        var text = CorrectionFixture.Read(WithNote(original, last.Right - 1, last.Top + 2, "12,5 kg"));
 
         text.Pages[0].Lines.ShouldContain(l => l.Text == line.Text + " 12,5 kg");
         text.Pages[0].Lines.Count.ShouldBe(CorrectionFixture.Read(original).Pages[0].Lines.Count);

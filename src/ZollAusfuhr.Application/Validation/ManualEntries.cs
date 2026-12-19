@@ -21,6 +21,15 @@ public sealed record ManualEntries
     /// </summary>
     public int? LoadCarriers { get; init; }
 
+    /// <summary>
+    /// Gets the freight costs of the declaration in the currency of the invoice, or <see langword="null"/> if none were given. They stand in
+    /// for a freight line the invoice does not print; if the invoice prints freight, the two must agree.
+    /// </summary>
+    public decimal? Freight { get; init; }
+
+    /// <summary>Gets a value indicating whether freight costs were given.</summary>
+    public bool HasFreight => Freight is not null;
+
     /// <summary>Gets a value indicating whether an exit customs office was given.</summary>
     public bool HasExitCustomsOffice => !string.IsNullOrWhiteSpace(ExitCustomsOffice);
 

@@ -139,4 +139,7 @@ public static class InvoiceIssues
 
     /// <summary>The value of an item is negative (a discount or credit line); such lines do not occur in an export invoice and are not declared.</summary>
     public static readonly IssueDefinition ValueNegative = new("INV045", Severity.Error, "Validation_InvoiceValueNegative");
+
+    /// <summary>The freight costs given by hand differ from the freight printed on the invoice; the invoice keeps its printed freight, so invoice and declaration would disagree.</summary>
+    public static readonly IssueDefinition FreightDiffersFromEntry = new("INV046", Severity.Error, "Validation_InvoiceFreightDiffersFromEntry");
 }

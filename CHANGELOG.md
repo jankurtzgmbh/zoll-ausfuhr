@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 - Free-text notes of an invoice PDF are read like printed text on the line they overlap (within 15 pt), as the previous solution did for the gross mass including load carriers
+- `declaration export --freight <amount>`: freight costs for an invoice that prints no freight row. They are put on the invoice before it is checked, so they count towards the invoice value and the declared invoice price like a printed freight row; a printed freight that differs from the entry stops the export (`INV046`). Not for several declarations at once
 - The check for text that is not painted (`Document_HiddenText`) applies to the place of a removal only; white space is ignored. Real invoices clip every text box, so a trailing space or comma outside a clip blocked every correction of the page
 - A layout profile can name the currency of amounts that print none (`defaultCurrency`, `LAY014`); without it such an amount is unreadable. The program no longer assumes EUR on its own
 - Negative line values stop the check and the export (`INV045`, `EXP015`); a gross mass below the sum of the net masses stops the export (`EXP016`)
@@ -22,6 +23,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 - Export order: the corrected invoice is published first and the declaration file last; if writing fails, the files already named are removed again and a file that cannot be removed is named in the error (`Export_RollbackFailed`)
+- The reference of a declaration holds one delivery note number, the first one printed, as the previous solution did (several invoices of a consolidated shipment used to give a list)
 - Export log: a damaged last line or a file above the size limit no longer blocks all exports (warning `EXP018`); the next entry is written on a line of its own; a log of 16 MiB is archived (`export-log.<time>.jsonl`) and archives are read with it
 - Two exports of one tenant cannot run at the same time (`Export_TenantBusy`), so one invoice cannot be exported twice at once
 - Customs exchange rate: the day is the presentation date of the goods (new option `--rate-day` to name another day); the month change is shown (`EXP019`); rate, rate day and validity are written to the export log; the retrieval has a total deadline of 30 seconds including reading the answer; a currency listed twice with different rates no longer throws (it has no rate); the XML reader accepts ASCII digits only
@@ -63,6 +65,17 @@ All notable changes to this project are documented in this file. The format foll
 - Command line: `declaration compare <old> <new>` shows every difference between two import files or two folders of them; `declaration replay <folder> --tenant <id> --output <folder>` recreates the files of the previous solution from the invoices with the same inputs and compares them. Decided differences are listed in `docs/xml-deviations.md`
 - Correction plan for invoice PDFs (`CorrectionPlanner`): decides what changes on an invoice (total weights printed as 0,00, gross mass including load carriers, packages line, preference statement replaced, added or removed, wrapped and shrunk to the room of the old text) and returns the text to remove and to write with positions. It writes no file; the PDF writer follows in later steps. Findings `COR001`–`COR003`; decisions in `docs/correction-plan.md`
 - `E_EXP_DAT` V30 writer (`ExpDatWriter`, `ExpDatFileName`) and a derived XSD (`ExpDatSchema`) that every written file is checked against in the tests (CI)
+- A missing or zero printed total value is reported as a warning (`INV043`) instead of silently skipping the comparison with the sum of the items; the currency check runs in that case too
+- `invoice check` exits with an error code when an invoice of the document was skipped because its number could not be read (`EXT002`), and no longer crashes when no invoice could be read at all
+- Command line: `declaration export <pdf> --tenant <id>` checks a document and writes the `E_EXP_DAT` import file into the tenant's declarations folder (file name sanitised, temporary file first, an existing file is never replaced, no export while data is missing)
+- `declaration export` takes `--exit-customs-office`, `--packages` and `--load-carriers` into account when it checks the invoices: an invoice that lacks only what the user gives by hand is no longer blocked (integration tests cover the whole export command)
+- `declaration export` without `--date` proposes the next working day from the current time, the cut-off time and the holidays at the goods location instead of today; a date given is checked (`PRES001` in the past blocks, `PRES002`/`PRES003` are warnings)
+- `declaration export` refuses a consolidated declaration whose invoices name a different consignee, Incoterm or place of delivery than the first invoice (`EXP012`); the check ignores blanks and case (provisional decision)
+- Export log per tenant (`tenants/<ID>/data/export-log.jsonl`, JSON Lines, only appended to): every exported declaration is entered with time, user, machine, invoice and delivery note numbers, destination, value, gross mass, preference mode, file name, program version and the warnings accepted on purpose (specification 10)
+- `declaration export` warns when an invoice number is in the export log already (`EXP013`, to be accepted with `--accept-warnings`); an unreadable log stops the export instead of hiding earlier exports
+- `declaration export` remembers the items of the exported invoices (item memory, as `invoice learn`) and an exit customs office typed in for a destination country without one; a country with settings is never changed this way. If the log or the memory cannot be updated after the files were written, the command says so and exits with 1
+- `declaration export --accept-warnings`: a declaration with warnings (status "prüfen", or a presentation date without working day or far ahead) is written only when the user accepts the warnings on purpose; information does not need to be accepted (provisional decision)
+- The gross mass in the totals and the gross mass including load carriers are placed on the baseline of the printed word itself, not of the line: a line that holds words of another column (a printed statement beside the totals) put the new number 2 pt too high, so that it was not read back and the correction was refused
 
 ### Changed
 - Configuration files reject duplicate keys, null list entries, missing destination preference modes and enum values that are not exact member names
@@ -77,18 +90,3 @@ All notable changes to this project are documented in this file. The format foll
 - ADR 0006: tenant settings as editable draft
 - Status words as in the previous tool: bereit, prüfen, Daten fehlen, erzeugt (command line uses the same)
 - Specification: non-EU origin warnings only when a preference statement applies; cut-off compared in whole minutes; configurable limit for presentation dates far ahead; tenant setting for consolidated shipments (Q3)
-
-### Fixed
-- A missing or zero printed total value is reported as a warning (`INV043`) instead of silently skipping the comparison with the sum of the items; the currency check runs in that case too
-- `invoice check` exits with an error code when an invoice of the document was skipped because its number could not be read (`EXT002`), and no longer crashes when no invoice could be read at all
-- Command line: `declaration export <pdf> --tenant <id>` checks a document and writes the `E_EXP_DAT` import file into the tenant's declarations folder (file name sanitised, temporary file first, an existing file is never replaced, no export while data is missing)
-- `declaration export` takes `--exit-customs-office`, `--packages` and `--load-carriers` into account when it checks the invoices: an invoice that lacks only what the user gives by hand is no longer blocked (integration tests cover the whole export command)
-- `declaration export` without `--date` proposes the next working day from the current time, the cut-off time and the holidays at the goods location instead of today; a date given is checked (`PRES001` in the past blocks, `PRES002`/`PRES003` are warnings)
-- `declaration export` refuses a consolidated declaration whose invoices name a different consignee, Incoterm or place of delivery than the first invoice (`EXP012`); the check ignores blanks and case (provisional decision)
-- Export log per tenant (`tenants/<ID>/data/export-log.jsonl`, JSON Lines, only appended to): every exported declaration is entered with time, user, machine, invoice and delivery note numbers, destination, value, gross mass, preference mode, file name, program version and the warnings accepted on purpose (specification 10)
-- `declaration export` warns when an invoice number is in the export log already (`EXP013`, to be accepted with `--accept-warnings`); an unreadable log stops the export instead of hiding earlier exports
-- `declaration export` remembers the items of the exported invoices (item memory, as `invoice learn`) and an exit customs office typed in for a destination country without one; a country with settings is never changed this way. If the log or the memory cannot be updated after the files were written, the command says so and exits with 1
-- `declaration export --accept-warnings`: a declaration with warnings (status "prüfen", or a presentation date without working day or far ahead) is written only when the user accepts the warnings on purpose; information does not need to be accepted (provisional decision)
-
-### Fixed
-- The gross mass in the totals and the gross mass including load carriers are placed on the baseline of the printed word itself, not of the line: a line that holds words of another column (a printed statement beside the totals) put the new number 2 pt too high, so that it was not read back and the correction was refused

@@ -76,6 +76,43 @@ public sealed class CorrectionPlannerTests
     }
 
     [Fact]
+    public void LoadCarrierValueIsWrittenOnTheBaselineOfItsLabelNotOfAWordOfAnotherColumn()
+    {
+        // A printed statement at the right stands 2 points higher, so the line's top is its top; the label keeps its own baseline.
+        var text = Invoice()
+            .Add(240, 40, 240, "Net: 3,00 kg")
+            .Add(250, 40, 252, "Bruttogewicht inkl. Ladungsträger:")
+            .Add(250, 210, 252, "__________")
+            .Add(250, 330, 250, "Statement of the exporter")
+            .Add(264, 40, 264, "Packages: 2");
+        var tenant = Tenant(t => t with { Rules = t.Rules with { LoadCarrierWeightKg = 25m } });
+
+        var plan = Plan(text, tenant, new CorrectionInput { LoadCarriers = 2 });
+
+        var insertion = plan.Steps.ShouldHaveSingleItem().Insertions.ShouldHaveSingleItem();
+        insertion.Baseline.ShouldBe(250.5);
+        insertion.Left.ShouldBe(212);
+    }
+
+    [Fact]
+    public void ATotalIsReplacedOnTheBaselineOfTheWordsItRemoves()
+    {
+        // The unit stands 1,5 points higher than the number; each removal is at the position of the word it removes.
+        var text = Invoice()
+            .Add(240, 40, 240, "Gross: 0,00")
+            .Add(240, 96, 238.5, "kg")
+            .Add(252, 40, 252, "Net: 3,00 kg")
+            .Add(264, 40, 264, "Pallets: 24,00")
+            .Add(276, 40, 276, "Packages: 2");
+
+        var plan = Plan(text, Tenant(), Nothing);
+
+        var gross = plan.Steps.First(step => step.Kind == CorrectionKind.TotalGrossMass);
+        gross.Removals.Select(removal => removal.Baseline).ShouldBe([240, 238.5]);
+        gross.Insertions.ShouldHaveSingleItem().Baseline.ShouldBe(240);
+    }
+
+    [Fact]
     public void ABlankJoinedToItsLabelIsFilledWhereTheUnderscoresStart()
     {
         var text = Invoice()

@@ -26,6 +26,13 @@ internal static class TotalsRules
             findings.Add(InvoiceIssues.TooManyItems, declaration.Carrier, InvoiceFieldNames.Items, customsItems, global.Limits.MaxDeclarationItems);
         }
 
+        // Freight given by hand is on the first invoice already (see ManualFreight); a differing printed freight is a contradiction.
+        var printedFreight = declaration.Invoices.Sum(extracted => extracted.Invoice.Freight?.Amount ?? 0m);
+        if (manual.Freight is { } enteredFreight && enteredFreight != printedFreight)
+        {
+            findings.Add(InvoiceIssues.FreightDiffersFromEntry, declaration.Carrier, InvoiceFieldNames.Freight, enteredFreight, printedFreight);
+        }
+
         CheckValues(declaration, items, tenant, converter, findings);
         var gross = CheckWeights(declaration, items, tenant, findings);
         CheckLoadCarriers(declaration, gross, manual, findings);

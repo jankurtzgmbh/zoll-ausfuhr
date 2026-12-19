@@ -50,6 +50,7 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Mess
             Packages = options.Packages,
             Repacked = options.Repacked,
             LoadCarriers = options.LoadCarriers,
+            Freight = options.Freight,
             GoodsLocation = options.GoodsLocation,
             ExitCustomsOffice = options.ExitCustomsOffice,
             AcceptWarnings = options.AcceptWarnings,
@@ -114,4 +115,4 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Mess
 
 /// <summary>What the user gave on the command line for an export.</summary>
 internal sealed record ExportOptions(
-    string? Date, int? Packages, bool Repacked, int? LoadCarriers, string? GoodsLocation, string? ExitCustomsOffice, bool AcceptWarnings, string? RateDay = null);
+    string? Date, int? Packages, bool Repacked, int? LoadCarriers, string? GoodsLocation, string? ExitCustomsOffice, bool AcceptWarnings, string? RateDay = null, decimal? Freight = null);

@@ -33,6 +33,12 @@ public sealed record ExportInput
     /// <summary>Gets the number of load carriers (pallets); they add to the gross mass unless the invoice prints it.</summary>
     public int? LoadCarriers { get; init; }
 
+    /// <summary>
+    /// Gets the freight costs in the currency of the invoice for an invoice that prints no freight line; <see langword="null"/> takes the
+    /// freight printed on the invoices. They count towards the invoice value, as a printed freight line does.
+    /// </summary>
+    public decimal? Freight { get; init; }
+
     /// <summary>Gets the name of the goods location; <see langword="null"/> takes the tenant's default location.</summary>
     public string? GoodsLocation { get; init; }
 
@@ -46,5 +52,5 @@ public sealed record ExportInput
     public bool AcceptWarnings { get; init; }
 
     /// <summary>Gets the entries that stand in for data the invoices lack; the check of the invoices takes them into account.</summary>
-    public ManualEntries Manual => new() { ExitCustomsOffice = ExitCustomsOffice, Packages = Packages, LoadCarriers = LoadCarriers };
+    public ManualEntries Manual => new() { ExitCustomsOffice = ExitCustomsOffice, Packages = Packages, LoadCarriers = LoadCarriers, Freight = Freight };
 }

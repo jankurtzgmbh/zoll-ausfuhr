@@ -133,6 +133,7 @@
   <data name="Validation_InvoiceGrossMassWithLoadCarriersTooSmall" xml:space="preserve"><value>Die Rohmasse einschließlich Ladungsträger ({0:N2} kg) ist kleiner als die Rohmasse der Ware ({1:N2} kg).</value></data>
   <data name="Validation_InvoicePackagesMissing" xml:space="preserve"><value>Die Anzahl der Colli fehlt.</value></data>
   <data name="Validation_InvoiceFreightNegative" xml:space="preserve"><value>Die Frachtkosten sind negativ.</value></data>
+  <data name="Validation_InvoiceFreightDiffersFromEntry" xml:space="preserve"><value>Die angegebenen Frachtkosten ({0:N2}) weichen von der Fracht ab, die die Rechnung ausweist ({1:N2}). Die Rechnung behält ihre gedruckte Fracht; bitte die Angabe weglassen oder angleichen.</value></data>
   <data name="Validation_InvoiceHsCodeMissing" xml:space="preserve"><value>Bei Position {0} fehlt die Warennummer.</value></data>
   <data name="Validation_InvoiceOriginMissing" xml:space="preserve"><value>Bei Position {0} fehlt das Ursprungsland.</value></data>
   <data name="Validation_InvoiceFederalStateMissing" xml:space="preserve"><value>Bei Position {0} fehlt das Bundesland des Ursprungs (Ursprung Deutschland).</value></data>

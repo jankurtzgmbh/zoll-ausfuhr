@@ -150,7 +150,7 @@ public sealed class DeclarationExportService(
         var groups = tenant.Rules.ShipmentDeclaration == ShipmentDeclarationMode.OneDeclarationPerInvoice
             ? invoices.Select(invoice => (IReadOnlyList<Domain.Invoices.Invoice>)[invoice]).ToList()
             : [invoices];
-        if (groups.Count > 1 && (input.Packages is not null || input.LoadCarriers is not null))
+        if (groups.Count > 1 && (input.Packages is not null || input.LoadCarriers is not null || input.Freight is not null))
         {
             return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.InputForOneDeclaration);
         }
