@@ -9,7 +9,8 @@ namespace ZollAusfuhr.Pdf.Writing;
 /// <summary>Opens invoice PDFs for correction with the PdfPig based reader, measurer and writer of this assembly.</summary>
 /// <param name="options">The limits of the reader.</param>
 /// <param name="timeProvider">The clock of the reader's timeout.</param>
-public sealed class PdfCorrectionEngine(PdfReaderOptions options, TimeProvider timeProvider) : IPdfCorrectionEngine
+/// <param name="fonts">Finds the installed fonts for text that the font of the invoice cannot show.</param>
+public sealed class PdfCorrectionEngine(PdfReaderOptions options, TimeProvider timeProvider, IFontSource fonts) : IPdfCorrectionEngine
 {
     private readonly PdfTextReader reader = new(options, timeProvider);
 
@@ -30,16 +31,16 @@ public sealed class PdfCorrectionEngine(PdfReaderOptions options, TimeProvider t
             return text.Error!;
         }
 
-        var measurer = PdfTextMeasurer.Open(content.Value, name);
+        var measurer = PdfTextMeasurer.Open(content.Value, name, fonts);
         if (!measurer.IsSuccess)
         {
             return measurer.Error!;
         }
 
-        return new Session(content.Value, text.Value, measurer.Value, name, options, reader);
+        return new Session(content.Value, text.Value, measurer.Value, name, options, reader, fonts);
     }
 
-    private sealed class Session(byte[] original, DocumentText text, PdfTextMeasurer measurer, string name, PdfReaderOptions options, PdfTextReader reader)
+    private sealed class Session(byte[] original, DocumentText text, PdfTextMeasurer measurer, string name, PdfReaderOptions options, PdfTextReader reader, IFontSource fonts)
         : IPdfCorrectionSession
     {
         public byte[] Original => original;
@@ -48,7 +49,12 @@ public sealed class PdfCorrectionEngine(PdfReaderOptions options, TimeProvider t
 
         public ITextMeasurer Measurer => measurer;
 
-        public Result<byte[]> Apply(CorrectionPlan plan) => PdfCorrectionWriter.Apply(original, plan, name, options);
+        public Result<CorrectedPdf> Apply(CorrectionPlan plan)
+        {
+            var used = new List<string>();
+            var corrected = PdfCorrectionWriter.Apply(original, plan, name, options, fonts, used);
+            return corrected.IsSuccess ? new CorrectedPdf(corrected.Value, used) : corrected.Error!;
+        }
 
         public Result<DocumentText> ReadText(byte[] corrected) => reader.Read(corrected, name, CancellationToken.None);
 

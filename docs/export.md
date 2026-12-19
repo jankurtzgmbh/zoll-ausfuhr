@@ -19,6 +19,7 @@
 - Folder: `storage.invoices` of the tenant; name: `storage.invoiceFileName` with `{InvoiceNo}` replaced by the number of the **first** invoice of the document (characters that are not allowed in file names become `_`), plus `.pdf`.
 - If the name is taken the next free `_2`, `_3`, … is used; an archived invoice is never replaced.
 - The file is written for every export. If no correction is needed it is a copy of the original.
+- New text is set per line in the font of the invoice, else in the installed font of the same name, else in Noto Sans (`docs/pdf-writer.md`). The log entry lists the fonts used (`embeddedFonts`, e.g. `Arial-BoldMT (installed)`); the key is missing if no text was inserted.
 
 ## Licences in the output
 

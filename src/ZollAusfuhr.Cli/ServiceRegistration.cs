@@ -10,6 +10,7 @@ using ZollAusfuhr.Application.Presentation;
 using ZollAusfuhr.Application.Tenants;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Export.ZAtlas.ExpDat;
+using ZollAusfuhr.Pdf.Fonts;
 using ZollAusfuhr.Pdf.Text;
 using ZollAusfuhr.Pdf.Writing;
 using ZollAusfuhr.Rates.Zoll;
@@ -43,7 +44,7 @@ internal static class ServiceRegistration
             typeof(ServiceRegistration).Assembly.GetName().Version?.ToString(3) ?? "0.0.0"));
         services.AddSingleton<IDeclarationSerializer, ExpDatSerializer>();
         services.AddSingleton<IDeclarationFileStore>(new DeclarationFileStore(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)));
-        services.AddSingleton<IPdfCorrectionEngine>(p => new PdfCorrectionEngine(new PdfReaderOptions(), p.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IPdfCorrectionEngine>(p => new PdfCorrectionEngine(new PdfReaderOptions(), p.GetRequiredService<TimeProvider>(), InstalledFontSource.ForCurrentUser()));
         services.AddSingleton<InvoiceCorrectionService>();
         services.AddSingleton<PresentationDateService>();
         services.AddSingleton<DeclarationExportService>();

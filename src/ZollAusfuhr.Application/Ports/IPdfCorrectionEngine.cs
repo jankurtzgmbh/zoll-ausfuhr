@@ -28,11 +28,18 @@ public interface IPdfCorrectionSession : IDisposable
 
     /// <summary>Carries out a plan and verifies the result a second time.</summary>
     /// <param name="plan">The plan, made with <see cref="Measurer"/>.</param>
-    /// <returns>The corrected file (the original bytes if the plan has no steps), or the reason why it cannot be corrected.</returns>
-    Result<byte[]> Apply(CorrectionPlan plan);
+    /// <returns>The corrected file (the original bytes if the plan has no steps) with the fonts of the new text, or the reason why it cannot be corrected.</returns>
+    Result<CorrectedPdf> Apply(CorrectionPlan plan);
 
     /// <summary>Reads the text of a corrected file.</summary>
     /// <param name="corrected">The bytes of the file.</param>
     /// <returns>The text, or an error.</returns>
     Result<DocumentText> ReadText(byte[] corrected);
 }
+
+/// <summary>The result of a correction.</summary>
+/// <param name="Content">The bytes of the corrected file.</param>
+/// <param name="Fonts">One line for every font in which new text was set, e.g. <c>Arial-BoldMT (installed)</c>; the part in brackets says
+/// whether the font is the one of the invoice (<c>invoice</c>), an installed font (<c>installed</c>) or Noto Sans, which comes with the
+/// application (<c>bundled</c>). Empty if no text was inserted.</param>
+public sealed record CorrectedPdf(byte[] Content, IReadOnlyList<string> Fonts);

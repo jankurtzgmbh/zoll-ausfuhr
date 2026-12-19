@@ -1,4 +1,5 @@
 using ZollAusfuhr.Application.Corrections;
+using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Pdf.Text;
 using ZollAusfuhr.Pdf.Verification;
@@ -13,13 +14,15 @@ public static class PdfCorrectionWriter
     /// <param name="plan">The plan; its texts must have been measured with a <see cref="PdfTextMeasurer"/> of the same file.</param>
     /// <param name="name">The file name for messages.</param>
     /// <param name="options">The limits of the reader.</param>
+    /// <param name="fonts">The installed fonts; must be the source the plan was measured with. Null: none.</param>
+    /// <param name="usedFonts">Receives a line for every font in which new text was set (name and origin: invoice, installed or bundled).</param>
     /// <returns>The corrected file (the original bytes if the plan has no steps), or the reason why it cannot be corrected.</returns>
-    public static Result<byte[]> Apply(byte[] pdf, CorrectionPlan plan, string name, PdfReaderOptions options)
+    public static Result<byte[]> Apply(byte[] pdf, CorrectionPlan plan, string name, PdfReaderOptions options, IFontSource? fonts = null, List<string>? usedFonts = null)
     {
         ArgumentNullException.ThrowIfNull(pdf);
         ArgumentNullException.ThrowIfNull(plan);
         var corrected = PdfTextWriter.Write(
-            pdf, [.. plan.Steps.SelectMany(step => step.Removals)], [.. plan.Steps.SelectMany(step => step.Insertions)], name, options);
+            pdf, [.. plan.Steps.SelectMany(step => step.Removals)], [.. plan.Steps.SelectMany(step => step.Insertions)], name, options, fonts, usedFonts);
         if (!corrected.IsSuccess || plan.IsEmpty)
         {
             return corrected;

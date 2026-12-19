@@ -58,6 +58,21 @@ public sealed class JsonExportLogTests : IDisposable
     }
 
     [Fact]
+    public async Task TheEmbeddedFontsAreKeptAndEntriesWithoutThemStillRead()
+    {
+        var log = Log();
+        await log.AppendAsync(Muster, Entry("R-1", "Müller"), CancellationToken.None);
+        await log.AppendAsync(Muster, Entry("R-2", "Schmidt") with { EmbeddedFonts = ["Arial-BoldMT (installed)", "NotoSans-Regular (bundled)"] }, CancellationToken.None);
+
+        var lines = await File.ReadAllLinesAsync(LogPath, TestContext.Current.CancellationToken);
+        lines[0].ShouldNotContain("embeddedFonts");
+        lines[1].ShouldContain("\"embeddedFonts\":[\"Arial-BoldMT (installed)\",\"NotoSans-Regular (bundled)\"]");
+        var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value;
+        read[0].EmbeddedFonts.ShouldBeEmpty();
+        read[1].EmbeddedFonts.ShouldBe(["Arial-BoldMT (installed)", "NotoSans-Regular (bundled)"]);
+    }
+
+    [Fact]
     public async Task DamagedLineIsReportedWithItsNumberAndNothingIsGuessed()
     {
         var log = Log();

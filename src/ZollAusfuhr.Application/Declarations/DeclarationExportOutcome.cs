@@ -26,6 +26,9 @@ public sealed record DeclarationExportOutcome(
     /// <summary>Gets what was corrected on the invoice (gross mass, packages, statement, …); empty if the invoice needed no correction.</summary>
     public IReadOnlyList<Corrections.CorrectionKind> Corrections { get; init; } = [];
 
+    /// <summary>Gets the fonts in which the corrected invoice shows new text; empty if no text was inserted.</summary>
+    public IReadOnlyList<string> EmbeddedFonts { get; init; } = [];
+
     /// <summary>Gets what was remembered about the items of the invoices; <see langword="null"/> if nothing was written.</summary>
     public Items.LearnResult? LearnedItems { get; init; }
 
