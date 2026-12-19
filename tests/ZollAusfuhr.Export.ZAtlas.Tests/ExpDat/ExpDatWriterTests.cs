@@ -99,7 +99,7 @@ public sealed class ExpDatWriterTests
     [Fact]
     public void FileNameContainsReferenceAndTime()
     {
-        ExpDatFileName.For("071823-23112026", new DateTime(2027, 1, 5, 10, 35, 44)).ShouldBe("E_EXP_DAT_071823-23112026_20270105103544.xml");
+        ExpDatFileName.For("900101-11012027", new DateTime(2027, 1, 5, 10, 35, 44)).ShouldBe("E_EXP_DAT_900101-11012027_20270105103544.xml");
         ExpDatFileName.For("A/B ..\\C", new DateTime(2027, 1, 5, 10, 35, 44)).ShouldBe("E_EXP_DAT_A_B____C_20270105103544.xml");
     }
 }
