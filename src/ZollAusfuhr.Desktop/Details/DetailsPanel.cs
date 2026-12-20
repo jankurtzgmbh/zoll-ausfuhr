@@ -33,7 +33,7 @@ internal sealed class DetailsPanel : UserControl
     private IReadOnlyList<FindingView> shownFindings = [];
     private IReadOnlyList<string> shownColumns = [];
     // Minimum (in units) and share of the item columns: all of them fill the width, so that nothing has to be scrolled sideways.
-    private static readonly int[] ColumnMinimum = [4, 7, 12, 7, 10, 9, 8, 9, 7, 5];
+    private static readonly int[] ColumnMinimum = [3, 6, 10, 6, 9, 8, 7, 8, 6, 4];
     private static readonly float[] ColumnWeight = [4, 10, 26, 10, 14, 11, 10, 12, 8, 6];
 
     private bool updating;
