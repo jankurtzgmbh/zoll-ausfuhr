@@ -212,8 +212,8 @@
   <data name="Details_Col_description" xml:space="preserve"><value>Beschreibung</value></data>
   <data name="Details_Col_quantity" xml:space="preserve"><value>Menge</value></data>
   <data name="Details_Col_value" xml:space="preserve"><value>Wert</value></data>
-  <data name="Details_Col_netMass" xml:space="preserve"><value>Eigenmasse</value></data>
-  <data name="Details_Col_grossMass" xml:space="preserve"><value>Rohmasse</value></data>
+  <data name="Details_Col_netMass" xml:space="preserve"><value>Eigenm.</value></data>
+  <data name="Details_Col_grossMass" xml:space="preserve"><value>Rohm.</value></data>
   <data name="Details_Col_hsCode" xml:space="preserve"><value>Warennr.</value></data>
   <data name="Details_Col_origin" xml:space="preserve"><value>Ursprung</value></data>
   <data name="Details_Col_preferenceMark" xml:space="preserve"><value>Präf.</value></data>

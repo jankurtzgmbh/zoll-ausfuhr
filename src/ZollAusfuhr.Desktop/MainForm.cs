@@ -29,6 +29,7 @@ internal sealed class MainForm : Form
     private SplitContainer? invoiceSplit;
     private double? pdfShare;
     private bool placingInvoiceSplitter;
+    private bool userMovesInvoiceSplitter;
     private bool listFolded;
     private GroupBox documentsArea = null!;
     private ToolStripButton? removeButton;
@@ -517,12 +518,16 @@ internal sealed class MainForm : Form
         invoiceSplit.Panel2.Controls.Add(data);
         invoiceSplit.SizeChanged += (_, _) => PlaceInvoiceSplitter();
         invoiceSplit.HandleCreated += (_, _) => PlaceInvoiceSplitter();
+        // Only a move by the user counts as a chosen share; the split also reports moves of its own while the window is laid out.
+        invoiceSplit.SplitterMoving += (_, _) => userMovesInvoiceSplitter = !placingInvoiceSplitter;
         invoiceSplit.SplitterMoved += (_, _) =>
         {
-            if (!placingInvoiceSplitter && invoiceSplit.Width > 0)
+            if (userMovesInvoiceSplitter && invoiceSplit.Width > 0)
             {
                 pdfShare = (double)invoiceSplit.SplitterDistance / invoiceSplit.Width;
             }
+
+            userMovesInvoiceSplitter = false;
         };
         return invoiceSplit;
     }

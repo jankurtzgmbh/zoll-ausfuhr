@@ -14,7 +14,7 @@ namespace ZollAusfuhr.Desktop.Details;
 internal sealed class DetailsPanel : UserControl
 {
     // Minimum (in units) and share of the item columns: all of them fill the width, so that nothing has to be scrolled sideways.
-    private static readonly int[] ColumnMinimum = [3, 6, 10, 6, 9, 8, 7, 8, 6, 4];
+    private static readonly int[] ColumnMinimum = [4, 6, 10, 6, 9, 7, 7, 8, 6, 5];
     private static readonly float[] ColumnWeight = [4, 10, 26, 10, 14, 11, 10, 12, 8, 6];
 
     private readonly DetailsPresenter presenter = new();
@@ -55,7 +55,7 @@ internal sealed class DetailsPanel : UserControl
             Name = "detailsMessage",
             AccessibleName = DesktopText.Get("Details_PanelName"),
             ForeColor = Theme.TextMuted,
-            BackColor = Theme.Window,
+            BackColor = Theme.Surface,
             BorderStyle = BorderStyle.FixedSingle,
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleCenter,
@@ -564,9 +564,36 @@ internal sealed class DetailsPanel : UserControl
 
         headerBoxes.Clear();
         headerForm.RowStyles.Clear();
-        var rows = (fields.Count + 1) / 2;
+
+        // Short values two in a row; addresses and the preference statement take a row of their own over the whole width, so that they
+        // are not cut (the statement in two lines).
+        var places = new List<(int Row, int Column, bool Wide)>(fields.Count);
+        var row = 0;
+        var column = 0;
+        foreach (var field in fields)
+        {
+            var wide = IsWide(field.Path);
+            if (wide && column > 0)
+            {
+                row++;
+                column = 0;
+            }
+
+            places.Add((row, column, wide));
+            if (wide || column > 0)
+            {
+                row++;
+                column = 0;
+            }
+            else
+            {
+                column = 2;
+            }
+        }
+
+        var rows = column > 0 ? row + 1 : row;
         headerForm.RowCount = Math.Max(rows, 1);
-        for (var row = 0; row < rows; row++)
+        for (var line = 0; line < headerForm.RowCount; line++)
         {
             headerForm.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         }
@@ -574,7 +601,7 @@ internal sealed class DetailsPanel : UserControl
         for (var index = 0; index < fields.Count; index++)
         {
             var field = fields[index];
-            var column = 2 * (index % 2);
+            var (fieldRow, fieldColumn, wideField) = places[index];
             var label = new Label
             {
                 Name = "headerLabel" + index.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -583,7 +610,7 @@ internal sealed class DetailsPanel : UserControl
                 AutoSize = true,
                 Anchor = AnchorStyles.Left,
                 ForeColor = Theme.Text,
-                Margin = new Padding(index % 2 == 0 ? 0 : Spacing.Medium, Spacing.Half, Spacing.Small, Spacing.Half),
+                Margin = new Padding(fieldColumn == 0 ? 0 : Spacing.Medium, Spacing.Half, Spacing.Small, Spacing.Half),
             };
             var box = new TextBox
             {
@@ -595,15 +622,35 @@ internal sealed class DetailsPanel : UserControl
                 Margin = new Padding(0, Spacing.Half, 0, Spacing.Half),
                 AccessibleName = field.Label,
             };
+            if (field.Path.EndsWith("." + PreferenceStatement, StringComparison.Ordinal))
+            {
+                box.Multiline = true;
+                box.WordWrap = true;
+                box.ScrollBars = ScrollBars.Vertical;
+                box.Height = (2 * box.Font.Height) + LogicalToDeviceUnits(Spacing.Small);
+                label.Anchor = AnchorStyles.Left | AnchorStyles.Top;
+            }
+
             box.Enter += (_, _) => SelectHeaderField(box);
             box.Click += (_, _) => SelectHeaderField(box);
-            headerForm.Controls.Add(label, column, index / 2);
-            headerForm.Controls.Add(box, column + 1, index / 2);
+            headerForm.Controls.Add(label, fieldColumn, fieldRow);
+            headerForm.Controls.Add(box, fieldColumn + 1, fieldRow);
+            if (wideField)
+            {
+                headerForm.SetColumnSpan(box, 3);
+            }
+
             headerBoxes.Add(box);
         }
 
         headerForm.ResumeLayout(performLayout: true);
     }
+
+    private const string PreferenceStatement = "preferenceStatement";
+
+    private static bool IsWide(string path) =>
+        path.EndsWith(".importer", StringComparison.Ordinal) || path.EndsWith(".deliveryAddress", StringComparison.Ordinal)
+        || path.EndsWith("." + PreferenceStatement, StringComparison.Ordinal);
 
     private void SelectHeaderField(TextBox box)
     {
