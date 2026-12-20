@@ -137,10 +137,10 @@ internal static class Scenarios
             }),
 
         // Entries by hand (plan D6): what the check of a real sample lacks, a document with several invoices and many rows, a wrong value.
-        Entries("entries-unknown-destination-760x680.png", new Size(760, 680), samples.Checks[samples.Paths[samples.IndexOf("unknown-destination")]], ManualInput.None),
+        Entries("entries-unknown-destination-860x680.png", new Size(860, 680), samples.Checks[samples.Paths[samples.IndexOf("unknown-destination")]], ManualInput.None),
         Entries(
-            "entries-consolidated-given-760x720.png",
-            new Size(760, 720),
+            "entries-consolidated-given-860x720.png",
+            new Size(860, 720),
             samples.Checks[samples.Paths[samples.IndexOf("consolidated-two-invoices")]],
             new ManualInput
             {
@@ -150,10 +150,10 @@ internal static class Scenarios
                 GoodsLocation = "Lager Nord",
                 PreferenceStatements = [new PreferenceStatementEntry("900201-12012027", "Der Ausführer der Waren, auf die sich dieses Handelspapier bezieht, erklärt, dass diese Waren, soweit nicht anders angegeben, präferenzbegünstigte Ursprungswaren sind.")],
             }),
-        Entries("entries-many-rows-760x860.png", new Size(760, 860), ManyRows(), ManualInput.None),
+        Entries("entries-many-rows-860x860.png", new Size(860, 860), ManyRows(), ManualInput.None),
         Entries(
-            "entries-problem-760x680.png",
-            new Size(760, 680),
+            "entries-problem-860x680.png",
+            new Size(860, 680),
             samples.Checks[samples.Paths[samples.IndexOf("unknown-destination")]],
             ManualInput.None,
             form =>

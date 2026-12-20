@@ -93,6 +93,7 @@ public sealed class ManualEntriesFormTests
         {
             using var form = Show(Check());
             ControlTree.Find<TextBox>(form, "entryPackages").Text = "abc";
+            ControlTree.Find<Label>(form, "side_Packages0").Text.ShouldStartWith("✖ fehlt");
 
             form.TryApply().ShouldBeFalse();
 
@@ -100,6 +101,7 @@ public sealed class ManualEntriesFormTests
             var problem = ControlTree.Find<Label>(form, "problem_Packages0");
             problem.Visible.ShouldBeTrue();
             problem.Text.ShouldBe("✖ Colli: bitte eine ganze Zahl ab 1 eingeben.");
+            ControlTree.Find<Label>(form, "side_Packages0").Text.ShouldNotContain("fehlt");
             ControlTree.Find<TextBox>(form, "entryPackages").Focused.ShouldBeTrue();
 
             ControlTree.Find<TextBox>(form, "entryPackages").Text = "2";

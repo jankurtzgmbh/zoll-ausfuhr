@@ -12,11 +12,12 @@ namespace ZollAusfuhr.Desktop;
 internal sealed class ManualEntriesForm : Form
 {
     private const int InputWidth = 18 * Spacing.Unit;
-    private const int WideInputWidth = 58 * Spacing.Unit;
-    private const int HintWidth = 46 * Spacing.Unit;
+    private const int WideInputWidth = 40 * Spacing.Unit;
+    private const int HintWidth = 28 * Spacing.Unit;
 
     private readonly ManualEntriesLayout layout;
     private readonly Dictionary<(EntryField Field, int Index), (Control Input, Label Problem)> fields = [];
+    private readonly Dictionary<(EntryField Field, int Index), (Label Side, bool Missing, string Hint)> sides = [];
     private readonly List<TextBox> statements = [];
     private readonly List<TextBox> masses = [];
     private TextBox packages = null!;
@@ -141,6 +142,15 @@ internal sealed class ManualEntriesForm : Form
             NetMasses = [.. masses.Select(box => box.Text)],
         };
         var result = ManualEntriesPresenter.Validate(layout, draft);
+
+        // „fehlt“ only stands beside a field that is still empty; a value that was typed wrongly has its own message.
+        foreach (var (key, (side, missing, hint)) in sides)
+        {
+            var empty = fields[key].Input is not TextBox box || string.IsNullOrWhiteSpace(box.Text);
+            side.Text = SideText(missing && empty, hint);
+            side.ForeColor = missing && empty ? Theme.Text : Theme.TextMuted;
+        }
+
         if (result.Input is null)
         {
             foreach (var problem in result.Problems)
@@ -301,6 +311,12 @@ internal sealed class ManualEntriesForm : Form
         return frame;
     }
 
+    private static string SideText(bool missing, string hint)
+    {
+        var marker = missing ? DesktopText.Get("Documents_SymbolMissing") + " " + DesktopText.Get("Entries_Missing") : string.Empty;
+        return marker.Length > 0 && hint.Length > 0 ? marker + "   " + hint : marker.Length > 0 ? marker : hint;
+    }
+
     private static TextBox Input(string name, string accessibleName, string text, int width) => new()
     {
         Name = name,
@@ -318,25 +334,20 @@ internal sealed class ManualEntriesForm : Form
         grid.Controls.Add(
             new Label { Text = caption, AccessibleName = caption, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, Spacing.Half, Spacing.Medium, Spacing.Half) }, 0, row);
         grid.Controls.Add(input, 1, row);
-        var side = missing ? DesktopText.Get("Documents_SymbolMissing") + " " + DesktopText.Get("Entries_Missing") : string.Empty;
-        if (hint.Length > 0)
+        var side = SideText(missing, hint);
+        var sideLabel = new Label
         {
-            side = side.Length > 0 ? side + "   " + hint : hint;
-        }
-
-        grid.Controls.Add(
-            new Label
-            {
-                Text = side,
-                AccessibleName = side.Length > 0 ? side : caption,
-                AutoSize = true,
-                MaximumSize = new Size(HintWidth, 0),
-                ForeColor = missing ? Theme.Text : Theme.TextMuted,
-                Anchor = AnchorStyles.Left,
-                Margin = new Padding(0, Spacing.Half, 0, Spacing.Half),
-            },
-            2,
-            row);
+            Name = "side_" + field + index,
+            Text = side,
+            AccessibleName = caption + ": " + (hint.Length > 0 ? hint : DesktopText.Get("Entries_Missing")),
+            AutoSize = true,
+            MaximumSize = new Size(HintWidth, 0),
+            ForeColor = missing ? Theme.Text : Theme.TextMuted,
+            Anchor = AnchorStyles.Left,
+            Margin = new Padding(0, Spacing.Half, 0, Spacing.Half),
+        };
+        grid.Controls.Add(sideLabel, 2, row);
+        sides[(field, index)] = (sideLabel, missing, hint);
         var problem = new Label
         {
             Name = "problem_" + field + index,
