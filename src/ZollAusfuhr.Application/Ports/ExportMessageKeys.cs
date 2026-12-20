@@ -33,6 +33,9 @@ public static class ExportMessageKeys
     /// <summary>The invoice document yields no declaration with the reference of the file. Argument: reference.</summary>
     public const string ReplayReferenceNotFound = "Replay_ReferenceNotFound";
 
+    /// <summary>The invoice document yields several declarations with the reference of the file (the same invoice number twice). Argument: reference.</summary>
+    public const string ReplayReferenceAmbiguous = "Replay_ReferenceAmbiguous";
+
     /// <summary>The export log of the tenant cannot be read; it could hide an invoice that was exported before. Argument: tenant.</summary>
     public const string LogUnreadable = "Export_LogUnreadable";
 
@@ -62,6 +65,9 @@ public static class ExportMessageKeys
     /// software can still pick it up. Arguments: invoice number, file name.
     /// </summary>
     public const string ResolveFileWaiting = "Export_ResolveFileWaiting";
+
+    /// <summary>Clearing as not imported is refused: it cannot be told whether the declaration file still waits in the output folder. Arguments: invoice number, file name, folder.</summary>
+    public const string ResolveFolderUnknown = "Export_ResolveFolderUnknown";
 
     /// <summary>The files were written, but the entry in the export log was not. Argument: file name.</summary>
     public const string LogNotWritten = "Export_LogNotWritten";
