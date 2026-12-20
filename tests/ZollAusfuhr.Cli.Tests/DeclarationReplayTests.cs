@@ -99,6 +99,56 @@ public sealed class DeclarationReplayTests : IDisposable
     }
 
     [Fact]
+    public async Task ADocumentWithOneDeclarationPerInvoiceIsReplayedDeclarationByDeclaration()
+    {
+        // Two old files of one document, one per invoice, each with the packages of its own declaration.
+        var template = await PrepareOldFolder("consolidated-two-invoices", "--packages", "5", "--load-carriers", "2");
+        var text = await File.ReadAllTextAsync(template, TestContext.Current.CancellationToken);
+        text.ShouldContain("<vo01RefnrVorsystem>900201-12012027<");
+        File.Delete(template);
+        await File.WriteAllTextAsync(Path.Combine(OldFolder, "E_EXP_DAT_1.xml"), text, TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(
+            Path.Combine(OldFolder, "E_EXP_DAT_2.xml"),
+            text.Replace("<vo01RefnrVorsystem>900201-12012027<", "<vo01RefnrVorsystem>900202-12012027<", StringComparison.Ordinal),
+            TestContext.Current.CancellationToken);
+        File.Move(Directory.GetFiles(OldFolder, "*.pdf").ShouldHaveSingleItem(), Path.Combine(OldFolder, "900201-12012027_900202-12012027_Rechnung.pdf"));
+        await WriteLoadCarriers(Path.Combine(OldFolder, "E_EXP_DAT_1.replay.json"));
+        await WriteLoadCarriers(Path.Combine(OldFolder, "E_EXP_DAT_2.replay.json"));
+        await DeclareEveryInvoiceOnItsOwn();
+
+        // Before: the packages of the old file counted for the whole document, which yields two declarations, and the replay stopped.
+        // The old files are made up from one declaration of both invoices, so the new ones differ from them; both are written.
+        (await Run("replay", OldFolder, "--tenant", "MUSTER", "--output", NewFolder)).ShouldBe(ExitCodes.ValidationErrors);
+        _out.ToString().ShouldNotContain("gelten für eine Anmeldung");
+        Directory.Exists(NewFolder).ShouldBeTrue(_out.ToString());
+        var replayed = Directory.GetFiles(NewFolder).Order(StringComparer.Ordinal).ToList();
+        replayed.Count.ShouldBe(2);
+        var references = new List<string>();
+        foreach (var file in replayed)
+        {
+            references.Add(ExpDatComparer.ReferenceOf(await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken)).Value);
+        }
+
+        references.Order(StringComparer.Ordinal).ShouldBe(["900201-12012027", "900202-12012027"]);
+
+        // The two new files as archive copies beside their invoice file (<name>_Anmeldung01.xml, _Anmeldung02.xml) reproduce themselves.
+        var archive = Path.Combine(_root, "archive");
+        Directory.CreateDirectory(archive);
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "samples", "invoices", "consolidated-two-invoices.pdf"), Path.Combine(archive, "900201-12012027_HR.pdf"));
+        for (var index = 0; index < replayed.Count; index++)
+        {
+            File.Copy(replayed[index], Path.Combine(archive, $"900201-12012027_HR_Anmeldung{index + 1:00}.xml"));
+            await WriteLoadCarriers(Path.Combine(archive, $"900201-12012027_HR_Anmeldung{index + 1:00}.replay.json"));
+        }
+
+        var again = Path.Combine(_root, "again");
+        _out.GetStringBuilder().Clear();
+        (await Run("replay", archive, "--tenant", "MUSTER", "--output", again)).ShouldBe(ExitCodes.Ok);
+        _out.ToString().ShouldContain("2 Paar(e) verglichen, 0 mit");
+        (await Run("compare", archive, again)).ShouldBe(ExitCodes.Ok);
+    }
+
+    [Fact]
     public async Task ReplayReportsEveryDifferenceToTheOldFile()
     {
         var old = await PrepareOldFolder();
@@ -354,6 +404,19 @@ public sealed class DeclarationReplayTests : IDisposable
         File.Copy(sample, Path.Combine(OldFolder, reference + "_Rechnung.pdf"));
         _error.GetStringBuilder().Clear();
         return old;
+    }
+
+    // The sample prints no gross mass with load carriers; the companion file says what was typed in.
+    private static Task WriteLoadCarriers(string path) =>
+        File.WriteAllTextAsync(path, "{ \"loadCarriers\": 1 }", TestContext.Current.CancellationToken);
+
+    private async Task DeclareEveryInvoiceOnItsOwn()
+    {
+        var tenantFile = Path.Combine(_config, "tenants", "MUSTER", "tenant.json");
+        var json = await File.ReadAllTextAsync(tenantFile, TestContext.Current.CancellationToken);
+        const string Mode = "\"shipmentDeclaration\": \"OneDeclaration\"";
+        json.ShouldContain(Mode);
+        await File.WriteAllTextAsync(tenantFile, json.Replace(Mode, "\"shipmentDeclaration\": \"OneDeclarationPerInvoice\"", StringComparison.Ordinal), TestContext.Current.CancellationToken);
     }
 
     private static string Escaped(string path) => path.Replace("\\", "\\\\", StringComparison.Ordinal);

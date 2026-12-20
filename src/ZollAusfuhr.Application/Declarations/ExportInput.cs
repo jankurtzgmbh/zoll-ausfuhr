@@ -54,6 +54,21 @@ public sealed record ExportInput
     /// </summary>
     public bool AcceptWarnings { get; init; }
 
+    /// <summary>
+    /// Gets the reference (number of the first invoice) of the only declaration to put together; the other declarations of the
+    /// document are left out. For the replay of one declaration of a document that yields several (one declaration per invoice): the
+    /// packages, load carriers and freight then belong to that declaration. <see langword="null"/> puts together all of them.
+    /// </summary>
+    public string? OnlyDeclaration { get; init; }
+
     /// <summary>Gets the entries that stand in for data the invoices lack; the check of the invoices takes them into account.</summary>
-    public ManualEntries Manual => new() { ExitCustomsOffice = ExitCustomsOffice, Packages = Packages, LoadCarriers = LoadCarriers, Freight = Freight, ItemNetMasses = ItemNetMasses };
+    public ManualEntries Manual => new()
+    {
+        ExitCustomsOffice = ExitCustomsOffice,
+        Packages = Packages,
+        LoadCarriers = LoadCarriers,
+        Freight = Freight,
+        ItemNetMasses = ItemNetMasses,
+        OnlyDeclaration = OnlyDeclaration,
+    };
 }
