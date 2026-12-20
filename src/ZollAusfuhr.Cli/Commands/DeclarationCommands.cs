@@ -131,7 +131,12 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Open
             {
                 var entry = open.Entry;
                 await OutAsync(CliText.Format(
-                    open.FileWaiting ? "Output_OpenExportWaiting" : "Output_OpenExport",
+                    open.Presence switch
+                    {
+                        FilePresence.Present => "Output_OpenExportWaiting",
+                        FilePresence.Unknown => "Output_OpenExportUnknown",
+                        _ => "Output_OpenExport",
+                    },
                     string.Join(", ", entry.InvoiceNumbers),
                     entry.Timestamp.DateTime,
                     entry.User,

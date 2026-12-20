@@ -23,4 +23,7 @@ public static class ExportLogIssues
 
     /// <summary>As <see cref="ExportOpen"/>, but the declaration file of the open export is still in the output folder: it is published and waits for the customs software.</summary>
     public static readonly IssueDefinition ExportOpenFileWaiting = new("EXP021", Severity.Error, "Validation_DeclarationExportOpenFileWaiting");
+
+    /// <summary>As <see cref="ExportOpen"/>, but it cannot be told whether the declaration file is still in the output folder (folder not reachable, access denied).</summary>
+    public static readonly IssueDefinition ExportOpenFolderUnknown = new("EXP022", Severity.Error, "Validation_DeclarationExportOpenFolderUnknown");
 }

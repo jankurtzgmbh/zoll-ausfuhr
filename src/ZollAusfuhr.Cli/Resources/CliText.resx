@@ -81,6 +81,7 @@
   <data name="Output_ExportDoNotRepeat" xml:space="preserve"><value>Die Importdatei kann schon bei Z-ATLAS sein. Bitte den Export NICHT wiederholen; prüfen Sie in Z-ATLAS, ob die Anmeldung vorhanden ist, und klären Sie offene Exporte mit „declaration resolve“.</value></data>
   <data name="Output_NoOpenExports" xml:space="preserve"><value>Keine offenen Exporte.</value></data>
   <data name="Output_OpenExport" xml:space="preserve"><value>Offen: Rechnung {0}, begonnen am {1:dd.MM.yyyy HH:mm} von {2}, Importdatei „{3}“ (nicht mehr im Importordner, in Z-ATLAS prüfen)</value></data>
+  <data name="Output_OpenExportUnknown" xml:space="preserve"><value>Offen: Rechnung {0}, begonnen am {1:dd.MM.yyyy HH:mm} von {2}, Importdatei „{3}“ (Importordner nicht erreichbar: unbekannt, ob die Datei noch dort liegt)</value></data>
   <data name="Output_OpenExportWaiting" xml:space="preserve"><value>Offen: Rechnung {0}, begonnen am {1:dd.MM.yyyy HH:mm} von {2}, Importdatei „{3}“ (liegt noch im Importordner, ist bereitgestellt)</value></data>
   <data name="Output_ResolvedImported" xml:space="preserve"><value>Geklärt: Rechnung {0} ist in Z-ATLAS angemeldet (Importdatei „{1}“). Ein erneuter Export wird als Doppelexport gewarnt.</value></data>
   <data name="Output_ResolvedNotImported" xml:space="preserve"><value>Geklärt: Rechnung {0} ist nicht in Z-ATLAS angemeldet (Importdatei „{1}“). Sie kann neu exportiert werden.</value></data>

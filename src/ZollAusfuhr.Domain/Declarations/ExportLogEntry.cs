@@ -51,6 +51,12 @@ public sealed record ExportLogEntry
     /// <summary>Gets the name of the archive copy of the declaration file (without folder); empty in lines written before publishing and in entries made before the copy was logged.</summary>
     public string ArchiveFileName { get; init; } = string.Empty;
 
+    /// <summary>
+    /// Gets the full path of the output folder the declaration file was written to; empty in entries made before the folder was logged.
+    /// Clearing an open export looks there, not in the folder that the tenant has configured today.
+    /// </summary>
+    public string DeclarationFolder { get; init; } = string.Empty;
+
     /// <summary>Gets the day whose customs exchange rate was used; <see langword="null"/> if no foreign currency was converted (and in entries made before the rate was logged).</summary>
     public DateOnly? RateDay { get; init; }
 

@@ -39,6 +39,23 @@ public interface IDeclarationFileStore
     /// <returns><see langword="true"/> if the file exists.</returns>
     bool Exists(string folderPattern, string tenantId, string fileName);
 
+    /// <summary>
+    /// Tells whether a file is in the folder, with a third answer: <see cref="FilePresence.Unknown"/> if that cannot be told (the folder
+    /// is not reachable, for example a network share that is offline, or access is denied). Only <see cref="FilePresence.Absent"/> says
+    /// that the folder was reachable and the file is not in it.
+    /// </summary>
+    /// <param name="folderPattern">The folder; <c>%DOCUMENTS%</c> and <c>%TENANT%</c> are replaced (a full path without them is used as it is).</param>
+    /// <param name="tenantId">The tenant code for <c>%TENANT%</c>.</param>
+    /// <param name="fileName">The file name without a folder.</param>
+    /// <returns>Whether the file is there, is not there, or cannot be told.</returns>
+    FilePresence Probe(string folderPattern, string tenantId, string fileName);
+
+    /// <summary>Resolves the output folder of a tenant to the full path that a file written now would get.</summary>
+    /// <param name="folderPattern">The folder; <c>%DOCUMENTS%</c> and <c>%TENANT%</c> are replaced.</param>
+    /// <param name="tenantId">The tenant code for <c>%TENANT%</c>.</param>
+    /// <returns>The full path, or <see langword="null"/> if the folder cannot be used.</returns>
+    string? ResolveFolder(string folderPattern, string tenantId);
+
     /// <summary>Removes a file written by <see cref="SaveNewAsync"/>; used to undo a partly written export.</summary>
     /// <param name="path">The full path returned by <see cref="SaveNewAsync"/>.</param>
     void Remove(string path);
@@ -53,3 +70,16 @@ public interface IDeclarationFileStore
 /// <param name="NameFollows">The index of an earlier file of the batch whose final name (after <paramref name="MakeNameUnique"/>) this file takes, with its own extension: a companion that always carries the name of its main file. Its own name is ignored apart from the extension.</param>
 /// <param name="NameSuffix">Put between the name of the main file and the extension of this file (only with <paramref name="NameFollows"/>).</param>
 public sealed record NewFile(string FolderPattern, string TenantId, string FileName, byte[] Content, bool MakeNameUnique = false, int? NameFollows = null, string NameSuffix = "");
+
+/// <summary>Whether a file is in a folder, as far as that can be told.</summary>
+public enum FilePresence
+{
+    /// <summary>The folder was reachable and the file is not in it.</summary>
+    Absent,
+
+    /// <summary>The file is in the folder.</summary>
+    Present,
+
+    /// <summary>It cannot be told: the folder is not reachable or access is denied.</summary>
+    Unknown,
+}
