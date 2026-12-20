@@ -2,6 +2,8 @@ using Microsoft.Extensions.DependencyInjection;
 using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Composition;
+using ZollAusfuhr.Application.Declarations;
+using ZollAusfuhr.Desktop.Presentation.Corrections;
 using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Entries;
 
@@ -13,11 +15,15 @@ namespace ZollAusfuhr.Tools.DesktopScreenshots;
 /// </summary>
 internal sealed class SampleInvoices
 {
-    private SampleInvoices(IReadOnlyList<string> paths, IReadOnlyDictionary<string, DocumentCheck> checks)
+    private SampleInvoices(IReadOnlyList<string> paths, IReadOnlyDictionary<string, DocumentCheck> checks, IReadOnlyDictionary<string, CorrectionPreview> previews)
     {
         Paths = paths;
         Checks = checks;
+        Previews = previews;
     }
+
+    /// <summary>Gets the preview of the corrected invoice per sample name: one that is corrected, one that needs no correction and one that lacks data.</summary>
+    public IReadOnlyDictionary<string, CorrectionPreview> Previews { get; }
 
     /// <summary>Gets the full paths in the order of the list: the samples by name, then the damaged file.</summary>
     public IReadOnlyList<string> Paths { get; }
@@ -56,7 +62,18 @@ internal sealed class SampleInvoices
             checks[path] = await checker.CheckAsync("MUSTER", path, ManualInput.None, CancellationToken.None);
         }
 
-        return new SampleInvoices(paths, checks);
+        // The preview of the real code for three samples: the consolidated one is corrected (totals, load carriers, Colli).
+        var previewer = new InvoiceCorrectionPreviewer(services.GetRequiredService<DeclarationExportService>(), services.GetRequiredService<MessageCatalog>());
+        var previews = new Dictionary<string, CorrectionPreview>(StringComparer.Ordinal)
+        {
+            ["consolidated-two-invoices"] = await previewer.PreviewAsync(
+                "MUSTER", paths.Single(path => path.EndsWith("consolidated-two-invoices.pdf", StringComparison.Ordinal)), new ManualInput { Packages = 5, LoadCarriers = 2 }, CancellationToken.None),
+            ["standard-single-invoice"] = await previewer.PreviewAsync(
+                "MUSTER", paths.Single(path => path.EndsWith("standard-single-invoice.pdf", StringComparison.Ordinal)), ManualInput.None, CancellationToken.None),
+            ["unknown-destination"] = await previewer.PreviewAsync(
+                "MUSTER", paths.Single(path => path.EndsWith("unknown-destination.pdf", StringComparison.Ordinal)), ManualInput.None, CancellationToken.None),
+        };
+        return new SampleInvoices(paths, checks, previews);
     }
 
     private static string FindRoot()

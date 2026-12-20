@@ -1,5 +1,6 @@
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Desktop;
+using ZollAusfuhr.Desktop.PdfView;
 using ZollAusfuhr.Desktop.Presentation.Details;
 using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Entries;
@@ -150,6 +151,10 @@ internal static class Scenarios
                 GoodsLocation = "Lager Nord",
                 PreferenceStatements = [new PreferenceStatementEntry("900201-12012027", "Der Ausführer der Waren, auf die sich dieses Handelspapier bezieht, erklärt, dass diese Waren, soweit nicht anders angegeben, präferenzbegünstigte Ursprungswaren sind.")],
             }),
+        // Preview of the correction (plan D7): corrected, no correction needed, document not ready.
+        Preview("preview-corrected-1536x864.png", Laptop, samples, "consolidated-two-invoices"),
+        Preview("preview-no-correction-1536x864.png", Laptop, samples, "standard-single-invoice"),
+        Preview("preview-not-ready-1536x864.png", new Size(1280, 720), samples, "unknown-destination"),
         Entries("entries-many-rows-860x860.png", new Size(860, 860), ManyRows(), ManualInput.None),
         Entries(
             "entries-problem-860x680.png",
@@ -249,6 +254,16 @@ internal static class Scenarios
             size,
             () => new ManualEntriesForm(ManualEntriesPresenter.Layout("Rechnung_900501-12012027.pdf", check, given)),
             prepare is null ? null : form => prepare((ManualEntriesForm)form));
+
+    private static Scenario Preview(string fileName, Size size, SampleInvoices samples, string sample) =>
+        new(
+            fileName,
+            size,
+            () => new CorrectionPreviewForm(
+                sample + ".pdf",
+                samples.Paths[samples.IndexOf(sample)],
+                _ => Task.FromResult(samples.Previews[sample]),
+                new WindowsPdfRenderer()));
 
     private static DocumentCheck ManyRows() => new()
     {

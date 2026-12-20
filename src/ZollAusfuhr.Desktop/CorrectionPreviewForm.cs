@@ -205,6 +205,9 @@ internal sealed class CorrectionPreviewForm : Form
     /// <summary>Gets the preview that is shown; <see langword="null"/> while it is made.</summary>
     internal CorrectionPreview? Preview => preview;
 
+    /// <summary>Gets whether the preview is still being made or a page opened or drawn, for the screenshot tool and the tests.</summary>
+    internal bool IsBusy => loading is null || !loading.IsCompleted || original.IsBusy || corrected.IsBusy;
+
     /// <summary>Gets the viewer of the original, for the tests.</summary>
     internal PdfViewer OriginalViewer => original;
 
