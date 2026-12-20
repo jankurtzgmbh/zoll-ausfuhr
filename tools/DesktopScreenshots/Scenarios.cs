@@ -1,4 +1,5 @@
 using ZollAusfuhr.Desktop;
+using ZollAusfuhr.Desktop.Presentation.Details;
 using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Resources;
 using ZollAusfuhr.Desktop.Presentation.Shell;
@@ -99,9 +100,40 @@ internal static class Scenarios
 
                 form.PdfView.Reveal("invoices[0].items[9].hsCode");
             }),
+
+        // Data and findings (D5): narrow window with the switch, wide window with PDF and data side by side, a finding jumped to.
+        Pdf("data-non-eu-origin-1280x720.png", MinimumSize, samples, form =>
+        {
+            form.SelectEntry(samples.IndexOf("non-eu-origin"));
+            form.ChooseDataView(data: true);
+        }),
+        Pdf("data-non-eu-origin-1920x1080.png", Wide, samples, form => form.SelectEntry(samples.IndexOf("non-eu-origin"))),
+        Pdf("data-standard-single-invoice-1920x1080.png", Wide, samples, form => form.SelectEntry(samples.IndexOf("standard-single-invoice"))),
+        Pdf("data-unknown-destination-1920x1080.png", Wide, samples, form => form.SelectEntry(samples.IndexOf("unknown-destination"))),
+        Pdf("data-many-items-1920x1080.png", Wide, samples, form => form.SelectEntry(samples.IndexOf("many-items"))),
+        Pdf("data-consolidated-second-invoice-1920x1080.png", Wide, samples, form => form.SelectEntry(samples.IndexOf("consolidated-two-invoices"), invoiceIndex: 1)),
+        Pdf(
+            "data-finding-jump-1920x1080.png",
+            Wide,
+            samples,
+            form =>
+            {
+                form.SelectEntry(samples.IndexOf("non-eu-origin"));
+                System.Windows.Forms.Application.DoEvents();
+                var panel = form.DataPanel!;
+                var finding = panel.Presenter.State.Findings.First(finding => finding.Target == FindingTarget.Field && finding.FieldPath.Contains(".items[", StringComparison.Ordinal));
+                panel.JumpTo(finding);
+            }),
+        Pdf("data-damaged-file-1280x720.png", MinimumSize, samples, form =>
+        {
+            form.SelectEntry(samples.Paths.Count - 1);
+            form.ChooseDataView(data: true);
+        }),
         Pdf("pdf-damaged-file-1280x720.png", MinimumSize, samples, form => form.SelectEntry(samples.Paths.Count - 1)),
         Pdf("pdf-nothing-selected-1280x720.png", MinimumSize, samples, form => form.SelectEntry(-1)),
     ];
+
+    private static Size Wide { get; } = new(1920, 1080);
 
     private static Scenario Pdf(string fileName, Size size, SampleInvoices samples, Action<MainForm> select) =>
         new(

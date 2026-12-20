@@ -161,4 +161,48 @@
   <data name="Field_hsCode" xml:space="preserve"><value>Warennummer</value></data>
   <data name="Field_origin" xml:space="preserve"><value>Ursprung</value></data>
   <data name="Field_preferenceMark" xml:space="preserve"><value>Präferenzkennzeichen</value></data>
+  <data name="Details_PanelName" xml:space="preserve"><value>Daten und Prüfung</value></data>
+  <data name="Details_NothingSelected" xml:space="preserve"><value>Dokument in der Liste wählen, um die gelesenen Daten und die Prüfung zu sehen.</value></data>
+  <data name="Details_Checking" xml:space="preserve"><value>Das Dokument wird noch geprüft.</value></data>
+  <data name="Details_NotChecked" xml:space="preserve"><value>Das Dokument wurde nicht geprüft, weil die Prüfung abgebrochen wurde.</value></data>
+  <data name="Details_Unreadable" xml:space="preserve"><value>Aus diesem Dokument konnten keine Daten gelesen werden: {0}</value></data>
+  <data name="Details_NoInvoice" xml:space="preserve"><value>In diesem Dokument wurde keine Rechnung gefunden.</value></data>
+  <data name="Details_TabHeader" xml:space="preserve"><value>Kopfdaten</value></data>
+  <data name="Details_TabItems" xml:space="preserve"><value>Positionen</value></data>
+  <data name="Details_TabItemsCount" xml:space="preserve"><value>Positionen ({0})</value></data>
+  <data name="Details_InvoicePicker" xml:space="preserve"><value>Rechnung</value></data>
+  <data name="Details_InvoicePickerItem" xml:space="preserve"><value>{0} (Seite {1})</value></data>
+  <data name="Details_HeaderName" xml:space="preserve"><value>Kopfdaten der Rechnung</value></data>
+  <data name="Details_ItemsName" xml:space="preserve"><value>Positionen der Rechnung</value></data>
+  <data name="Details_FindingsName" xml:space="preserve"><value>Prüfung</value></data>
+  <data name="Details_FindingsNone" xml:space="preserve"><value>Keine Befunde. Die Rechnung ist bereit.</value></data>
+  <data name="Details_FindingsOne" xml:space="preserve"><value>1 Befund</value></data>
+  <data name="Details_FindingsMany" xml:space="preserve"><value>{0} Befunde</value></data>
+  <data name="Details_FindingsHint" xml:space="preserve"><value>Doppelklick springt zum Wert und zur Stelle im PDF.</value></data>
+  <data name="Details_ColumnSeverity" xml:space="preserve"><value>Art</value></data>
+  <data name="Details_ColumnPlace" xml:space="preserve"><value>Wert</value></data>
+  <data name="Details_ColumnText" xml:space="preserve"><value>Befund</value></data>
+  <data name="Details_ColumnField" xml:space="preserve"><value>Angabe</value></data>
+  <data name="Details_ColumnValue" xml:space="preserve"><value>Gelesen</value></data>
+  <data name="Details_SymbolInfo" xml:space="preserve"><value>ℹ</value></data>
+  <data name="Details_WordError" xml:space="preserve"><value>Fehler</value></data>
+  <data name="Details_WordWarning" xml:space="preserve"><value>Warnung</value></data>
+  <data name="Details_WordInfo" xml:space="preserve"><value>Hinweis</value></data>
+  <data name="Details_WithSuggestion" xml:space="preserve"><value>{0} Vorschlag: {1}</value></data>
+  <data name="Details_FindingToolTip" xml:space="preserve"><value>{0} {1} {2}: {3}</value></data>
+  <data name="Details_PlaceItems" xml:space="preserve"><value>Positionen</value></data>
+  <data name="Details_PlaceDocument" xml:space="preserve"><value>Dokument</value></data>
+  <data name="Details_NotRead" xml:space="preserve"><value>nicht gelesen</value></data>
+  <data name="Details_AddressSeparator" xml:space="preserve"><value>, </value></data>
+  <data name="Details_PreferenceEu" xml:space="preserve"><value>EU</value></data>
+  <data name="Details_PreferenceNone" xml:space="preserve"><value>NU</value></data>
+  <data name="Details_NoMark" xml:space="preserve"><value>Zu „{0}“ gibt es keine Stelle im PDF, weil der Wert nicht gelesen wurde.</value></data>
+  <data name="Details_NoMarkTable" xml:space="preserve"><value>Dieser Befund betrifft die Positionstabelle als Ganzes und hat keine einzelne Stelle im PDF.</value></data>
+  <data name="Details_NoMarkDocument" xml:space="preserve"><value>Dieser Befund betrifft das Dokument und hat kein Feld und keine Stelle im PDF.</value></data>
+  <data name="Details_TabSwitchInvoice" xml:space="preserve"><value>Rechnung</value></data>
+  <data name="Details_TabSwitchData" xml:space="preserve"><value>Daten</value></data>
+  <data name="Details_TabSwitchName" xml:space="preserve"><value>Ansicht wählen: Rechnung oder Daten</value></data>
+  <data name="Details_AccessibleEmpty" xml:space="preserve"><value>Daten und Prüfung, {0}</value></data>
+  <data name="Details_AccessibleInvoice" xml:space="preserve"><value>Daten und Prüfung der Rechnung {0}, {1} Befunde</value></data>
+  <data name="Details_NoteLine" xml:space="preserve"><value>{0} {1}</value></data>
 </root>

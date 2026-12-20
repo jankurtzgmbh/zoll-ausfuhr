@@ -1,3 +1,5 @@
+using ZollAusfuhr.Desktop.Presentation.Details;
+
 namespace ZollAusfuhr.Desktop.Presentation.Documents;
 
 /// <summary>One invoice of a document with its status.</summary>
@@ -25,6 +27,12 @@ public sealed record DocumentCheck
 
     /// <summary>Gets the size of every page as the reading saw it, in points; the marks are relative to it.</summary>
     public IReadOnlyList<PageSize> Pages { get; init; } = [];
+
+    /// <summary>Gets the values read and the findings of every invoice, for the data panel; empty if the file could not be read.</summary>
+    public IReadOnlyList<InvoiceDetails> Details { get; init; } = [];
+
+    /// <summary>Gets the findings that belong to no invoice of the document (for example a skipped section), errors first.</summary>
+    public IReadOnlyList<FindingView> DocumentFindings { get; init; } = [];
 
     /// <summary>Gets why the file could not be read, in German, or <see langword="null"/> if it could.</summary>
     public string? ReadProblem { get; init; }
