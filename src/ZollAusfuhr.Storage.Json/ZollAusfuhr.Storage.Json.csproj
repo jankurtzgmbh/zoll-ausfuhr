@@ -6,6 +6,9 @@
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="ZollAusfuhr.Storage.Json.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\ZollAusfuhr.Application\ZollAusfuhr.Application.csproj" />
   </ItemGroup>
 </Project>

@@ -42,6 +42,12 @@ public static class ExportMessageKeys
     /// <summary>The write failed and files already written could not be removed again. Argument: the files.</summary>
     public const string RollbackFailed = "Export_RollbackFailed";
 
+    /// <summary>
+    /// The write failed, and when the files already written were taken back one of them was no longer there: another program (the
+    /// customs software) may have picked it up. The files written before it are kept. Arguments: the file that was gone, the files kept.
+    /// </summary>
+    public const string RollbackFileGone = "Export_RollbackFileGone";
+
     /// <summary>The file name cannot be used on Windows (device name, trailing dot or space, ...). Argument: file name.</summary>
     public const string FileNameInvalid = "Export_FileNameInvalid";
 

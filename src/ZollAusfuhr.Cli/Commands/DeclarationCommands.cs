@@ -32,7 +32,7 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Open
             await ErrorAsync(messages.Format(result.Error!)).ConfigureAwait(false);
 
             // Files that could not be removed after a failed write may include a published declaration file: the export stays open.
-            if (result.Error!.MessageKey == ExportMessageKeys.RollbackFailed)
+            if (result.Error!.MessageKey is ExportMessageKeys.RollbackFailed or ExportMessageKeys.RollbackFileGone)
             {
                 await ErrorAsync(CliText.Get("Output_ExportDoNotRepeat")).ConfigureAwait(false);
                 return ExitCodes.PublishedIncomplete;
