@@ -52,6 +52,10 @@ public sealed class DeclarationReplayService(ITenantRepository tenants, Declarat
             RateDay = manual?.RateDay,
             Repacked = manual?.Repacked ?? false,
             ItemNetMasses = manual?.ItemNetMasses ?? [],
+
+            // The old file is one declaration: if the tenant declares every invoice of the document on its own, only the declaration
+            // of this file is put together, and the packages read from the file belong to it.
+            OnlyDeclaration = request.Reference,
         };
         var prepared = await export.PrepareAsync(tenantId, path, input, cancellationToken).ConfigureAwait(false);
         if (!prepared.IsSuccess)
