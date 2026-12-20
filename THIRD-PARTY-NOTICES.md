@@ -15,7 +15,9 @@ The table lists direct dependencies. Transitive dependencies are pinned in the c
 
 ## Windows SDK projection (desktop application only)
 
-The desktop application targets the Windows SDK to draw PDF pages with `Windows.Data.Pdf`, a part of Windows (ADR 0008). The .NET SDK then puts `WinRT.Runtime.dll` (C#/WinRT, MIT) and `Microsoft.Windows.SDK.NET.dll` (from `Microsoft.Windows.SDK.NET.Ref` 10.0.19041.57, licence of the Windows SDK) into its build output. The command line does not use them. Whether the licence of the Windows SDK allows shipping `Microsoft.Windows.SDK.NET.dll` is to be cleared before the first release of the desktop application (ADR 0008, Consequences).
+The desktop application targets the Windows SDK to draw PDF pages with `Windows.Data.Pdf`, a part of Windows (ADR 0008). The .NET SDK then puts `WinRT.Runtime.dll` (C#/WinRT, MIT) and `Microsoft.Windows.SDK.NET.dll` (from `Microsoft.Windows.SDK.NET.Ref` 10.0.19041.57, licence of the Windows SDK) into its build output. The command line does not use them. `Microsoft.Windows.SDK.NET.dll` is shipped unmodified as Distributable Code under the REDIST list of the Windows SDK (https://learn.microsoft.com/en-us/legal/windows-sdk/redist, entry "Microsoft.Windows.SDK.NET.Ref") and the Microsoft Software License Terms for the Windows SDK (https://aka.ms/WinSDKLicenseURL).
+
+Terms for `Microsoft.Windows.SDK.NET.dll`: this file is © Microsoft Corporation. Whoever receives or passes on the desktop application may use the file only together with this application and only on Windows, may not modify it or alter its copyright, trademark or patent notices, and may not pass it on separately from the application. Microsoft provides the file "as is"; any further rights in it are only those granted by the Microsoft Software License Terms for the Windows SDK.
 
 ## Fonts
 
