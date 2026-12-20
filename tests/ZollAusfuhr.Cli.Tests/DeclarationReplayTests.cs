@@ -193,7 +193,7 @@ public sealed class DeclarationReplayTests : IDisposable
         (await Run("compare", OldFolder, NewFolder)).ShouldBe(ExitCodes.ValidationErrors);
 
         _out.ToString().ShouldContain("Verglichen (Paare): 0");
-        _out.ToString().ShouldContain("keine Datei E_EXP_DAT_*.xml");
+        _out.ToString().ShouldContain("keine XML-Datei");
     }
 
     [Fact]
@@ -226,13 +226,64 @@ public sealed class DeclarationReplayTests : IDisposable
     }
 
     [Fact]
+    public async Task ArchiveCopiesInAFolderOfTheirOwnAreComparedWithoutTheirInvoiceFiles()
+    {
+        // The tenant keeps the copies in a folder of their own: the invoice files are elsewhere.
+        var archive = Path.Combine(_root, "archive");
+        var tenantFile = Path.Combine(_config, "tenants", "MUSTER", "tenant.json");
+        var json = await File.ReadAllTextAsync(tenantFile, TestContext.Current.CancellationToken);
+        const string Name = "\"invoiceFileName\": \"{InvoiceNo}_HR\"";
+        json.ShouldContain(Name);
+        await File.WriteAllTextAsync(tenantFile, json.Replace(Name, Name + ", \"xmlArchive\": \"" + Escaped(archive) + "\"", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+        var sample = Path.Combine(AppContext.BaseDirectory, "samples", "invoices", "standard-single-invoice.pdf");
+        (await CliApplication.RunAsync(
+            ["declaration", "export", sample, "--tenant", "MUSTER", "--date", "2026-03-10", "--packages", "3", "--config", _config],
+            new CliConsole(StringWriter.Null, _error, _ => null, new FixedTimeProvider(new DateTimeOffset(2026, 3, 9, 9, 0, 0, TimeSpan.Zero))),
+            CancellationToken.None)).ShouldBe(ExitCodes.Ok);
+        Directory.GetFiles(archive).Select(Path.GetFileName).ShouldBe(["900101-11012027_HR.xml"]);
+
+        (await Run("replay", archive, "--tenant", "MUSTER", "--pdf-folder", InvoiceFolder, "--output", NewFolder)).ShouldBe(ExitCodes.Ok);
+        _out.GetStringBuilder().Clear();
+
+        // Before, the copy counted only with its invoice file beside it: the archive folder looked empty and the run failed.
+        (await Run("compare", archive, NewFolder)).ShouldBe(ExitCodes.Ok);
+        _out.ToString().ShouldContain("Verglichen (Paare): 1");
+    }
+
+    [Fact]
+    public async Task AnArchiveCopyWithoutItsInvoiceFileIsReportedInsteadOfLeftOut()
+    {
+        var old = await PrepareOldFolder();
+        await File.WriteAllTextAsync(Path.Combine(OldFolder, "900999-01012027_HR.xml"), await File.ReadAllTextAsync(old, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
+
+        (await Run("replay", OldFolder, "--tenant", "MUSTER", "--output", NewFolder)).ShouldBe(ExitCodes.ValidationErrors);
+
+        // The copy is the second file of the same reference: it is replayed against the same invoice and counted, not ignored.
+        _out.ToString().ShouldContain("900999-01012027_HR.xml");
+        _out.ToString().ShouldContain("2 Paar(e) verglichen");
+    }
+
+    [Fact]
+    public async Task AnXmlFileThatIsNoDeclarationMakesTheFolderComparisonIncomplete()
+    {
+        await PrepareOldFolder();
+        CopyFolder(OldFolder, NewFolder);
+        await File.WriteAllTextAsync(Path.Combine(NewFolder, "notizen.xml"), "<notiz>kein Ausfuhrdatensatz</notiz>", TestContext.Current.CancellationToken);
+
+        (await Run("compare", OldFolder, NewFolder)).ShouldBe(ExitCodes.ValidationErrors);
+
+        _out.ToString().ShouldContain("notizen.xml");
+        _out.ToString().ShouldContain("Nicht lesbare Dateien: 1");
+    }
+
+    [Fact]
     public async Task ReplayOfAnEmptyFolderIsNotASuccess()
     {
         Directory.CreateDirectory(OldFolder);
 
         (await Run("replay", OldFolder, "--tenant", "MUSTER", "--output", NewFolder)).ShouldBe(ExitCodes.ValidationErrors);
 
-        _out.ToString().ShouldContain("keine Datei E_EXP_DAT_*.xml");
+        _out.ToString().ShouldContain("keine XML-Datei");
     }
 
     [Fact]
