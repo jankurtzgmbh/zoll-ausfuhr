@@ -66,12 +66,6 @@
   <data name="Documents_ListName" xml:space="preserve"><value>Dokumente</value></data>
   <data name="Documents_ColumnStatus" xml:space="preserve"><value>Status</value></data>
   <data name="Documents_ColumnDocument" xml:space="preserve"><value>Dokument</value></data>
-  <data name="Documents_Fold" xml:space="preserve"><value>«</value></data>
-  <data name="Documents_FoldName" xml:space="preserve"><value>Liste einklappen</value></data>
-  <data name="Documents_FoldToolTip" xml:space="preserve"><value>Liste einklappen, damit Rechnung und Daten mehr Platz haben</value></data>
-  <data name="Documents_Unfold" xml:space="preserve"><value>»</value></data>
-  <data name="Documents_UnfoldName" xml:space="preserve"><value>Liste ausklappen</value></data>
-  <data name="Documents_UnfoldToolTip" xml:space="preserve"><value>Liste der Dokumente wieder zeigen</value></data>
   <data name="Documents_Open" xml:space="preserve"><value>PDF öffnen …</value></data>
   <data name="Documents_OpenToolTip" xml:space="preserve"><value>Eine oder mehrere PDF-Rechnungen öffnen (Strg+O)</value></data>
   <data name="Documents_Remove" xml:space="preserve"><value>Entfernen</value></data>
@@ -223,4 +217,31 @@
   <data name="Details_Col_hsCode" xml:space="preserve"><value>Warennr.</value></data>
   <data name="Details_Col_origin" xml:space="preserve"><value>Ursprung</value></data>
   <data name="Details_Col_preferenceMark" xml:space="preserve"><value>Präf.</value></data>
+  <data name="Main_MenuName" xml:space="preserve"><value>Menü</value></data>
+  <data name="Main_ToolbarName" xml:space="preserve"><value>Werkzeugleiste</value></data>
+  <data name="Menu_File" xml:space="preserve"><value>&amp;Datei</value></data>
+  <data name="Menu_Open" xml:space="preserve"><value>Ö&amp;ffnen …</value></data>
+  <data name="Menu_OpenKeys" xml:space="preserve"><value>Strg+O</value></data>
+  <data name="Menu_Remove" xml:space="preserve"><value>&amp;Entfernen</value></data>
+  <data name="Menu_RemoveKeys" xml:space="preserve"><value>Entf</value></data>
+  <data name="Menu_SwitchTenant" xml:space="preserve"><value>&amp;Mandant wechseln …</value></data>
+  <data name="Menu_SwitchTenantKeys" xml:space="preserve"><value>Strg+M</value></data>
+  <data name="Menu_Exit" xml:space="preserve"><value>&amp;Beenden</value></data>
+  <data name="Menu_ExitKeys" xml:space="preserve"><value>Alt+F4</value></data>
+  <data name="Menu_View" xml:space="preserve"><value>&amp;Ansicht</value></data>
+  <data name="Menu_List" xml:space="preserve"><value>&amp;Dokumentliste</value></data>
+  <data name="Menu_ZoomIn" xml:space="preserve"><value>&amp;Vergrößern</value></data>
+  <data name="Menu_ZoomInKeys" xml:space="preserve"><value>Strg+Plus</value></data>
+  <data name="Menu_ZoomOut" xml:space="preserve"><value>Ver&amp;kleinern</value></data>
+  <data name="Menu_ZoomOutKeys" xml:space="preserve"><value>Strg+Minus</value></data>
+  <data name="Menu_FitWidth" xml:space="preserve"><value>&amp;Seitenbreite</value></data>
+  <data name="Menu_FitWidthKeys" xml:space="preserve"><value>Strg+0</value></data>
+  <data name="Documents_ListToggle" xml:space="preserve"><value>Dokumentliste</value></data>
+  <data name="Documents_ListToggleToolTip" xml:space="preserve"><value>Dokumentliste ein- oder ausblenden, damit Rechnung und Daten mehr Platz haben</value></data>
+  <data name="Documents_Group" xml:space="preserve"><value>Dokumente</value></data>
+  <data name="Documents_GroupCount" xml:space="preserve"><value>Dokumente ({0})</value></data>
+  <data name="Pdf_Group" xml:space="preserve"><value>Rechnung (PDF)</value></data>
+  <data name="Details_HeaderGroup" xml:space="preserve"><value>Kopfdaten – {0}</value></data>
+  <data name="Details_ItemsGroup" xml:space="preserve"><value>Positionen</value></data>
+  <data name="Details_FindingsGroup" xml:space="preserve"><value>Prüfung</value></data>
 </root>

@@ -10,7 +10,7 @@ The user interface is German. These guidelines describe layout, behaviour and wo
 
 ## 2. Look
 
-- One fixed, neutral colour scheme for all tenants: system font Segoe UI 9 pt, light grey/white surfaces, dark grey text, one neutral blue for primary actions and focus. No tenant colours, no tenant fonts.
+- The look of a normal Windows program („like SAP or the other programs of the company“): menu bar, toolbar, frames with a title (group boxes), labels beside fields, tables with grid lines and the column heads of Windows, standard Windows buttons, status bar. One fixed colour scheme for all tenants: system font Segoe UI 9 pt, the grey of Windows controls for the window, white lists and fields, read-only fields slightly grey, black text, one neutral blue for marks, selection and focus. No flat „web“ look, no coloured buttons, no tenant colours, no tenant fonts.
 - Status colours with icon **and** text (never colour alone). Status words as in the previous tool: „bereit“ (no findings), „prüfen“ (warnings), „Daten fehlen“ (errors), „erzeugt“ (declaration created). The command line uses the same words.
 - The only tenant-specific visual element is the **logo** (see 2.1).
 
@@ -18,7 +18,7 @@ The user interface is German. These guidelines describe layout, behaviour and wo
 
 - Formats: PNG (transparent background recommended) or JPEG. Max. 1 MB, max. 2000 × 2000 px; larger or invalid files are rejected with a German message.
 - The logo is always shown in a fixed **logo box** and scaled to fit while keeping its aspect ratio (*contain*, never stretched or cropped), with high-quality downscaling for the current DPI.
-- Logo box in the header: 48 px high (logical pixels, scaled with DPI), max. 200 px wide; logo vertically centred, left-aligned. Wide logos are limited by the width, square and portrait logos (1:1, 2:3 …) by the height, so a portrait logo appears narrow but complete.
+- Logo box in the toolbar of the main window: 24 px high (logical pixels, scaled with DPI), max. 200 px wide, right beside the tenant name; in other headers 48 px high; logo vertically centred, left-aligned. Wide logos are limited by the width, square and portrait logos (1:1, 2:3 …) by the height, so a portrait logo appears narrow but complete.
 - Tenant selection: square tile 96 × 96 px, logo centred (*contain*).
 - The tenant display name is **always shown as text** next to the logo, so the tenant is identifiable without a logo or with a hard-to-read one. Without a logo the box is not shown.
 - Settings show a live preview of the logo in all boxes (header, tenant selection) on light background.
@@ -29,7 +29,7 @@ The user interface is German. These guidelines describe layout, behaviour and wo
 | Screen | Purpose |
 |--------|---------|
 | Tenant selection | Tiles with logo and name (arrow keys, Enter, click); the tenant used last has the focus; skipped when started with `--tenant`; a tenant that cannot be read stays visible with the reason |
-| Main window | Three columns side by side, focused on editing: left a narrow document list (symbol, status word, document; can be folded away with «), in the middle the invoice as PDF with the places of the values marked, right the data of the invoice without tabs: header as a form with two values per row, the items below with their sums, the findings at the bottom. The splitter between PDF and data can be moved. Must work at 1536 logical pixels (14" laptop at 200 %). Header: tenant logo + name, goods location, presentation date |
+| Main window | Menu („Datei“, „Ansicht“) and toolbar with the commands; the tenant (small logo, name, code) on the right of the toolbar. Below three framed columns side by side, focused on editing: left a narrow document list (symbol, status word, document; can be hidden with „Dokumentliste“), in the middle the invoice as PDF with the places of the values marked, right the data of the invoice without tabs: „Kopfdaten“ as labels with read-only fields, two per row, „Positionen“ below with their sums, „Prüfung“ at the bottom. The splitter between PDF and data can be moved. Must work at 1536 logical pixels (14" laptop at 200 %). Later in the toolbar: goods location, presentation date |
 | Missing data dialog | One issue at a time, pick lists, "In Einstellungen merken", next/previous |
 | Export dialog | Presentation date (proposed, with hint "Vorschlag: nächster Werktag, Anmeldung bis 11:30 Uhr"), time window, packages, repacked, load carriers, summary, export button |
 | Settings | Tabs: Mandant, Warenorte, Länder, Präferenz, Texte, Rechnungslayouts, Allgemein (admin only) |
@@ -65,7 +65,7 @@ These rules carry the principles of the UI skills `baseline-ui`, `fixing-accessi
 
 | Rule (source) | In WinForms |
 |---|---|
-| One accent per view (baseline-ui) | The neutral blue only for the one primary action of a window („Exportieren …“, „Export freigeben“), via `Theme.StylePrimary`; everything else stays grey (`Theme.StyleSecondary`) |
+| One accent per view (baseline-ui) | All buttons are standard Windows buttons; the one primary action of a window („Exportieren …“, „Export freigeben“) is its default button (`AcceptButton`, blue frame of Windows). The neutral blue is otherwise only for marks, selection and focus |
 | No gradients, glow or animation without a reason (baseline-ui) | Flat surfaces, no animation; progress only as a bar |
 | Errors next to where they happen (baseline-ui) | Finding symbol at the field with a tooltip; the list „Prüfung“ in addition |
 | Own dialog to confirm what cannot be undone (baseline-ui) | `TaskDialog` with German, named buttons („Export freigeben“, „Entfernen“); never `MessageBox` with „Yes/No“ |

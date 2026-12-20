@@ -28,14 +28,15 @@ public sealed class DetailsPanelTests
             Pump();
 
             var panel = form.DataPanel!;
-            panel.HeaderGrid.Rows.Cast<DataGridViewRow>().Select(GridRow).ShouldBe([" | Rechnungsnummer | R1 | ✖ | Position 2: Warennummer | nicht gelesen"]);
+            panel.HeaderFields.Select(box => box.AccessibleName).ShouldBe(["Rechnungsnummer: R1", "Position 2: Warennummer: ✖ nicht gelesen"]);
+            panel.HeaderFields.All(box => box.ReadOnly).ShouldBeTrue();
             panel.ItemGrid.Rows.Count.ShouldBe(2);
             panel.ItemGrid.Rows[1].Cells[0].Value.ShouldBe("✖ nicht gelesen");
             panel.FindingList.Items.Cast<ListViewItem>().Select(Row).ShouldBe(
                 ["✖ | Fehler | Position 2: Warennummer | Warennummer fehlt.", "ℹ | Hinweis | Positionen | Vereinfachtes Verfahren."]);
             Find<Label>(form, "detailsFindingsSummary").Text.ShouldBe("2 Befunde");
-            Find<Label>(form, "detailsItemsHeading").Text.ShouldBe("Positionen (2)");
-            Find<Label>(form, "detailsTitle").Text.ShouldBe("Rechnung R1");
+            Find<GroupBox>(form, "detailsItemsGroup").Text.ShouldBe("Positionen (2)");
+            Find<GroupBox>(form, "detailsHeaderGroup").Text.ShouldBe("Kopfdaten – Rechnung R1");
         });
     }
 
@@ -84,7 +85,8 @@ public sealed class DetailsPanelTests
                 return true;
             };
 
-            panel.HeaderGrid.CurrentCell = panel.HeaderGrid.Rows[0].Cells[1];
+            panel.HeaderFields[0].Focus();
+            panel.HeaderFields[0].Select();
             Pump();
 
             asked.ShouldBe([("invoices[0].number", false)]);
@@ -103,7 +105,8 @@ public sealed class DetailsPanelTests
             form.DataPanel!.SelectFromPdf("invoices[0].number");
             Pump();
 
-            form.DataPanel.HeaderGrid.CurrentCell!.Value.ShouldBe("R1");
+            form.DataPanel.HeaderFields[0].BackColor.ShouldBe(Theme.SelectionFill);
+            form.DataPanel.HeaderFields[1].BackColor.ShouldBe(Theme.ReadOnlyField);
         });
     }
 
@@ -131,21 +134,23 @@ public sealed class DetailsPanelTests
             form.OpenFiles([@"C:\in\a.pdf"]);
             Pump();
             var split = Find<SplitContainer>(form, "contentSplit");
-            var open = split.SplitterDistance;
+            var toggle = (ToolStripButton)ControlTree.FindItem(form, "toggleList")!;
+            toggle.Checked.ShouldBeTrue();
 
-            Find<Button>(form, "foldList").PerformClick();
+            toggle.PerformClick();
             Pump();
 
             form.ListFolded.ShouldBeTrue();
-            Find<Control>(form, "documentArea").Visible.ShouldBeFalse();
-            Find<Button>(form, "unfoldList").Visible.ShouldBeTrue();
-            split.SplitterDistance.ShouldBeLessThan(open);
+            split.Panel1Collapsed.ShouldBeTrue();
+            toggle.Checked.ShouldBeFalse();
+            ((ToolStripMenuItem)ControlTree.FindItem(form, "menuList")!).Checked.ShouldBeFalse();
 
-            Find<Button>(form, "unfoldList").PerformClick();
+            ControlTree.FindItem(form, "menuList")!.PerformClick();
             Pump();
 
             form.ListFolded.ShouldBeFalse();
-            Find<Control>(form, "documentArea").Visible.ShouldBeTrue();
+            split.Panel1Collapsed.ShouldBeFalse();
+            toggle.Checked.ShouldBeTrue();
         });
     }
 
@@ -177,8 +182,6 @@ public sealed class DetailsPanelTests
             ControlTree.All(form).Where(c => string.IsNullOrWhiteSpace(c.AccessibleName)).Select(c => c.Name).ShouldBeEmpty();
         });
     }
-
-    private static string GridRow(DataGridViewRow row) => string.Join(" | ", row.Cells.Cast<DataGridViewCell>().Select(cell => cell.Value as string ?? string.Empty));
 
     private static string Row(ListViewItem item) => string.Join(" | ", item.SubItems.Cast<ListViewItem.ListViewSubItem>().Select(sub => sub.Text));
 

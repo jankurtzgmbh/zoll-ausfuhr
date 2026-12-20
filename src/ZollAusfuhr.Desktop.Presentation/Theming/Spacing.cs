@@ -24,6 +24,9 @@ public static class Spacing
     /// <summary>Height of the tenant logo box in the header (<c>docs/ui-guidelines.md</c> 2.1).</summary>
     public const int HeaderLogoHeight = 6 * Unit;
 
+    /// <summary>The height of the logo box in the toolbar of the main window.</summary>
+    public const int ToolbarLogoHeight = 3 * Unit;
+
     /// <summary>Maximum width of the tenant logo box in the header (<c>docs/ui-guidelines.md</c> 2.1).</summary>
     public const int HeaderLogoMaxWidth = 25 * Unit;
 

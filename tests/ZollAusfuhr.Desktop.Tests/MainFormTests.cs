@@ -79,11 +79,12 @@ public sealed class MainFormTests
             Find(form, "headerSubtitle").Text.ShouldBe("MUSTER");
             var logo = (LogoBox)Find(form, "headerLogo");
             logo.IsDecoded.ShouldBeTrue();
-            // 8:1 is wide: limited by the width of 200 logical pixels, not by the height of 48.
-            logo.GetPreferredSize(Size.Empty).Width.ShouldBe(form.LogicalToDeviceUnits(200));
+            // In the toolbar the box is 24 logical pixels high; 8:1 is wide but still limited by that height, not by the width of 200.
+            logo.GetPreferredSize(Size.Empty).Height.ShouldBe(form.LogicalToDeviceUnits(24));
+            logo.GetPreferredSize(Size.Empty).Width.ShouldBeLessThanOrEqualTo(form.LogicalToDeviceUnits(200));
             logo.Width.ShouldBeGreaterThan(0);
             logo.Visible.ShouldBeTrue();
-            Find(form, "switchTenant").Text.ShouldBe("Mandant wechseln …");
+            ControlTree.FindItem(form, "switchTenant")!.Text.ShouldBe("Mandant wechseln …");
             AllControls(form).Where(c => string.IsNullOrWhiteSpace(c.AccessibleName)).ShouldBeEmpty();
         });
     }
@@ -119,7 +120,8 @@ public sealed class MainFormTests
         {
             using var form = new MainForm(MainWindowPresenter.Initial(Found, "0.3.0"));
 
-            AllControls(form).Any(c => c.Name == "switchTenant").ShouldBeFalse();
+            ControlTree.FindItem(form, "switchTenant").ShouldBeNull();
+            ControlTree.FindItem(form, "menuSwitchTenant").ShouldBeNull();
         });
     }
 
@@ -133,13 +135,14 @@ public sealed class MainFormTests
             var requests = 0;
             form.SwitchTenantRequested += (_, _) => requests++;
 
-            ((Button)Find(form, "switchTenant")).PerformClick();
+            ControlTree.FindItem(form, "switchTenant")!.PerformClick();
+            ControlTree.FindItem(form, "menuSwitchTenant")!.PerformClick();
             var message = default(Message);
             var handled = (bool)typeof(MainForm).GetMethod("ProcessCmdKey", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
                 .Invoke(form, [message, Keys.Control | Keys.M])!;
 
             handled.ShouldBeTrue();
-            requests.ShouldBe(2);
+            requests.ShouldBe(3);
         });
     }
 

@@ -1,8 +1,8 @@
 namespace ZollAusfuhr.Desktop.Presentation.Theming;
 
 /// <summary>
-/// The one colour scheme of the desktop application (<c>docs/ui-guidelines.md</c> section 2): white and light grey
-/// surfaces, dark grey text, one neutral blue for the primary action and the focus. The same for every tenant.
+/// The one colour scheme of the desktop application (<c>docs/ui-guidelines.md</c> section 2): the look of a normal Windows program, grey
+/// window surfaces with white lists and fields, black text, one neutral blue for marks, selection and focus. The same for every tenant.
 /// The desktop maps these values to drawing colours in its <c>Theme</c>; nothing else defines colours.
 /// </summary>
 public static class Palette
@@ -10,14 +10,17 @@ public static class Palette
     /// <summary>Background of windows, lists and input fields.</summary>
     public static readonly Rgb Window = Rgb.FromHex("#FFFFFF");
 
-    /// <summary>Background of the header, the side areas and the status bar.</summary>
-    public static readonly Rgb Surface = Rgb.FromHex("#F3F3F3");
+    /// <summary>Background of the window itself, its frames, toolbar and status bar: the grey of Windows controls.</summary>
+    public static readonly Rgb Surface = Rgb.FromHex("#F0F0F0");
+
+    /// <summary>Background of a field that can be read but not changed, a little lighter than the window, so that it still reads as a field.</summary>
+    public static readonly Rgb ReadOnlyField = Rgb.FromHex("#F7F7F7");
 
     /// <summary>Lines between areas and around fields. Decoration only, never the only sign of anything.</summary>
-    public static readonly Rgb Border = Rgb.FromHex("#D1D1D1");
+    public static readonly Rgb Border = Rgb.FromHex("#C8C8C8");
 
     /// <summary>Normal text.</summary>
-    public static readonly Rgb Text = Rgb.FromHex("#1F1F1F");
+    public static readonly Rgb Text = Rgb.FromHex("#000000");
 
     /// <summary>Secondary text: hints, captions, the status bar.</summary>
     public static readonly Rgb TextMuted = Rgb.FromHex("#5C5C5C");
@@ -65,7 +68,7 @@ public static class Palette
         // Black printed text on a white page below the marks of the PDF view.
         pairs.Add(new("Printed text below a mark", Rgb.FromHex("#000000"), Blend(Accent, Window, MarkFillAlpha)));
         pairs.Add(new("Printed text below the selected mark", Rgb.FromHex("#000000"), Blend(Accent, Window, MarkSelectedFillAlpha)));
-        foreach (var (name, background) in new[] { ("window", Window), ("surface", Surface) })
+        foreach (var (name, background) in new[] { ("window", Window), ("surface", Surface), ("read-only field", ReadOnlyField) })
         {
             pairs.Add(new($"Text on {name}", Text, background));
             pairs.Add(new($"Muted text on {name}", TextMuted, background));

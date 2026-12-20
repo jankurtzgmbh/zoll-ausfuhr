@@ -30,12 +30,13 @@ internal sealed class MainForm : Form
     private double? pdfShare;
     private bool placingInvoiceSplitter;
     private bool listFolded;
-    private TableLayoutPanel documentsArea = null!;
-    private Button unfoldButton = null!;
+    private GroupBox documentsArea = null!;
+    private ToolStripButton? removeButton;
+    private ToolStripMenuItem? removeMenu;
+    private ToolStripButton? listButton;
+    private ToolStripMenuItem? listMenu;
     private ListView list = null!;
     private Control emptyState = null!;
-    private Control toolbar = null!;
-    private Button removeButton = null!;
     private Label statusSymbol = null!;
     private SingleLineLabel statusText = null!;
     private ProgressBar progress = null!;
@@ -65,7 +66,7 @@ internal sealed class MainForm : Form
         Text = state.WindowTitle;
         AccessibleName = state.WindowTitle;
         Font = Theme.Body;
-        BackColor = Theme.Window;
+        BackColor = Theme.Surface;
         ForeColor = Theme.Text;
         MinimumSize = MinimumLogicalSize;
         Size = MinimumSize;
@@ -78,21 +79,27 @@ internal sealed class MainForm : Form
             AccessibleName = state.WindowTitle,
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 5,
+            RowCount = 6,
             Margin = Padding.Empty,
             Padding = Padding.Empty,
         };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 1f));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 1f));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        root.Controls.Add(BuildHeader(state), 0, 0);
-        root.Controls.Add(Separator("headerLine"), 0, 1);
-        root.Controls.Add(BuildContent(state), 0, 2);
-        root.Controls.Add(Separator("statusLine"), 0, 3);
-        root.Controls.Add(BuildStatusBar(state), 0, 4);
+
+        // Like a normal Windows program: menu, toolbar (with the tenant on its right), the work area, the status bar.
+        var menu = BuildMenu();
+        MainMenuStrip = menu;
+        root.Controls.Add(menu, 0, 0);
+        root.Controls.Add(BuildHeader(state), 0, 1);
+        root.Controls.Add(Separator("headerLine"), 0, 2);
+        root.Controls.Add(BuildContent(state), 0, 3);
+        root.Controls.Add(Separator("statusLine"), 0, 4);
+        root.Controls.Add(BuildStatusBar(state), 0, 5);
         Controls.Add(root);
         if (documents is not null)
         {
@@ -130,24 +137,28 @@ internal sealed class MainForm : Form
     /// <summary>Gets the data panel right of the PDF view, or <see langword="null"/> without a tenant.</summary>
     internal DetailsPanel? DataPanel => details;
 
-    /// <summary>Gets whether the document list is folded away to a narrow strip.</summary>
+    /// <summary>Gets whether the document list is hidden („Ansicht“ › „Dokumentliste“ or the toolbar).</summary>
     internal bool ListFolded => listFolded;
 
-    /// <summary>Folds the document list away to a narrow strip with a button to bring it back, or brings it back.</summary>
-    /// <param name="folded"><see langword="true"/> to fold it away.</param>
+    /// <summary>Hides the document list, so that invoice and data get the whole width, or shows it again.</summary>
+    /// <param name="folded"><see langword="true"/> to hide it.</param>
     internal void FoldList(bool folded)
     {
+        listButton?.Checked = !folded;
+        listMenu?.Checked = !folded;
         if (listFolded == folded)
         {
             return;
         }
 
         listFolded = folded;
-        documentsArea.Visible = !folded;
-        unfoldButton.Visible = folded;
+        split.Panel1Collapsed = folded;
         PlaceSplitter();
         PlaceInvoiceSplitter();
-        (folded ? unfoldButton : (Control)list).Focus();
+        if (!folded && list.Visible)
+        {
+            list.Focus();
+        }
     }
 
     /// <summary>Adds PDFs (the command line, „Senden an“) and starts checking them. If nothing is selected, the first new one is shown.</summary>
@@ -220,6 +231,88 @@ internal sealed class MainForm : Form
         base.Dispose(disposing);
     }
 
+    // The menu offers every command of the window with its shortcut; the shortcuts themselves are handled in ProcessCmdKey and by the controls,
+    // the menu only shows them, so that a key never runs a command twice.
+    private MenuStrip BuildMenu()
+    {
+        var menu = new MenuStrip
+        {
+            Name = "mainMenu",
+            AccessibleName = DesktopText.Get("Main_MenuName"),
+            RenderMode = ToolStripRenderMode.System,
+            BackColor = Theme.Surface,
+            Dock = DockStyle.Fill,
+            Margin = Padding.Empty,
+        };
+        var file = new ToolStripMenuItem(DesktopText.Get("Menu_File")) { Name = "menuFile" };
+        if (documents is not null)
+        {
+            file.DropDownItems.Add(MenuItem("menuOpen", "Menu_Open", "Menu_OpenKeys", ChooseFiles));
+            removeMenu = MenuItem("menuRemove", "Menu_Remove", "Menu_RemoveKeys", RemoveSelected);
+            removeMenu.Enabled = false;
+            file.DropDownItems.Add(removeMenu);
+            file.DropDownItems.Add(new ToolStripSeparator());
+        }
+
+        if (canSwitchTenant)
+        {
+            file.DropDownItems.Add(MenuItem("menuSwitchTenant", "Menu_SwitchTenant", "Menu_SwitchTenantKeys", () => SwitchTenantRequested?.Invoke(this, EventArgs.Empty)));
+            file.DropDownItems.Add(new ToolStripSeparator());
+        }
+
+        file.DropDownItems.Add(MenuItem("menuExit", "Menu_Exit", "Menu_ExitKeys", Close));
+        menu.Items.Add(file);
+        if (documents is not null && renderer is not null)
+        {
+            var view = new ToolStripMenuItem(DesktopText.Get("Menu_View")) { Name = "menuView" };
+            listMenu = MenuItem("menuList", "Menu_List", string.Empty, () => FoldList(!listFolded));
+            listMenu.Checked = true;
+            listMenu.Enabled = false;
+            view.DropDownItems.Add(listMenu);
+            view.DropDownItems.Add(new ToolStripSeparator());
+            view.DropDownItems.Add(MenuItem("menuZoomIn", "Menu_ZoomIn", "Menu_ZoomInKeys", () => Zoom(presenter => presenter.ZoomIn())));
+            view.DropDownItems.Add(MenuItem("menuZoomOut", "Menu_ZoomOut", "Menu_ZoomOutKeys", () => Zoom(presenter => presenter.ZoomOut())));
+            view.DropDownItems.Add(MenuItem("menuFitWidth", "Menu_FitWidth", "Menu_FitWidthKeys", () => Zoom(presenter => presenter.FitWidth())));
+            menu.Items.Add(view);
+        }
+
+        return menu;
+    }
+
+    private void Zoom(Action<Presentation.PdfView.PdfViewPresenter> zoom)
+    {
+        if (viewer is { } pdf && pdf.Presenter.State.HasDocument)
+        {
+            zoom(pdf.Presenter);
+        }
+    }
+
+    private static ToolStripMenuItem MenuItem(string name, string textKey, string keysKey, Action action)
+    {
+        var item = new ToolStripMenuItem(DesktopText.Get(textKey))
+        {
+            Name = name,
+            ShortcutKeyDisplayString = keysKey.Length > 0 ? DesktopText.Get(keysKey) : null,
+        };
+        item.Click += (_, _) => action();
+        return item;
+    }
+
+    private static ToolStripButton ToolButton(string name, string textKey, string toolTipKey, Action action)
+    {
+        var button = new ToolStripButton(DesktopText.Get(textKey))
+        {
+            Name = name,
+            AccessibleName = DesktopText.Get(textKey),
+            ToolTipText = DesktopText.Get(toolTipKey),
+            DisplayStyle = ToolStripItemDisplayStyle.Text,
+            Padding = new Padding(Spacing.Half, 0, Spacing.Half, 0),
+        };
+        button.Click += (_, _) => action();
+        return button;
+    }
+
+    // The toolbar row: the commands on the left, the tenant (small logo, name and code) on the right.
     private TableLayoutPanel BuildHeader(MainWindowState state)
     {
         var header = new TableLayoutPanel
@@ -230,31 +323,77 @@ internal sealed class MainForm : Form
             Dock = DockStyle.Fill,
             AutoSize = true,
             BackColor = Theme.Surface,
-            ColumnCount = 3,
+            ColumnCount = 4,
             RowCount = 1,
             Margin = Padding.Empty,
-            Padding = new Padding(Spacing.Medium, Spacing.Small, Spacing.Medium, Spacing.Small),
+            Padding = new Padding(Spacing.Half, Spacing.Half, Spacing.Small, Spacing.Half),
         };
         header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
-        // The logo box is 48 px high and at most 200 px wide; without a logo the box is not shown (ui-guidelines 2.1).
+        var tools = new ToolStrip
+        {
+            Name = "mainToolbar",
+            AccessibleName = DesktopText.Get("Main_ToolbarName"),
+            GripStyle = ToolStripGripStyle.Hidden,
+            RenderMode = ToolStripRenderMode.System,
+            BackColor = Theme.Surface,
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty,
+        };
+        if (documents is not null)
+        {
+            tools.Items.Add(ToolButton("openFiles", "Documents_Open", "Documents_OpenToolTip", ChooseFiles));
+            removeButton = ToolButton("removeDocuments", "Documents_Remove", "Documents_RemoveToolTip", RemoveSelected);
+            removeButton.Enabled = false;
+            tools.Items.Add(removeButton);
+            if (renderer is not null)
+            {
+                tools.Items.Add(new ToolStripSeparator());
+                listButton = ToolButton("toggleList", "Documents_ListToggle", "Documents_ListToggleToolTip", () => FoldList(!listFolded));
+                listButton.Checked = true;
+                listButton.Enabled = false;
+                tools.Items.Add(listButton);
+            }
+        }
+
+        if (state.Tenant is not null)
+        {
+            tools.Items.Add(new ToolStripSeparator());
+            var switchButton = new ToolStripButton(state.SwitchTenantText)
+            {
+                Name = "switchTenant",
+                AccessibleName = state.SwitchTenantText,
+                ToolTipText = state.SwitchTenantToolTip,
+                DisplayStyle = ToolStripItemDisplayStyle.Text,
+                Padding = new Padding(Spacing.Half, 0, Spacing.Half, 0),
+            };
+            switchButton.Click += (_, _) => SwitchTenantRequested?.Invoke(this, EventArgs.Empty);
+            tools.Items.Add(switchButton);
+        }
+
+        header.Controls.Add(tools, 0, 0);
+
+        // The logo box is small in the toolbar; without a logo it is not shown (ui-guidelines 2.1).
         // A file that passed the header check but cannot be decoded is reported like a rejected one.
         var subtitle = state.TenantSubtitle;
         var subtitleIsProblem = state.TenantSubtitleIsProblem;
         if (state.Tenant?.Logo is { } logo)
         {
-            var box = new LogoBox(logo, DesktopText.Format("Tenant_LogoAccessible", state.Tenant.DisplayName))
+            var box = new LogoBox(logo, DesktopText.Format("Tenant_LogoAccessible", state.Tenant.DisplayName), Spacing.ToolbarLogoHeight)
             {
                 Name = "headerLogo",
-                BackColor = Theme.Surface,
-                Anchor = AnchorStyles.Left,
-                Margin = new Padding(0, 0, Spacing.Medium, 0),
+                BackColor = Theme.Window,
+                Anchor = AnchorStyles.Right,
+                Margin = new Padding(Spacing.Medium, 0, Spacing.Small, 0),
             };
             if (box.IsDecoded)
             {
-                header.Controls.Add(box, 0, 0);
+                header.Controls.Add(box, 2, 0);
             }
             else
             {
@@ -266,70 +405,41 @@ internal sealed class MainForm : Form
             }
         }
 
-        var names = new TableLayoutPanel
+        var names = new FlowLayoutPanel
         {
             Name = "headerNames",
             AccessibleName = state.HeaderTitle,
             AccessibleRole = AccessibleRole.Grouping,
             AutoSize = true,
-            ColumnCount = 1,
-            RowCount = 2,
-            Anchor = AnchorStyles.Left,
+            WrapContents = false,
+            FlowDirection = FlowDirection.LeftToRight,
+            Anchor = AnchorStyles.Right,
             Margin = Padding.Empty,
-            MinimumSize = new Size(0, Spacing.HeaderLogoHeight),
         };
-        names.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        names.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        names.Controls.Add(
-            new Label
-            {
-                Name = "headerTitle",
-                Text = state.HeaderTitle,
-                AccessibleName = state.HeaderTitle,
-                Font = Theme.HeaderTitle,
-                ForeColor = Theme.Text,
-                AutoSize = true,
-                Anchor = AnchorStyles.Left,
-                TextAlign = ContentAlignment.MiddleLeft,
-                Margin = Padding.Empty,
-            },
-            0,
-            0);
+        names.Controls.Add(new Label
+        {
+            Name = "headerTitle",
+            Text = state.HeaderTitle,
+            AccessibleName = state.HeaderTitle,
+            Font = Theme.BodyStrong,
+            ForeColor = Theme.Text,
+            AutoSize = true,
+            Margin = Padding.Empty,
+        });
         if (subtitle.Length > 0)
         {
-            names.Controls.Add(
-                new Label
-                {
-                    Name = "headerSubtitle",
-                    Text = subtitle,
-                    AccessibleName = subtitle,
-                    ForeColor = subtitleIsProblem ? Theme.Text : Theme.TextMuted,
-                    AutoSize = true,
-                    Anchor = AnchorStyles.Left,
-                    Margin = Padding.Empty,
-                },
-                0,
-                1);
-        }
-
-        header.Controls.Add(names, 1, 0);
-
-        if (state.Tenant is not null)
-        {
-            var switchButton = new Button
+            names.Controls.Add(new Label
             {
-                Name = "switchTenant",
-                Text = state.SwitchTenantText,
-                AccessibleName = state.SwitchTenantText,
-                Anchor = AnchorStyles.Right,
-                Margin = new Padding(Spacing.Medium, 0, 0, 0),
-            };
-            Theme.StyleSecondary(switchButton);
-            switchButton.Click += (_, _) => SwitchTenantRequested?.Invoke(this, EventArgs.Empty);
-            toolTip.SetToolTip(switchButton, state.SwitchTenantToolTip);
-            header.Controls.Add(switchButton, 2, 0);
+                Name = "headerSubtitle",
+                Text = subtitle,
+                AccessibleName = subtitle,
+                ForeColor = subtitleIsProblem ? Theme.Text : Theme.TextMuted,
+                AutoSize = true,
+                Margin = new Padding(Spacing.Small, 0, 0, 0),
+            });
         }
 
+        header.Controls.Add(names, 3, 0);
         return header;
     }
 
@@ -349,30 +459,16 @@ internal sealed class MainForm : Form
         content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         content.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 
-        // Left the list with its toolbar, right the invoice. Without documents only the empty state is shown, over the whole width.
-        documentsArea = new TableLayoutPanel
-        {
-            Name = "documentArea",
-            AccessibleName = DesktopText.Get("Documents_ListName"),
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            Margin = Padding.Empty,
-            Padding = Padding.Empty,
-        };
-        documentsArea.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        documentsArea.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        documentsArea.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+        // Left the list in a frame, right the invoice. Without documents only the empty state is shown, over the whole width.
+        documentsArea = Frame("documentArea", DesktopText.Get("Documents_Group"), DesktopText.Get("Documents_ListName"));
 
         // List and empty state share one panel instead of one table cell; only one of them is visible.
-        toolbar = BuildToolbar();
         list = BuildList();
         var stage = new Panel { Name = "documentStage", AccessibleName = DesktopText.Get("Documents_ListName"), Dock = DockStyle.Fill, Margin = Padding.Empty };
         emptyState = BuildEmptyHolder(state);
         stage.Controls.Add(list);
         stage.Controls.Add(emptyState);
-        documentsArea.Controls.Add(toolbar, 0, 0);
-        documentsArea.Controls.Add(stage, 0, 1);
+        documentsArea.Controls.Add(stage);
 
         split = new SplitContainer
         {
@@ -385,20 +481,7 @@ internal sealed class MainForm : Form
         };
         split.Panel1.AccessibleName = DesktopText.Get("Documents_ListName");
         split.Panel2.AccessibleName = DesktopText.Get("Pdf_ViewName");
-        unfoldButton = new Button
-        {
-            Name = "unfoldList",
-            Text = DesktopText.Get("Documents_Unfold"),
-            AccessibleName = DesktopText.Get("Documents_UnfoldName"),
-            Dock = DockStyle.Top,
-            Visible = false,
-            Margin = Padding.Empty,
-        };
-        Theme.StyleSecondary(unfoldButton);
-        unfoldButton.Click += (_, _) => FoldList(false);
-        toolTip.SetToolTip(unfoldButton, DesktopText.Get("Documents_UnfoldToolTip"));
         split.Panel1.Controls.Add(documentsArea);
-        split.Panel1.Controls.Add(unfoldButton);
         if (renderer is not null)
         {
             viewer = new PdfViewer(renderer) { Dock = DockStyle.Fill };
@@ -428,7 +511,9 @@ internal sealed class MainForm : Form
         invoiceSplit.Panel1.AccessibleName = DesktopText.Get("Pdf_ViewName");
         invoiceSplit.Panel2.AccessibleName = DesktopText.Get("Details_PanelName");
         invoiceSplit.Panel2.Padding = new Padding(Spacing.Small, 0, 0, 0);
-        invoiceSplit.Panel1.Controls.Add(pdf);
+        var pdfFrame = Frame("pdfGroup", DesktopText.Get("Pdf_Group"), DesktopText.Get("Pdf_ViewName"));
+        pdfFrame.Controls.Add(pdf);
+        invoiceSplit.Panel1.Controls.Add(pdfFrame);
         invoiceSplit.Panel2.Controls.Add(data);
         invoiceSplit.SizeChanged += (_, _) => PlaceInvoiceSplitter();
         invoiceSplit.HandleCreated += (_, _) => PlaceInvoiceSplitter();
@@ -495,85 +580,43 @@ internal sealed class MainForm : Form
         return false;
     }
 
-    // The list keeps its narrow width when the window grows; the invoice gets the rest. Folded away, only the button to bring it back is left.
+    // The list keeps its narrow width when the window grows; the invoice gets the rest. Hidden, the split shows only the invoice.
     // Widths in logical pixels, scaled with the DPI.
     private void PlaceSplitter()
     {
         // SplitContainer throws if the minimum sizes do not fit its width; on a screen smaller than the window they are left out.
         var splitter = LogicalToDeviceUnits(Spacing.Half);
-        var folded = LogicalToDeviceUnits(FoldedListWidth);
-        var listMinimum = listFolded ? folded : LogicalToDeviceUnits(ListMinimumWidth);
+        var listMinimum = LogicalToDeviceUnits(ListMinimumWidth);
         var viewerMinimum = LogicalToDeviceUnits(PdfMinimumWidth + DataMinimumWidth + Spacing.Small + Spacing.Half);
         split.SplitterWidth = splitter;
-        split.IsSplitterFixed = listFolded;
-        if (split.Width < listMinimum + viewerMinimum + splitter)
+        if (listFolded || split.Width < listMinimum + viewerMinimum + splitter)
         {
             return;
         }
 
         split.Panel1MinSize = listMinimum;
         split.Panel2MinSize = viewerMinimum;
-        split.SplitterDistance = listFolded ? folded : Math.Min(LogicalToDeviceUnits(ListWidth), split.Width - viewerMinimum - splitter);
+        split.SplitterDistance = Math.Min(LogicalToDeviceUnits(ListWidth), split.Width - viewerMinimum - splitter);
     }
+
+    // A frame with a title around a part of the window, like the group boxes of other Windows programs.
+    private static GroupBox Frame(string name, string title, string accessibleName) => new()
+    {
+        Name = name,
+        Text = title,
+        AccessibleName = accessibleName,
+        Dock = DockStyle.Fill,
+        BackColor = Theme.Surface,
+        ForeColor = Theme.Text,
+        Margin = Padding.Empty,
+        Padding = new Padding(Spacing.Small, Spacing.Half, Spacing.Small, Spacing.Small),
+    };
 
     private const double PdfShare = 0.44;
     private const int DataMinimumWidth = 68 * Spacing.Unit;
     private const int PdfMinimumWidth = 40 * Spacing.Unit;
     private const int ListWidth = 33 * Spacing.Unit;
     private const int ListMinimumWidth = 24 * Spacing.Unit;
-    private const int FoldedListWidth = 5 * Spacing.Unit;
-
-    private FlowLayoutPanel BuildToolbar()
-    {
-        var bar = new FlowLayoutPanel
-        {
-            Name = "documentToolbar",
-            AccessibleName = DesktopText.Get("Documents_ToolbarName"),
-            AccessibleRole = AccessibleRole.ToolBar,
-            AutoSize = true,
-            Dock = DockStyle.Fill,
-            Margin = new Padding(0, 0, 0, Spacing.Small),
-            Visible = false,
-        };
-        var open = new Button
-        {
-            Name = "openFiles",
-            Text = DesktopText.Get("Documents_Open"),
-            AccessibleName = DesktopText.Get("Documents_Open"),
-            Margin = new Padding(0, 0, Spacing.Small, 0),
-        };
-        Theme.StyleSecondary(open);
-        open.Click += (_, _) => ChooseFiles();
-        toolTip.SetToolTip(open, DesktopText.Get("Documents_OpenToolTip"));
-        removeButton = new Button
-        {
-            Name = "removeDocuments",
-            Text = DesktopText.Get("Documents_Remove"),
-            AccessibleName = DesktopText.Get("Documents_Remove"),
-            Enabled = false,
-            Margin = Padding.Empty,
-        };
-        Theme.StyleSecondary(removeButton);
-        removeButton.Click += (_, _) => RemoveSelected();
-        toolTip.SetToolTip(removeButton, DesktopText.Get("Documents_RemoveToolTip"));
-        var fold = new Button
-        {
-            Name = "foldList",
-            Text = DesktopText.Get("Documents_Fold"),
-            AccessibleName = DesktopText.Get("Documents_FoldName"),
-            AutoSize = false,
-            Width = 4 * Spacing.Unit,
-            Margin = new Padding(Spacing.Small, 0, 0, 0),
-        };
-        Theme.StyleSecondary(fold);
-        fold.AutoSize = false;
-        fold.Click += (_, _) => FoldList(true);
-        toolTip.SetToolTip(fold, DesktopText.Get("Documents_FoldToolTip"));
-        bar.Controls.Add(open);
-        bar.Controls.Add(removeButton);
-        bar.Controls.Add(fold);
-        return bar;
-    }
 
     private ListView BuildList()
     {
@@ -602,7 +645,7 @@ internal sealed class MainForm : Form
         view.HandleCreated += (_, _) => FitColumns();
         view.SelectedIndexChanged += (_, _) =>
         {
-            removeButton.Enabled = view.SelectedItems.Count > 0;
+            UpdateCommands();
             if (!rebuilding)
             {
                 ShowSelectedSoon();
@@ -716,14 +759,15 @@ internal sealed class MainForm : Form
         {
             var state = documents?.State ?? new DocumentListState();
             var hasDocuments = state.DocumentCount > 0;
-            toolbar.Visible = hasDocuments;
             list.Visible = hasDocuments;
             emptyState.Visible = !hasDocuments;
-            split.Panel2Collapsed = !hasDocuments || viewer is null;
             if (!hasDocuments)
             {
                 FoldList(false);
             }
+
+            split.Panel2Collapsed = !hasDocuments || viewer is null;
+            documentsArea.Text = hasDocuments ? DesktopText.Format("Documents_GroupCount", state.DocumentCount) : DesktopText.Get("Documents_Group");
 
             var selected = list.SelectedIndices.Cast<int>().ToHashSet();
             list.BeginUpdate();
@@ -742,7 +786,7 @@ internal sealed class MainForm : Form
 
             list.EndUpdate();
             ShowStatus(state);
-            removeButton.Enabled = list.SelectedItems.Count > 0;
+            UpdateCommands();
         }
         finally
         {
@@ -847,6 +891,17 @@ internal sealed class MainForm : Form
         statusText.AccessibleName = text.TrimEnd();
         statusText.ForeColor = problem ? Theme.Text : Theme.TextMuted;
         toolTip.SetToolTip(statusText, tip);
+    }
+
+    // „Entfernen“ needs a selected document; the list can only be hidden while there is something beside it.
+    private void UpdateCommands()
+    {
+        var selected = list.SelectedItems.Count > 0;
+        removeButton?.Enabled = selected;
+        removeMenu?.Enabled = selected;
+        var hasDocuments = list.Items.Count > 0;
+        listButton?.Enabled = hasDocuments;
+        listMenu?.Enabled = hasDocuments;
     }
 
     private void ChooseFiles()
