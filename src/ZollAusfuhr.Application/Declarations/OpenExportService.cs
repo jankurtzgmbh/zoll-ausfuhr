@@ -51,7 +51,10 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
     /// <param name="invoiceNumber">The invoice number (case ignored).</param>
     /// <param name="imported">Whether the customs software has the declaration.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The exports that were cleared, or an error (none open, log unreadable, another export running).</returns>
+    /// <returns>
+    /// The exports that were cleared, or an error (none open, log unreadable, another export running, or cleared as not imported while
+    /// a declaration file of the invoice still waits in the output folder).
+    /// </returns>
     public async Task<Result<IReadOnlyList<ExportLogEntry>>> ResolveAsync(TenantId tenantId, string invoiceNumber, bool imported, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(tenantId);
@@ -77,6 +80,24 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
         if (open.Count == 0)
         {
             return OperationError.Create(ErrorKind.NotFound, ExportMessageKeys.NoOpenExport, invoiceNumber.Trim(), tenantId.Value);
+        }
+
+        // Not imported while the file still waits in the output folder would let the invoice be exported again next to a file that the
+        // customs software can still pick up: two declarations. The file has to be gone first (picked up, or removed on purpose).
+        if (!imported)
+        {
+            var loaded = await tenants.LoadAsync(tenantId, cancellationToken).ConfigureAwait(false);
+            if (!loaded.IsSuccess)
+            {
+                return loaded.Error!;
+            }
+
+            var folder = loaded.Value.Value.Storage.DeclarationsFolder;
+            var waiting = open.FirstOrDefault(entry => store.Exists(folder, tenantId.Value, entry.FileName));
+            if (waiting is not null)
+            {
+                return OperationError.Create(ErrorKind.Conflict, ExportMessageKeys.ResolveFileWaiting, invoiceNumber.Trim(), waiting.FileName);
+            }
         }
 
         var cleared = new List<ExportLogEntry>();
