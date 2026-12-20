@@ -224,6 +224,59 @@ public sealed class DeclarationFileStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task AFileThatIsGoneWhenTakenBackIsNamedAndTheFilesBeforeItAreKept()
+    {
+        // Two declarations of one document: the customs software picks up the first before the second fails.
+        Directory.CreateDirectory(Path.Combine(Target, "b.xml"));
+        var store = new DeclarationFileStore("unused")
+        {
+            AfterMove = path =>
+            {
+                if (Path.GetFileName(path) == "a.xml")
+                {
+                    File.Delete(path);
+                }
+            },
+        };
+
+        var result = await store.SaveAllNewAsync(
+            [new NewFile(Target, "MUSTER", "inv.pdf", [1]), new NewFile(Target, "MUSTER", "a.xml", [2]), new NewFile(Target, "MUSTER", "b.xml", [3])],
+            TestContext.Current.CancellationToken);
+
+        result.IsSuccess.ShouldBeFalse();
+        result.Error!.MessageKey.ShouldBe(ExportMessageKeys.RollbackFileGone);
+        result.Error.Arguments[0].ShouldBe(Path.Combine(Target, "a.xml"));
+        result.Error.Arguments[1].ShouldBe(Path.Combine(Target, "inv.pdf"));
+        File.Exists(Path.Combine(Target, "inv.pdf")).ShouldBeTrue();
+        Directory.GetFiles(Target).Select(Path.GetFileName).ShouldBe(["inv.pdf"]);
+    }
+
+    [Fact]
+    public async Task FilesThatAreStillThereAreTakenBackBeforeTheOneThatIsGone()
+    {
+        // The second declaration file is published, the third fails; the first was picked up. The second is ours and is removed.
+        Directory.CreateDirectory(Path.Combine(Target, "c.xml"));
+        var store = new DeclarationFileStore("unused")
+        {
+            AfterMove = path =>
+            {
+                if (Path.GetFileName(path) == "a.xml")
+                {
+                    File.Delete(path);
+                }
+            },
+        };
+
+        var result = await store.SaveAllNewAsync(
+            [new NewFile(Target, "MUSTER", "a.xml", [1]), new NewFile(Target, "MUSTER", "b.xml", [2]), new NewFile(Target, "MUSTER", "c.xml", [3])],
+            TestContext.Current.CancellationToken);
+
+        result.Error!.MessageKey.ShouldBe(ExportMessageKeys.RollbackFileGone);
+        File.Exists(Path.Combine(Target, "b.xml")).ShouldBeFalse();
+        Directory.GetFiles(Target).ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task SavedPathsFollowTheOrderOfTheList()
     {
         var result = await _store.SaveAllNewAsync(

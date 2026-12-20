@@ -19,7 +19,10 @@ public interface IDeclarationFileStore
 
     /// <summary>
     /// Writes several new files as one unit: all are written into temporary files first, and only if that worked for every file
-    /// are they moved to their names. If anything fails, no file of the batch is left behind. An existing file is never replaced.
+    /// are they moved to their names. If anything fails, the files already named are taken back, last first, and the error is
+    /// <c>Export_WriteFailed</c>. An existing file is never replaced. A file that cannot be removed gives <c>Export_RollbackFailed</c>;
+    /// a file that is no longer there when it is taken back (picked up by another program) gives <c>Export_RollbackFileGone</c>, and
+    /// the files written before it are kept.
     /// </summary>
     /// <param name="files">The files; each into its own folder, with the same rules as <see cref="SaveNewAsync"/>.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
