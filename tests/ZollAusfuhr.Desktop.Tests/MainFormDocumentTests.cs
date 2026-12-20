@@ -121,6 +121,9 @@ public sealed class MainFormDocumentTests
             var remove = Find<Button>(form, "removeDocuments");
             var list = Find<ListView>(form, "documentList");
 
+            // The first loaded document is selected at once, so that it is shown beside the list.
+            remove.Enabled.ShouldBeTrue();
+            list.Items[0].Selected = false;
             remove.Enabled.ShouldBeFalse();
             list.Items[0].Selected = true;
 
@@ -189,7 +192,7 @@ public sealed class MainFormDocumentTests
     }
 
     private static MainForm Show(Checker checker) => ControlTree.ShowInvisibly(
-        new MainForm(MainWindowPresenter.Initial(Found, "0.3.0", Tenant), new DocumentList(checker, Tenant.Id)));
+        new MainForm(MainWindowPresenter.Initial(Found, "0.3.0", Tenant), new DocumentList(checker, Tenant.Id), new FakePdfRenderer()));
 
     private static T Find<T>(Control root, string name)
         where T : Control => ControlTree.Find<T>(root, name);

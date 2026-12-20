@@ -43,6 +43,15 @@ public static class Palette
     /// <summary>Status „erzeugt“ (declaration created). Always shown with symbol and word.</summary>
     public static readonly Rgb StatusCreated = Rgb.FromHex("#005FB8");
 
+    /// <summary>
+    /// Opacity (0–255) of the accent over a mark in the PDF view. The printed text below must keep a contrast of 4.5 : 1 (test), so the
+    /// fill stays light; the frame in the accent shows the mark.
+    /// </summary>
+    public const byte MarkFillAlpha = 36;
+
+    /// <summary>Opacity (0–255) of the accent over the mark of the selected value.</summary>
+    public const byte MarkSelectedFillAlpha = 72;
+
     /// <summary>Gets every text colour on every background it is used on. Each pair must reach <see cref="Contrast.MinimumForText"/>.</summary>
     public static IReadOnlyList<TextColourPair> TextPairs { get; } = BuildTextPairs();
 
@@ -53,6 +62,9 @@ public static class Palette
             new("Primary action", TextOnAccent, Accent),
             new("Primary action pressed", TextOnAccent, AccentPressed),
         };
+        // Black printed text on a white page below the marks of the PDF view.
+        pairs.Add(new("Printed text below a mark", Rgb.FromHex("#000000"), Blend(Accent, Window, MarkFillAlpha)));
+        pairs.Add(new("Printed text below the selected mark", Rgb.FromHex("#000000"), Blend(Accent, Window, MarkSelectedFillAlpha)));
         foreach (var (name, background) in new[] { ("window", Window), ("surface", Surface) })
         {
             pairs.Add(new($"Text on {name}", Text, background));
@@ -65,5 +77,12 @@ public static class Palette
         }
 
         return pairs;
+    }
+
+    /// <summary>Gets the colour of <paramref name="top"/> laid with the opacity <paramref name="alpha"/> over <paramref name="below"/>.</summary>
+    public static Rgb Blend(Rgb top, Rgb below, byte alpha)
+    {
+        static byte Mix(byte a, byte b, byte alpha) => (byte)Math.Round(((a * alpha) + (b * (255 - alpha))) / 255.0);
+        return new Rgb(Mix(top.R, below.R, alpha), Mix(top.G, below.G, alpha), Mix(top.B, below.B, alpha));
     }
 }

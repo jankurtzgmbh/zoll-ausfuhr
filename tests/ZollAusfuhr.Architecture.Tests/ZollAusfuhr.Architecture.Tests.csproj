@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(DesktopTargetFramework)</TargetFramework>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\ZollAusfuhr.Domain\ZollAusfuhr.Domain.csproj" />
     <ProjectReference Include="..\..\src\ZollAusfuhr.Application\ZollAusfuhr.Application.csproj" />

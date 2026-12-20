@@ -1,6 +1,8 @@
 <Project>
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- The desktop application and everything that references it target the Windows SDK, for the page rendering of Windows.Data.Pdf (ADR 0008). -->
+    <DesktopTargetFramework>net10.0-windows10.0.19041.0</DesktopTargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

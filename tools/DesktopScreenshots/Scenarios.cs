@@ -15,7 +15,7 @@ internal static class Scenarios
 {
     private const string Version = "0.3.0-dev";
 
-    public static IReadOnlyList<Scenario> All { get; } =
+    public static IReadOnlyList<Scenario> All(SampleInvoices samples) =>
     [
         MainWindow("main-config-found-1280x720.png", MinimumSize, Started("--config", @"C:\Zoll-Ausfuhr\config")),
         MainWindow("main-config-found-1600x900.png", new Size(1600, 900), Started("--config", @"C:\Zoll-Ausfuhr\config")),
@@ -74,7 +74,54 @@ internal static class Scenarios
         Documents("main-documents-checked-1600x900.png", new Size(1600, 900), Checked(), run: false),
         Documents("main-documents-checking-1280x720.png", MinimumSize, Checked(), run: true),
         Documents("main-documents-long-names-and-problems-1280x720.png", MinimumSize, LongNames(), run: false),
+
+        // PDF view: every sample with its marks (acceptance of D4), a second invoice, a large zoom on a selected value, a damaged file.
+        .. samples.Names.Select(name => Pdf($"pdf-{name}-1280x720.png", MinimumSize, samples, form => form.SelectEntry(samples.IndexOf(name)))),
+        Pdf("pdf-standard-single-invoice-1600x900.png", new Size(1600, 900), samples, form => form.SelectEntry(samples.IndexOf("standard-single-invoice"))),
+        Pdf(
+            "pdf-consolidated-second-invoice-1280x720.png",
+            MinimumSize,
+            samples,
+            form => form.SelectEntry(samples.IndexOf("consolidated-two-invoices"), invoiceIndex: 1)),
+        Pdf(
+            "pdf-many-items-zoom-150-selected-1280x720.png",
+            MinimumSize,
+            samples,
+            form =>
+            {
+                form.SelectEntry(samples.IndexOf("many-items"));
+                System.Windows.Forms.Application.DoEvents();
+                var presenter = form.PdfView!.Presenter;
+                while (presenter.State.CanZoomIn && presenter.State.ZoomText != "150 %")
+                {
+                    presenter.ZoomIn();
+                }
+
+                form.PdfView.Reveal("invoices[0].items[9].hsCode");
+            }),
+        Pdf("pdf-damaged-file-1280x720.png", MinimumSize, samples, form => form.SelectEntry(samples.Paths.Count - 1)),
+        Pdf("pdf-nothing-selected-1280x720.png", MinimumSize, samples, form => form.SelectEntry(-1)),
     ];
+
+    private static Scenario Pdf(string fileName, Size size, SampleInvoices samples, Action<MainForm> select) =>
+        new(
+            fileName,
+            size,
+            () =>
+            {
+                var list = new DocumentList(new SampleInvoices.Checker(samples.Checks), "MUSTER");
+                list.Add(samples.Paths);
+
+                // The checker answers at once, so the list is complete when this returns.
+                _ = list.CheckPendingAsync(CancellationToken.None);
+                return new MainForm(
+                    MainWindowPresenter.Initial(
+                        Started("--config", @"C:\Zoll-Ausfuhr\config"),
+                        Version,
+                        new ActiveTenant { Id = "MUSTER", DisplayName = "Muster Möbel GmbH", Logo = SampleLogos.Wide() }),
+                    list);
+            },
+            form => select((MainForm)form));
 
     private static Scenario Documents(string fileName, Size size, Dictionary<string, DocumentCheck> answers, bool run) =>
         new(

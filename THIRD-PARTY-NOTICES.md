@@ -13,6 +13,10 @@
 
 The table lists direct dependencies. Transitive dependencies are pinned in the committed `packages.lock.json` files; their licences are checked on every pull request by the dependency review (allowed: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, MS-PL).
 
+## Windows SDK projection (desktop application only)
+
+The desktop application targets the Windows SDK to draw PDF pages with `Windows.Data.Pdf`, a part of Windows (ADR 0008). The .NET SDK then puts `WinRT.Runtime.dll` (C#/WinRT, MIT) and `Microsoft.Windows.SDK.NET.dll` (from `Microsoft.Windows.SDK.NET.Ref` 10.0.19041.57, licence of the Windows SDK) into its build output. The command line does not use them. Whether the licence of the Windows SDK allows shipping `Microsoft.Windows.SDK.NET.dll` is to be cleared before the first release of the desktop application (ADR 0008, Consequences).
+
 ## Fonts
 
 | Font | Licence | Purpose |

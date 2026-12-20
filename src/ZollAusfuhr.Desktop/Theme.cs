@@ -31,6 +31,12 @@ internal static class Theme
 
     public static Color StatusCheck { get; } = ToColor(Palette.StatusCheck);
 
+    /// <summary>Gets the fill of a mark in the PDF view: the accent, so light that the text below stays black on nearly white.</summary>
+    public static Color MarkFill { get; } = Color.FromArgb(Palette.MarkFillAlpha, Accent);
+
+    /// <summary>Gets the fill of the mark of the selected value, a little stronger; its frame is thicker too.</summary>
+    public static Color MarkSelectedFill { get; } = Color.FromArgb(Palette.MarkSelectedFillAlpha, Accent);
+
     /// <summary>Gets the colour of the symbol of a document status. The word always stands beside it.</summary>
     public static Color StatusColor(DocumentStatus status) => status switch
     {
