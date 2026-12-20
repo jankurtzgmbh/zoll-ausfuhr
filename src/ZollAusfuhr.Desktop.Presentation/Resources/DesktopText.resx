@@ -66,7 +66,6 @@
   <data name="Documents_ListName" xml:space="preserve"><value>Dokumente</value></data>
   <data name="Documents_ColumnStatus" xml:space="preserve"><value>Status</value></data>
   <data name="Documents_ColumnDocument" xml:space="preserve"><value>Dokument</value></data>
-  <data name="Documents_ColumnFindings" xml:space="preserve"><value>Befunde</value></data>
   <data name="Documents_Open" xml:space="preserve"><value>PDF öffnen …</value></data>
   <data name="Documents_OpenToolTip" xml:space="preserve"><value>Eine oder mehrere PDF-Rechnungen öffnen (Strg+O)</value></data>
   <data name="Documents_Remove" xml:space="preserve"><value>Entfernen</value></data>
@@ -129,7 +128,8 @@
   <data name="Pdf_ZoomIn" xml:space="preserve"><value>+</value></data>
   <data name="Pdf_ZoomInName" xml:space="preserve"><value>Vergrößern</value></data>
   <data name="Pdf_ZoomInToolTip" xml:space="preserve"><value>Vergrößern (Strg+Plus)</value></data>
-  <data name="Pdf_FitWidth" xml:space="preserve"><value>Seitenbreite</value></data>
+  <data name="Pdf_FitWidth" xml:space="preserve"><value>↔</value></data>
+  <data name="Pdf_FitWidthName" xml:space="preserve"><value>Seitenbreite</value></data>
   <data name="Pdf_FitWidthToolTip" xml:space="preserve"><value>Seite an die Breite anpassen (Strg+0)</value></data>
   <data name="Pdf_ZoomPercent" xml:space="preserve"><value>{0} %</value></data>
   <data name="Pdf_ZoomName" xml:space="preserve"><value>Größe</value></data>
@@ -167,9 +167,14 @@
   <data name="Details_NotChecked" xml:space="preserve"><value>Das Dokument wurde nicht geprüft, weil die Prüfung abgebrochen wurde.</value></data>
   <data name="Details_Unreadable" xml:space="preserve"><value>Aus diesem Dokument konnten keine Daten gelesen werden: {0}</value></data>
   <data name="Details_NoInvoice" xml:space="preserve"><value>In diesem Dokument wurde keine Rechnung gefunden.</value></data>
-  <data name="Details_TabHeader" xml:space="preserve"><value>Kopfdaten</value></data>
-  <data name="Details_TabItems" xml:space="preserve"><value>Positionen</value></data>
-  <data name="Details_TabItemsCount" xml:space="preserve"><value>Positionen ({0})</value></data>
+  <data name="Details_HeaderHeading" xml:space="preserve"><value>Kopfdaten</value></data>
+  <data name="Details_ItemsHeading" xml:space="preserve"><value>Positionen ({0})</value></data>
+  <data name="Details_Title" xml:space="preserve"><value>Rechnung {0}</value></data>
+  <data name="Details_Sums" xml:space="preserve"><value>Summe {0}</value></data>
+  <data name="Details_SumValue" xml:space="preserve"><value>Wert {0}</value></data>
+  <data name="Details_SumNetMass" xml:space="preserve"><value>Eigenmasse {0} kg</value></data>
+  <data name="Details_SumGrossMass" xml:space="preserve"><value>Rohmasse {0} kg</value></data>
+  <data name="Details_SumSeparator" xml:space="preserve"><value> · </value></data>
   <data name="Details_InvoicePicker" xml:space="preserve"><value>Rechnung</value></data>
   <data name="Details_InvoicePickerItem" xml:space="preserve"><value>{0} (Seite {1})</value></data>
   <data name="Details_HeaderName" xml:space="preserve"><value>Kopfdaten der Rechnung</value></data>
@@ -199,9 +204,6 @@
   <data name="Details_NoMark" xml:space="preserve"><value>Zu „{0}“ gibt es keine Stelle im PDF, weil der Wert nicht gelesen wurde.</value></data>
   <data name="Details_NoMarkTable" xml:space="preserve"><value>Dieser Befund betrifft die Positionstabelle als Ganzes und hat keine einzelne Stelle im PDF.</value></data>
   <data name="Details_NoMarkDocument" xml:space="preserve"><value>Dieser Befund betrifft das Dokument und hat kein Feld und keine Stelle im PDF.</value></data>
-  <data name="Details_TabSwitchInvoice" xml:space="preserve"><value>Rechnung</value></data>
-  <data name="Details_TabSwitchData" xml:space="preserve"><value>Daten</value></data>
-  <data name="Details_TabSwitchName" xml:space="preserve"><value>Ansicht wählen: Rechnung oder Daten</value></data>
   <data name="Details_AccessibleEmpty" xml:space="preserve"><value>Daten und Prüfung, {0}</value></data>
   <data name="Details_AccessibleInvoice" xml:space="preserve"><value>Daten und Prüfung der Rechnung {0}, {1} Befunde</value></data>
   <data name="Details_NoteLine" xml:space="preserve"><value>{0} {1}</value></data>
@@ -211,9 +213,36 @@
   <data name="Details_Col_description" xml:space="preserve"><value>Beschreibung</value></data>
   <data name="Details_Col_quantity" xml:space="preserve"><value>Menge</value></data>
   <data name="Details_Col_value" xml:space="preserve"><value>Wert</value></data>
-  <data name="Details_Col_netMass" xml:space="preserve"><value>Eigenmasse</value></data>
-  <data name="Details_Col_grossMass" xml:space="preserve"><value>Rohmasse</value></data>
+  <data name="Details_Col_netMass" xml:space="preserve"><value>Eigenm.</value></data>
+  <data name="Details_Col_grossMass" xml:space="preserve"><value>Rohm.</value></data>
   <data name="Details_Col_hsCode" xml:space="preserve"><value>Warennr.</value></data>
-  <data name="Details_Col_origin" xml:space="preserve"><value>Ursprung</value></data>
+  <data name="Details_Col_origin" xml:space="preserve"><value>Urspr.</value></data>
   <data name="Details_Col_preferenceMark" xml:space="preserve"><value>Präf.</value></data>
+  <data name="Main_MenuName" xml:space="preserve"><value>Menü</value></data>
+  <data name="Main_ToolbarName" xml:space="preserve"><value>Werkzeugleiste</value></data>
+  <data name="Menu_File" xml:space="preserve"><value>&amp;Datei</value></data>
+  <data name="Menu_Open" xml:space="preserve"><value>Ö&amp;ffnen …</value></data>
+  <data name="Menu_OpenKeys" xml:space="preserve"><value>Strg+O</value></data>
+  <data name="Menu_Remove" xml:space="preserve"><value>&amp;Entfernen</value></data>
+  <data name="Menu_RemoveKeys" xml:space="preserve"><value>Entf</value></data>
+  <data name="Menu_SwitchTenant" xml:space="preserve"><value>&amp;Mandant wechseln …</value></data>
+  <data name="Menu_SwitchTenantKeys" xml:space="preserve"><value>Strg+M</value></data>
+  <data name="Menu_Exit" xml:space="preserve"><value>&amp;Beenden</value></data>
+  <data name="Menu_ExitKeys" xml:space="preserve"><value>Alt+F4</value></data>
+  <data name="Menu_View" xml:space="preserve"><value>&amp;Ansicht</value></data>
+  <data name="Menu_List" xml:space="preserve"><value>&amp;Dokumentliste</value></data>
+  <data name="Menu_ZoomIn" xml:space="preserve"><value>&amp;Vergrößern</value></data>
+  <data name="Menu_ZoomInKeys" xml:space="preserve"><value>Strg+Plus</value></data>
+  <data name="Menu_ZoomOut" xml:space="preserve"><value>Ver&amp;kleinern</value></data>
+  <data name="Menu_ZoomOutKeys" xml:space="preserve"><value>Strg+Minus</value></data>
+  <data name="Menu_FitWidth" xml:space="preserve"><value>&amp;Seitenbreite</value></data>
+  <data name="Menu_FitWidthKeys" xml:space="preserve"><value>Strg+0</value></data>
+  <data name="Documents_ListToggle" xml:space="preserve"><value>Dokumentliste</value></data>
+  <data name="Documents_ListToggleToolTip" xml:space="preserve"><value>Dokumentliste ein- oder ausblenden, damit Rechnung und Daten mehr Platz haben</value></data>
+  <data name="Documents_Group" xml:space="preserve"><value>Dokumente</value></data>
+  <data name="Documents_GroupCount" xml:space="preserve"><value>Dokumente ({0})</value></data>
+  <data name="Pdf_Group" xml:space="preserve"><value>Rechnung (PDF)</value></data>
+  <data name="Details_HeaderGroup" xml:space="preserve"><value>Kopfdaten – {0}</value></data>
+  <data name="Details_ItemsGroup" xml:space="preserve"><value>Positionen</value></data>
+  <data name="Details_FindingsGroup" xml:space="preserve"><value>Prüfung</value></data>
 </root>

@@ -23,15 +23,18 @@ public sealed class ThemeTests
     }
 
     [Fact]
-    public void PrimaryButtonCarriesTheAccent()
+    public void EveryButtonIsANormalWindowsButton()
     {
         Sta.Run(() =>
         {
-            using var button = new Button();
-            Theme.StylePrimary(button);
+            using var primary = new Button();
+            using var secondary = new Button();
+            Theme.StylePrimary(primary);
+            Theme.StyleSecondary(secondary);
 
-            button.BackColor.ShouldBe(Theme.Accent);
-            button.ForeColor.ShouldBe(Theme.TextOnAccent);
+            // The look of a normal Windows program: no coloured buttons; the primary action is the default button of its window.
+            primary.FlatStyle.ShouldBe(FlatStyle.System);
+            secondary.FlatStyle.ShouldBe(FlatStyle.System);
         });
     }
 }

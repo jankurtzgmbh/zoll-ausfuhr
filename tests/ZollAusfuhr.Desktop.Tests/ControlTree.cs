@@ -26,4 +26,23 @@ internal static class ControlTree
 
     public static T Find<T>(Control root, string name)
         where T : Control => All(root).OfType<T>().Single(c => c.Name == name);
+
+    /// <summary>Finds a button or menu entry of the toolbars and menus of a window; those are no controls of their own.</summary>
+    public static ToolStripItem? FindItem(Control root, string name) =>
+        All(root).OfType<ToolStrip>().SelectMany(strip => Items(strip.Items)).FirstOrDefault(item => item.Name == name);
+
+    private static IEnumerable<ToolStripItem> Items(ToolStripItemCollection items)
+    {
+        foreach (ToolStripItem item in items)
+        {
+            yield return item;
+            if (item is ToolStripDropDownItem dropDown)
+            {
+                foreach (var inner in Items(dropDown.DropDownItems))
+                {
+                    yield return inner;
+                }
+            }
+        }
+    }
 }

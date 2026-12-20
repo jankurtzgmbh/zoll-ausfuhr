@@ -62,8 +62,8 @@ internal sealed class PdfViewer : UserControl
         zoomOut = ToolButton("pdfZoomOut", "Pdf_ZoomOut", "Pdf_ZoomOutName", "Pdf_ZoomOutToolTip", presenter.ZoomOut);
         zoomText = ToolLabel("pdfZoomText", "Pdf_ZoomName");
         zoomIn = ToolButton("pdfZoomIn", "Pdf_ZoomIn", "Pdf_ZoomInName", "Pdf_ZoomInToolTip", presenter.ZoomIn);
-        fitWidth = ToolButton("pdfFitWidth", "Pdf_FitWidth", "Pdf_FitWidth", "Pdf_FitWidthToolTip", presenter.FitWidth);
-        zoomOut.Margin = new Padding(Spacing.Medium, 0, 0, 0);
+        fitWidth = ToolButton("pdfFitWidth", "Pdf_FitWidth", "Pdf_FitWidthName", "Pdf_FitWidthToolTip", presenter.FitWidth);
+        zoomOut.Margin = new Padding(Spacing.Small, 0, 0, 0);
         var bar = new FlowLayoutPanel
         {
             Name = "pdfToolbar",
@@ -71,7 +71,7 @@ internal sealed class PdfViewer : UserControl
             AccessibleRole = AccessibleRole.ToolBar,
             AutoSize = true,
             Dock = DockStyle.Fill,
-            WrapContents = true,
+            WrapContents = false,
             Margin = new Padding(0, 0, 0, Spacing.Small),
         };
         bar.Controls.AddRange([back, pageText, forward, zoomOut, zoomText, zoomIn, fitWidth]);
@@ -577,6 +577,10 @@ internal sealed class PdfViewer : UserControl
             Margin = new Padding(0, 0, Spacing.Half, 0),
         };
         Theme.StyleSecondary(button);
+
+        // Compact like the buttons of a toolbar, so that the whole bar fits in one line beside a narrow page.
+        button.Padding = new Padding(Spacing.Half, 0, Spacing.Half, 0);
+        button.MinimumSize = new Size(3 * Spacing.Unit, 0);
         button.Click += (_, _) => action();
         toolTip.SetToolTip(button, DesktopText.Get(toolTipText));
         return button;
@@ -590,7 +594,7 @@ internal sealed class PdfViewer : UserControl
         AutoSize = true,
         Anchor = AnchorStyles.Left,
         TextAlign = ContentAlignment.MiddleLeft,
-        Margin = new Padding(Spacing.Small, 0, Spacing.Small, 0),
+        Margin = new Padding(Spacing.Half, 0, Spacing.Half, 0),
     };
 
     /// <summary>The area the page is drawn in: scrolls, takes the focus, and paints without flicker.</summary>

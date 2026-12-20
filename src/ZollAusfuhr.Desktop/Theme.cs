@@ -13,6 +13,8 @@ internal static class Theme
 
     public static Color Surface { get; } = ToColor(Palette.Surface);
 
+    public static Color ReadOnlyField { get; } = ToColor(Palette.ReadOnlyField);
+
     public static Color Border { get; } = ToColor(Palette.Border);
 
     public static Color Text { get; } = ToColor(Palette.Text);
@@ -65,19 +67,11 @@ internal static class Theme
     /// <summary>Gets equal padding of <paramref name="units"/> logical pixels on all sides.</summary>
     public static Padding All(int units) => new(units);
 
-    /// <summary>Gives <paramref name="button"/> the look of the one primary action of a window: the accent.</summary>
-    public static void StylePrimary(Button button)
-    {
-        ArgumentNullException.ThrowIfNull(button);
-        button.FlatStyle = FlatStyle.Flat;
-        button.BackColor = Accent;
-        button.ForeColor = TextOnAccent;
-        button.FlatAppearance.BorderColor = Accent;
-        button.FlatAppearance.MouseDownBackColor = AccentPressed;
-        button.FlatAppearance.MouseOverBackColor = AccentPressed;
-        button.Padding = new Padding(Spacing.Small, Spacing.Half, Spacing.Small, Spacing.Half);
-        button.AutoSize = true;
-    }
+    /// <summary>
+    /// Gives <paramref name="button"/> the look of the one primary action of a window. Like every button it is a normal Windows button; it
+    /// stands out as the default button of its window (blue frame), which the form sets with <c>AcceptButton</c>.
+    /// </summary>
+    public static void StylePrimary(Button button) => StyleSecondary(button);
 
     /// <summary>Gives <paramref name="button"/> the neutral look of every other action.</summary>
     public static void StyleSecondary(Button button)

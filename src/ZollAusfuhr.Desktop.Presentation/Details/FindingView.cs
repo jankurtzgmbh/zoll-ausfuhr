@@ -45,6 +45,7 @@ public sealed record FindingView(FindingLevel Severity, string Symbol, string Wo
 /// <param name="ItemColumnPaths">The names of the values in the columns, e.g. <c>hsCode</c>.</param>
 /// <param name="Items">The items.</param>
 /// <param name="Findings">The findings about this invoice, errors first.</param>
+/// <param name="ItemsSummary">The sums of the items as read, e.g. „Summe Wert 838,80 EUR · Eigenmasse 34,6 kg“; empty if no item has a value.</param>
 public sealed record InvoiceDetails(
     int Index,
     string Number,
@@ -52,4 +53,5 @@ public sealed record InvoiceDetails(
     IReadOnlyList<string> ItemColumns,
     IReadOnlyList<string> ItemColumnPaths,
     IReadOnlyList<ItemRowView> Items,
-    IReadOnlyList<FindingView> Findings);
+    IReadOnlyList<FindingView> Findings,
+    string ItemsSummary = "");

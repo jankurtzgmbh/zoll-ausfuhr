@@ -10,9 +10,14 @@ namespace ZollAusfuhr.Desktop;
 internal sealed class LogoBox : Control
 {
     private readonly LogoImage image;
+    private readonly int logicalHeight;
 
-    public LogoBox(LogoView logo, string accessibleName)
+    /// <param name="logo">The logo.</param>
+    /// <param name="accessibleName">What a screen reader says.</param>
+    /// <param name="logicalHeight">The height of the box in logical pixels; the header box by default, smaller in the toolbar.</param>
+    public LogoBox(LogoView logo, string accessibleName, int logicalHeight = Spacing.HeaderLogoHeight)
     {
+        this.logicalHeight = logicalHeight;
         image = new LogoImage(logo);
         AccessibleName = accessibleName;
         AccessibleRole = AccessibleRole.Graphic;
@@ -28,7 +33,7 @@ internal sealed class LogoBox : Control
 
     /// <inheritdoc/>
     public override Size GetPreferredSize(Size proposedSize) =>
-        image.Fit(new Size(LogicalToDeviceUnits(Spacing.HeaderLogoMaxWidth), LogicalToDeviceUnits(Spacing.HeaderLogoHeight)));
+        image.Fit(new Size(LogicalToDeviceUnits(Spacing.HeaderLogoMaxWidth), LogicalToDeviceUnits(logicalHeight)));
 
     /// <inheritdoc/>
     protected override void OnPaint(PaintEventArgs e)

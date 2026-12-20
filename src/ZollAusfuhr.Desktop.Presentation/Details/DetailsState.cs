@@ -1,15 +1,5 @@
 namespace ZollAusfuhr.Desktop.Presentation.Details;
 
-/// <summary>The two views of the data panel.</summary>
-public enum DetailsTab
-{
-    /// <summary>The values of the header.</summary>
-    Header = 0,
-
-    /// <summary>The table of items.</summary>
-    Items = 1,
-}
-
 /// <summary>Everything the data panel shows. The control only lays it out.</summary>
 public sealed record DetailsState
 {
@@ -28,11 +18,14 @@ public sealed record DetailsState
     /// <summary>Gets the invoice shown, starting at 0.</summary>
     public int InvoiceIndex { get; init; }
 
-    /// <summary>Gets the view shown.</summary>
-    public DetailsTab Tab { get; init; }
+    /// <summary>Gets the heading above the data, e.g. „Rechnung 900501-15012027“.</summary>
+    public string Title { get; init; } = string.Empty;
 
-    /// <summary>Gets the text of the tab with the items, e.g. „Positionen (12)“.</summary>
-    public string ItemsTabText { get; init; } = string.Empty;
+    /// <summary>Gets the heading of the items, e.g. „Positionen (12)“.</summary>
+    public string ItemsHeading { get; init; } = string.Empty;
+
+    /// <summary>Gets the sums of the items beside their heading; empty if no item has a value.</summary>
+    public string ItemsSummary { get; init; } = string.Empty;
 
     /// <summary>Gets the values of the header.</summary>
     public IReadOnlyList<FieldView> Header { get; init; } = [];

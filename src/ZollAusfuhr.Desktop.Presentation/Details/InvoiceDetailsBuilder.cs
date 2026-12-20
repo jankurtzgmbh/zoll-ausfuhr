@@ -53,7 +53,8 @@ public static class InvoiceDetailsBuilder
                 [.. FieldResolver.ItemColumnNames.Select(name => DesktopText.Get("Details_Col_" + name))],
                 FieldResolver.ItemColumnNames,
                 Items(invoices[index].Invoice, index, findings),
-                Sorted(findings)));
+                Sorted(findings),
+                ItemsSummary(invoices[index].Invoice)));
         }
 
         return (details, Sorted(loose));
@@ -150,6 +151,32 @@ public static class InvoiceDetailsBuilder
         }
 
         return rows;
+    }
+
+    // The sums of what was read in the items, shown under the heading of the table like in 1.0.3. Only for display: whether they match the
+    // totals of the invoice is a finding of the check. Items in different currencies give no value sum.
+    private static string ItemsSummary(Invoice invoice)
+    {
+        var parts = new List<string>(3);
+        var values = invoice.Items.Select(item => item.Value).OfType<Money>().ToList();
+        if (values.Count > 0 && values.All(value => value.Currency == values[0].Currency))
+        {
+            parts.Add(DesktopText.Format("Details_SumValue", values.Sum(value => value.Amount).ToString("N2", German) + " " + values[0].Currency));
+        }
+
+        var net = invoice.Items.Select(item => item.NetMass).OfType<Mass>().ToList();
+        if (net.Count > 0)
+        {
+            parts.Add(DesktopText.Format("Details_SumNetMass", Number(net.Sum(mass => mass.Kilograms))));
+        }
+
+        var gross = invoice.Items.Select(item => item.GrossMass).OfType<Mass>().ToList();
+        if (gross.Count > 0)
+        {
+            parts.Add(DesktopText.Format("Details_SumGrossMass", Number(gross.Sum(mass => mass.Kilograms))));
+        }
+
+        return parts.Count == 0 ? string.Empty : DesktopText.Format("Details_Sums", string.Join(DesktopText.Get("Details_SumSeparator"), parts));
     }
 
     private static FieldView Field(string path, string? value, IReadOnlyList<FindingView> findings)

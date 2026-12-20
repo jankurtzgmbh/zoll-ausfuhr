@@ -22,7 +22,8 @@ public sealed class MainFormDocumentTests
 
             Find<Control>(form, "emptyState").Visible.ShouldBeTrue();
             Find<ListView>(form, "documentList").Visible.ShouldBeFalse();
-            Find<Control>(form, "documentToolbar").Visible.ShouldBeFalse();
+            ControlTree.FindItem(form, "removeDocuments")!.Enabled.ShouldBeFalse();
+            ControlTree.FindItem(form, "openFiles")!.Enabled.ShouldBeTrue();
             Find<Label>(form, "emptyText").Text.ShouldBe("PDF hierher ziehen oder mit Strg+O öffnen.");
             Find<Button>(form, "emptyOpenFiles").Text.ShouldBe("PDF öffnen …");
             Find<SingleLineLabel>(form, "statusText").Text.ShouldStartWith("Konfiguration:");
@@ -43,9 +44,10 @@ public sealed class MainFormDocumentTests
             var list = Find<ListView>(form, "documentList");
             list.Visible.ShouldBeTrue();
             Find<Control>(form, "emptyState").Visible.ShouldBeFalse();
-            Find<Control>(form, "documentToolbar").Visible.ShouldBeTrue();
+            Find<GroupBox>(form, "documentArea").Text.ShouldBe("Dokumente (2)");
             list.Items.Cast<ListViewItem>().Select(item => string.Join(" | ", item.SubItems.Cast<ListViewItem.ListViewSubItem>().Select(sub => sub.Text))).ShouldBe(
-                ["✔ | bereit | a.pdf | keine", "✖ | Daten fehlen | b.pdf | 2 Fehler"]);
+                ["✔ | bereit | a.pdf", "✖ | Daten fehlen | b.pdf"]);
+            list.Items[1].ToolTipText.ShouldEndWith("2 Fehler");
             Find<SingleLineLabel>(form, "statusText").Text.ShouldBe("2 Dokumente · 1 bereit · 1 Daten fehlen");
             form.OpenDocumentCount.ShouldBe(2);
         });
@@ -118,13 +120,15 @@ public sealed class MainFormDocumentTests
         {
             using var form = Show(new Checker());
             form.OpenFiles([@"C:\in\a.pdf"]);
-            var remove = Find<Button>(form, "removeDocuments");
+            var remove = ControlTree.FindItem(form, "removeDocuments")!;
+            var removeMenu = ControlTree.FindItem(form, "menuRemove")!;
             var list = Find<ListView>(form, "documentList");
 
             // The first loaded document is selected at once, so that it is shown beside the list.
             remove.Enabled.ShouldBeTrue();
             list.Items[0].Selected = false;
             remove.Enabled.ShouldBeFalse();
+            removeMenu.Enabled.ShouldBeFalse();
             list.Items[0].Selected = true;
 
             remove.Enabled.ShouldBeTrue();
