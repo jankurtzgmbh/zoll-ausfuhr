@@ -23,4 +23,10 @@ public enum DocumentStatus
 
     /// <summary>„nicht geprüft“: the user cancelled before this document was checked.</summary>
     NotChecked = 6,
+
+    /// <summary>„erzeugt“: the export of this document is done; it is never part of an export again.</summary>
+    Exported = 7,
+
+    /// <summary>„Export offen“: files are published but the log is not up to date; the export must not be repeated.</summary>
+    ExportOpen = 8,
 }

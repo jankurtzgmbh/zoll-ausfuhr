@@ -417,4 +417,42 @@ public sealed class DocumentListTests
         checker.Given.ShouldBe([ManualInput.None, given]);
         list.Entries[0].Status.ShouldBe(DocumentStatus.Ready);
     }
+
+    [Fact]
+    public async Task AnExportedDocumentSaysSoAndNewEntriesBringItBackToTheStateOfItsCheck()
+    {
+        var list = Create();
+        list.Add([@"C:\in\a.pdf", @"C:\in\b.pdf"]);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        var first = list.Entries[0];
+
+        list.MarkExported(first.Id, DocumentStatus.Exported);
+
+        list.State.Rows[0].StatusText.ShouldBe("✔ erzeugt");
+        list.State.Summary.ShouldContain("1 erzeugt");
+        list.State.Summary.ShouldContain("1 bereit");
+
+        list.SetManual(0, new ManualInput { Packages = 3 });
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+
+        list.Entries[0].Status.ShouldBe(DocumentStatus.Ready);
+    }
+
+    [Fact]
+    public async Task AnOpenExportIsShownAsAProblemAndOnlyExportStatesCanBeMarked()
+    {
+        var list = Create();
+        list.Add([@"C:\in\a.pdf"]);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        var entry = list.Entries[0];
+
+        list.MarkExported(entry.Id, DocumentStatus.DataMissing);
+        entry.Status.ShouldBe(DocumentStatus.Ready);
+
+        list.MarkExported(entry.Id, DocumentStatus.ExportOpen);
+
+        list.State.Rows[0].StatusText.ShouldBe("✖ Export offen");
+        list.MarkExported(12345, DocumentStatus.Exported);
+        list.State.Rows.Count.ShouldBe(1);
+    }
 }

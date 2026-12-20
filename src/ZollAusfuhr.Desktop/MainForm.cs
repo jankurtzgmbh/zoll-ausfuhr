@@ -4,6 +4,7 @@ using ZollAusfuhr.Desktop.PdfView;
 using ZollAusfuhr.Desktop.Presentation.Corrections;
 using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Entries;
+using ZollAusfuhr.Desktop.Presentation.Export;
 using ZollAusfuhr.Desktop.Presentation.Resources;
 using ZollAusfuhr.Desktop.Presentation.Shell;
 using ZollAusfuhr.Desktop.Presentation.Theming;
@@ -26,6 +27,18 @@ internal sealed class MainForm : Form
     private readonly CancellationTokenSource closing = new();
     private readonly IPdfRenderer? renderer;
     private readonly ICorrectionPreviewer? previewer;
+    private readonly IDocumentExporter? exporter;
+    private readonly IPresentationDates? dates;
+    private readonly System.Windows.Forms.Timer proposalTimer = new() { Interval = 60_000 };
+    private ToolStripButton? exportButton;
+    private ToolStripMenuItem? exportMenu;
+    private DateTimePicker? dateBox;
+    private ToolStripButton? dateReset;
+    private ToolStripLabel? dateInfo;
+    private PresentationProposal? proposal;
+    private DateOnly? chosenDate;
+    private bool dateBlocks;
+    private bool settingDate;
     private SplitContainer split = null!;
     private PdfViewer? viewer;
     private DetailsPanel? details;
@@ -65,7 +78,10 @@ internal sealed class MainForm : Form
     /// <param name="documents">The list of loaded documents, or <see langword="null"/> without a tenant (nothing can be loaded then).</param>
     /// <param name="renderer">Draws the PDF pages; the renderer of Windows if <see langword="null"/> (ADR 0008).</param>
     /// <param name="previewer">Makes the corrected invoice for „Korrekturvorschau“; without it the command is not offered.</param>
-    public MainForm(MainWindowState state, DocumentList? documents = null, IPdfRenderer? renderer = null, ICorrectionPreviewer? previewer = null)
+    /// <param name="exporter">Reviews and releases the export for „Exportieren“; without it the command is not offered.</param>
+    /// <param name="dates">Proposes and checks the presentation date shown in the toolbar; without it the date is not shown and the export follows the proposal.</param>
+    public MainForm(MainWindowState state, DocumentList? documents = null, IPdfRenderer? renderer = null, ICorrectionPreviewer? previewer = null,
+        IDocumentExporter? exporter = null, IPresentationDates? dates = null)
     {
         ArgumentNullException.ThrowIfNull(state);
 
@@ -73,6 +89,8 @@ internal sealed class MainForm : Form
         this.documents = documents;
         this.renderer = documents is null ? null : renderer ?? new WindowsPdfRenderer();
         this.previewer = documents is null ? null : previewer;
+        this.exporter = documents is null || state.Tenant is null ? null : exporter;
+        this.dates = documents is null || state.Tenant is null ? null : dates;
         canSwitchTenant = state.Tenant is not null;
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96f, 96f);
@@ -120,6 +138,12 @@ internal sealed class MainForm : Form
             documents.Changed += OnListChanged;
             EnableDrop(this);
             Shown += (_, _) => ShowList();
+            if (this.dates is not null)
+            {
+                Shown += async (_, _) => await RefreshProposalAsync().ConfigureAwait(true);
+                proposalTimer.Tick += async (_, _) => await RefreshProposalAsync().ConfigureAwait(true);
+                proposalTimer.Start();
+            }
         }
 
         HandleCreated += (_, _) =>
@@ -255,6 +279,12 @@ internal sealed class MainForm : Form
             return true;
         }
 
+        if (keyData == (Keys.Control | Keys.E) && exporter is not null)
+        {
+            ExportSelected();
+            return true;
+        }
+
         if (keyData == (Keys.Control | Keys.O) && documents is not null)
         {
             ChooseFiles();
@@ -301,6 +331,7 @@ internal sealed class MainForm : Form
             documents.Changed -= OnListChanged;
         }
 
+        proposalTimer.Stop();
         closing.Cancel();
     }
 
@@ -314,6 +345,7 @@ internal sealed class MainForm : Form
             disposed = true;
             Detach();
             closing.Dispose();
+            proposalTimer.Dispose();
             toolTip.Dispose();
             viewer?.Dispose();
         }
@@ -352,6 +384,13 @@ internal sealed class MainForm : Form
                 previewMenu = MenuItem("menuPreview", "Menu_Preview", "Menu_PreviewKeys", ShowPreview);
                 previewMenu.Enabled = false;
                 file.DropDownItems.Add(previewMenu);
+            }
+
+            if (exporter is not null)
+            {
+                exportMenu = MenuItem("menuExport", "Menu_Export", "Menu_ExportKeys", ExportSelected);
+                exportMenu.Enabled = false;
+                file.DropDownItems.Add(exportMenu);
             }
 
             file.DropDownItems.Add(new ToolStripSeparator());
@@ -466,6 +505,18 @@ internal sealed class MainForm : Form
                 previewButton.Enabled = false;
                 tools.Items.Add(previewButton);
             }
+            if (exporter is not null)
+            {
+                exportButton = ToolButton("exportDocument", "Menu_Export", "Export_ToolTip", ExportSelected);
+                exportButton.Enabled = false;
+                tools.Items.Add(exportButton);
+            }
+
+            if (dates is not null)
+            {
+                AddDateControls(tools);
+            }
+
             if (renderer is not null)
             {
                 tools.Items.Add(new ToolStripSeparator());
@@ -1094,6 +1145,10 @@ internal sealed class MainForm : Form
         var canPreview = canEdit && windowState.Tenant is not null;
         previewButton?.Enabled = canPreview;
         previewMenu?.Enabled = canPreview;
+        var exportReason = ExportBlockReason(SelectedEntry());
+        exportButton?.Enabled = exportReason.Length == 0;
+        exportMenu?.Enabled = exportReason.Length == 0;
+        exportButton?.ToolTipText = exportReason.Length == 0 ? DesktopText.Get("Export_ToolTip") : exportReason;
         var hasDocuments = list.Items.Count > 0;
         listButton?.Enabled = hasDocuments;
         listMenu?.Enabled = hasDocuments;
@@ -1140,7 +1195,15 @@ internal sealed class MainForm : Form
     // „Korrekturvorschau“ (Strg+K): the corrected invoice of the selected document next to the original; nothing is saved.
     private void ShowPreview()
     {
-        if (previewer is null || renderer is null || windowState.Tenant is not { } tenant || SelectedEntry() is not { Check.Hints: not null } entry)
+        if (SelectedEntry() is { Check.Hints: not null } entry)
+        {
+            ShowPreviewOf(entry);
+        }
+    }
+
+    private void ShowPreviewOf(DocumentEntry entry)
+    {
+        if (previewer is null || renderer is null || windowState.Tenant is not { } tenant)
         {
             return;
         }
@@ -1148,6 +1211,176 @@ internal sealed class MainForm : Form
         using var form = new CorrectionPreviewForm(
             entry.FileName, entry.Path, token => previewer.PreviewAsync(tenant.Id, entry.Path, entry.Manual, token), renderer);
         form.ShowDialog(this);
+    }
+
+    // Why „Exportieren“ is not possible now; empty if it is. Only a document that is ready or has warnings is exported, and never one that is
+    // exported already; a presentation date that is refused blocks the export at the date.
+    private string ExportBlockReason(DocumentEntry? entry)
+    {
+        if (exporter is null)
+        {
+            return string.Empty;
+        }
+
+        if (entry is null)
+        {
+            return DesktopText.Get("Export_NotReady");
+        }
+
+        return entry.Status switch
+        {
+            DocumentStatus.Ready or DocumentStatus.Review => dateBlocks ? DesktopText.Get("Export_DateBlocked") : string.Empty,
+            DocumentStatus.Exported or DocumentStatus.ExportOpen => DesktopText.Get("Export_AlreadyDone"),
+            _ => DesktopText.Get("Export_NotReady"),
+        };
+    }
+
+    // „Exportieren“ (Strg+E): the dialog reviews the export, asks for every warning and writes the files; afterwards the document says
+    // „erzeugt“ (or „Export offen“, if the follow-up failed) and is no longer offered.
+    private void ExportSelected()
+    {
+        if (exporter is null || documents is null || windowState.Tenant is not { } tenant
+            || SelectedEntry() is not { } entry || ExportBlockReason(entry).Length > 0)
+        {
+            return;
+        }
+
+        var dialog = new ExportDialogPresenter(exporter, tenant.Id, entry.Path, entry.Manual, chosenDate);
+        using var form = new ExportForm(entry.FileName, dialog, previewer is null || renderer is null ? null : () => ShowPreviewOf(entry));
+        form.ShowDialog(this);
+        switch (form.Result?.Kind)
+        {
+            case ExportResultKind.Created:
+                documents.MarkExported(entry.Id, DocumentStatus.Exported);
+                break;
+            case ExportResultKind.Open:
+                documents.MarkExported(entry.Id, DocumentStatus.ExportOpen);
+                break;
+            default:
+                break;
+        }
+    }
+
+    // The date of the presentation, once for all documents (like 1.0.3): it follows the proposal of the tenant's rules until the user picks a day.
+    private void AddDateControls(ToolStrip tools)
+    {
+        tools.Items.Add(new ToolStripSeparator());
+        tools.Items.Add(new ToolStripLabel(DesktopText.Get("Export_DateLabel")) { Name = "dateLabel", Padding = new Padding(Spacing.Half, 0, 0, 0) });
+        dateBox = new DateTimePicker
+        {
+            Name = "presentationDate",
+            AccessibleName = DesktopText.Get("Export_DateName"),
+            Format = DateTimePickerFormat.Short,
+            Width = LogicalToDeviceUnits(14 * Spacing.Unit),
+            Enabled = false,
+        };
+        dateBox.ValueChanged += async (_, _) => await OnDateChosenAsync().ConfigureAwait(true);
+        tools.Items.Add(new ToolStripControlHost(dateBox) { Name = "presentationDateHost", AccessibleName = DesktopText.Get("Export_DateName") });
+        dateReset = new ToolStripButton(DesktopText.Get("Export_DateReset"))
+        {
+            Name = "presentationDateReset",
+            AccessibleName = DesktopText.Get("Export_DateReset"),
+            ToolTipText = DesktopText.Get("Export_DateResetToolTip"),
+            DisplayStyle = ToolStripItemDisplayStyle.Text,
+            Enabled = false,
+        };
+        dateReset.Click += async (_, _) =>
+        {
+            chosenDate = null;
+            dateBlocks = false;
+            await RefreshProposalAsync().ConfigureAwait(true);
+        };
+        tools.Items.Add(dateReset);
+        dateInfo = new ToolStripLabel { Name = "presentationDateInfo", ForeColor = Theme.TextMuted };
+        tools.Items.Add(dateInfo);
+    }
+
+    // The proposal depends on the time of day (cut-off time): it is worked out again every minute until the user has chosen a day.
+    private async Task RefreshProposalAsync()
+    {
+        if (dates is null || windowState.Tenant is not { } tenant || dateBox is null)
+        {
+            return;
+        }
+
+        try
+        {
+            proposal = await dates.ProposeAsync(tenant.Id, closing.Token).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+#pragma warning disable CA1031 // The date is a convenience; a failure shows as „kein Vorschlag“, the export still checks the date itself.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            proposal = new PresentationProposal(null, string.Empty, DesktopText.Get("Export_ReviewFailed"));
+        }
+
+        if (IsDisposed || chosenDate is not null)
+        {
+            return;
+        }
+
+        settingDate = true;
+        try
+        {
+            dateBox.Enabled = true;
+            if (proposal.Date is { } day)
+            {
+                dateBox.Value = day.ToDateTime(TimeOnly.MinValue);
+            }
+        }
+        finally
+        {
+            settingDate = false;
+        }
+
+        dateReset?.Enabled = false;
+        dateInfo?.Text = proposal.Problem.Length > 0
+            ? DesktopText.Format("Export_DateFinding", DesktopText.Get("Symbol_Problem"), string.Empty, string.Empty, proposal.Problem).Trim()
+            : DesktopText.Format("Export_DateFollows", proposal.Window);
+        UpdateCommands();
+    }
+
+    // The user picked a day: it stays until „Vorschlag“. A day the rules refuse (past, no working day, too far ahead) blocks the export at the date.
+    private async Task OnDateChosenAsync()
+    {
+        if (settingDate || dates is null || windowState.Tenant is not { } tenant || dateBox is null)
+        {
+            return;
+        }
+
+        var day = DateOnly.FromDateTime(dateBox.Value);
+        chosenDate = day;
+        dateReset?.Enabled = true;
+        IReadOnlyList<PresentationFinding> findings;
+        try
+        {
+            findings = await dates.CheckAsync(tenant.Id, day, closing.Token).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+#pragma warning disable CA1031 // A failed check is shown as a block: the export would refuse the date as well.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            findings = [new PresentationFinding(true, DesktopText.Get("Export_ReviewFailed"))];
+        }
+
+        if (IsDisposed || chosenDate != day)
+        {
+            return;
+        }
+
+        dateBlocks = findings.Any(finding => finding.IsError);
+        dateInfo?.Text = findings.Count > 0 ? findings[0].Text : DesktopText.Format("Export_DateChosen", proposal?.Window ?? string.Empty);
+        dateInfo?.ToolTipText = string.Join(Environment.NewLine, findings.Select(finding => finding.Text));
+        dateInfo?.ForeColor = findings.Count > 0 ? Theme.Text : Theme.TextMuted;
+        UpdateCommands();
     }
 
     private void ChooseFiles()

@@ -46,9 +46,9 @@ internal static class Theme
     /// <summary>Gets the colour of the symbol of a document status. The word always stands beside it.</summary>
     public static Color StatusColor(DocumentStatus status) => status switch
     {
-        DocumentStatus.Ready => StatusReady,
+        DocumentStatus.Ready or DocumentStatus.Exported => StatusReady,
         DocumentStatus.Review => StatusCheck,
-        DocumentStatus.DataMissing or DocumentStatus.Unreadable => StatusMissing,
+        DocumentStatus.DataMissing or DocumentStatus.Unreadable or DocumentStatus.ExportOpen => StatusMissing,
         _ => TextMuted,
     };
 
