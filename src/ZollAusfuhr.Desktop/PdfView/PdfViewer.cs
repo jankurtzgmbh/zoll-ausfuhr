@@ -39,6 +39,7 @@ internal sealed class PdfViewer : UserControl
     private (int Page, int Width) pictureKey;
     private (int Page, int Width) wantedKey;
     private string? shownSelection;
+    private DocumentCheck? currentCheck;
     private string? hoveredField;
     private int loads;
     private bool showing;
@@ -158,6 +159,9 @@ internal sealed class PdfViewer : UserControl
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool IsBusy => opening is not null || rendering is not null;
 
+    /// <summary>Gets the page and the width in pixels of the picture that is drawn now, for the tests.</summary>
+    internal (int Page, int Width) DrawnPicture => pictureKey;
+
     /// <summary>Gets the presenter, for the screenshot tool and the tests.</summary>
     internal PdfViewPresenter Presenter => presenter;
 
@@ -169,6 +173,7 @@ internal sealed class PdfViewer : UserControl
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         CloseDocument();
         DocumentPath = path;
+        currentCheck = check;
         var load = ++loads;
         var cancellation = new CancellationTokenSource();
         opening = cancellation;
@@ -184,7 +189,8 @@ internal sealed class PdfViewer : UserControl
 
             document = opened;
             opening = null;
-            presenter.ShowDocument(opened.Pages, check);
+            // A check that finished while the file was being opened (UpdateCheck) is newer than the one the call started with.
+            presenter.ShowDocument(opened.Pages, currentCheck);
         }
         catch (OperationCanceledException)
         {
@@ -215,6 +221,13 @@ internal sealed class PdfViewer : UserControl
     /// <param name="check">What the check found.</param>
     public void UpdateCheck(DocumentCheck? check)
     {
+        if (DocumentPath is null)
+        {
+            return;
+        }
+
+        // While the file is still being opened the marks are kept for it; the opening takes them when it is through.
+        currentCheck = check;
         if (document is not null)
         {
             presenter.UpdateCheck(check);
@@ -226,6 +239,7 @@ internal sealed class PdfViewer : UserControl
     {
         CloseDocument();
         DocumentPath = null;
+        currentCheck = null;
         presenter.Clear();
     }
 
@@ -286,6 +300,8 @@ internal sealed class PdfViewer : UserControl
 
     private void CloseDocument()
     {
+        // The opening that is still going on must not show its document any more, however it ends.
+        loads++;
         opening?.Cancel();
         opening = null;
         rendering?.Cancel();
@@ -364,7 +380,15 @@ internal sealed class PdfViewer : UserControl
         canvas.AutoScrollMinSize = new Size(state.PageWidth + (2 * state.Margin), state.PageHeight + (2 * state.Margin));
         // While the view has no width yet (the list was just filled), nothing is drawn; the resize that follows draws the page.
         var wanted = (state.PageNumber, state.PageWidth);
-        if (wanted != pictureKey && wanted != wantedKey && state.PageWidth >= MinPictureWidth)
+        if (wanted == pictureKey)
+        {
+            // The page asked for is the one drawn already (paging 1 → 2 → 1): a picture of another page that is still being drawn is not
+            // wanted any more and must not replace this one.
+            rendering?.Cancel();
+            rendering = null;
+            wantedKey = default;
+        }
+        else if (wanted != wantedKey && state.PageWidth >= MinPictureWidth)
         {
             Render(state);
         }
@@ -388,13 +412,14 @@ internal sealed class PdfViewer : UserControl
         rendering?.Cancel();
         var cancellation = new CancellationTokenSource();
         rendering = cancellation;
-        wantedKey = (state.PageNumber, state.PageWidth);
+        var key = (state.PageNumber, state.PageWidth);
+        wantedKey = key;
         var width = Math.Min(state.PageWidth, MaxPictureWidth);
         var height = (int)Math.Round((double)state.PageHeight * width / Math.Max(state.PageWidth, 1));
         try
         {
             var drawn = await document.RenderAsync(state.PageNumber, width, height, cancellation.Token).ConfigureAwait(true);
-            if (cancellation.IsCancellationRequested || disposed)
+            if (cancellation.IsCancellationRequested || disposed || wantedKey != key)
             {
                 drawn.Dispose();
                 return;
@@ -402,7 +427,7 @@ internal sealed class PdfViewer : UserControl
 
             picture?.Dispose();
             picture = drawn;
-            pictureKey = (state.PageNumber, state.PageWidth);
+            pictureKey = key;
             canvas.Invalidate();
         }
         catch (OperationCanceledException)
