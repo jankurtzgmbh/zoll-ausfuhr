@@ -62,7 +62,7 @@ internal sealed class PdfViewer : UserControl
         zoomOut = ToolButton("pdfZoomOut", "Pdf_ZoomOut", "Pdf_ZoomOutName", "Pdf_ZoomOutToolTip", presenter.ZoomOut);
         zoomText = ToolLabel("pdfZoomText", "Pdf_ZoomName");
         zoomIn = ToolButton("pdfZoomIn", "Pdf_ZoomIn", "Pdf_ZoomInName", "Pdf_ZoomInToolTip", presenter.ZoomIn);
-        fitWidth = ToolButton("pdfFitWidth", "Pdf_FitWidth", "Pdf_FitWidth", "Pdf_FitWidthToolTip", presenter.FitWidth);
+        fitWidth = ToolButton("pdfFitWidth", "Pdf_FitWidth", "Pdf_FitWidthName", "Pdf_FitWidthToolTip", presenter.FitWidth);
         zoomOut.Margin = new Padding(Spacing.Small, 0, 0, 0);
         var bar = new FlowLayoutPanel
         {
@@ -71,7 +71,7 @@ internal sealed class PdfViewer : UserControl
             AccessibleRole = AccessibleRole.ToolBar,
             AutoSize = true,
             Dock = DockStyle.Fill,
-            WrapContents = true,
+            WrapContents = false,
             Margin = new Padding(0, 0, 0, Spacing.Small),
         };
         bar.Controls.AddRange([back, pageText, forward, zoomOut, zoomText, zoomIn, fitWidth]);

@@ -128,7 +128,8 @@
   <data name="Pdf_ZoomIn" xml:space="preserve"><value>+</value></data>
   <data name="Pdf_ZoomInName" xml:space="preserve"><value>Vergrößern</value></data>
   <data name="Pdf_ZoomInToolTip" xml:space="preserve"><value>Vergrößern (Strg+Plus)</value></data>
-  <data name="Pdf_FitWidth" xml:space="preserve"><value>Seitenbreite</value></data>
+  <data name="Pdf_FitWidth" xml:space="preserve"><value>↔</value></data>
+  <data name="Pdf_FitWidthName" xml:space="preserve"><value>Seitenbreite</value></data>
   <data name="Pdf_FitWidthToolTip" xml:space="preserve"><value>Seite an die Breite anpassen (Strg+0)</value></data>
   <data name="Pdf_ZoomPercent" xml:space="preserve"><value>{0} %</value></data>
   <data name="Pdf_ZoomName" xml:space="preserve"><value>Größe</value></data>
@@ -215,7 +216,7 @@
   <data name="Details_Col_netMass" xml:space="preserve"><value>Eigenm.</value></data>
   <data name="Details_Col_grossMass" xml:space="preserve"><value>Rohm.</value></data>
   <data name="Details_Col_hsCode" xml:space="preserve"><value>Warennr.</value></data>
-  <data name="Details_Col_origin" xml:space="preserve"><value>Ursprung</value></data>
+  <data name="Details_Col_origin" xml:space="preserve"><value>Urspr.</value></data>
   <data name="Details_Col_preferenceMark" xml:space="preserve"><value>Präf.</value></data>
   <data name="Main_MenuName" xml:space="preserve"><value>Menü</value></data>
   <data name="Main_ToolbarName" xml:space="preserve"><value>Werkzeugleiste</value></data>

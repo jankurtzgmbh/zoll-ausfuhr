@@ -14,7 +14,7 @@ namespace ZollAusfuhr.Desktop.Details;
 internal sealed class DetailsPanel : UserControl
 {
     // Minimum (in units) and share of the item columns: all of them fill the width, so that nothing has to be scrolled sideways.
-    private static readonly int[] ColumnMinimum = [4, 6, 10, 6, 9, 7, 7, 8, 6, 5];
+    private static readonly int[] ColumnMinimum = [4, 5, 8, 6, 8, 7, 7, 8, 6, 5];
     private static readonly float[] ColumnWeight = [4, 10, 26, 10, 14, 11, 10, 12, 8, 6];
 
     private readonly DetailsPresenter presenter = new();
@@ -350,8 +350,17 @@ internal sealed class DetailsPanel : UserControl
     {
         var shown = Math.Clamp(findings.Items.Count, 1, FindingRowsShown);
         var line = findings.Font.Height + LogicalToDeviceUnits(Spacing.Half);
+        var top = line;
+        if (findings.IsHandleCreated && findings.Items.Count > 0)
+        {
+            // The real height of a line and of the column heads, as Windows draws them at this DPI.
+            var first = findings.GetItemRect(0);
+            line = Math.Max(line, first.Height);
+            top = Math.Max(top, first.Top);
+        }
+
         findings.Visible = findings.Items.Count > 0;
-        findings.Height = ((shown + 1) * line) + LogicalToDeviceUnits(Spacing.Half);
+        findings.Height = top + (shown * line) + LogicalToDeviceUnits(Spacing.Half);
     }
 
     private const int FindingRowsShown = 4;
@@ -412,7 +421,11 @@ internal sealed class DetailsPanel : UserControl
         view.Columns.Add(new ColumnHeader { Name = "colPlace", Text = DesktopText.Get("Details_ColumnPlace") });
         view.Columns.Add(new ColumnHeader { Name = "colText", Text = DesktopText.Get("Details_ColumnText") });
         view.SizeChanged += (_, _) => FitFindingColumns();
-        view.HandleCreated += (_, _) => FitFindingColumns();
+        view.HandleCreated += (_, _) =>
+        {
+            FitFindingColumns();
+            FitFindingHeight();
+        };
         view.SelectedIndexChanged += (_, _) =>
         {
             var chosen = view.SelectedItems.Count > 0 ? view.SelectedItems[0].Tag as FindingView : null;
@@ -437,7 +450,9 @@ internal sealed class DetailsPanel : UserControl
         findings.Columns[0].Width = symbol;
         findings.Columns[1].Width = severity;
         findings.Columns[2].Width = place;
-        findings.Columns[3].Width = Math.Max(LogicalToDeviceUnits(12 * Spacing.Unit), findings.ClientSize.Width - symbol - severity - place);
+        // Room for a vertical scroll bar is kept, so that one never brings a horizontal one with it.
+        var rest = findings.ClientSize.Width - symbol - severity - place - SystemInformation.VerticalScrollBarWidth;
+        findings.Columns[3].Width = Math.Max(LogicalToDeviceUnits(12 * Spacing.Unit), rest);
     }
 
     // Shows the place in the PDF; a value without a mark is said so in the note instead of failing silently.
@@ -627,7 +642,7 @@ internal sealed class DetailsPanel : UserControl
                 box.Multiline = true;
                 box.WordWrap = true;
                 box.ScrollBars = ScrollBars.Vertical;
-                box.Height = (2 * box.Font.Height) + LogicalToDeviceUnits(Spacing.Small);
+                box.Height = (3 * box.Font.Height) + LogicalToDeviceUnits(Spacing.Small);
                 label.Anchor = AnchorStyles.Left | AnchorStyles.Top;
             }
 
