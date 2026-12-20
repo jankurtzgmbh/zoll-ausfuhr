@@ -6,7 +6,6 @@ using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Shell;
 using ZollAusfuhr.Desktop.Presentation.Startup;
 using ZollAusfuhr.Desktop.Presentation.Tenants;
-using ZollAusfuhr.Domain.Common;
 
 namespace ZollAusfuhr.Desktop.Tests;
 
@@ -26,6 +25,7 @@ public sealed class DetailsPanelTests
             using var form = Show(new() { ["a.pdf"] = Check() });
 
             form.OpenFiles([@"C:\in\a.pdf"]);
+            form.ChooseDataView(data: true);
             Pump();
 
             var panel = form.DataPanel!;
@@ -46,6 +46,7 @@ public sealed class DetailsPanelTests
         {
             using var form = Show(new() { ["a.pdf"] = Check() });
             form.OpenFiles([@"C:\in\a.pdf"]);
+            form.ChooseDataView(data: true);
             Pump();
             var panel = form.DataPanel!;
             var asked = new List<string>();
@@ -76,6 +77,7 @@ public sealed class DetailsPanelTests
         {
             using var form = Show(new() { ["a.pdf"] = Check() });
             form.OpenFiles([@"C:\in\a.pdf"]);
+            form.ChooseDataView(data: true);
             Pump();
             var panel = form.DataPanel!;
             var asked = new List<(string, bool)>();
@@ -99,6 +101,7 @@ public sealed class DetailsPanelTests
         {
             using var form = Show(new() { ["a.pdf"] = Check() });
             form.OpenFiles([@"C:\in\a.pdf"]);
+            form.ChooseDataView(data: true);
             Pump();
 
             form.DataPanel!.SelectFromPdf("invoices[0].number");
@@ -115,6 +118,7 @@ public sealed class DetailsPanelTests
         {
             using var form = Show(new() { ["a.pdf"] = Check() });
             form.OpenFiles([@"C:\in\a.pdf"]);
+            form.ChooseDataView(data: false);
             Pump();
             form.Width = 1300;
             Pump();
@@ -132,12 +136,34 @@ public sealed class DetailsPanelTests
     }
 
     [Fact]
+    public void OnAWideWindowPdfAndDataAreShownSideBySide()
+    {
+        Sta.Run(() =>
+        {
+            using var form = Show(new() { ["a.pdf"] = Check() });
+            form.OpenFiles([@"C:\in\a.pdf"]);
+            form.LogicalWidthOverride = 1920;
+            form.Width = 1300;
+            Pump();
+
+            var split = Find<SplitContainer>(form, "invoiceSplit");
+            if (split.Width >= 800)
+            {
+                form.ShowsBothViews.ShouldBeTrue();
+                split.Panel1Collapsed.ShouldBeFalse();
+                split.Panel2Collapsed.ShouldBeFalse();
+            }
+        });
+    }
+
+    [Fact]
     public void ADocumentThatCannotBeReadSaysWhyInsteadOfShowingData()
     {
         Sta.Run(() =>
         {
             using var form = Show(new() { ["a.pdf"] = new DocumentCheck { ReadProblem = "Datei beschädigt." } });
             form.OpenFiles([@"C:\in\a.pdf"]);
+            form.ChooseDataView(data: true);
             Pump();
 
             var message = Find<Label>(form, "detailsMessage");
@@ -154,6 +180,7 @@ public sealed class DetailsPanelTests
         {
             using var form = Show(new() { ["a.pdf"] = Check() });
             form.OpenFiles([@"C:\in\a.pdf"]);
+            form.ChooseDataView(data: true);
             Pump();
 
             ControlTree.All(form).Where(c => string.IsNullOrWhiteSpace(c.AccessibleName)).Select(c => c.Name).ShouldBeEmpty();
@@ -168,12 +195,12 @@ public sealed class DetailsPanelTests
     private static DocumentCheck Check()
     {
         var number = new FieldView("invoices[0].number", "Rechnungsnummer", "R1", false, null, string.Empty, string.Empty);
-        var hs = new FieldView(HsPath, "Position 2: Warennummer", "nicht gelesen", true, Severity.Error, "✖", "✖ Fehler INV017: Warennummer fehlt.");
+        var hs = new FieldView(HsPath, "Position 2: Warennummer", "nicht gelesen", true, FindingLevel.Error, "✖", "✖ Fehler INV017: Warennummer fehlt.");
         var position = new FieldView("invoices[0].items[0].position", "Position 1: Positionsnummer", "1", false, null, string.Empty, string.Empty);
         var findings = new List<FindingView>
         {
-            new(Severity.Error, "✖", "Fehler", "INV017", "Warennummer fehlt.", FindingTarget.Field, HsPath, "Position 2: Warennummer"),
-            new(Severity.Info, "ℹ", "Hinweis", "INV038", "Vereinfachtes Verfahren.", FindingTarget.ItemTable, string.Empty, "Positionen"),
+            new(FindingLevel.Error, "✖", "Fehler", "INV017", "Warennummer fehlt.", FindingTarget.Field, HsPath, "Position 2: Warennummer"),
+            new(FindingLevel.Info, "ℹ", "Hinweis", "INV038", "Vereinfachtes Verfahren.", FindingTarget.ItemTable, string.Empty, "Positionen"),
         };
         return new DocumentCheck
         {

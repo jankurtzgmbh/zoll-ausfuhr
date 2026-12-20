@@ -138,6 +138,13 @@ internal sealed class MainForm : Form
         }
     }
 
+    /// <summary>
+    /// Takes this width (in logical pixels) instead of the real one to decide between side by side and one at a time. The real width of a small
+    /// screen at 200 % never reaches the wide layout; the screenshots and tests of that layout set this.
+    /// </summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal int? LogicalWidthOverride { get; set; }
+
     /// <summary>Gets whether the PDF and the data are shown side by side (a wide window) and not one at a time.</summary>
     internal bool ShowsBothViews => viewSwitch is { Visible: false };
 
@@ -457,10 +464,19 @@ internal sealed class MainForm : Form
             AccessibleName = DesktopText.Get(textKey),
             Appearance = Appearance.Button,
             AutoSize = true,
-            FlatStyle = FlatStyle.System,
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Theme.Window,
+            ForeColor = Theme.Text,
+            TextAlign = ContentAlignment.MiddleCenter,
             Margin = new Padding(0, 0, Spacing.Small, 0),
-            Padding = new Padding(Spacing.Small, Spacing.Half, Spacing.Small, Spacing.Half),
+            Padding = new Padding(Spacing.Medium, Spacing.Small, Spacing.Medium, Spacing.Small),
         };
+
+        // The chosen view has a filled background and bold text, so that it is not told by colour alone.
+        button.FlatAppearance.BorderColor = Theme.Border;
+        button.FlatAppearance.BorderSize = 1;
+        button.FlatAppearance.CheckedBackColor = Theme.Surface;
+        button.CheckedChanged += (_, _) => button.Font = button.Checked ? Theme.BodyStrong : Theme.Body;
         return button;
     }
 
@@ -484,7 +500,7 @@ internal sealed class MainForm : Form
         var splitter = LogicalToDeviceUnits(Spacing.Half);
         var dataMinimum = LogicalToDeviceUnits(DataMinimumWidth);
         var pdfMinimum = LogicalToDeviceUnits(PdfMinimumWidth);
-        var wide = ClientSize.Width >= LogicalToDeviceUnits(WideWindowWidth) && invoiceSplit.Width >= dataMinimum + pdfMinimum + splitter;
+        var wide = (LogicalWidthOverride is { } logical ? LogicalToDeviceUnits(logical) : ClientSize.Width) >= LogicalToDeviceUnits(WideWindowWidth) && invoiceSplit.Width >= dataMinimum + pdfMinimum + splitter;
         viewSwitch.Visible = !wide;
         if (wide)
         {

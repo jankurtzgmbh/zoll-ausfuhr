@@ -205,4 +205,5 @@
   <data name="Details_AccessibleEmpty" xml:space="preserve"><value>Daten und Prüfung, {0}</value></data>
   <data name="Details_AccessibleInvoice" xml:space="preserve"><value>Daten und Prüfung der Rechnung {0}, {1} Befunde</value></data>
   <data name="Details_NoteLine" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="Details_FindingFull" xml:space="preserve"><value>{0}: {1}</value></data>
 </root>

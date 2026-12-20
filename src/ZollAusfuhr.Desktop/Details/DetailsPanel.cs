@@ -2,7 +2,6 @@ using System.ComponentModel;
 using ZollAusfuhr.Desktop.Presentation.Details;
 using ZollAusfuhr.Desktop.Presentation.Resources;
 using ZollAusfuhr.Desktop.Presentation.Theming;
-using ZollAusfuhr.Domain.Common;
 
 namespace ZollAusfuhr.Desktop.Details;
 
@@ -28,6 +27,7 @@ internal sealed class DetailsPanel : UserControl
     private readonly Label hint;
     private readonly ListView findings;
     private readonly Label note;
+    private readonly Label findingText;
     private IReadOnlyList<FieldView> shownHeader = [];
     private IReadOnlyList<ItemRowView> shownItems = [];
     private IReadOnlyList<FindingView> shownFindings = [];
@@ -90,6 +90,7 @@ internal sealed class DetailsPanel : UserControl
         itemsPage.Controls.Add(items);
         tabs = new TabControl
         {
+            Padding = new Point(Spacing.Medium, Spacing.Small),
             Name = "detailsTabs",
             AccessibleName = DesktopText.Get("Details_PanelName"),
             Dock = DockStyle.Fill,
@@ -129,11 +130,22 @@ internal sealed class DetailsPanel : UserControl
         note = new Label
         {
             Name = "detailsNote",
-            AccessibleName = DesktopText.Get("Main_StatusProblemSymbolName"),
+            AccessibleName = DesktopText.Get("Details_FindingsName"),
             ForeColor = Theme.Text,
             AutoSize = true,
             MaximumSize = new Size(0, 0),
             Dock = DockStyle.Fill,
+            Margin = new Padding(0, Spacing.Half, 0, 0),
+            Visible = false,
+        };
+
+        // The full text of the finding selected: the list cuts long texts with „…“.
+        findingText = new Label
+        {
+            Name = "detailsFindingText",
+            AccessibleName = DesktopText.Get("Details_FindingsName"),
+            ForeColor = Theme.Text,
+            AutoSize = true,
             Margin = new Padding(0, Spacing.Half, 0, 0),
             Visible = false,
         };
@@ -184,9 +196,13 @@ internal sealed class DetailsPanel : UserControl
         lower.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         lower.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
         lower.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        lower.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        lower.RowCount = 4;
         lower.Controls.Add(lowerHead, 0, 0);
         lower.Controls.Add(findings, 0, 1);
-        lower.Controls.Add(note, 0, 2);
+        lower.Controls.Add(findingText, 0, 2);
+        lower.Controls.Add(note, 0, 3);
+        lower.SizeChanged += (_, _) => findingText.MaximumSize = new Size(Math.Max(lower.ClientSize.Width, 1), 0);
         var split = new SplitContainer
         {
             Name = "detailsSplit",
@@ -414,6 +430,12 @@ internal sealed class DetailsPanel : UserControl
         view.Columns.Add(new ColumnHeader { Name = "colText", Text = DesktopText.Get("Details_ColumnText") });
         view.SizeChanged += (_, _) => FitFindingColumns();
         view.HandleCreated += (_, _) => FitFindingColumns();
+        view.SelectedIndexChanged += (_, _) =>
+        {
+            var chosen = view.SelectedItems.Count > 0 ? view.SelectedItems[0].Tag as FindingView : null;
+            findingText.Visible = chosen is not null;
+            findingText.Text = chosen is null ? string.Empty : DesktopText.Format("Details_FindingFull", chosen.Code, chosen.Text);
+        };
         view.ItemActivate += (_, _) =>
         {
             if (view.SelectedItems.Count > 0 && view.SelectedItems[0].Tag is FindingView finding)
@@ -451,8 +473,8 @@ internal sealed class DetailsPanel : UserControl
 
     private static Color ColourOf(FieldView field) => field.Finding switch
     {
-        Severity.Error => Theme.StatusMissing,
-        Severity.Warning => Theme.StatusCheck,
+        FindingLevel.Error => Theme.StatusMissing,
+        FindingLevel.Warning => Theme.StatusCheck,
         _ => field.IsMissing ? Theme.TextMuted : Theme.Text,
     };
 
@@ -471,7 +493,7 @@ internal sealed class DetailsPanel : UserControl
             body.Visible = state.HasInvoice;
             message.Visible = !state.HasInvoice;
             message.Text = state.MessageIsProblem ? DesktopText.Format("Details_NoteLine", DesktopText.Get("Symbol_Problem"), state.Message) : state.Message;
-            message.AccessibleName = state.Message;
+            message.AccessibleName = state.Message.Length > 0 ? state.Message : DesktopText.Get("Details_PanelName");
             message.ForeColor = state.MessageIsProblem ? Theme.Text : Theme.TextMuted;
             if (!state.HasInvoice)
             {
@@ -486,7 +508,7 @@ internal sealed class DetailsPanel : UserControl
             itemsPage.Text = state.ItemsTabText;
             note.Visible = state.Note.Length > 0;
             note.Text = state.Note.Length > 0 ? DesktopText.Format("Details_NoteLine", DesktopText.Get("Symbol_Problem"), state.Note) : string.Empty;
-            note.AccessibleName = state.Note;
+            note.AccessibleName = state.Note.Length > 0 ? state.Note : DesktopText.Get("Details_FindingsName");
         }
         finally
         {
@@ -623,8 +645,8 @@ internal sealed class DetailsPanel : UserControl
         {
             var colour = finding.Severity switch
             {
-                Severity.Error => Theme.StatusMissing,
-                Severity.Warning => Theme.StatusCheck,
+                FindingLevel.Error => Theme.StatusMissing,
+                FindingLevel.Warning => Theme.StatusCheck,
                 _ => Theme.TextMuted,
             };
             var item = new ListViewItem(finding.Symbol)

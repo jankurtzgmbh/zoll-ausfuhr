@@ -1,6 +1,17 @@
-using ZollAusfuhr.Domain.Common;
-
 namespace ZollAusfuhr.Desktop.Presentation.Details;
+
+/// <summary>How serious a finding is. The forms colour by it; they do not know the validation of the core.</summary>
+public enum FindingLevel
+{
+    /// <summary>A note; nothing to do.</summary>
+    Info = 0,
+
+    /// <summary>A warning; look at it.</summary>
+    Warning = 1,
+
+    /// <summary>An error; data are missing or wrong.</summary>
+    Error = 2,
+}
 
 /// <summary>Where a finding belongs in the data panel.</summary>
 public enum FindingTarget
@@ -24,7 +35,7 @@ public enum FindingTarget
 /// <param name="Target">Where the finding belongs.</param>
 /// <param name="FieldPath">The path of the value for <see cref="FindingTarget.Field"/>, otherwise empty.</param>
 /// <param name="Place">Where the finding is, in words: „Position 3: Warennummer“, „Positionen“, „Dokument“.</param>
-public sealed record FindingView(Severity Severity, string Symbol, string Word, string Code, string Text, FindingTarget Target, string FieldPath, string Place);
+public sealed record FindingView(FindingLevel Severity, string Symbol, string Word, string Code, string Text, FindingTarget Target, string FieldPath, string Place);
 
 /// <summary>Everything the data panel shows about one invoice.</summary>
 /// <param name="Index">The position of the invoice in the document, starting at 0.</param>

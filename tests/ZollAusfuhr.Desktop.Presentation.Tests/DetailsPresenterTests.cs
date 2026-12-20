@@ -2,7 +2,6 @@ using Shouldly;
 using Xunit;
 using ZollAusfuhr.Desktop.Presentation.Details;
 using ZollAusfuhr.Desktop.Presentation.Documents;
-using ZollAusfuhr.Domain.Common;
 
 namespace ZollAusfuhr.Desktop.Presentation.Tests;
 
@@ -220,18 +219,18 @@ public sealed class DetailsPresenterTests
     private static DocumentCheck Check()
     {
         var number = new FieldView("invoices[0].number", "Rechnungsnummer", "R1", false, null, string.Empty, string.Empty);
-        var hs = new FieldView(HsPath, "Position 2: Warennummer", "nicht gelesen", true, Severity.Error, "✖", "✖ Fehler INV017: fehlt");
+        var hs = new FieldView(HsPath, "Position 2: Warennummer", "nicht gelesen", true, FindingLevel.Error, "✖", "✖ Fehler INV017: fehlt");
         var cell = new FieldView("invoices[0].items[0].position", "Position 1: Positionsnummer", "1", false, null, string.Empty, string.Empty);
         var findings = new List<FindingView>
         {
-            new(Severity.Error, "✖", "Fehler", "INV017", "Warennummer fehlt.", FindingTarget.Field, HsPath, "Position 2: Warennummer"),
-            new(Severity.Info, "ℹ", "Hinweis", "INV038", "Vereinfachtes Verfahren.", FindingTarget.ItemTable, string.Empty, "Positionen"),
+            new(FindingLevel.Error, "✖", "Fehler", "INV017", "Warennummer fehlt.", FindingTarget.Field, HsPath, "Position 2: Warennummer"),
+            new(FindingLevel.Info, "ℹ", "Hinweis", "INV038", "Vereinfachtes Verfahren.", FindingTarget.ItemTable, string.Empty, "Positionen"),
         };
         return new DocumentCheck
         {
             Invoices = [new InvoiceCheck("R1", 1, DocumentStatus.DataMissing, 1, 0)],
             Details = [new InvoiceDetails(0, "R1", [number], ["Pos."], ["position"], [new ItemRowView(0, [cell]), new ItemRowView(1, [hs])], findings)],
-            DocumentFindings = [new FindingView(Severity.Warning, "▲", "Warnung", "INV999", "Abschnitt übersprungen.", FindingTarget.Document, string.Empty, "Dokument")],
+            DocumentFindings = [new FindingView(FindingLevel.Warning, "▲", "Warnung", "INV999", "Abschnitt übersprungen.", FindingTarget.Document, string.Empty, "Dokument")],
         };
     }
 }

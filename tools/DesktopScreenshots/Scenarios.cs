@@ -107,17 +107,26 @@ internal static class Scenarios
             form.SelectEntry(samples.IndexOf("non-eu-origin"));
             form.ChooseDataView(data: true);
         }),
-        Pdf("data-non-eu-origin-1920x1080.png", Wide, samples, form => form.SelectEntry(samples.IndexOf("non-eu-origin"))),
-        Pdf("data-standard-single-invoice-1920x1080.png", Wide, samples, form => form.SelectEntry(samples.IndexOf("standard-single-invoice"))),
-        Pdf("data-unknown-destination-1920x1080.png", Wide, samples, form => form.SelectEntry(samples.IndexOf("unknown-destination"))),
-        Pdf("data-many-items-1920x1080.png", Wide, samples, form => form.SelectEntry(samples.IndexOf("many-items"))),
-        Pdf("data-consolidated-second-invoice-1920x1080.png", Wide, samples, form => form.SelectEntry(samples.IndexOf("consolidated-two-invoices"), invoiceIndex: 1)),
+        WidePdf("data-non-eu-origin-1920x1080.png", samples, "non-eu-origin"),
+        WidePdf("data-standard-single-invoice-1920x1080.png", samples, "standard-single-invoice"),
+        WidePdf("data-unknown-destination-1920x1080.png", samples, "unknown-destination"),
+        WidePdf("data-many-items-1920x1080.png", samples, "many-items"),
+        Pdf(
+            "data-consolidated-second-invoice-1920x1080.png",
+            Wide,
+            samples,
+            form =>
+            {
+                form.LogicalWidthOverride = WideLogicalWidth;
+                form.SelectEntry(samples.IndexOf("consolidated-two-invoices"), invoiceIndex: 1);
+            }),
         Pdf(
             "data-finding-jump-1920x1080.png",
             Wide,
             samples,
             form =>
             {
+                form.LogicalWidthOverride = WideLogicalWidth;
                 form.SelectEntry(samples.IndexOf("non-eu-origin"));
                 System.Windows.Forms.Application.DoEvents();
                 var panel = form.DataPanel!;
@@ -134,6 +143,20 @@ internal static class Scenarios
     ];
 
     private static Size Wide { get; } = new(1920, 1080);
+
+    // A laptop screen at 200 % is narrower than 1600 logical pixels; the wide layout is shown by telling the window it is wide.
+    private const int WideLogicalWidth = 1920;
+
+    private static Scenario WidePdf(string fileName, SampleInvoices samples, string name) =>
+        Pdf(
+            fileName,
+            Wide,
+            samples,
+            form =>
+            {
+                form.LogicalWidthOverride = WideLogicalWidth;
+                form.SelectEntry(samples.IndexOf(name));
+            });
 
     private static Scenario Pdf(string fileName, Size size, SampleInvoices samples, Action<MainForm> select) =>
         new(

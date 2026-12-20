@@ -1,5 +1,3 @@
-using ZollAusfuhr.Domain.Common;
-
 namespace ZollAusfuhr.Desktop.Presentation.Details;
 
 /// <summary>The two views of the data panel.</summary>
@@ -61,5 +59,5 @@ public sealed record DetailsState
     public string AccessibleName { get; init; } = string.Empty;
 
     /// <summary>Gets the worst severity of the invoice shown, or <see langword="null"/> without findings.</summary>
-    public Severity? Worst => Findings.Count == 0 ? null : Findings.Max(finding => finding.Severity);
+    public FindingLevel? Worst => Findings.Count == 0 ? null : Findings.Max(finding => finding.Severity);
 }

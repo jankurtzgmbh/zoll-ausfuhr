@@ -61,21 +61,28 @@ public static class InvoiceDetailsBuilder
 
     /// <summary>Gets the symbol of a severity: ✖ error, ▲ warning, ℹ note.</summary>
     /// <param name="severity">The severity.</param>
-    public static string Symbol(Severity severity) => DesktopText.Get(severity switch
+    public static string Symbol(FindingLevel severity) => DesktopText.Get(severity switch
     {
-        Severity.Error => "Documents_SymbolMissing",
-        Severity.Warning => "Documents_SymbolReview",
+        FindingLevel.Error => "Documents_SymbolMissing",
+        FindingLevel.Warning => "Documents_SymbolReview",
         _ => "Details_SymbolInfo",
     });
 
     /// <summary>Gets the word of a severity: Fehler, Warnung or Hinweis.</summary>
     /// <param name="severity">The severity.</param>
-    public static string Word(Severity severity) => DesktopText.Get(severity switch
+    public static string Word(FindingLevel severity) => DesktopText.Get(severity switch
     {
-        Severity.Error => "Details_WordError",
-        Severity.Warning => "Details_WordWarning",
+        FindingLevel.Error => "Details_WordError",
+        FindingLevel.Warning => "Details_WordWarning",
         _ => "Details_WordInfo",
     });
+
+    private static FindingLevel Level(Severity severity) => severity switch
+    {
+        Severity.Error => FindingLevel.Error,
+        Severity.Warning => FindingLevel.Warning,
+        _ => FindingLevel.Info,
+    };
 
     private static FindingView ToView(ValidationIssue issue, MessageCatalog messages, FindingTarget target, string path, int? invoice)
     {
@@ -91,7 +98,7 @@ public static class InvoiceDetailsBuilder
             FindingTarget.ItemTable => DesktopText.Get("Details_PlaceItems"),
             _ => DesktopText.Get("Details_PlaceDocument"),
         };
-        return new FindingView(issue.Severity, Symbol(issue.Severity), Word(issue.Severity), issue.Code, text, target, path, place);
+        return new FindingView(Level(issue.Severity), Symbol(Level(issue.Severity)), Word(Level(issue.Severity)), issue.Code, text, target, path, place);
     }
 
     // Errors first, then warnings, then notes; inside a severity the order of the check stays.
@@ -149,7 +156,7 @@ public static class InvoiceDetailsBuilder
     {
         var own = findings.Where(finding => finding.Target == FindingTarget.Field && finding.FieldPath == path).ToList();
         var missing = string.IsNullOrWhiteSpace(value);
-        var worst = own.Count == 0 ? (Severity?)null : own.Max(finding => finding.Severity);
+        var worst = own.Count == 0 ? (FindingLevel?)null : own.Max(finding => finding.Severity);
         var inside = path[(path.IndexOf("].", StringComparison.Ordinal) + 2)..];
         return new FieldView(
             path,
