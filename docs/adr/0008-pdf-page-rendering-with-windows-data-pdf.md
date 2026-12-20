@@ -21,9 +21,10 @@ Pages are drawn with `Windows.Data.Pdf`. Only `WindowsPdfRenderer` in `ZollAusfu
 
 ## Consequences
 - The desktop project and every project that references it (desktop tests, architecture tests, screenshot tool) target `net10.0-windows10.0.19041.0` (Windows 10 2004 or later). The command line and the libraries keep `net10.0-windows`.
-- No native code and no PDF library come with the desktop application. The projection assembly `Microsoft.Windows.SDK.NET.dll` does, and it is under the licence of the Windows SDK, not a permissive open source licence; whether that licence allows shipping it with the application must be cleared before the first release of the desktop application (the release builds only the command line today). If it is not cleared, the way out is PDFtoImage behind the same interface.
+- No native code and no PDF library come with the desktop application. The projection assembly `Microsoft.Windows.SDK.NET.dll` does, and it is under the licence of the Windows SDK, not a permissive open source licence. Shipping it is allowed: the REDIST list of the Windows SDK (https://learn.microsoft.com/en-us/legal/windows-sdk/redist, updated 21 October 2024) names the files of the NuGet package `Microsoft.Windows.SDK.NET.Ref` as distributable unmodified as part of a program, so that the program can call WinRT APIs. The section "Distributable Code" of the licence of the Windows SDK sets the conditions: the program shows its own copyright notice, those who receive the program are bound to terms that protect the file at least as much as that licence, the file runs only on Windows, and the distributor holds Microsoft harmless from claims related to the distribution or use of the program. `THIRD-PARTY-NOTICES.md`, which is shipped in the folder `licenses`, carries these terms for the file. This is the project's reading of the licence texts, not legal advice.
+- PDFtoImage (MIT) with SkiaSharp (MIT) and PDFium (Apache-2.0) remains the way out behind the same interface, for example if a page is shown wrongly or the terms of Microsoft change.
 - Tests do not need Windows for the geometry: a test compares every mark of the eight sample invoices with the glyph boxes of PdfPig. Rendering itself is checked by the screenshots of the CI and on a laptop at 100 % and 150 %.
 - Pages turned by `/Rotate` or cut by a crop box smaller than the media box show no marks (note on the page). This is rare for invoices; if it is needed, the marks can be turned and moved in the presenter.
 
 ## Status
-Proposed
+Accepted
