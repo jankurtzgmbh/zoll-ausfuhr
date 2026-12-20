@@ -63,7 +63,8 @@ public sealed class DetailsPresenterTests
         state.HasInvoice.ShouldBeTrue();
         state.Header.Count.ShouldBe(1);
         state.Items.Count.ShouldBe(2);
-        state.ItemsTabText.ShouldBe("Positionen (2)");
+        state.ItemsHeading.ShouldBe("Positionen (2)");
+        state.Title.ShouldBe("Rechnung R1");
         state.Findings.Select(finding => finding.Code).ShouldBe(["INV017", "INV038", "INV999"]);
         state.FindingsSummary.ShouldBe("3 Befunde");
         state.InvoiceChoices.Count.ShouldBe(1);
@@ -81,28 +82,15 @@ public sealed class DetailsPresenterTests
     }
 
     [Fact]
-    public void SelectingAValueInTheItemsShowsTheItemsTab()
+    public void SelectingAValueKeepsItAndGivesItsPathFirst()
     {
         var presenter = new DetailsPresenter();
         presenter.Show(DocumentStatus.DataMissing, Check(), null);
 
         var paths = presenter.SelectField(HsPath);
 
-        presenter.State.Tab.ShouldBe(DetailsTab.Items);
         presenter.State.SelectedField.ShouldBe(HsPath);
         paths[0].ShouldBe(HsPath);
-    }
-
-    [Fact]
-    public void SelectingAHeaderValueShowsTheHeaderTab()
-    {
-        var presenter = new DetailsPresenter();
-        presenter.Show(DocumentStatus.DataMissing, Check(), null);
-        presenter.ShowTab(DetailsTab.Items);
-
-        presenter.SelectField("invoices[0].number");
-
-        presenter.State.Tab.ShouldBe(DetailsTab.Header);
     }
 
     [Fact]
@@ -138,7 +126,6 @@ public sealed class DetailsPresenterTests
 
         paths.ShouldBeEmpty();
         presenter.State.SelectedField.ShouldBeNull();
-        presenter.State.Tab.ShouldBe(DetailsTab.Items);
         presenter.State.Note.ShouldContain("Positionstabelle");
     }
 

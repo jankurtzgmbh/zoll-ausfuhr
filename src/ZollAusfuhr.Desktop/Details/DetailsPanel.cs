@@ -6,7 +6,8 @@ using ZollAusfuhr.Desktop.Presentation.Theming;
 namespace ZollAusfuhr.Desktop.Details;
 
 /// <summary>
-/// The data panel right of the PDF (plan D5): the header values and the items of the selected invoice, below them the findings. A value with a
+/// The data panel right of the PDF (plan D5): the header values of the selected invoice as a form in two columns, below them its items and at
+/// the bottom the findings, all at once without tabs like the window of 1.0.3. A value with a
 /// finding carries the symbol of the finding (never colour alone); a click on a value or a double click on a finding shows its place in the PDF.
 /// It only lays out <see cref="DetailsState"/>; <see cref="DetailsPresenter"/> decides what is shown.
 /// </summary>
@@ -18,10 +19,10 @@ internal sealed class DetailsPanel : UserControl
     private readonly TableLayoutPanel body;
     private readonly ComboBox picker;
     private readonly Label pickerLabel;
-    private readonly TabControl tabs;
-    private readonly TabPage headerPage;
-    private readonly TabPage itemsPage;
-    private readonly ListView header;
+    private readonly Label title;
+    private readonly DataGridView header;
+    private readonly Label itemsHeading;
+    private readonly Label itemsSummary;
     private readonly DataGridView items;
     private readonly Label findingsSummary;
     private readonly Label hint;
@@ -29,6 +30,7 @@ internal sealed class DetailsPanel : UserControl
     private readonly Label note;
     private readonly Label findingText;
     private IReadOnlyList<FieldView> shownHeader = [];
+    private FieldView?[,] headerCells = new FieldView?[0, HeaderPairs];
     private IReadOnlyList<ItemRowView> shownItems = [];
     private IReadOnlyList<FindingView> shownFindings = [];
     private IReadOnlyList<string> shownColumns = [];
@@ -61,13 +63,23 @@ internal sealed class DetailsPanel : UserControl
             Margin = Padding.Empty,
         };
 
+        title = new Label
+        {
+            Name = "detailsTitle",
+            AccessibleName = DesktopText.Get("Details_PanelName"),
+            AutoSize = true,
+            Font = Theme.Heading,
+            ForeColor = Theme.Text,
+            Anchor = AnchorStyles.Left,
+            Margin = new Padding(0, 0, Spacing.Medium, 0),
+        };
         pickerLabel = new Label
         {
             Name = "detailsPickerLabel",
             Text = DesktopText.Get("Details_InvoicePicker"),
             AccessibleName = DesktopText.Get("Details_InvoicePicker"),
             AutoSize = true,
-            Anchor = AnchorStyles.Left,
+            Anchor = AnchorStyles.Right,
             Margin = new Padding(0, 0, Spacing.Small, 0),
         };
         picker = new ComboBox
@@ -75,7 +87,8 @@ internal sealed class DetailsPanel : UserControl
             Name = "detailsInvoicePicker",
             AccessibleName = DesktopText.Get("Details_InvoicePicker"),
             DropDownStyle = ComboBoxStyle.DropDownList,
-            Dock = DockStyle.Fill,
+            Anchor = AnchorStyles.Right,
+            Width = 32 * Spacing.Unit,
             Margin = Padding.Empty,
         };
         picker.SelectedIndexChanged += (_, _) =>
@@ -86,40 +99,38 @@ internal sealed class DetailsPanel : UserControl
             }
         };
 
-        header = BuildHeaderList();
-        items = BuildItemGrid();
-        headerPage = new TabPage(DesktopText.Get("Details_TabHeader")) { Name = "detailsHeaderPage", AccessibleName = DesktopText.Get("Details_HeaderName"), Padding = Padding.Empty, BackColor = Theme.Window };
-        headerPage.Controls.Add(header);
-        itemsPage = new TabPage(DesktopText.Get("Details_TabItems")) { Name = "detailsItemsPage", AccessibleName = DesktopText.Get("Details_ItemsName"), Padding = Padding.Empty, BackColor = Theme.Window };
-        itemsPage.Controls.Add(items);
-        tabs = new TabControl
+        var titleRow = new TableLayoutPanel
         {
-            Padding = new Point(Spacing.Medium, Spacing.Small),
-            Name = "detailsTabs",
+            Name = "detailsTitleRow",
             AccessibleName = DesktopText.Get("Details_PanelName"),
             Dock = DockStyle.Fill,
-            Margin = Padding.Empty,
-        };
-        tabs.TabPages.Add(headerPage);
-        tabs.TabPages.Add(itemsPage);
-        tabs.SelectedIndexChanged += (_, _) =>
-        {
-            if (!updating)
-            {
-                presenter.ShowTab(tabs.SelectedIndex == 1 ? DetailsTab.Items : DetailsTab.Header);
-            }
-        };
-
-        findingsSummary = new Label
-        {
-            Name = "detailsFindingsSummary",
-            AccessibleName = DesktopText.Get("Details_FindingsName"),
             AutoSize = true,
-            Font = Theme.BodyStrong,
-            ForeColor = Theme.Text,
-            Anchor = AnchorStyles.Left,
-            Margin = new Padding(0, Spacing.Small, Spacing.Medium, Spacing.Half),
+            ColumnCount = 3,
+            RowCount = 1,
+            Margin = new Padding(0, 0, 0, Spacing.Small),
         };
+        titleRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        titleRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        titleRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        titleRow.Controls.Add(title, 0, 0);
+        titleRow.Controls.Add(pickerLabel, 1, 0);
+        titleRow.Controls.Add(picker, 2, 0);
+
+        header = BuildHeaderGrid();
+        items = BuildItemGrid();
+        itemsHeading = Heading("detailsItemsHeading", "Details_ItemsName");
+        itemsSummary = new Label
+        {
+            Name = "detailsItemsSummary",
+            AccessibleName = DesktopText.Get("Details_ItemsName"),
+            AutoSize = true,
+            ForeColor = Theme.TextMuted,
+            Anchor = AnchorStyles.Left,
+            Margin = new Padding(0, Spacing.Small, 0, Spacing.Half),
+        };
+        var itemsHead = HeadRow("detailsItemsHead", "Details_ItemsName", itemsHeading, itemsSummary);
+
+        findingsSummary = Heading("detailsFindingsSummary", "Details_FindingsName");
         hint = new Label
         {
             Name = "detailsFindingsHint",
@@ -130,6 +141,7 @@ internal sealed class DetailsPanel : UserControl
             Anchor = AnchorStyles.Left,
             Margin = new Padding(0, Spacing.Small, 0, Spacing.Half),
         };
+        var findingsHead = HeadRow("detailsFindingsHead", "Details_FindingsName", findingsSummary, hint);
         findings = BuildFindingList();
         note = new Label
         {
@@ -137,8 +149,6 @@ internal sealed class DetailsPanel : UserControl
             AccessibleName = DesktopText.Get("Details_FindingsName"),
             ForeColor = Theme.Text,
             AutoSize = true,
-            MaximumSize = new Size(0, 0),
-            Dock = DockStyle.Fill,
             Margin = new Padding(0, Spacing.Half, 0, 0),
             Visible = false,
         };
@@ -154,78 +164,42 @@ internal sealed class DetailsPanel : UserControl
             Visible = false,
         };
 
-        // Top: picker and tabs; bottom: the findings. The splitter lets the user give one of them more room.
-        var upper = new TableLayoutPanel
+        // From top to bottom: title (and the picker of a document with several invoices), header, items, findings. Header and findings
+        // take the height they need; the items get the rest, so that a long invoice scrolls only in its table.
+        body = new TableLayoutPanel
         {
-            Name = "detailsUpper",
+            Name = "detailsBody",
             AccessibleName = DesktopText.Get("Details_PanelName"),
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 2,
-            Margin = Padding.Empty,
-            Padding = new Padding(0, 0, 0, Spacing.Half),
-        };
-        upper.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        upper.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        upper.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        upper.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-        upper.Controls.Add(pickerLabel, 0, 0);
-        upper.Controls.Add(picker, 1, 0);
-        upper.Controls.Add(tabs, 0, 1);
-        upper.SetColumnSpan(tabs, 2);
-        var lowerHead = new TableLayoutPanel
-        {
-            Name = "detailsFindingsHead",
-            AccessibleName = DesktopText.Get("Details_FindingsName"),
-            Dock = DockStyle.Top,
-            AutoSize = true,
-            ColumnCount = 2,
-            RowCount = 1,
-            Margin = Padding.Empty,
-        };
-        lowerHead.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        lowerHead.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        lowerHead.Controls.Add(findingsSummary, 0, 0);
-        lowerHead.Controls.Add(hint, 1, 0);
-        var lower = new TableLayoutPanel
-        {
-            Name = "detailsLower",
-            AccessibleName = DesktopText.Get("Details_FindingsName"),
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 3,
+            RowCount = 9,
             Margin = Padding.Empty,
         };
-        lower.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        lower.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        lower.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-        lower.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        lower.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        lower.RowCount = 4;
-        lower.Controls.Add(lowerHead, 0, 0);
-        lower.Controls.Add(findings, 0, 1);
-        lower.Controls.Add(findingText, 0, 2);
-        lower.Controls.Add(note, 0, 3);
-        lower.SizeChanged += (_, _) => findingText.MaximumSize = new Size(Math.Max(lower.ClientSize.Width, 1), 0);
-        var split = new SplitContainer
-        {
-            Name = "detailsSplit",
-            AccessibleName = DesktopText.Get("Details_PanelName"),
-            Dock = DockStyle.Fill,
-            Orientation = Orientation.Horizontal,
-            FixedPanel = FixedPanel.None,
-            Margin = Padding.Empty,
-        };
-        split.Panel1.AccessibleName = DesktopText.Get("Details_HeaderName");
-        split.Panel2.AccessibleName = DesktopText.Get("Details_FindingsName");
-        split.Panel1.Controls.Add(upper);
-        split.Panel2.Controls.Add(lower);
-        split.HandleCreated += (_, _) => PlaceSplitter(split);
-        split.SizeChanged += (_, _) => PlaceSplitter(split);
-        body = new TableLayoutPanel { Name = "detailsBody", AccessibleName = DesktopText.Get("Details_PanelName"), Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 1, Margin = Padding.Empty };
         body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        body.RowStyles.Add(new RowStyle(SizeType.Absolute, 0f));
+        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         body.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-        body.Controls.Add(split, 0, 0);
+        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        body.RowStyles.Add(new RowStyle(SizeType.Absolute, 0f));
+        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        body.Controls.Add(titleRow, 0, 0);
+        body.Controls.Add(Heading("detailsHeaderHeading", "Details_HeaderName", DesktopText.Get("Details_HeaderHeading")), 0, 1);
+        body.Controls.Add(header, 0, 2);
+        body.Controls.Add(itemsHead, 0, 3);
+        body.Controls.Add(items, 0, 4);
+        body.Controls.Add(findingsHead, 0, 5);
+        body.Controls.Add(findings, 0, 6);
+        body.Controls.Add(findingText, 0, 7);
+        body.Controls.Add(note, 0, 8);
+        body.SizeChanged += (_, _) =>
+        {
+            var width = Math.Max(body.ClientSize.Width, 1);
+            findingText.MaximumSize = new Size(width, 0);
+            note.MaximumSize = new Size(width, 0);
+        };
 
         var stage = new Panel { Name = "detailsStage", AccessibleName = DesktopText.Get("Details_PanelName"), Dock = DockStyle.Fill, Margin = Padding.Empty };
         stage.Controls.Add(body);
@@ -233,6 +207,7 @@ internal sealed class DetailsPanel : UserControl
         Controls.Add(stage);
 
         presenter.Changed += (_, _) => ShowState();
+        DpiChangedAfterParent += (_, _) => FitHeights();
         ShowState();
         ResumeLayout(performLayout: true);
     }
@@ -247,17 +222,14 @@ internal sealed class DetailsPanel : UserControl
     /// <summary>Gets the presenter behind the panel.</summary>
     internal DetailsPresenter Presenter => presenter;
 
-    /// <summary>Gets the values of the header as the list shows them.</summary>
-    internal ListView HeaderList => header;
+    /// <summary>Gets the values of the header as the form shows them: symbol, name and value, two of them in each row.</summary>
+    internal DataGridView HeaderGrid => header;
 
     /// <summary>Gets the items as the grid shows them.</summary>
     internal DataGridView ItemGrid => items;
 
     /// <summary>Gets the findings as the list shows them.</summary>
     internal ListView FindingList => findings;
-
-    /// <summary>Gets the tabs with the header and the items.</summary>
-    internal TabControl Tabs => tabs;
 
     /// <summary>Goes to the place of a finding as a double click on it does: selects the value and shows its place in the PDF.</summary>
     /// <param name="finding">The finding.</param>
@@ -279,84 +251,117 @@ internal sealed class DetailsPanel : UserControl
         base.Dispose(disposing);
     }
 
-    // Splitter: the data get the larger part, the findings about a third; kept when the window is resized by Windows' own rules.
-    private void PlaceSplitter(SplitContainer split)
+    // The bold heading of a part of the panel.
+    private static Label Heading(string name, string accessibleKey, string text = "") => new()
     {
-        var minimum = LogicalToDeviceUnits(12 * Spacing.Unit);
-        var splitter = LogicalToDeviceUnits(Spacing.Half);
-        if (split.Height < (2 * minimum) + splitter || split.Tag is true)
-        {
-            return;
-        }
+        Name = name,
+        Text = text,
+        AccessibleName = DesktopText.Get(accessibleKey),
+        AutoSize = true,
+        Font = Theme.BodyStrong,
+        ForeColor = Theme.Text,
+        Anchor = AnchorStyles.Left,
+        Margin = new Padding(0, Spacing.Small, Spacing.Medium, Spacing.Half),
+    };
 
-        split.SplitterWidth = splitter;
-        split.Panel1MinSize = minimum;
-        split.Panel2MinSize = minimum;
-        split.SplitterDistance = Math.Clamp(split.Height * 3 / 5, minimum, split.Height - minimum - splitter);
-        split.Tag = true;
-    }
-
-    private ListView BuildHeaderList()
+    // A heading with a muted line beside it.
+    private static TableLayoutPanel HeadRow(string name, string accessibleKey, Label heading, Label beside)
     {
-        var view = new ListView
+        var row = new TableLayoutPanel
         {
-            Name = "detailsHeaderList",
-            AccessibleName = DesktopText.Get("Details_HeaderName"),
-            AccessibleRole = AccessibleRole.List,
+            Name = name,
+            AccessibleName = DesktopText.Get(accessibleKey),
             Dock = DockStyle.Fill,
-            View = View.Details,
-            FullRowSelect = true,
-            MultiSelect = false,
-            HideSelection = false,
-            HeaderStyle = ColumnHeaderStyle.Nonclickable,
-            ShowItemToolTips = true,
-            BorderStyle = BorderStyle.None,
-            BackColor = Theme.Window,
-            ForeColor = Theme.Text,
+            AutoSize = true,
+            ColumnCount = 2,
+            RowCount = 1,
             Margin = Padding.Empty,
         };
-        view.Columns.Add(new ColumnHeader { Name = "colSymbol", Text = string.Empty });
-        view.Columns.Add(new ColumnHeader { Name = "colField", Text = DesktopText.Get("Details_ColumnField") });
-        view.Columns.Add(new ColumnHeader { Name = "colValue", Text = DesktopText.Get("Details_ColumnValue") });
-        view.SizeChanged += (_, _) => FitHeaderColumns();
-        view.HandleCreated += (_, _) => FitHeaderColumns();
-        view.SelectedIndexChanged += (_, _) =>
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        row.Controls.Add(heading, 0, 0);
+        row.Controls.Add(beside, 1, 0);
+        return row;
+    }
+
+    // Two values in each row, each as symbol, name and value, like the header of 1.0.3. The names take the width they need, the values share
+    // the rest and are cut with „…“ (the tooltip has the whole value). A grid and not labels, so that a value can be selected with the keyboard.
+    private DataGridView BuildHeaderGrid()
+    {
+        var grid = Grid("detailsHeaderGrid", "Details_HeaderName");
+        grid.ColumnHeadersVisible = false;
+        grid.CellBorderStyle = DataGridViewCellBorderStyle.None;
+        grid.BorderStyle = BorderStyle.FixedSingle;
+        grid.ScrollBars = ScrollBars.None;
+        grid.DefaultCellStyle.Padding = new Padding(Spacing.Half, 0, Spacing.Half, 0);
+        for (var pair = 0; pair < HeaderPairs; pair++)
         {
-            if (!updating && view.SelectedItems.Count > 0 && view.SelectedItems[0].Tag is FieldView field)
+            var number = pair.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            grid.Columns.Add(HeaderColumn("headerSymbol" + number, DataGridViewAutoSizeColumnMode.AllCells, 100f));
+            grid.Columns.Add(HeaderColumn("headerField" + number, DataGridViewAutoSizeColumnMode.AllCells, 100f));
+            grid.Columns.Add(HeaderColumn("headerValue" + number, DataGridViewAutoSizeColumnMode.Fill, 100f));
+        }
+
+        grid.CellFormatting += (_, e) =>
+        {
+            if (HeaderField(e.RowIndex, e.ColumnIndex) is { } field)
+            {
+                e.CellStyle!.ForeColor = (e.ColumnIndex % 3) switch
+                {
+                    1 => Theme.TextMuted,
+                    _ => ColourOf(field),
+                };
+            }
+        };
+        grid.CellToolTipTextNeeded += (_, e) =>
+        {
+            if (HeaderField(e.RowIndex, e.ColumnIndex) is { } field)
+            {
+                e.ToolTipText = field.ToolTip.Length > 0 ? field.Value + Environment.NewLine + field.ToolTip : field.Value;
+            }
+        };
+        grid.CurrentCellChanged += (_, _) =>
+        {
+            if (!updating && grid.CurrentCell is { } cell && HeaderField(cell.RowIndex, cell.ColumnIndex) is { } field)
             {
                 Reveal(presenter.SelectField(field.Path));
             }
         };
-        return view;
+        return grid;
     }
 
-    private void FitHeaderColumns()
+    private static DataGridViewTextBoxColumn HeaderColumn(string name, DataGridViewAutoSizeColumnMode mode, float weight) => new()
     {
-        var symbol = LogicalToDeviceUnits(4 * Spacing.Unit);
-        var field = LogicalToDeviceUnits(22 * Spacing.Unit);
-        header.Columns[0].Width = symbol;
-        header.Columns[1].Width = field;
-        header.Columns[2].Width = Math.Max(LogicalToDeviceUnits(10 * Spacing.Unit), header.ClientSize.Width - symbol - field);
-    }
+        Name = name,
+        SortMode = DataGridViewColumnSortMode.NotSortable,
+        AutoSizeMode = mode,
+        FillWeight = weight,
+    };
 
-    private DataGridView BuildItemGrid()
+    private FieldView? HeaderField(int row, int column) =>
+        row >= 0 && column >= 0 && row < headerCells.GetLength(0) && column / 3 < HeaderPairs ? headerCells[row, column / 3] : null;
+
+    // The grids of the panel look alike: flat, read only, one cell selected at a time, Tab leaves the grid.
+    private static DataGridView Grid(string name, string accessibleKey)
     {
         var grid = new DataGridView
         {
-            Name = "detailsItemGrid",
-            AccessibleName = DesktopText.Get("Details_ItemsName"),
+            Name = name,
+            AccessibleName = DesktopText.Get(accessibleKey),
             Dock = DockStyle.Fill,
             AllowUserToAddRows = false,
             AllowUserToDeleteRows = false,
             AllowUserToResizeRows = false,
+            AllowUserToResizeColumns = false,
             ReadOnly = true,
             MultiSelect = false,
+            StandardTab = true,
             SelectionMode = DataGridViewSelectionMode.CellSelect,
             RowHeadersVisible = false,
             EnableHeadersVisualStyles = false,
             BackgroundColor = Theme.Window,
             GridColor = Theme.Border,
-            BorderStyle = BorderStyle.None,
+            BorderStyle = BorderStyle.FixedSingle,
             CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
             ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single,
             ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize,
@@ -377,9 +382,34 @@ internal sealed class DetailsPanel : UserControl
         foreach (Control inner in grid.Controls)
         {
             // The scroll bars of the grid are controls of their own.
-            inner.AccessibleName = DesktopText.Get("Details_ItemsName");
+            inner.AccessibleName = DesktopText.Get(accessibleKey);
         }
 
+        return grid;
+    }
+
+    // The header shows all its rows without scrolling; the findings list shows up to a few findings and scrolls for more. Heights in pixels
+    // of the current DPI, so they are set again when it changes.
+    private void FitHeights()
+    {
+        if (body.RowStyles.Count < 7)
+        {
+            return;
+        }
+
+        var rows = header.Rows.Cast<DataGridViewRow>().Sum(row => row.Height);
+        body.RowStyles[2].Height = header.RowCount == 0 ? 0 : rows + LogicalToDeviceUnits(2);
+        var shown = Math.Clamp(findings.Items.Count, 0, FindingRowsShown);
+        var line = findings.Font.Height + LogicalToDeviceUnits(Spacing.Half);
+        body.RowStyles[6].Height = shown == 0 ? 0 : ((shown + 1) * line) + LogicalToDeviceUnits(Spacing.Half);
+    }
+
+    private const int HeaderPairs = 2;
+    private const int FindingRowsShown = 4;
+
+    private DataGridView BuildItemGrid()
+    {
+        var grid = Grid("detailsItemGrid", "Details_ItemsName");
         grid.CellFormatting += FormatCell;
         grid.CellToolTipTextNeeded += (_, e) =>
         {
@@ -504,12 +534,16 @@ internal sealed class DetailsPanel : UserControl
                 return;
             }
 
+            title.Text = state.Title;
+            title.AccessibleName = state.Title;
+            itemsHeading.Text = state.ItemsHeading;
+            itemsSummary.Text = state.ItemsSummary;
+            itemsSummary.AccessibleName = state.ItemsSummary.Length > 0 ? state.ItemsSummary : DesktopText.Get("Details_ItemsName");
             ShowPicker(state);
             ShowHeader(state);
             ShowItems(state);
             ShowFindings(state);
-            tabs.SelectedIndex = state.Tab == DetailsTab.Items ? 1 : 0;
-            itemsPage.Text = state.ItemsTabText;
+            FitHeights();
             note.Visible = state.Note.Length > 0;
             note.Text = state.Note.Length > 0 ? DesktopText.Format("Details_NoteLine", DesktopText.Get("Symbol_Problem"), state.Note) : string.Empty;
             note.AccessibleName = state.Note.Length > 0 ? state.Note : DesktopText.Get("Details_FindingsName");
@@ -544,32 +578,49 @@ internal sealed class DetailsPanel : UserControl
         if (!ReferenceEquals(shownHeader, state.Header))
         {
             shownHeader = state.Header;
-            header.BeginUpdate();
-            header.Items.Clear();
-            foreach (var field in state.Header)
+            var rows = (state.Header.Count + HeaderPairs - 1) / HeaderPairs;
+            headerCells = new FieldView?[rows, HeaderPairs];
+            header.Rows.Clear();
+            for (var row = 0; row < rows; row++)
             {
-                var item = new ListViewItem(field.Symbol) { UseItemStyleForSubItems = false, ToolTipText = field.ToolTip.Length > 0 ? field.ToolTip : field.Value, Tag = field };
-                item.SubItems[0].ForeColor = ColourOf(field);
-                item.SubItems.Add(new ListViewItem.ListViewSubItem(item, field.Label) { ForeColor = Theme.TextMuted });
-                item.SubItems.Add(new ListViewItem.ListViewSubItem(item, field.Value) { ForeColor = field.IsMissing ? Theme.TextMuted : Theme.Text });
-                header.Items.Add(item);
-            }
+                var cells = new object[3 * HeaderPairs];
+                for (var pair = 0; pair < HeaderPairs; pair++)
+                {
+                    var index = (row * HeaderPairs) + pair;
+                    var field = index < state.Header.Count ? state.Header[index] : null;
+                    headerCells[row, pair] = field;
+                    cells[3 * pair] = field?.Symbol ?? string.Empty;
+                    cells[(3 * pair) + 1] = field?.Label ?? string.Empty;
+                    cells[(3 * pair) + 2] = field?.Value ?? string.Empty;
+                }
 
-            header.EndUpdate();
+                header.Rows.Add(cells);
+            }
         }
 
-        var current = header.SelectedItems.Count > 0 ? (header.SelectedItems[0].Tag as FieldView)?.Path : null;
-        if (current == state.SelectedField)
+        // A click on the name selects the value too; the cell stays where the user clicked as long as it is the same value.
+        if (header.CurrentCell is { } current && HeaderField(current.RowIndex, current.ColumnIndex)?.Path == state.SelectedField)
         {
             return;
         }
 
-        var selected = header.Items.Cast<ListViewItem>().FirstOrDefault(item => item.Tag is FieldView field && field.Path == state.SelectedField);
-        header.SelectedItems.Clear();
-        if (selected is not null)
+        DataGridViewCell? wanted = null;
+        for (var row = 0; row < headerCells.GetLength(0) && wanted is null; row++)
         {
-            selected.Selected = true;
-            selected.EnsureVisible();
+            for (var pair = 0; pair < HeaderPairs; pair++)
+            {
+                if (state.SelectedField is not null && headerCells[row, pair]?.Path == state.SelectedField)
+                {
+                    wanted = header.Rows[row].Cells[(3 * pair) + 2];
+                    break;
+                }
+            }
+        }
+
+        header.CurrentCell = wanted;
+        if (wanted is null)
+        {
+            header.ClearSelection();
         }
     }
 

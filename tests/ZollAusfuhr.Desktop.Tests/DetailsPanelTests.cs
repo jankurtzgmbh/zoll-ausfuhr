@@ -25,17 +25,17 @@ public sealed class DetailsPanelTests
             using var form = Show(new() { ["a.pdf"] = Check() });
 
             form.OpenFiles([@"C:\in\a.pdf"]);
-            form.ChooseDataView(data: true);
             Pump();
 
             var panel = form.DataPanel!;
-            panel.HeaderList.Items.Cast<ListViewItem>().Select(Row).ShouldBe([" | Rechnungsnummer | R1", "✖ | Position 2: Warennummer | nicht gelesen"]);
+            panel.HeaderGrid.Rows.Cast<DataGridViewRow>().Select(GridRow).ShouldBe([" | Rechnungsnummer | R1 | ✖ | Position 2: Warennummer | nicht gelesen"]);
             panel.ItemGrid.Rows.Count.ShouldBe(2);
             panel.ItemGrid.Rows[1].Cells[0].Value.ShouldBe("✖ nicht gelesen");
             panel.FindingList.Items.Cast<ListViewItem>().Select(Row).ShouldBe(
                 ["✖ | Fehler | Position 2: Warennummer | Warennummer fehlt.", "ℹ | Hinweis | Positionen | Vereinfachtes Verfahren."]);
             Find<Label>(form, "detailsFindingsSummary").Text.ShouldBe("2 Befunde");
-            panel.Tabs.TabPages[1].Text.ShouldBe("Positionen (2)");
+            Find<Label>(form, "detailsItemsHeading").Text.ShouldBe("Positionen (2)");
+            Find<Label>(form, "detailsTitle").Text.ShouldBe("Rechnung R1");
         });
     }
 
@@ -46,7 +46,6 @@ public sealed class DetailsPanelTests
         {
             using var form = Show(new() { ["a.pdf"] = Check() });
             form.OpenFiles([@"C:\in\a.pdf"]);
-            form.ChooseDataView(data: true);
             Pump();
             var panel = form.DataPanel!;
             var asked = new List<string>();
@@ -63,7 +62,6 @@ public sealed class DetailsPanelTests
 
             asked[0].ShouldBe(HsPath);
             panel.Presenter.State.SelectedField.ShouldBe(HsPath);
-            panel.Tabs.SelectedIndex.ShouldBe(1);
             panel.ItemGrid.CurrentCell!.RowIndex.ShouldBe(1);
             panel.Presenter.State.Note.ShouldContain("keine Stelle im PDF");
             Find<Label>(form, "detailsNote").Visible.ShouldBeTrue();
@@ -77,7 +75,6 @@ public sealed class DetailsPanelTests
         {
             using var form = Show(new() { ["a.pdf"] = Check() });
             form.OpenFiles([@"C:\in\a.pdf"]);
-            form.ChooseDataView(data: true);
             Pump();
             var panel = form.DataPanel!;
             var asked = new List<(string, bool)>();
@@ -87,7 +84,7 @@ public sealed class DetailsPanelTests
                 return true;
             };
 
-            panel.HeaderList.Items[0].Selected = true;
+            panel.HeaderGrid.CurrentCell = panel.HeaderGrid.Rows[0].Cells[1];
             Pump();
 
             asked.ShouldBe([("invoices[0].number", false)]);
@@ -101,58 +98,54 @@ public sealed class DetailsPanelTests
         {
             using var form = Show(new() { ["a.pdf"] = Check() });
             form.OpenFiles([@"C:\in\a.pdf"]);
-            form.ChooseDataView(data: true);
             Pump();
 
             form.DataPanel!.SelectFromPdf("invoices[0].number");
             Pump();
 
-            form.DataPanel.HeaderList.SelectedItems.Cast<ListViewItem>().Select(item => item.SubItems[2].Text).ShouldBe(["R1"]);
+            form.DataPanel.HeaderGrid.CurrentCell!.Value.ShouldBe("R1");
         });
     }
 
     [Fact]
-    public void OnANarrowWindowASwitchChoosesBetweenInvoiceAndData()
+    public void PdfAndDataAreAlwaysShownSideBySide()
     {
         Sta.Run(() =>
         {
             using var form = Show(new() { ["a.pdf"] = Check() });
             form.OpenFiles([@"C:\in\a.pdf"]);
-            form.ChooseDataView(data: false);
-            Pump();
-            form.Width = 1300;
             Pump();
 
-            form.ShowsBothViews.ShouldBeFalse();
             var split = Find<SplitContainer>(form, "invoiceSplit");
-            split.Panel2Collapsed.ShouldBeTrue();
-
-            Find<RadioButton>(form, "showData").Checked = true;
-            Pump();
-
-            split.Panel1Collapsed.ShouldBeTrue();
+            split.Panel1Collapsed.ShouldBeFalse();
             split.Panel2Collapsed.ShouldBeFalse();
         });
     }
 
     [Fact]
-    public void OnAWideWindowPdfAndDataAreShownSideBySide()
+    public void TheListCanBeFoldedAwayAndBroughtBack()
     {
         Sta.Run(() =>
         {
             using var form = Show(new() { ["a.pdf"] = Check() });
             form.OpenFiles([@"C:\in\a.pdf"]);
-            form.LogicalWidthOverride = 1920;
-            form.Width = 1300;
+            Pump();
+            var split = Find<SplitContainer>(form, "contentSplit");
+            var open = split.SplitterDistance;
+
+            Find<Button>(form, "foldList").PerformClick();
             Pump();
 
-            var split = Find<SplitContainer>(form, "invoiceSplit");
-            if (split.Width >= 800)
-            {
-                form.ShowsBothViews.ShouldBeTrue();
-                split.Panel1Collapsed.ShouldBeFalse();
-                split.Panel2Collapsed.ShouldBeFalse();
-            }
+            form.ListFolded.ShouldBeTrue();
+            Find<Control>(form, "documentArea").Visible.ShouldBeFalse();
+            Find<Button>(form, "unfoldList").Visible.ShouldBeTrue();
+            split.SplitterDistance.ShouldBeLessThan(open);
+
+            Find<Button>(form, "unfoldList").PerformClick();
+            Pump();
+
+            form.ListFolded.ShouldBeFalse();
+            Find<Control>(form, "documentArea").Visible.ShouldBeTrue();
         });
     }
 
@@ -163,7 +156,6 @@ public sealed class DetailsPanelTests
         {
             using var form = Show(new() { ["a.pdf"] = new DocumentCheck { ReadProblem = "Datei beschädigt." } });
             form.OpenFiles([@"C:\in\a.pdf"]);
-            form.ChooseDataView(data: true);
             Pump();
 
             var message = Find<Label>(form, "detailsMessage");
@@ -180,12 +172,13 @@ public sealed class DetailsPanelTests
         {
             using var form = Show(new() { ["a.pdf"] = Check() });
             form.OpenFiles([@"C:\in\a.pdf"]);
-            form.ChooseDataView(data: true);
             Pump();
 
             ControlTree.All(form).Where(c => string.IsNullOrWhiteSpace(c.AccessibleName)).Select(c => c.Name).ShouldBeEmpty();
         });
     }
+
+    private static string GridRow(DataGridViewRow row) => string.Join(" | ", row.Cells.Cast<DataGridViewCell>().Select(cell => cell.Value as string ?? string.Empty));
 
     private static string Row(ListViewItem item) => string.Join(" | ", item.SubItems.Cast<ListViewItem.ListViewSubItem>().Select(sub => sub.Text));
 

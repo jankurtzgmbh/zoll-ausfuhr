@@ -9,9 +9,11 @@ using ZollAusfuhr.Desktop.Presentation.Theming;
 namespace ZollAusfuhr.Desktop;
 
 /// <summary>
-/// The main window. It shows the header with the tenant (logo, name, code, „Mandant wechseln …“), the list of loaded documents with their
-/// status (or the empty state), beside it the selected invoice as PDF with the places of the values marked, and the status bar with the
-/// summary and the progress of the checks, and right of the PDF the data read and the findings (<see cref="DetailsPanel"/>); the manual entries follow in the next steps (<c>docs/ui-guidelines.md</c> 3). It only lays out <see cref="MainWindowState"/> and <see cref="DocumentListState"/>.
+/// The main window. It shows the header with the tenant (logo, name, code, „Mandant wechseln …“), a narrow list of the loaded documents
+/// with their status (or the empty state), beside it the selected invoice as PDF with the places of the values marked and right of the PDF
+/// the data read and the findings (<see cref="DetailsPanel"/>), all three side by side, and the status bar with the summary and the progress
+/// of the checks. The list can be folded away to give the invoice more room. The manual entries follow in the next steps
+/// (<c>docs/ui-guidelines.md</c> 3). It only lays out <see cref="MainWindowState"/> and <see cref="DocumentListState"/>.
 /// </summary>
 internal sealed class MainForm : Form
 {
@@ -25,11 +27,11 @@ internal sealed class MainForm : Form
     private PdfViewer? viewer;
     private DetailsPanel? details;
     private SplitContainer? invoiceSplit;
-    private Control? viewSwitch;
-    private RadioButton? showInvoiceButton;
-    private RadioButton? showDataButton;
-    private bool dataShown;
-    private int? logicalWidthOverride;
+    private double? pdfShare;
+    private bool placingInvoiceSplitter;
+    private bool listFolded;
+    private TableLayoutPanel documentsArea = null!;
+    private Button unfoldButton = null!;
     private ListView list = null!;
     private Control emptyState = null!;
     private Control toolbar = null!;
@@ -128,34 +130,25 @@ internal sealed class MainForm : Form
     /// <summary>Gets the data panel right of the PDF view, or <see langword="null"/> without a tenant.</summary>
     internal DetailsPanel? DataPanel => details;
 
-    /// <summary>On a narrow window chooses between the invoice and the data; on a wide one both are shown anyway.</summary>
-    /// <param name="data"><see langword="true"/> for the data, <see langword="false"/> for the invoice.</param>
-    internal void ChooseDataView(bool data)
-    {
-        if (showDataButton is not null && showInvoiceButton is not null)
-        {
-            showDataButton.Checked = data;
-            showInvoiceButton.Checked = !data;
-        }
-    }
+    /// <summary>Gets whether the document list is folded away to a narrow strip.</summary>
+    internal bool ListFolded => listFolded;
 
-    /// <summary>
-    /// Takes this width (in logical pixels) instead of the real one to decide between side by side and one at a time. The real width of a small
-    /// screen at 200 % never reaches the wide layout; the screenshots and tests of that layout set this.
-    /// </summary>
-    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    internal int? LogicalWidthOverride
+    /// <summary>Folds the document list away to a narrow strip with a button to bring it back, or brings it back.</summary>
+    /// <param name="folded"><see langword="true"/> to fold it away.</param>
+    internal void FoldList(bool folded)
     {
-        get => logicalWidthOverride;
-        set
+        if (listFolded == folded)
         {
-            logicalWidthOverride = value;
-            PlaceInvoiceSplitter();
+            return;
         }
-    }
 
-    /// <summary>Gets whether the PDF and the data are shown side by side (a wide window) and not one at a time.</summary>
-    internal bool ShowsBothViews => viewSwitch is { Visible: false };
+        listFolded = folded;
+        documentsArea.Visible = !folded;
+        unfoldButton.Visible = folded;
+        PlaceSplitter();
+        PlaceInvoiceSplitter();
+        (folded ? unfoldButton : (Control)list).Focus();
+    }
 
     /// <summary>Adds PDFs (the command line, „Senden an“) and starts checking them. If nothing is selected, the first new one is shown.</summary>
     /// <param name="paths">The paths of the files.</param>
@@ -351,13 +344,13 @@ internal sealed class MainForm : Form
             ColumnCount = 1,
             RowCount = 1,
             Margin = Padding.Empty,
-            Padding = Theme.All(Spacing.Large),
+            Padding = Theme.All(Spacing.Small),
         };
         content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         content.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 
         // Left the list with its toolbar, right the invoice. Without documents only the empty state is shown, over the whole width.
-        var documentsArea = new TableLayoutPanel
+        documentsArea = new TableLayoutPanel
         {
             Name = "documentArea",
             AccessibleName = DesktopText.Get("Documents_ListName"),
@@ -392,14 +385,27 @@ internal sealed class MainForm : Form
         };
         split.Panel1.AccessibleName = DesktopText.Get("Documents_ListName");
         split.Panel2.AccessibleName = DesktopText.Get("Pdf_ViewName");
+        unfoldButton = new Button
+        {
+            Name = "unfoldList",
+            Text = DesktopText.Get("Documents_Unfold"),
+            AccessibleName = DesktopText.Get("Documents_UnfoldName"),
+            Dock = DockStyle.Top,
+            Visible = false,
+            Margin = Padding.Empty,
+        };
+        Theme.StyleSecondary(unfoldButton);
+        unfoldButton.Click += (_, _) => FoldList(false);
+        toolTip.SetToolTip(unfoldButton, DesktopText.Get("Documents_UnfoldToolTip"));
         split.Panel1.Controls.Add(documentsArea);
+        split.Panel1.Controls.Add(unfoldButton);
         if (renderer is not null)
         {
             viewer = new PdfViewer(renderer) { Dock = DockStyle.Fill };
             details = new DetailsPanel { Dock = DockStyle.Fill };
             details.RevealInPdf = RevealInPdf;
             viewer.FieldSelected += (_, field) => details.SelectFromPdf(field);
-            split.Panel2.Padding = new Padding(Spacing.Medium, 0, 0, 0);
+            split.Panel2.Padding = new Padding(Spacing.Small, 0, 0, 0);
             split.Panel2.Controls.Add(BuildInvoiceArea(viewer, details));
         }
 
@@ -407,101 +413,40 @@ internal sealed class MainForm : Form
         return content;
     }
 
-    // Right of the list: the PDF and the data side by side. On a narrow window one of them fills the area and a switch above chooses which
-    // (plan 3.2: below 1600 px the invoice becomes a tab next to „Daten“). The controls stay where they are; the split only collapses a panel.
-    private TableLayoutPanel BuildInvoiceArea(PdfViewer pdf, DetailsPanel data)
+    // Right of the list: the PDF and the data, always side by side, so that the invoice and what was read from it are seen together. The
+    // splitter between them can be moved; the window keeps the share while it is open.
+    private SplitContainer BuildInvoiceArea(PdfViewer pdf, DetailsPanel data)
     {
-        var area = new TableLayoutPanel
-        {
-            Name = "invoiceArea",
-            AccessibleName = DesktopText.Get("Pdf_ViewName"),
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            Margin = Padding.Empty,
-            Padding = Padding.Empty,
-        };
-        area.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        area.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        area.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-
-        var bar = new FlowLayoutPanel
-        {
-            Name = "viewSwitch",
-            AccessibleName = DesktopText.Get("Details_TabSwitchName"),
-            AccessibleRole = AccessibleRole.ToolBar,
-            AutoSize = true,
-            Dock = DockStyle.Fill,
-            Margin = new Padding(0, 0, 0, Spacing.Small),
-            Visible = false,
-        };
-        showInvoiceButton = SwitchButton("showInvoice", "Details_TabSwitchInvoice");
-        showDataButton = SwitchButton("showData", "Details_TabSwitchData");
-        showInvoiceButton.Checked = true;
-        showInvoiceButton.CheckedChanged += (_, _) => ChooseView(data: showDataButton.Checked);
-        showDataButton.CheckedChanged += (_, _) => ChooseView(data: showDataButton.Checked);
-        bar.Controls.Add(showInvoiceButton);
-        bar.Controls.Add(showDataButton);
-        viewSwitch = bar;
-
         invoiceSplit = new SplitContainer
         {
             Name = "invoiceSplit",
             AccessibleName = DesktopText.Get("Pdf_ViewName"),
             Dock = DockStyle.Fill,
-            FixedPanel = FixedPanel.Panel2,
+            FixedPanel = FixedPanel.None,
             Margin = Padding.Empty,
         };
         invoiceSplit.Panel1.AccessibleName = DesktopText.Get("Pdf_ViewName");
         invoiceSplit.Panel2.AccessibleName = DesktopText.Get("Details_PanelName");
-        invoiceSplit.Panel2.Padding = new Padding(Spacing.Medium, 0, 0, 0);
+        invoiceSplit.Panel2.Padding = new Padding(Spacing.Small, 0, 0, 0);
         invoiceSplit.Panel1.Controls.Add(pdf);
         invoiceSplit.Panel2.Controls.Add(data);
         invoiceSplit.SizeChanged += (_, _) => PlaceInvoiceSplitter();
         invoiceSplit.HandleCreated += (_, _) => PlaceInvoiceSplitter();
-        area.Controls.Add(bar, 0, 0);
-        area.Controls.Add(invoiceSplit, 0, 1);
-        return area;
-    }
-
-    private static RadioButton SwitchButton(string name, string textKey)
-    {
-        var button = new RadioButton
+        invoiceSplit.SplitterMoved += (_, _) =>
         {
-            Name = name,
-            Text = DesktopText.Get(textKey),
-            AccessibleName = DesktopText.Get(textKey),
-            Appearance = Appearance.Button,
-            AutoSize = true,
-            FlatStyle = FlatStyle.Flat,
-            BackColor = Theme.Window,
-            ForeColor = Theme.Text,
-            TextAlign = ContentAlignment.MiddleCenter,
-            Margin = new Padding(0, 0, Spacing.Small, 0),
-            Padding = new Padding(Spacing.Medium, Spacing.Small, Spacing.Medium, Spacing.Small),
+            if (!placingInvoiceSplitter && invoiceSplit.Width > 0)
+            {
+                pdfShare = (double)invoiceSplit.SplitterDistance / invoiceSplit.Width;
+            }
         };
-
-        // The chosen view has a filled background and bold text, so that it is not told by colour alone.
-        button.FlatAppearance.BorderColor = Theme.Border;
-        button.FlatAppearance.BorderSize = 1;
-        button.FlatAppearance.CheckedBackColor = Theme.Surface;
-        button.CheckedChanged += (_, _) => button.Font = button.Checked ? Theme.BodyStrong : Theme.Body;
-        return button;
+        return invoiceSplit;
     }
 
-    private void ChooseView(bool data)
-    {
-        if (dataShown != data)
-        {
-            dataShown = data;
-            PlaceInvoiceSplitter();
-        }
-    }
-
-    // Wide enough for both: PDF and data side by side. Otherwise one of them, chosen with the switch.
+    // The data get a bit more than half (the items need the width), the PDF the rest; a share the user chose is kept. Neither gets less than
+    // its minimum. On a screen too small for both minimums the split is left as it is.
     private void PlaceInvoiceSplitter()
     {
-        if (invoiceSplit is null || viewSwitch is null || !invoiceSplit.IsHandleCreated)
+        if (invoiceSplit is null || !invoiceSplit.IsHandleCreated)
         {
             return;
         }
@@ -509,28 +454,29 @@ internal sealed class MainForm : Form
         var splitter = LogicalToDeviceUnits(Spacing.Half);
         var dataMinimum = LogicalToDeviceUnits(DataMinimumWidth);
         var pdfMinimum = LogicalToDeviceUnits(PdfMinimumWidth);
-        var wide = (logicalWidthOverride is { } logical ? LogicalToDeviceUnits(logical) : ClientSize.Width) >= LogicalToDeviceUnits(WideWindowWidth) && invoiceSplit.Width >= dataMinimum + pdfMinimum + splitter;
-        viewSwitch.Visible = !wide;
-        if (wide)
+        var width = invoiceSplit.Width;
+        if (width < dataMinimum + pdfMinimum + splitter)
         {
-            invoiceSplit.Panel1Collapsed = false;
-            invoiceSplit.Panel2Collapsed = false;
+            return;
+        }
+
+        placingInvoiceSplitter = true;
+        try
+        {
+            invoiceSplit.SplitterWidth = splitter;
             invoiceSplit.Panel1MinSize = pdfMinimum;
             invoiceSplit.Panel2MinSize = dataMinimum;
-            invoiceSplit.SplitterWidth = splitter;
-            invoiceSplit.SplitterDistance = Math.Max(pdfMinimum, invoiceSplit.Width - LogicalToDeviceUnits(DataWidth) - splitter);
+            var pdf = (int)(width * (pdfShare ?? PdfShare));
+            invoiceSplit.SplitterDistance = Math.Clamp(pdf, pdfMinimum, width - dataMinimum - splitter);
         }
-        else
+        finally
         {
-            invoiceSplit.Panel1MinSize = 0;
-            invoiceSplit.Panel2MinSize = 0;
-            invoiceSplit.Panel1Collapsed = dataShown;
-            invoiceSplit.Panel2Collapsed = !dataShown;
+            placingInvoiceSplitter = false;
         }
     }
 
-    // Asks the PDF view for the place of a value; the first path that has a mark wins. On a narrow window the invoice is switched to
-    // first, so that the jump is seen.
+    // Asks the PDF view for the place of a value; the first path that has a mark wins. The PDF is always in view, so a jump asked for and a
+    // value only selected are handled alike.
     private bool RevealInPdf(IReadOnlyList<string> paths, bool activated)
     {
         if (viewer is null)
@@ -542,11 +488,6 @@ internal sealed class MainForm : Form
         {
             if (viewer.Reveal(path))
             {
-                if (activated && viewSwitch is { Visible: true } && showInvoiceButton is not null)
-                {
-                    showInvoiceButton.Checked = true;
-                }
-
                 return true;
             }
         }
@@ -554,14 +495,17 @@ internal sealed class MainForm : Form
         return false;
     }
 
-    // The list keeps its width when the window grows; the invoice gets the rest. Widths in logical pixels, scaled with the DPI.
+    // The list keeps its narrow width when the window grows; the invoice gets the rest. Folded away, only the button to bring it back is left.
+    // Widths in logical pixels, scaled with the DPI.
     private void PlaceSplitter()
     {
         // SplitContainer throws if the minimum sizes do not fit its width; on a screen smaller than the window they are left out.
         var splitter = LogicalToDeviceUnits(Spacing.Half);
-        var listMinimum = LogicalToDeviceUnits(ListMinimumWidth);
-        var viewerMinimum = LogicalToDeviceUnits(ViewerMinimumWidth);
+        var folded = LogicalToDeviceUnits(FoldedListWidth);
+        var listMinimum = listFolded ? folded : LogicalToDeviceUnits(ListMinimumWidth);
+        var viewerMinimum = LogicalToDeviceUnits(PdfMinimumWidth + DataMinimumWidth + Spacing.Small + Spacing.Half);
         split.SplitterWidth = splitter;
+        split.IsSplitterFixed = listFolded;
         if (split.Width < listMinimum + viewerMinimum + splitter)
         {
             return;
@@ -569,16 +513,15 @@ internal sealed class MainForm : Form
 
         split.Panel1MinSize = listMinimum;
         split.Panel2MinSize = viewerMinimum;
-        split.SplitterDistance = Math.Min(LogicalToDeviceUnits(ListWidth), split.Width - viewerMinimum - splitter);
+        split.SplitterDistance = listFolded ? folded : Math.Min(LogicalToDeviceUnits(ListWidth), split.Width - viewerMinimum - splitter);
     }
 
-    private const int DataWidth = 80 * Spacing.Unit;
-    private const int DataMinimumWidth = 48 * Spacing.Unit;
+    private const double PdfShare = 0.44;
+    private const int DataMinimumWidth = 68 * Spacing.Unit;
     private const int PdfMinimumWidth = 40 * Spacing.Unit;
-    private const int WideWindowWidth = 1600;
-    private const int ListWidth = 60 * Spacing.Unit;
-    private const int ListMinimumWidth = 40 * Spacing.Unit;
-    private const int ViewerMinimumWidth = 50 * Spacing.Unit;
+    private const int ListWidth = 33 * Spacing.Unit;
+    private const int ListMinimumWidth = 24 * Spacing.Unit;
+    private const int FoldedListWidth = 5 * Spacing.Unit;
 
     private FlowLayoutPanel BuildToolbar()
     {
@@ -613,8 +556,22 @@ internal sealed class MainForm : Form
         Theme.StyleSecondary(removeButton);
         removeButton.Click += (_, _) => RemoveSelected();
         toolTip.SetToolTip(removeButton, DesktopText.Get("Documents_RemoveToolTip"));
+        var fold = new Button
+        {
+            Name = "foldList",
+            Text = DesktopText.Get("Documents_Fold"),
+            AccessibleName = DesktopText.Get("Documents_FoldName"),
+            AutoSize = false,
+            Width = 4 * Spacing.Unit,
+            Margin = new Padding(Spacing.Small, 0, 0, 0),
+        };
+        Theme.StyleSecondary(fold);
+        fold.AutoSize = false;
+        fold.Click += (_, _) => FoldList(true);
+        toolTip.SetToolTip(fold, DesktopText.Get("Documents_FoldToolTip"));
         bar.Controls.Add(open);
         bar.Controls.Add(removeButton);
+        bar.Controls.Add(fold);
         return bar;
     }
 
@@ -641,7 +598,6 @@ internal sealed class MainForm : Form
         view.Columns.Add(new ColumnHeader { Name = "colSymbol", Text = string.Empty });
         view.Columns.Add(new ColumnHeader { Name = "colStatus", Text = DesktopText.Get("Documents_ColumnStatus") });
         view.Columns.Add(new ColumnHeader { Name = "colDocument", Text = DesktopText.Get("Documents_ColumnDocument") });
-        view.Columns.Add(new ColumnHeader { Name = "colFindings", Text = DesktopText.Get("Documents_ColumnFindings") });
         view.SizeChanged += (_, _) => FitColumns();
         view.HandleCreated += (_, _) => FitColumns();
         view.SelectedIndexChanged += (_, _) =>
@@ -663,17 +619,16 @@ internal sealed class MainForm : Form
         return view;
     }
 
-    // Status and findings have a fixed width; the document name takes the rest and is cut with „…“ by the list.
+    // The status has a fixed width; the document name takes the rest and is cut with „…“ by the list. The findings are in the tooltip and
+    // beside the invoice, so the list stays narrow.
     private void FitColumns()
     {
         // The symbol has a column of its own, so that the words of all statuses start at the same edge whatever the symbol is.
-        var symbol = LogicalToDeviceUnits(4 * Spacing.Unit);
-        var status = LogicalToDeviceUnits(14 * Spacing.Unit);
-        var findings = LogicalToDeviceUnits(24 * Spacing.Unit);
+        var symbol = LogicalToDeviceUnits(3 * Spacing.Unit);
+        var status = LogicalToDeviceUnits(12 * Spacing.Unit);
         list.Columns[0].Width = symbol;
         list.Columns[1].Width = status;
-        list.Columns[3].Width = findings;
-        list.Columns[2].Width = Math.Max(LogicalToDeviceUnits(10 * Spacing.Unit), list.ClientSize.Width - symbol - status - findings);
+        list.Columns[2].Width = Math.Max(LogicalToDeviceUnits(8 * Spacing.Unit), list.ClientSize.Width - symbol - status);
     }
 
     // The empty state sits in the middle of the area, like in the first version of the window.
@@ -765,6 +720,10 @@ internal sealed class MainForm : Form
             list.Visible = hasDocuments;
             emptyState.Visible = !hasDocuments;
             split.Panel2Collapsed = !hasDocuments || viewer is null;
+            if (!hasDocuments)
+            {
+                FoldList(false);
+            }
 
             var selected = list.SelectedIndices.Cast<int>().ToHashSet();
             list.BeginUpdate();
@@ -772,11 +731,11 @@ internal sealed class MainForm : Form
             foreach (var (row, index) in state.Rows.Select((row, index) => (row, index)))
             {
                 var name = row.IsInvoice ? "      " + row.Name : row.Name;
-                var item = new ListViewItem(row.Symbol) { UseItemStyleForSubItems = false, ToolTipText = row.ToolTip, Selected = selected.Contains(index) };
+                var tip = row.Findings.Length > 0 ? row.ToolTip + Environment.NewLine + row.Findings : row.ToolTip;
+                var item = new ListViewItem(row.Symbol) { UseItemStyleForSubItems = false, ToolTipText = tip, Selected = selected.Contains(index) };
                 item.SubItems[0].ForeColor = Theme.StatusColor(row.Status);
                 item.SubItems.Add(new ListViewItem.ListViewSubItem(item, row.StatusWord) { ForeColor = Theme.StatusColor(row.Status) });
                 item.SubItems.Add(new ListViewItem.ListViewSubItem(item, name) { ForeColor = row.IsInvoice ? Theme.TextMuted : Theme.Text });
-                item.SubItems.Add(new ListViewItem.ListViewSubItem(item, row.Findings) { ForeColor = Theme.TextMuted });
                 item.Tag = row;
                 list.Items.Add(item);
             }

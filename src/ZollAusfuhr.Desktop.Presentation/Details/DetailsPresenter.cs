@@ -18,7 +18,6 @@ public sealed class DetailsPresenter
     private string message = DesktopText.Get("Details_NothingSelected");
     private bool messageIsProblem;
     private int invoice;
-    private DetailsTab tab;
     private string? selected;
     private string note = string.Empty;
 
@@ -91,18 +90,7 @@ public sealed class DetailsPresenter
         OnChanged();
     }
 
-    /// <summary>Shows one of the two views.</summary>
-    /// <param name="view">The view.</param>
-    public void ShowTab(DetailsTab view)
-    {
-        if (tab != view)
-        {
-            tab = view;
-            OnChanged();
-        }
-    }
-
-    /// <summary>Selects a value: shows the view it is in.</summary>
+    /// <summary>Selects a value.</summary>
     /// <param name="field">The path of the value, e.g. <c>invoices[0].items[2].hsCode</c>; <see langword="null"/> selects nothing.</param>
     /// <returns>The paths whose marks the PDF view should show, best first; empty if the value has none (the form then calls <see cref="NoMarkFound"/>).</returns>
     public IReadOnlyList<string> SelectField(string? field)
@@ -116,12 +104,11 @@ public sealed class DetailsPresenter
         }
 
         selected = field;
-        tab = field.Contains(".items[", StringComparison.Ordinal) ? DetailsTab.Items : DetailsTab.Header;
         OnChanged();
         return RevealPaths(field);
     }
 
-    /// <summary>Goes to the place of a finding: its value, or for a finding without a value the view that fits and a note.</summary>
+    /// <summary>Goes to the place of a finding: its value, or for a finding without a value a note why there is no place.</summary>
     /// <param name="finding">The finding.</param>
     /// <returns>The paths whose marks the PDF view should show, as for <see cref="SelectField"/>.</returns>
     public IReadOnlyList<string> Jump(FindingView finding)
@@ -133,7 +120,6 @@ public sealed class DetailsPresenter
                 return SelectField(finding.FieldPath);
             case FindingTarget.ItemTable:
                 selected = null;
-                tab = DetailsTab.Items;
                 note = DesktopText.Get("Details_NoMarkTable");
                 break;
             default:
@@ -209,8 +195,9 @@ public sealed class DetailsPresenter
             HasInvoice = true,
             InvoiceChoices = [.. check.Details.Select((item, index) => DesktopText.Format("Details_InvoicePickerItem", item.Number, check.Invoices[index].FirstPage))],
             InvoiceIndex = invoice,
-            Tab = tab,
-            ItemsTabText = DesktopText.Format("Details_TabItemsCount", details.Items.Count),
+            Title = DesktopText.Format("Details_Title", details.Number),
+            ItemsHeading = DesktopText.Format("Details_ItemsHeading", details.Items.Count),
+            ItemsSummary = details.ItemsSummary,
             Header = details.Header,
             ItemColumns = details.ItemColumns,
             Items = details.Items,

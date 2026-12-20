@@ -29,7 +29,7 @@ The user interface is German. These guidelines describe layout, behaviour and wo
 | Screen | Purpose |
 |--------|---------|
 | Tenant selection | Tiles with logo and name (arrow keys, Enter, click); the tenant used last has the focus; skipped when started with `--tenant`; a tenant that cannot be read stays visible with the reason |
-| Main window | Left: invoice list with status. Right: tabs "Kopfdaten", "Positionen", "Prüfung", "Vorschau". Header: tenant logo + name, goods location, presentation date |
+| Main window | Three columns side by side, focused on editing: left a narrow document list (symbol, status word, document; can be folded away with «), in the middle the invoice as PDF with the places of the values marked, right the data of the invoice without tabs: header as a form with two values per row, the items below with their sums, the findings at the bottom. The splitter between PDF and data can be moved. Must work at 1536 logical pixels (14" laptop at 200 %). Header: tenant logo + name, goods location, presentation date |
 | Missing data dialog | One issue at a time, pick lists, "In Einstellungen merken", next/previous |
 | Export dialog | Presentation date (proposed, with hint "Vorschlag: nächster Werktag, Anmeldung bis 11:30 Uhr"), time window, packages, repacked, load carriers, summary, export button |
 | Settings | Tabs: Mandant, Warenorte, Länder, Präferenz, Texte, Rechnungslayouts, Allgemein (admin only) |

@@ -79,6 +79,15 @@ public sealed class SampleDetailsTests : IDisposable
         problems.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task TheItemsAreSummedUnderTheirHeadingAsPrintedInTheItems()
+    {
+        var report = await Report("non-eu-origin");
+        var (invoices, _) = InvoiceDetailsBuilder.Build(report, services.GetRequiredService<MessageCatalog>());
+
+        invoices.Single().ItemsSummary.ShouldBe("Summe Wert 838,80 EUR · Eigenmasse 34,6 kg · Rohmasse 42,4 kg");
+    }
+
     [Theory]
     [MemberData(nameof(Samples))]
     public async Task TheFindingsAreTheOnesOfTheCommandLine(string sample)

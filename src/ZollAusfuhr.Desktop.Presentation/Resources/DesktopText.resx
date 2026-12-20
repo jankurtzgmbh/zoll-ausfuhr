@@ -66,7 +66,12 @@
   <data name="Documents_ListName" xml:space="preserve"><value>Dokumente</value></data>
   <data name="Documents_ColumnStatus" xml:space="preserve"><value>Status</value></data>
   <data name="Documents_ColumnDocument" xml:space="preserve"><value>Dokument</value></data>
-  <data name="Documents_ColumnFindings" xml:space="preserve"><value>Befunde</value></data>
+  <data name="Documents_Fold" xml:space="preserve"><value>«</value></data>
+  <data name="Documents_FoldName" xml:space="preserve"><value>Liste einklappen</value></data>
+  <data name="Documents_FoldToolTip" xml:space="preserve"><value>Liste einklappen, damit Rechnung und Daten mehr Platz haben</value></data>
+  <data name="Documents_Unfold" xml:space="preserve"><value>»</value></data>
+  <data name="Documents_UnfoldName" xml:space="preserve"><value>Liste ausklappen</value></data>
+  <data name="Documents_UnfoldToolTip" xml:space="preserve"><value>Liste der Dokumente wieder zeigen</value></data>
   <data name="Documents_Open" xml:space="preserve"><value>PDF öffnen …</value></data>
   <data name="Documents_OpenToolTip" xml:space="preserve"><value>Eine oder mehrere PDF-Rechnungen öffnen (Strg+O)</value></data>
   <data name="Documents_Remove" xml:space="preserve"><value>Entfernen</value></data>
@@ -167,9 +172,14 @@
   <data name="Details_NotChecked" xml:space="preserve"><value>Das Dokument wurde nicht geprüft, weil die Prüfung abgebrochen wurde.</value></data>
   <data name="Details_Unreadable" xml:space="preserve"><value>Aus diesem Dokument konnten keine Daten gelesen werden: {0}</value></data>
   <data name="Details_NoInvoice" xml:space="preserve"><value>In diesem Dokument wurde keine Rechnung gefunden.</value></data>
-  <data name="Details_TabHeader" xml:space="preserve"><value>Kopfdaten</value></data>
-  <data name="Details_TabItems" xml:space="preserve"><value>Positionen</value></data>
-  <data name="Details_TabItemsCount" xml:space="preserve"><value>Positionen ({0})</value></data>
+  <data name="Details_HeaderHeading" xml:space="preserve"><value>Kopfdaten</value></data>
+  <data name="Details_ItemsHeading" xml:space="preserve"><value>Positionen ({0})</value></data>
+  <data name="Details_Title" xml:space="preserve"><value>Rechnung {0}</value></data>
+  <data name="Details_Sums" xml:space="preserve"><value>Summe {0}</value></data>
+  <data name="Details_SumValue" xml:space="preserve"><value>Wert {0}</value></data>
+  <data name="Details_SumNetMass" xml:space="preserve"><value>Eigenmasse {0} kg</value></data>
+  <data name="Details_SumGrossMass" xml:space="preserve"><value>Rohmasse {0} kg</value></data>
+  <data name="Details_SumSeparator" xml:space="preserve"><value> · </value></data>
   <data name="Details_InvoicePicker" xml:space="preserve"><value>Rechnung</value></data>
   <data name="Details_InvoicePickerItem" xml:space="preserve"><value>{0} (Seite {1})</value></data>
   <data name="Details_HeaderName" xml:space="preserve"><value>Kopfdaten der Rechnung</value></data>
@@ -199,9 +209,6 @@
   <data name="Details_NoMark" xml:space="preserve"><value>Zu „{0}“ gibt es keine Stelle im PDF, weil der Wert nicht gelesen wurde.</value></data>
   <data name="Details_NoMarkTable" xml:space="preserve"><value>Dieser Befund betrifft die Positionstabelle als Ganzes und hat keine einzelne Stelle im PDF.</value></data>
   <data name="Details_NoMarkDocument" xml:space="preserve"><value>Dieser Befund betrifft das Dokument und hat kein Feld und keine Stelle im PDF.</value></data>
-  <data name="Details_TabSwitchInvoice" xml:space="preserve"><value>Rechnung</value></data>
-  <data name="Details_TabSwitchData" xml:space="preserve"><value>Daten</value></data>
-  <data name="Details_TabSwitchName" xml:space="preserve"><value>Ansicht wählen: Rechnung oder Daten</value></data>
   <data name="Details_AccessibleEmpty" xml:space="preserve"><value>Daten und Prüfung, {0}</value></data>
   <data name="Details_AccessibleInvoice" xml:space="preserve"><value>Daten und Prüfung der Rechnung {0}, {1} Befunde</value></data>
   <data name="Details_NoteLine" xml:space="preserve"><value>{0} {1}</value></data>
