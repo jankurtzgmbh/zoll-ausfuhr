@@ -47,7 +47,9 @@ internal sealed class MainForm : Form
     private Button cancelChecking = null!;
     private bool rebuilding;
     private bool showPending;
-    private (string Path, int? Invoice)? shownSelection;
+    private RowKey? shownKey;
+    private bool quietInvoiceChange;
+    private bool detached;
     private bool disposed;
 
     /// <summary>Gets the minimum window size of the guidelines in logical pixels. Windows lowers it on a screen that is smaller.</summary>
@@ -107,7 +109,7 @@ internal sealed class MainForm : Form
         Controls.Add(root);
         if (documents is not null)
         {
-            documents.Changed += (_, _) => ShowList();
+            documents.Changed += OnListChanged;
             EnableDrop(this);
             Shown += (_, _) => ShowList();
         }
@@ -227,12 +229,40 @@ internal sealed class MainForm : Form
     }
 
     /// <inheritdoc/>
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        // A check that is still running reports to the list after the window is gone (a tenant switch opens the next window meanwhile);
+        // it must not reach this one any more.
+        Detach();
+        base.OnFormClosed(e);
+    }
+
+    // Stops listening to the list and cancels what is running for this window. Safe to call twice (closing and disposing).
+    private void Detach()
+    {
+        if (detached)
+        {
+            return;
+        }
+
+        detached = true;
+        if (documents is not null)
+        {
+            documents.Changed -= OnListChanged;
+        }
+
+        closing.Cancel();
+    }
+
+    private void OnListChanged(object? sender, EventArgs e) => ShowList();
+
+    /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
         if (disposing && !disposed)
         {
             disposed = true;
-            closing.Cancel();
+            Detach();
             closing.Dispose();
             toolTip.Dispose();
             viewer?.Dispose();
@@ -503,7 +533,8 @@ internal sealed class MainForm : Form
             viewer = new PdfViewer(renderer) { Dock = DockStyle.Fill };
             details = new DetailsPanel { Dock = DockStyle.Fill };
             details.RevealInPdf = RevealInPdf;
-            viewer.FieldSelected += (_, field) => details.SelectFromPdf(field);
+            viewer.FieldSelected += (_, field) => SelectFromPdf(field);
+            details.Presenter.InvoiceChosen += OnInvoiceChosen;
             split.Panel2.Padding = new Padding(Spacing.Small, 0, 0, 0);
             split.Panel2.Controls.Add(BuildInvoiceArea(viewer, details));
         }
@@ -769,7 +800,7 @@ internal sealed class MainForm : Form
     // Shows the list with its status, or the empty state, and puts the summary or the progress into the status bar.
     private void ShowList()
     {
-        if (rebuilding)
+        if (rebuilding || disposed)
         {
             return;
         }
@@ -789,7 +820,10 @@ internal sealed class MainForm : Form
             split.Panel2Collapsed = !hasDocuments || viewer is null;
             documentsArea.Text = hasDocuments ? DesktopText.Format("Documents_GroupCount", state.DocumentCount) : DesktopText.Get("Documents_Group");
 
-            var selected = list.SelectedIndices.Cast<int>().ToHashSet();
+            // The selection is kept by the keys of the lines, not by their positions: a document checked meanwhile gets invoice lines, which
+            // shifts every line below it.
+            var selected = state.Find(list.SelectedItems.Cast<ListViewItem>().Select(item => ((DocumentRow)item.Tag!).Key));
+            var focusedKey = list.FocusedItem?.Tag is DocumentRow focusedRow ? focusedRow.Key : (RowKey?)null;
             list.BeginUpdate();
             list.Items.Clear();
             foreach (var (row, index) in state.Rows.Select((row, index) => (row, index)))
@@ -802,6 +836,10 @@ internal sealed class MainForm : Form
                 item.SubItems.Add(new ListViewItem.ListViewSubItem(item, name) { ForeColor = row.IsInvoice ? Theme.TextMuted : Theme.Text });
                 item.Tag = row;
                 list.Items.Add(item);
+                if (selected.Contains(index) && focusedKey == row.Key)
+                {
+                    item.Focused = true;
+                }
             }
 
             list.EndUpdate();
@@ -848,9 +886,9 @@ internal sealed class MainForm : Form
 
         var item = list.FocusedItem is { Selected: true } focused ? focused : list.SelectedItems.Cast<ListViewItem>().FirstOrDefault();
         UpdateCommands();
-        if (item?.Tag is not DocumentRow row || row.EntryIndex >= documents.Entries.Count)
+        if (item?.Tag is not DocumentRow row || documents.Find(row.EntryId) is not { } entry)
         {
-            shownSelection = null;
+            shownKey = null;
             details?.Presenter.Clear();
             if (viewer.DocumentPath is not null)
             {
@@ -860,20 +898,19 @@ internal sealed class MainForm : Form
             return;
         }
 
-        var entry = documents.Entries[row.EntryIndex];
         details?.Presenter.Show(entry.Status, entry.Check, row.InvoiceIndex);
-        var selection = (entry.Path, row.InvoiceIndex);
-        if (selection == shownSelection)
+        var selection = row.Key;
+        if (selection == shownKey)
         {
             viewer.UpdateCheck(entry.Check);
             return;
         }
 
-        shownSelection = selection;
+        shownKey = selection;
         if (viewer.DocumentPath != entry.Path)
         {
             await viewer.ShowDocumentAsync(entry.Path, entry.Check);
-            if (shownSelection != selection)
+            if (shownKey != selection)
             {
                 return;
             }
@@ -887,6 +924,65 @@ internal sealed class MainForm : Form
         {
             viewer.Reveal(FieldLabels.InvoiceNumberPath(invoice));
         }
+    }
+
+    // One invoice is active for list, PDF and data. The picker of the data panel chose another one: the list goes to its line, the PDF to its
+    // invoice number. A click on a value of another invoice in the PDF does the same, without moving the page.
+    private void OnInvoiceChosen(object? sender, int invoice)
+    {
+        if (documents is null || viewer is null || shownKey is not { } current || documents.Find(current.EntryId) is not { } entry)
+        {
+            return;
+        }
+
+        var key = new RowKey(current.EntryId, entry.Check is { Invoices.Count: > 1 } ? invoice : null);
+        var item = list.Items.Cast<ListViewItem>().FirstOrDefault(candidate => candidate.Tag is DocumentRow row && row.Key == key);
+        rebuilding = true;
+        try
+        {
+            list.SelectedItems.Clear();
+            if (item is not null)
+            {
+                item.Selected = true;
+                item.Focused = true;
+                item.EnsureVisible();
+            }
+        }
+        finally
+        {
+            rebuilding = false;
+        }
+
+        shownKey = key;
+        UpdateCommands();
+        if (!quietInvoiceChange)
+        {
+            viewer.Reveal(FieldLabels.InvoiceNumberPath(invoice));
+        }
+    }
+
+    // A mark of another invoice was clicked in the PDF: that invoice becomes the active one before its value is selected.
+    private void SelectFromPdf(string field)
+    {
+        if (details is null)
+        {
+            return;
+        }
+
+        if (FieldLabels.InvoiceOfField(field) is { } invoice && details.Presenter.ActiveInvoice is { } active && active != invoice)
+        {
+            quietInvoiceChange = true;
+            try
+            {
+                details.Presenter.SelectInvoice(invoice);
+            }
+            finally
+            {
+                quietInvoiceChange = false;
+            }
+        }
+
+        details.SelectFromPdf(field);
     }
 
     // Order of what the status bar says: the progress of a run, a note about skipped files, the summary, else the configuration.
@@ -932,7 +1028,7 @@ internal sealed class MainForm : Form
     private DocumentEntry? SelectedEntry()
     {
         var item = list.FocusedItem is { Selected: true } focused ? focused : list.SelectedItems.Cast<ListViewItem>().FirstOrDefault();
-        return item?.Tag is DocumentRow row && documents is not null && row.EntryIndex < documents.Entries.Count ? documents.Entries[row.EntryIndex] : null;
+        return item?.Tag is DocumentRow row ? documents?.Find(row.EntryId) : null;
     }
 
     // „Angaben ergänzen“ (F2): the entries by hand for the selected document; afterwards it is checked again with them.
@@ -975,15 +1071,16 @@ internal sealed class MainForm : Form
             return;
         }
 
-        var indexes = list.SelectedItems.Cast<ListViewItem>().Select(item => ((DocumentRow)item.Tag!).EntryIndex).Distinct().OrderDescending().ToList();
-        if (indexes.Count == 0 || !ConfirmDialog.Ask(this, DocumentRemovePresenter.Confirmation(indexes.Count)))
+        // By identity: while the confirmation is open the checks go on and the positions may move.
+        var ids = list.SelectedItems.Cast<ListViewItem>().Select(item => ((DocumentRow)item.Tag!).EntryId).Distinct().ToList();
+        if (ids.Count == 0 || !ConfirmDialog.Ask(this, DocumentRemovePresenter.Confirmation(ids.Count)))
         {
             return;
         }
 
-        foreach (var index in indexes)
+        foreach (var id in ids)
         {
-            documents.Remove(index);
+            documents.RemoveEntry(id);
         }
     }
 

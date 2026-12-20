@@ -27,8 +27,21 @@ public static partial class FieldLabels
     /// <param name="invoice">The position of the invoice in the document.</param>
     public static string InvoiceNumberPath(int invoice) => InvoiceFieldNames.Invoice(invoice, InvoiceFieldNames.Number);
 
+    /// <summary>Gets the invoice a value belongs to, e.g. 1 for <c>invoices[1].items[0].hsCode</c>.</summary>
+    /// <param name="field">The path of the value in the document.</param>
+    /// <returns>The position of the invoice in the document, or <see langword="null"/> for a path that is not inside an invoice.</returns>
+    public static int? InvoiceOfField(string field)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        var match = InvoicePath().Match(field);
+        return match.Success ? int.Parse(match.Groups["index"].Value, CultureInfo.InvariantCulture) : null;
+    }
+
     // A value without a German name keeps its technical name, so that a new field still shows something.
     private static string Name(string name) => DesktopText.Find("Field_" + name) ?? name;
+
+    [GeneratedRegex(@"^invoices\[(?<index>\d+)\]\.", RegexOptions.CultureInvariant)]
+    private static partial Regex InvoicePath();
 
     [GeneratedRegex(@"^items\[(?<index>\d+)\]\.(?<name>\w+)$", RegexOptions.CultureInvariant)]
     private static partial Regex ItemPath();

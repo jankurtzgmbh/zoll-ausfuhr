@@ -1,5 +1,6 @@
 using Shouldly;
 using Xunit;
+using ZollAusfuhr.Desktop.Presentation.Details;
 using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Entries;
 using ZollAusfuhr.Desktop.Presentation.Shell;
@@ -217,6 +218,92 @@ public sealed class MainFormDocumentTests
     }
 
     // The continuation of a cancelled check is posted to the message queue of the window.
+    [Fact]
+    public void TheSelectionStaysOnItsDocumentWhenAnEarlierDocumentGetsInvoiceLines()
+    {
+        Sta.Run(() =>
+        {
+            var checker = new Checker { HeldGate = new TaskCompletionSource() };
+            checker.Held.Add("s.pdf");
+            checker.Answers["s.pdf"] = TwoInvoices;
+            using var form = Show(checker);
+            form.OpenFiles([@"C:\in\s.pdf", @"C:\in\e.pdf"]);
+            form.SelectEntry(1);
+            Pump();
+            var list = Find<ListView>(form, "documentList");
+            list.Items.Count.ShouldBe(2);
+
+            // s.pdf is checked now and gets two lines of its own below it; the lines of e.pdf move down by two.
+            checker.HeldGate.SetResult();
+            PumpUntil(() => list.Items.Count == 4);
+
+            list.SelectedItems.Count.ShouldBe(1);
+            ((DocumentRow)list.SelectedItems[0].Tag!).Name.ShouldBe("e.pdf");
+            form.PdfView!.DocumentPath.ShouldBe(@"C:\in\e.pdf");
+        });
+    }
+
+    [Fact]
+    public void TheInvoiceChosenInThePickerBecomesTheSelectedLineAndIsShownInThePdf()
+    {
+        Sta.Run(() =>
+        {
+            var checker = new Checker();
+            checker.Answers["s.pdf"] = TwoInvoices;
+            using var form = Show(checker);
+            form.OpenFiles([@"C:\in\s.pdf"]);
+            Pump();
+            var list = Find<ListView>(form, "documentList");
+
+            form.DataPanel!.Presenter.SelectInvoice(1);
+            Pump();
+
+            list.SelectedItems.Count.ShouldBe(1);
+            ((DocumentRow)list.SelectedItems[0].Tag!).InvoiceIndex.ShouldBe(1);
+            form.DataPanel.Presenter.State.InvoiceIndex.ShouldBe(1);
+            form.PdfView!.Presenter.SelectedField.ShouldBe("invoices[1].number");
+        });
+    }
+
+    [Fact]
+    public void AClosedWindowIsNotTouchedByAChecksThatEndsAfterwards()
+    {
+        Sta.Run(() =>
+        {
+            var checker = new Checker { Gate = new TaskCompletionSource() };
+            var documents = new DocumentList(checker, Tenant.Id);
+            var form = ControlTree.ShowInvisibly(new MainForm(MainWindowPresenter.Initial(Found, "0.3.0", Tenant), documents, new FakePdfRenderer()));
+            form.OpenFiles([@"C:\in\a.pdf"]);
+            Pump();
+
+            form.Close();
+            form.Dispose();
+            checker.Gate.SetResult();
+            PumpUntil(() => !documents.IsChecking);
+
+            documents.Entries.Single().Status.ShouldBe(DocumentStatus.NotChecked);
+        });
+    }
+
+    private static readonly DocumentCheck TwoInvoices = new()
+    {
+        Invoices = [new InvoiceCheck("11", 1, DocumentStatus.Ready, 0, 0), new InvoiceCheck("12", 2, DocumentStatus.Ready, 0, 0)],
+        Details = [new InvoiceDetails(0, "11", [], [], [], [], []), new InvoiceDetails(1, "12", [], [], [], [], [])],
+        Marks = [new SourceMark("invoices[1].number", "Rechnungsnummer", "12", 2, 100, 50, 160, 62)],
+        Pages = [new PageSize(595, 842), new PageSize(595, 842)],
+    };
+
+    private static void PumpUntil(Func<bool> done)
+    {
+        for (var i = 0; i < 200 && !done(); i++)
+        {
+            System.Windows.Forms.Application.DoEvents();
+            Thread.Sleep(5);
+        }
+
+        done().ShouldBeTrue();
+    }
+
     private static void Pump()
     {
         for (var i = 0; i < 3; i++)
@@ -237,6 +324,11 @@ public sealed class MainFormDocumentTests
 
         public TaskCompletionSource? Gate { get; init; }
 
+        /// <summary>Gets the file names whose check waits for <see cref="HeldGate"/>; the others are answered at once.</summary>
+        public HashSet<string> Held { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public TaskCompletionSource? HeldGate { get; init; }
+
         public async Task<DocumentCheck> CheckAsync(string tenantId, string path, ManualInput manual, CancellationToken cancellationToken)
         {
             if (Gate is not null)
@@ -245,6 +337,11 @@ public sealed class MainFormDocumentTests
             }
 
             var name = path[(path.LastIndexOf('\\') + 1)..];
+            if (HeldGate is not null && Held.Contains(name))
+            {
+                await HeldGate.Task.WaitAsync(cancellationToken);
+            }
+
             return Answers.TryGetValue(name, out var check)
                 ? check
                 : new DocumentCheck { Invoices = [new InvoiceCheck("1", 1, DocumentStatus.Ready, 0, 0)] };
