@@ -242,6 +242,99 @@ public sealed class DocumentListTests
     }
 
     [Fact]
+    public async Task ALineIsFoundAgainByItsKeyWhenAnEarlierDocumentGetsInvoiceLines()
+    {
+        var list = Create();
+        checker.Answers["sammel.pdf"] = new DocumentCheck
+        {
+            Invoices = [new InvoiceCheck("1", 1, DocumentStatus.Ready, 0, 0), new InvoiceCheck("2", 2, DocumentStatus.Ready, 0, 0)],
+        };
+        list.Add([@"C:\in\sammel.pdf", @"C:\in\einzeln.pdf"]);
+        var before = list.State;
+        var selected = before.Rows[1].Key;
+
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+
+        var after = list.State;
+        after.Rows.Count.ShouldBe(4);
+        after.Find([selected]).ShouldBe([3]);
+        after.Rows[3].Name.ShouldBe("einzeln.pdf");
+    }
+
+    [Fact]
+    public async Task AnInvoiceLineThatIsGoneFallsBackToItsDocumentAndARemovedDocumentToNothing()
+    {
+        var list = Create();
+        checker.Answers["sammel.pdf"] = new DocumentCheck
+        {
+            Invoices = [new InvoiceCheck("1", 1, DocumentStatus.Ready, 0, 0), new InvoiceCheck("2", 2, DocumentStatus.Ready, 0, 0)],
+        };
+        list.Add([@"C:\in\sammel.pdf"]);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        var invoiceKey = list.State.Rows[2].Key;
+        var documentKey = list.State.Rows[0].Key;
+
+        // The same document as it looks after another check: one invoice only (the first document of a list always has the id 0).
+        checker.Answers["sammel.pdf"] = FakeDocumentChecker.Clean("1");
+        var again = Create();
+        again.Add([@"C:\in\sammel.pdf"]);
+        await again.CheckPendingAsync(TestContext.Current.CancellationToken);
+
+        again.State.Find([invoiceKey]).ShouldBe([0]);
+        again.RemoveEntry(documentKey.EntryId);
+        again.State.Find([invoiceKey, documentKey]).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ADocumentKeepsItsIdWhateverIsAddedOrRemovedAroundIt()
+    {
+        var list = Create();
+        list.Add([@"C:\in\a.pdf", @"C:\in\b.pdf", @"C:\in\c.pdf"]);
+        var idOfC = list.Entries[2].Id;
+
+        list.RemoveEntry(list.Entries[0].Id);
+        list.Add([@"C:\in\d.pdf"]);
+
+        list.Find(idOfC)!.FileName.ShouldBe("c.pdf");
+        list.Entries.Select(entry => entry.Id).Distinct().Count().ShouldBe(3);
+        list.State.Rows.Select(row => row.EntryId).ShouldBe([.. list.Entries.Select(entry => entry.Id)]);
+    }
+
+    [Fact]
+    public async Task ADocumentLoadedRightAfterCancelIsCheckedAndNotGivenUp()
+    {
+        var list = Create();
+        checker.Gate = new TaskCompletionSource();
+        list.Add([@"C:\in\a.pdf", @"C:\in\b.pdf"]);
+        var run = list.CheckPendingAsync(TestContext.Current.CancellationToken);
+
+        // „Abbrechen“, and the next PDF is loaded before the check that was cancelled has returned.
+        list.CancelChecking();
+        list.Add([@"C:\in\c.pdf"]);
+        checker.Gate = null;
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        await run;
+
+        list.State.Rows.Select(row => row.Status).ShouldBe([DocumentStatus.NotChecked, DocumentStatus.NotChecked, DocumentStatus.Ready]);
+        list.IsChecking.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task ClosingTheWindowGivesUpTheDocumentsThatWait()
+    {
+        var list = Create();
+        checker.Gate = new TaskCompletionSource();
+        list.Add([@"C:\in\a.pdf", @"C:\in\b.pdf"]);
+        using var closing = new CancellationTokenSource();
+        var run = list.CheckPendingAsync(closing.Token);
+
+        await closing.CancelAsync();
+        await run;
+
+        list.State.Rows.ShouldAllBe(row => row.Status == DocumentStatus.NotChecked);
+    }
+
+    [Fact]
     public async Task ChangedIsRaisedForEveryChange()
     {
         var list = Create();
