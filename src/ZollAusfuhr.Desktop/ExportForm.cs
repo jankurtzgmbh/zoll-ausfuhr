@@ -267,6 +267,7 @@ internal sealed class ExportForm : Form
         stack.Controls.Add(findings);
         body.Controls.Add(stack);
         body.ResumeLayout(performLayout: true);
+        NameAll(body);
         preview.Enabled = !review.IsBlocked;
         UpdateButtons();
         Wrap();
@@ -387,6 +388,7 @@ internal sealed class ExportForm : Form
 
         body.Controls.Add(stack);
         body.ResumeLayout(performLayout: true);
+        NameAll(body);
         release.Visible = false;
         preview.Visible = false;
         hint.Text = string.Empty;
@@ -415,6 +417,20 @@ internal sealed class ExportForm : Form
 #pragma warning restore CA1031
         {
             hint.Text = DesktopText.Get("Export_FolderFailed");
+        }
+    }
+
+    // Every control gets an accessible name: its text, or for a layout panel the title of the dialog.
+    private void NameAll(Control parent)
+    {
+        foreach (Control child in parent.Controls)
+        {
+            if (string.IsNullOrWhiteSpace(child.AccessibleName))
+            {
+                child.AccessibleName = string.IsNullOrWhiteSpace(child.Text) ? Text : child.Text;
+            }
+
+            NameAll(child);
         }
     }
 
