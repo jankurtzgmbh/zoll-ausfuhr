@@ -108,8 +108,9 @@ public sealed class DeclarationExportService(
         if (!written.IsSuccess)
         {
             // Every file was removed again: nothing was published, and the declarations are entered as rolled back. A file that could
-            // not be removed may be a published declaration file: the export stays open.
-            if (written.Error!.MessageKey != ExportMessageKeys.RollbackFailed)
+            // not be removed may be a published declaration file, and a file that was already gone may have been imported: the export
+            // stays open.
+            if (written.Error!.MessageKey is not (ExportMessageKeys.RollbackFailed or ExportMessageKeys.RollbackFileGone))
             {
                 await AppendAsync(preparation, input, string.Empty, invoice?.Fonts ?? [], ExportLogStatus.RolledBack, operationId, cancellationToken).ConfigureAwait(false);
             }
