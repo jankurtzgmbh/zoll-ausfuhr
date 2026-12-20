@@ -367,7 +367,7 @@ internal sealed class DetailsPanel : UserControl
         grid.ColumnHeadersDefaultCellStyle.Font = Theme.BodyStrong;
         grid.DefaultCellStyle.BackColor = Theme.Window;
         grid.DefaultCellStyle.ForeColor = Theme.Text;
-        grid.DefaultCellStyle.SelectionBackColor = Theme.MarkSelectedFill;
+        grid.DefaultCellStyle.SelectionBackColor = Theme.SelectionFill;
         grid.DefaultCellStyle.SelectionForeColor = Theme.Text;
         grid.DefaultCellStyle.WrapMode = DataGridViewTriState.False;
         foreach (Control inner in grid.Controls)
@@ -586,7 +586,7 @@ internal sealed class DetailsPanel : UserControl
                         HeaderText = name,
                         SortMode = DataGridViewColumnSortMode.NotSortable,
                         AutoSizeMode = index == 2 ? DataGridViewAutoSizeColumnMode.Fill : DataGridViewAutoSizeColumnMode.AllCells,
-                        MinimumWidth = LogicalToDeviceUnits(index == 2 ? 20 * Spacing.Unit : 6 * Spacing.Unit),
+                        MinimumWidth = LogicalToDeviceUnits(index == 2 ? 14 * Spacing.Unit : 5 * Spacing.Unit),
                         FillWeight = 100f,
                     };
                     if (index is 3 or 4 or 5 or 6)
@@ -600,6 +600,11 @@ internal sealed class DetailsPanel : UserControl
             }
 
             items.Rows.Clear();
+            if (items.ColumnCount > 0)
+            {
+                items.FirstDisplayedScrollingColumnIndex = 0;
+            }
+
             foreach (var row in state.Items)
             {
                 items.Rows.Add([.. row.Cells.Select(cell => (object)cell.CellText)]);

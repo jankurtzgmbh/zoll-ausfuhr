@@ -50,7 +50,7 @@ public static class InvoiceDetailsBuilder
                 index,
                 invoices[index].Invoice.Number.Value,
                 Header(invoices[index], index, findings),
-                [.. FieldResolver.ItemColumnNames.Select(name => FieldLabels.Describe(name))],
+                [.. FieldResolver.ItemColumnNames.Select(name => DesktopText.Get("Details_Col_" + name))],
                 FieldResolver.ItemColumnNames,
                 Items(invoices[index].Invoice, index, findings),
                 Sorted(findings)));

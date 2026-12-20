@@ -206,4 +206,14 @@
   <data name="Details_AccessibleInvoice" xml:space="preserve"><value>Daten und Prüfung der Rechnung {0}, {1} Befunde</value></data>
   <data name="Details_NoteLine" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="Details_FindingFull" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Details_Col_position" xml:space="preserve"><value>Pos.</value></data>
+  <data name="Details_Col_itemNumber" xml:space="preserve"><value>Artikel</value></data>
+  <data name="Details_Col_description" xml:space="preserve"><value>Beschreibung</value></data>
+  <data name="Details_Col_quantity" xml:space="preserve"><value>Menge</value></data>
+  <data name="Details_Col_value" xml:space="preserve"><value>Wert</value></data>
+  <data name="Details_Col_netMass" xml:space="preserve"><value>Eigenmasse</value></data>
+  <data name="Details_Col_grossMass" xml:space="preserve"><value>Rohmasse</value></data>
+  <data name="Details_Col_hsCode" xml:space="preserve"><value>Warennr.</value></data>
+  <data name="Details_Col_origin" xml:space="preserve"><value>Ursprung</value></data>
+  <data name="Details_Col_preferenceMark" xml:space="preserve"><value>Präf.</value></data>
 </root>

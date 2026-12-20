@@ -572,7 +572,7 @@ internal sealed class MainForm : Form
         split.SplitterDistance = Math.Min(LogicalToDeviceUnits(ListWidth), split.Width - viewerMinimum - splitter);
     }
 
-    private const int DataWidth = 62 * Spacing.Unit;
+    private const int DataWidth = 72 * Spacing.Unit;
     private const int DataMinimumWidth = 48 * Spacing.Unit;
     private const int PdfMinimumWidth = 40 * Spacing.Unit;
     private const int WideWindowWidth = 1600;
