@@ -280,4 +280,11 @@ public sealed class PdfViewPresenterTests
     [InlineData("items[11].grossMass", "Position 12: Rohmasse")]
     [InlineData("somethingNew", "somethingNew")]
     public void ValuesHaveGermanNames(string field, string label) => FieldLabels.Describe(field).ShouldBe(label);
+
+    [Theory]
+    [InlineData("invoices[0].number", 0)]
+    [InlineData("invoices[12].items[3].hsCode", 12)]
+    [InlineData("skippedInvoices[1].number", null)]
+    [InlineData("items[0].hsCode", null)]
+    public void TheInvoiceOfAValueIsReadFromItsPath(string field, int? invoice) => FieldLabels.InvoiceOfField(field).ShouldBe(invoice);
 }

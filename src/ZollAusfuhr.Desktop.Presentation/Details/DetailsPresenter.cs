@@ -24,6 +24,15 @@ public sealed class DetailsPresenter
     /// <summary>Raised when <see cref="State"/> changed.</summary>
     public event EventHandler? Changed;
 
+    /// <summary>
+    /// Raised when the user picked another invoice of the document in the picker. The window then makes it the active invoice of the list and
+    /// the PDF view as well, so that all three always show the same one.
+    /// </summary>
+    public event EventHandler<int>? InvoiceChosen;
+
+    /// <summary>Gets the position of the invoice shown in its document, or <see langword="null"/> while the panel shows no invoice.</summary>
+    public int? ActiveInvoice => check is not null && message.Length == 0 ? invoice : null;
+
     /// <summary>Gets what the panel shows now.</summary>
     public DetailsState State => BuildState();
 
@@ -37,7 +46,7 @@ public sealed class DetailsPresenter
     /// <summary>Shows a document, at the invoice of the line that is selected.</summary>
     /// <param name="status">Where the document stands.</param>
     /// <param name="documentCheck">What the check found, or <see langword="null"/> until it is checked.</param>
-    /// <param name="invoiceIndex">The invoice of an invoice line; <see langword="null"/> for the line of the document (its first invoice).</param>
+    /// <param name="invoiceIndex">The invoice of an invoice line; <see langword="null"/> for the line of the document, which is its first invoice.</param>
     public void Show(DocumentStatus status, DocumentCheck? documentCheck, int? invoiceIndex)
     {
         var sameDocument = ReferenceEquals(check, documentCheck) && documentCheck is not null;
@@ -64,7 +73,7 @@ public sealed class DetailsPresenter
 
         message = string.Empty;
         messageIsProblem = false;
-        var target = Math.Clamp(invoiceIndex ?? (sameDocument ? invoice : 0), 0, documentCheck.Details.Count - 1);
+        var target = Math.Clamp(invoiceIndex ?? 0, 0, documentCheck.Details.Count - 1);
         if (!sameDocument || target != invoice)
         {
             selected = null;
@@ -88,6 +97,7 @@ public sealed class DetailsPresenter
         selected = null;
         note = string.Empty;
         OnChanged();
+        InvoiceChosen?.Invoke(this, index);
     }
 
     /// <summary>Selects a value.</summary>

@@ -171,7 +171,7 @@ public sealed class DetailsPresenterTests
     }
 
     [Fact]
-    public void AnInvoiceLineSelectsItsInvoiceAndTheDocumentLineKeepsTheChosenOne()
+    public void AnInvoiceLineSelectsItsInvoiceAndTheDocumentLineIsTheFirstOne()
     {
         var presenter = new DetailsPresenter();
         var check = TwoInvoices();
@@ -179,13 +179,41 @@ public sealed class DetailsPresenterTests
         presenter.Show(DocumentStatus.Ready, check, 1);
         presenter.State.InvoiceIndex.ShouldBe(1);
 
-        // The list refreshes while a check runs; the line of the document must not throw the choice back to the first invoice.
+        // The line of the document stands for its first invoice. The window moves the selection of the list to the invoice line when the
+        // user picks another invoice, so that the list never says something else than the panel.
         presenter.Show(DocumentStatus.Ready, check, null);
-        presenter.State.InvoiceIndex.ShouldBe(1);
+        presenter.State.InvoiceIndex.ShouldBe(0);
 
         // Another document starts at its first invoice.
         presenter.Show(DocumentStatus.Ready, TwoInvoices(), null);
         presenter.State.InvoiceIndex.ShouldBe(0);
+    }
+
+    [Fact]
+    public void PickingAnotherInvoiceIsAnnouncedSoThatListAndPdfFollow()
+    {
+        var presenter = new DetailsPresenter();
+        var chosen = new List<int>();
+        presenter.InvoiceChosen += (_, index) => chosen.Add(index);
+        presenter.Show(DocumentStatus.Ready, TwoInvoices(), null);
+        presenter.ActiveInvoice.ShouldBe(0);
+
+        presenter.SelectInvoice(1);
+        presenter.SelectInvoice(1);
+        presenter.SelectInvoice(5);
+
+        chosen.ShouldBe([1]);
+        presenter.ActiveInvoice.ShouldBe(1);
+    }
+
+    [Fact]
+    public void ThereIsNoActiveInvoiceWhileThePanelShowsAMessage()
+    {
+        var presenter = new DetailsPresenter();
+
+        presenter.ActiveInvoice.ShouldBeNull();
+        presenter.Show(DocumentStatus.Checking, null, null);
+        presenter.ActiveInvoice.ShouldBeNull();
     }
 
     [Fact]
