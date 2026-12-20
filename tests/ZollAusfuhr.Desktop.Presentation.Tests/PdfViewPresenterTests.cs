@@ -60,6 +60,18 @@ public sealed class PdfViewPresenterTests
     }
 
     [Fact]
+    public void ADocumentOverTheLimitsSaysItIsTooLarge()
+    {
+        var presenter = new PdfViewPresenter();
+
+        presenter.ShowDocument([A4, new PageSize(double.NaN, 842)], null);
+
+        presenter.State.HasDocument.ShouldBeFalse();
+        presenter.State.MessageIsProblem.ShouldBeTrue();
+        presenter.State.Message.ShouldContain("zu groß");
+    }
+
+    [Fact]
     public void ADocumentStartsOnTheFirstPageAtTheWidthOfTheView()
     {
         var state = Shown().State;

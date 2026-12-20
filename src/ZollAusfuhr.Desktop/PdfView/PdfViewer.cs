@@ -14,8 +14,7 @@ namespace ZollAusfuhr.Desktop.PdfView;
 /// </summary>
 internal sealed class PdfViewer : UserControl
 {
-    // A page is never drawn wider than this; a larger zoom stretches the picture instead of using hundreds of megabytes.
-    private const int MaxPictureWidth = 4000;
+    // The picture of a page stays within PdfLimits; a larger zoom stretches the picture instead of using hundreds of megabytes.
     private const int MinPictureWidth = 16;
 
     private readonly IPdfRenderer renderer;
@@ -196,6 +195,14 @@ internal sealed class PdfViewer : UserControl
         {
             // Another document was selected meanwhile, or the window closed.
         }
+        catch (PdfTooLargeException)
+        {
+            if (load == loads && !disposed)
+            {
+                opening = null;
+                presenter.ShowTooLarge();
+            }
+        }
 #pragma warning disable CA1031 // Whatever the renderer of Windows reports (missing, locked, damaged, password), the view says it in German.
         catch (Exception)
 #pragma warning restore CA1031
@@ -255,9 +262,6 @@ internal sealed class PdfViewer : UserControl
         {
             Keys.PageUp => presenter.GoBack,
             Keys.PageDown => presenter.GoForward,
-            Keys.Control | Keys.Add or Keys.Control | Keys.Oemplus => presenter.ZoomIn,
-            Keys.Control | Keys.Subtract or Keys.Control | Keys.OemMinus => presenter.ZoomOut,
-            Keys.Control | Keys.D0 or Keys.Control | Keys.NumPad0 => presenter.FitWidth,
             Keys.Up when canvas.Focused => () => canvas.ScrollBy(-Step()),
             Keys.Down when canvas.Focused => () => canvas.ScrollBy(Step()),
             _ => null,
@@ -414,8 +418,7 @@ internal sealed class PdfViewer : UserControl
         rendering = cancellation;
         var key = (state.PageNumber, state.PageWidth);
         wantedKey = key;
-        var width = Math.Min(state.PageWidth, MaxPictureWidth);
-        var height = (int)Math.Round((double)state.PageHeight * width / Math.Max(state.PageWidth, 1));
+        var (width, height) = PdfLimits.FitPicture(state.PageWidth, state.PageHeight);
         try
         {
             var drawn = await document.RenderAsync(state.PageNumber, width, height, cancellation.Token).ConfigureAwait(true);

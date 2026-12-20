@@ -216,6 +216,20 @@ internal sealed class MainForm : Form
             return true;
         }
 
+        // The zoom keys work wherever the focus is (the menu shows them for the whole window), not only inside the PDF view.
+        Action<Presentation.PdfView.PdfViewPresenter>? zoom = keyData switch
+        {
+            Keys.Control | Keys.Add or Keys.Control | Keys.Oemplus => presenter => presenter.ZoomIn(),
+            Keys.Control | Keys.Subtract or Keys.Control | Keys.OemMinus => presenter => presenter.ZoomOut(),
+            Keys.Control | Keys.D0 or Keys.Control | Keys.NumPad0 => presenter => presenter.FitWidth(),
+            _ => null,
+        };
+        if (zoom is not null && viewer is { } pdf && pdf.Presenter.State.HasDocument)
+        {
+            zoom(pdf.Presenter);
+            return true;
+        }
+
         return base.ProcessCmdKey(ref msg, keyData);
     }
 
