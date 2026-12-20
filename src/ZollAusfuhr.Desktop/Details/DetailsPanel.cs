@@ -32,6 +32,10 @@ internal sealed class DetailsPanel : UserControl
     private IReadOnlyList<ItemRowView> shownItems = [];
     private IReadOnlyList<FindingView> shownFindings = [];
     private IReadOnlyList<string> shownColumns = [];
+    // Minimum (in units) and share of the item columns: all of them fill the width, so that nothing has to be scrolled sideways.
+    private static readonly int[] ColumnMinimum = [4, 7, 12, 7, 10, 9, 8, 9, 7, 5];
+    private static readonly float[] ColumnWeight = [4, 10, 26, 10, 14, 11, 10, 12, 8, 6];
+
     private bool updating;
     private bool disposed;
 
@@ -585,9 +589,9 @@ internal sealed class DetailsPanel : UserControl
                         Name = "item" + index.ToString(System.Globalization.CultureInfo.InvariantCulture),
                         HeaderText = name,
                         SortMode = DataGridViewColumnSortMode.NotSortable,
-                        AutoSizeMode = index == 2 ? DataGridViewAutoSizeColumnMode.Fill : DataGridViewAutoSizeColumnMode.AllCells,
-                        MinimumWidth = LogicalToDeviceUnits(index == 2 ? 14 * Spacing.Unit : 5 * Spacing.Unit),
-                        FillWeight = 100f,
+                        AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
+                        MinimumWidth = LogicalToDeviceUnits(ColumnMinimum[index] * Spacing.Unit),
+                        FillWeight = ColumnWeight[index],
                     };
                     if (index is 3 or 4 or 5 or 6)
                     {

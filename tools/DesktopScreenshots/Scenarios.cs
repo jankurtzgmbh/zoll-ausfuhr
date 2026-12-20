@@ -112,7 +112,17 @@ internal static class Scenarios
         WidePdf("data-non-eu-origin-1920x1080.png", samples, "non-eu-origin"),
         WidePdf("data-standard-single-invoice-1920x1080.png", samples, "standard-single-invoice"),
         WidePdf("data-unknown-destination-1920x1080.png", samples, "unknown-destination"),
-        WidePdf("data-many-items-1920x1080.png", samples, "many-items"),
+        Pdf(
+            "data-many-items-1920x1080.png",
+            Wide,
+            samples,
+            form =>
+            {
+                form.LogicalWidthOverride = WideLogicalWidth;
+                form.SelectEntry(samples.IndexOf("many-items"));
+                System.Windows.Forms.Application.DoEvents();
+                form.DataPanel!.Presenter.ShowTab(DetailsTab.Items);
+            }),
         Pdf(
             "data-consolidated-second-invoice-1920x1080.png",
             Wide,
