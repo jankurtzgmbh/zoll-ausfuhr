@@ -37,6 +37,10 @@ internal static class Theme
     /// <summary>Gets the fill of the mark of the selected value, a little stronger; its frame is thicker too.</summary>
     public static Color MarkSelectedFill { get; } = Color.FromArgb(Palette.MarkSelectedFillAlpha, Accent);
 
+    /// <summary>Gets the opaque fill of a selected cell or row in a table: the accent over the window colour, light enough for the text.</summary>
+    public static Color SelectionFill { get; } = Color.FromArgb(
+        255 - ((255 - Accent.R) * 3 / 10), 255 - ((255 - Accent.G) * 3 / 10), 255 - ((255 - Accent.B) * 3 / 10));
+
     /// <summary>Gets the colour of the symbol of a document status. The word always stands beside it.</summary>
     public static Color StatusColor(DocumentStatus status) => status switch
     {

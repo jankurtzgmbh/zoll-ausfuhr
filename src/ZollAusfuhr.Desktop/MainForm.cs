@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using ZollAusfuhr.Desktop.Details;
 using ZollAusfuhr.Desktop.PdfView;
 using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Resources;
@@ -10,7 +11,7 @@ namespace ZollAusfuhr.Desktop;
 /// <summary>
 /// The main window. It shows the header with the tenant (logo, name, code, „Mandant wechseln …“), the list of loaded documents with their
 /// status (or the empty state), beside it the selected invoice as PDF with the places of the values marked, and the status bar with the
-/// summary and the progress of the checks; the data and findings follow in the next steps (<c>docs/ui-guidelines.md</c> 3). It only lays out <see cref="MainWindowState"/> and <see cref="DocumentListState"/>.
+/// summary and the progress of the checks, and right of the PDF the data read and the findings (<see cref="DetailsPanel"/>); the manual entries follow in the next steps (<c>docs/ui-guidelines.md</c> 3). It only lays out <see cref="MainWindowState"/> and <see cref="DocumentListState"/>.
 /// </summary>
 internal sealed class MainForm : Form
 {
@@ -22,6 +23,13 @@ internal sealed class MainForm : Form
     private readonly IPdfRenderer? renderer;
     private SplitContainer split = null!;
     private PdfViewer? viewer;
+    private DetailsPanel? details;
+    private SplitContainer? invoiceSplit;
+    private Control? viewSwitch;
+    private RadioButton? showInvoiceButton;
+    private RadioButton? showDataButton;
+    private bool dataShown;
+    private int? logicalWidthOverride;
     private ListView list = null!;
     private Control emptyState = null!;
     private Control toolbar = null!;
@@ -91,8 +99,17 @@ internal sealed class MainForm : Form
             Shown += (_, _) => ShowList();
         }
 
-        HandleCreated += (_, _) => PlaceSplitter();
-        DpiChanged += (_, _) => PlaceSplitter();
+        HandleCreated += (_, _) =>
+        {
+            PlaceSplitter();
+            PlaceInvoiceSplitter();
+        };
+        DpiChanged += (_, _) =>
+        {
+            PlaceSplitter();
+            PlaceInvoiceSplitter();
+        };
+        SizeChanged += (_, _) => PlaceInvoiceSplitter();
 
         ShowList();
         ResumeLayout(performLayout: true);
@@ -107,6 +124,38 @@ internal sealed class MainForm : Form
 
     /// <summary>Gets the PDF view beside the list, or <see langword="null"/> without a tenant.</summary>
     internal PdfViewer? PdfView => viewer;
+
+    /// <summary>Gets the data panel right of the PDF view, or <see langword="null"/> without a tenant.</summary>
+    internal DetailsPanel? DataPanel => details;
+
+    /// <summary>On a narrow window chooses between the invoice and the data; on a wide one both are shown anyway.</summary>
+    /// <param name="data"><see langword="true"/> for the data, <see langword="false"/> for the invoice.</param>
+    internal void ChooseDataView(bool data)
+    {
+        if (showDataButton is not null && showInvoiceButton is not null)
+        {
+            showDataButton.Checked = data;
+            showInvoiceButton.Checked = !data;
+        }
+    }
+
+    /// <summary>
+    /// Takes this width (in logical pixels) instead of the real one to decide between side by side and one at a time. The real width of a small
+    /// screen at 200 % never reaches the wide layout; the screenshots and tests of that layout set this.
+    /// </summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal int? LogicalWidthOverride
+    {
+        get => logicalWidthOverride;
+        set
+        {
+            logicalWidthOverride = value;
+            PlaceInvoiceSplitter();
+        }
+    }
+
+    /// <summary>Gets whether the PDF and the data are shown side by side (a wide window) and not one at a time.</summary>
+    internal bool ShowsBothViews => viewSwitch is { Visible: false };
 
     /// <summary>Adds PDFs (the command line, „Senden an“) and starts checking them. If nothing is selected, the first new one is shown.</summary>
     /// <param name="paths">The paths of the files.</param>
@@ -347,12 +396,162 @@ internal sealed class MainForm : Form
         if (renderer is not null)
         {
             viewer = new PdfViewer(renderer) { Dock = DockStyle.Fill };
+            details = new DetailsPanel { Dock = DockStyle.Fill };
+            details.RevealInPdf = RevealInPdf;
+            viewer.FieldSelected += (_, field) => details.SelectFromPdf(field);
             split.Panel2.Padding = new Padding(Spacing.Medium, 0, 0, 0);
-            split.Panel2.Controls.Add(viewer);
+            split.Panel2.Controls.Add(BuildInvoiceArea(viewer, details));
         }
 
         content.Controls.Add(split, 0, 0);
         return content;
+    }
+
+    // Right of the list: the PDF and the data side by side. On a narrow window one of them fills the area and a switch above chooses which
+    // (plan 3.2: below 1600 px the invoice becomes a tab next to „Daten“). The controls stay where they are; the split only collapses a panel.
+    private TableLayoutPanel BuildInvoiceArea(PdfViewer pdf, DetailsPanel data)
+    {
+        var area = new TableLayoutPanel
+        {
+            Name = "invoiceArea",
+            AccessibleName = DesktopText.Get("Pdf_ViewName"),
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty,
+        };
+        area.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        area.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        area.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+
+        var bar = new FlowLayoutPanel
+        {
+            Name = "viewSwitch",
+            AccessibleName = DesktopText.Get("Details_TabSwitchName"),
+            AccessibleRole = AccessibleRole.ToolBar,
+            AutoSize = true,
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 0, 0, Spacing.Small),
+            Visible = false,
+        };
+        showInvoiceButton = SwitchButton("showInvoice", "Details_TabSwitchInvoice");
+        showDataButton = SwitchButton("showData", "Details_TabSwitchData");
+        showInvoiceButton.Checked = true;
+        showInvoiceButton.CheckedChanged += (_, _) => ChooseView(data: showDataButton.Checked);
+        showDataButton.CheckedChanged += (_, _) => ChooseView(data: showDataButton.Checked);
+        bar.Controls.Add(showInvoiceButton);
+        bar.Controls.Add(showDataButton);
+        viewSwitch = bar;
+
+        invoiceSplit = new SplitContainer
+        {
+            Name = "invoiceSplit",
+            AccessibleName = DesktopText.Get("Pdf_ViewName"),
+            Dock = DockStyle.Fill,
+            FixedPanel = FixedPanel.Panel2,
+            Margin = Padding.Empty,
+        };
+        invoiceSplit.Panel1.AccessibleName = DesktopText.Get("Pdf_ViewName");
+        invoiceSplit.Panel2.AccessibleName = DesktopText.Get("Details_PanelName");
+        invoiceSplit.Panel2.Padding = new Padding(Spacing.Medium, 0, 0, 0);
+        invoiceSplit.Panel1.Controls.Add(pdf);
+        invoiceSplit.Panel2.Controls.Add(data);
+        invoiceSplit.SizeChanged += (_, _) => PlaceInvoiceSplitter();
+        invoiceSplit.HandleCreated += (_, _) => PlaceInvoiceSplitter();
+        area.Controls.Add(bar, 0, 0);
+        area.Controls.Add(invoiceSplit, 0, 1);
+        return area;
+    }
+
+    private static RadioButton SwitchButton(string name, string textKey)
+    {
+        var button = new RadioButton
+        {
+            Name = name,
+            Text = DesktopText.Get(textKey),
+            AccessibleName = DesktopText.Get(textKey),
+            Appearance = Appearance.Button,
+            AutoSize = true,
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Theme.Window,
+            ForeColor = Theme.Text,
+            TextAlign = ContentAlignment.MiddleCenter,
+            Margin = new Padding(0, 0, Spacing.Small, 0),
+            Padding = new Padding(Spacing.Medium, Spacing.Small, Spacing.Medium, Spacing.Small),
+        };
+
+        // The chosen view has a filled background and bold text, so that it is not told by colour alone.
+        button.FlatAppearance.BorderColor = Theme.Border;
+        button.FlatAppearance.BorderSize = 1;
+        button.FlatAppearance.CheckedBackColor = Theme.Surface;
+        button.CheckedChanged += (_, _) => button.Font = button.Checked ? Theme.BodyStrong : Theme.Body;
+        return button;
+    }
+
+    private void ChooseView(bool data)
+    {
+        if (dataShown != data)
+        {
+            dataShown = data;
+            PlaceInvoiceSplitter();
+        }
+    }
+
+    // Wide enough for both: PDF and data side by side. Otherwise one of them, chosen with the switch.
+    private void PlaceInvoiceSplitter()
+    {
+        if (invoiceSplit is null || viewSwitch is null || !invoiceSplit.IsHandleCreated)
+        {
+            return;
+        }
+
+        var splitter = LogicalToDeviceUnits(Spacing.Half);
+        var dataMinimum = LogicalToDeviceUnits(DataMinimumWidth);
+        var pdfMinimum = LogicalToDeviceUnits(PdfMinimumWidth);
+        var wide = (logicalWidthOverride is { } logical ? LogicalToDeviceUnits(logical) : ClientSize.Width) >= LogicalToDeviceUnits(WideWindowWidth) && invoiceSplit.Width >= dataMinimum + pdfMinimum + splitter;
+        viewSwitch.Visible = !wide;
+        if (wide)
+        {
+            invoiceSplit.Panel1Collapsed = false;
+            invoiceSplit.Panel2Collapsed = false;
+            invoiceSplit.Panel1MinSize = pdfMinimum;
+            invoiceSplit.Panel2MinSize = dataMinimum;
+            invoiceSplit.SplitterWidth = splitter;
+            invoiceSplit.SplitterDistance = Math.Max(pdfMinimum, invoiceSplit.Width - LogicalToDeviceUnits(DataWidth) - splitter);
+        }
+        else
+        {
+            invoiceSplit.Panel1MinSize = 0;
+            invoiceSplit.Panel2MinSize = 0;
+            invoiceSplit.Panel1Collapsed = dataShown;
+            invoiceSplit.Panel2Collapsed = !dataShown;
+        }
+    }
+
+    // Asks the PDF view for the place of a value; the first path that has a mark wins. On a narrow window the invoice is switched to
+    // first, so that the jump is seen.
+    private bool RevealInPdf(IReadOnlyList<string> paths, bool activated)
+    {
+        if (viewer is null)
+        {
+            return false;
+        }
+
+        foreach (var path in paths)
+        {
+            if (viewer.Reveal(path))
+            {
+                if (activated && viewSwitch is { Visible: true } && showInvoiceButton is not null)
+                {
+                    showInvoiceButton.Checked = true;
+                }
+
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // The list keeps its width when the window grows; the invoice gets the rest. Widths in logical pixels, scaled with the DPI.
@@ -373,6 +572,10 @@ internal sealed class MainForm : Form
         split.SplitterDistance = Math.Min(LogicalToDeviceUnits(ListWidth), split.Width - viewerMinimum - splitter);
     }
 
+    private const int DataWidth = 80 * Spacing.Unit;
+    private const int DataMinimumWidth = 48 * Spacing.Unit;
+    private const int PdfMinimumWidth = 40 * Spacing.Unit;
+    private const int WideWindowWidth = 1600;
     private const int ListWidth = 60 * Spacing.Unit;
     private const int ListMinimumWidth = 40 * Spacing.Unit;
     private const int ViewerMinimumWidth = 50 * Spacing.Unit;
@@ -624,6 +827,7 @@ internal sealed class MainForm : Form
         if (item?.Tag is not DocumentRow row || row.EntryIndex >= documents.Entries.Count)
         {
             shownSelection = null;
+            details?.Presenter.Clear();
             if (viewer.DocumentPath is not null)
             {
                 viewer.ShowNothing();
@@ -633,6 +837,7 @@ internal sealed class MainForm : Form
         }
 
         var entry = documents.Entries[row.EntryIndex];
+        details?.Presenter.Show(entry.Status, entry.Check, row.InvoiceIndex);
         var selection = (entry.Path, row.InvoiceIndex);
         if (selection == shownSelection)
         {

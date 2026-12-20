@@ -71,7 +71,7 @@ internal sealed class PdfViewer : UserControl
             AccessibleRole = AccessibleRole.ToolBar,
             AutoSize = true,
             Dock = DockStyle.Fill,
-            WrapContents = false,
+            WrapContents = true,
             Margin = new Padding(0, 0, 0, Spacing.Small),
         };
         bar.Controls.AddRange([back, pageText, forward, zoomOut, zoomText, zoomIn, fitWidth]);
