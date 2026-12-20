@@ -105,7 +105,7 @@ public sealed class SampleDocumentListTests : IDisposable
         var path = Path.Combine(config, "rechnung.pdf");
         File.Copy(Path.Combine(AppContext.BaseDirectory, "samples", "invoices", "standard-single-invoice.pdf"), path);
         var list = new DocumentList(
-            new InvoiceDocumentChecker(services.GetRequiredService<InvoiceCheckService>(), services.GetRequiredService<MessageCatalog>()), "MUSTER");
+            new InvoiceDocumentChecker(services.GetRequiredService<InvoiceCheckService>(), services.GetRequiredService<MessageCatalog>()), "MUSTER", new TestStamps());
         list.Add([path]);
         await list.CheckPendingAsync(TestContext.Current.CancellationToken);
         var entry = list.Entries.Single();
@@ -121,6 +121,11 @@ public sealed class SampleDocumentListTests : IDisposable
 
         list.Entries.Count.ShouldBe(1);
         entry.Check!.Invoices.Count.ShouldBe(2);
+    }
+
+    private sealed class TestStamps : IFileStampSource
+    {
+        public string? StampOf(string path) => File.Exists(path) ? $"{new FileInfo(path).Length}:{File.GetLastWriteTimeUtc(path).Ticks}" : null;
     }
 
     [Fact]

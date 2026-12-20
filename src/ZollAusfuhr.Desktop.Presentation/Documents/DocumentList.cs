@@ -8,7 +8,10 @@ namespace ZollAusfuhr.Desktop.Presentation.Documents;
 /// read and checked in the background, one after the other, with progress and „Abbrechen“. It computes the lines and the texts of the list
 /// and holds no rule of its own: the check is <see cref="IDocumentChecker"/>.
 /// </summary>
-public sealed class DocumentList(IDocumentChecker checker, string tenantId)
+/// <param name="checker">Reads and checks one document.</param>
+/// <param name="tenantId">The code of the tenant whose rules apply.</param>
+/// <param name="stamps">Tells whether a file is still the one that was checked; without it a replaced file is not noticed.</param>
+public sealed class DocumentList(IDocumentChecker checker, string tenantId, IFileStampSource? stamps = null)
 {
     private readonly List<DocumentEntry> entries = [];
     private CancellationTokenSource? run;
@@ -186,21 +189,9 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
         }
     }
 
-    // The size and time of the file as it was when it was checked; a file that cannot be read has none and counts as unchanged.
-    private static FileStamp? StampOf(string path)
-    {
-        try
-        {
-            var info = new FileInfo(path);
-            return info.Exists ? new FileStamp(info.Length, info.LastWriteTimeUtc) : null;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-        {
-            return null;
-        }
-    }
-
-    private static bool HasChanged(DocumentEntry entry) => entry.Stamp is { } checkedFile && StampOf(entry.Path) is { } now && now != checkedFile;
+    // A file that cannot be read has no stamp and counts as unchanged.
+    private bool HasChanged(DocumentEntry entry) =>
+        stamps is not null && entry.Stamp is { } checkedFile && stamps.StampOf(entry.Path) is { } now && now != checkedFile;
 
     /// <summary>Removes a document from the list. The file itself is not touched.</summary>
     /// <param name="entryIndex">The position of the document.</param>
@@ -230,7 +221,7 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
     {
         using var own = CancellationTokenSource.CreateLinkedTokenSource(runToken);
         entry.Cancellation = own;
-        entry.Stamp = StampOf(entry.Path);
+        entry.Stamp = stamps?.StampOf(entry.Path);
         entry.Status = DocumentStatus.Checking;
         OnChanged();
         DocumentCheck? check = null;

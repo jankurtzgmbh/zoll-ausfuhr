@@ -13,7 +13,7 @@ namespace ZollAusfuhr.Desktop;
 /// </summary>
 internal sealed class CorrectionPreviewForm : Form
 {
-    private const int ListHeight = 12 * Spacing.Unit;
+    private const int ListHeight = 17 * Spacing.Unit;
     private const int PreferredWidth = 175 * Spacing.Unit;
     private const int PreferredHeight = 105 * Spacing.Unit;
 
@@ -30,6 +30,7 @@ internal sealed class CorrectionPreviewForm : Form
     private readonly CancellationTokenSource closing = new();
     private CorrectionPreview? preview;
     private Task? loading;
+    private bool disposed;
 
     /// <param name="fileName">The name of the document, for the title.</param>
     /// <param name="originalPath">The path of the original PDF.</param>
@@ -185,6 +186,7 @@ internal sealed class CorrectionPreviewForm : Form
             Dock = DockStyle.Fill,
             Padding = Theme.All(Spacing.Small),
         };
+        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, ListHeight));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -286,15 +288,20 @@ internal sealed class CorrectionPreviewForm : Form
     /// <inheritdoc/>
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
-        closing.Cancel();
+        if (!disposed)
+        {
+            closing.Cancel();
+        }
+
         base.OnFormClosed(e);
     }
 
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing && !disposed)
         {
+            disposed = true;
             closing.Cancel();
             closing.Dispose();
         }

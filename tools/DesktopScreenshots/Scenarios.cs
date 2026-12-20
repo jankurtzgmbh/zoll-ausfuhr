@@ -154,7 +154,7 @@ internal static class Scenarios
         // Preview of the correction (plan D7): corrected, no correction needed, document not ready.
         Preview("preview-corrected-1536x864.png", Laptop, samples, "consolidated-two-invoices"),
         Preview("preview-no-correction-1536x864.png", Laptop, samples, "standard-single-invoice"),
-        Preview("preview-not-ready-1536x864.png", new Size(1280, 720), samples, "unknown-destination"),
+        Preview("preview-not-ready-1280x720.png", new Size(1280, 720), samples, "unknown-destination"),
         Entries("entries-many-rows-860x860.png", new Size(860, 860), ManyRows(), ManualInput.None),
         Entries(
             "entries-problem-860x680.png",
