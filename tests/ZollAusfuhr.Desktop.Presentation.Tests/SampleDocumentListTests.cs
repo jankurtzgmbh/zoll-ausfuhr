@@ -100,6 +100,50 @@ public sealed class SampleDocumentListTests : IDisposable
     }
 
     [Fact]
+    public async Task ALoadedFileThatWasReplacedUnderTheSamePathIsCheckedAgainWhenItIsLoadedAgain()
+    {
+        var path = Path.Combine(config, "rechnung.pdf");
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "samples", "invoices", "standard-single-invoice.pdf"), path);
+        var list = new DocumentList(
+            new InvoiceDocumentChecker(services.GetRequiredService<InvoiceCheckService>(), services.GetRequiredService<MessageCatalog>()), "MUSTER");
+        list.Add([path]);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        var entry = list.Entries.Single();
+        entry.Check!.Invoices.Count.ShouldBe(1);
+
+        list.Add([path]).AlreadyListed.ShouldBe(1, "the same file is not checked again");
+        entry.Status.ShouldNotBe(DocumentStatus.Queued);
+
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "samples", "invoices", "consolidated-two-invoices.pdf"), path, overwrite: true);
+        list.Add([path]).Added.ShouldBe(1);
+        entry.Status.ShouldBe(DocumentStatus.Queued);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+
+        list.Entries.Count.ShouldBe(1);
+        entry.Check!.Invoices.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task RecheckQueuesTheDocumentAgainAndKeepsWhatWasGivenByHand()
+    {
+        var list = new DocumentList(
+            new InvoiceDocumentChecker(services.GetRequiredService<InvoiceCheckService>(), services.GetRequiredService<MessageCatalog>()), "MUSTER");
+        list.Add([Path.Combine(AppContext.BaseDirectory, "samples", "invoices", "unknown-destination.pdf")]);
+        list.SetManual(0, new ManualInput { Packages = 3, LoadCarriers = 1, ExitCustomsOffice = "DE004055" });
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        var entry = list.Entries.Single();
+        entry.Status.ShouldNotBe(DocumentStatus.DataMissing);
+
+        list.Recheck(entry.Id);
+
+        entry.Status.ShouldBe(DocumentStatus.Queued);
+        entry.Manual.Packages.ShouldBe(3);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        entry.Check!.Errors.ShouldBe(0);
+        list.Recheck(12345);
+    }
+
+    [Fact]
     public async Task AllEightSamplesLoadedTogetherAreCheckedAndSummarised()
     {
         var list = new DocumentList(

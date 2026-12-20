@@ -36,5 +36,13 @@ public sealed class DocumentEntry
 
     internal bool Recheck { get; set; }
 
+    /// <summary>Gets or sets the size and time of the file when its check started; <see langword="null"/> if it could not be read then.</summary>
+    internal FileStamp? Stamp { get; set; }
+
     internal CancellationTokenSource? Cancellation { get; set; }
 }
+
+/// <summary>The size and the time of the last change of a file, to tell whether it is still the file that was checked.</summary>
+/// <param name="Length">The size in bytes.</param>
+/// <param name="LastWriteUtc">The time of the last change.</param>
+internal sealed record FileStamp(long Length, DateTime LastWriteUtc);

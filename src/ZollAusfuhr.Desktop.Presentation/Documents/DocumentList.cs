@@ -52,10 +52,16 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
             }
             else
             {
-                // A document whose check was cancelled is checked again when the user loads it again.
+                // A document whose check was cancelled is checked again when the user loads it again, and so is a file that is not the one
+                // that was checked (it was replaced under the same path): the result in the list would not be about the file any more.
                 if (existing.Status == DocumentStatus.NotChecked)
                 {
                     existing.Status = DocumentStatus.Queued;
+                    added++;
+                }
+                else if (HasChanged(existing))
+                {
+                    Requeue(existing);
                     added++;
                 }
                 else
@@ -146,6 +152,29 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
 
         var entry = entries[entryIndex];
         entry.Manual = manual;
+        Requeue(entry);
+        OnChanged();
+    }
+
+    /// <summary>
+    /// Queues a document for a new check with what was given by hand kept (F5 „Neu prüfen“), for example after the PDF was replaced. Its earlier
+    /// result stays visible until the new one is there. The caller starts the check with <see cref="CheckPendingAsync"/>.
+    /// </summary>
+    /// <param name="entryId">The <see cref="DocumentEntry.Id"/> of the document.</param>
+    public void Recheck(int entryId)
+    {
+        if (Find(entryId) is not { } entry)
+        {
+            return;
+        }
+
+        Requeue(entry);
+        OnChanged();
+    }
+
+    // A document that is being checked now is checked again as soon as that check is done: it used the old file or the old entries.
+    private static void Requeue(DocumentEntry entry)
+    {
         if (entry.Status == DocumentStatus.Checking)
         {
             // The running check used the old entries: it is repeated as soon as it is done.
@@ -155,9 +184,23 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
         {
             entry.Status = DocumentStatus.Queued;
         }
-
-        OnChanged();
     }
+
+    // The size and time of the file as it was when it was checked; a file that cannot be read has none and counts as unchanged.
+    private static FileStamp? StampOf(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            return info.Exists ? new FileStamp(info.Length, info.LastWriteTimeUtc) : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    private static bool HasChanged(DocumentEntry entry) => entry.Stamp is { } checkedFile && StampOf(entry.Path) is { } now && now != checkedFile;
 
     /// <summary>Removes a document from the list. The file itself is not touched.</summary>
     /// <param name="entryIndex">The position of the document.</param>
@@ -187,6 +230,7 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
     {
         using var own = CancellationTokenSource.CreateLinkedTokenSource(runToken);
         entry.Cancellation = own;
+        entry.Stamp = StampOf(entry.Path);
         entry.Status = DocumentStatus.Checking;
         OnChanged();
         DocumentCheck? check = null;

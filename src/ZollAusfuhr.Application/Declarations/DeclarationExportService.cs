@@ -199,6 +199,56 @@ public sealed class DeclarationExportService(
     }
 
     /// <summary>
+    /// Makes the corrected invoice file of a document as the export would write it, but only in memory: no declaration files, no log entry,
+    /// no learning, no file. It is for showing the correction before the export. The file is made by the same code as for the export, so
+    /// the bytes are the ones the export writes for the same input.
+    /// </summary>
+    /// <param name="tenantId">The tenant.</param>
+    /// <param name="path">The path of the invoice file.</param>
+    /// <param name="input">What the user gave; the export log is not consulted and a given date is taken as it is.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The corrected file with its changes (nothing if the document is blocked by findings), or an error.</returns>
+    public async Task<Result<CorrectionPreviewOutcome>> PreviewCorrectionAsync(
+        TenantId tenantId, string path, ExportInput input, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(tenantId);
+        ArgumentNullException.ThrowIfNull(input);
+        if (correction is null)
+        {
+            throw new InvalidOperationException("The correction of the invoice file is not available.");
+        }
+
+        input = input with { CheckExportLog = false, CheckPresentationDate = false };
+        var prepared = await PrepareAsync(tenantId, path, input, cancellationToken).ConfigureAwait(false);
+        if (!prepared.IsSuccess)
+        {
+            return prepared.Error!;
+        }
+
+        var preparation = prepared.Value;
+        if (preparation.Declarations.Count == 0)
+        {
+            return new CorrectionPreviewOutcome(preparation.Check, preparation.BuildIssues) { WarningsUnconfirmed = preparation.WarningsUnconfirmed };
+        }
+
+        var made = await correction.CorrectAsync(preparation, path, input, cancellationToken).ConfigureAwait(false);
+        if (!made.IsSuccess)
+        {
+            return made.Error!;
+        }
+
+        var invoice = made.Value;
+        return new CorrectionPreviewOutcome(preparation.Check, preparation.BuildIssues.Concat(invoice.Issues).ToList())
+        {
+            WarningsUnconfirmed = invoice.Issues.Any(issue => issue.Severity == Severity.Warning) && !input.AcceptWarnings,
+            Content = invoice.Content,
+            Corrections = invoice.Kinds,
+            Changes = invoice.Changes,
+            EmbeddedFonts = invoice.Fonts,
+        };
+    }
+
+    /// <summary>
     /// Checks a document and creates the files of its declaration(s) without writing them. The files are empty if an invoice lacks
     /// data, a finding of severity error remains, or the declarations cannot be put together.
     /// </summary>
