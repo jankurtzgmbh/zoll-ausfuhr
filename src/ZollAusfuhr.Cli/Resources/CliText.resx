@@ -129,10 +129,10 @@
   Übersprungene Dateien: {9}
   Paare mit gewollten Abweichungen (Werte stichprobenartig gegen die Rechnung prüfen): {10}</value></data>
   <data name="Output_CompareSpotCheck" xml:space="preserve"><value>  Hinweis: „gewollt“ heißt, die Art der Abweichung ist entschieden. Der neue Wert ist nur auf Plausibilität in der neuen Datei geprüft, nicht gegen die Rechnung.</value></data>
-  <data name="Output_CompareNothing" xml:space="preserve"><value>Fehler: In beiden Ordnern wurde keine Datei E_EXP_DAT_*.xml gefunden. Es wurde nichts verglichen.</value></data>
+  <data name="Output_CompareNothing" xml:space="preserve"><value>Fehler: In beiden Ordnern wurde keine XML-Datei gefunden. Es wurde nichts verglichen.</value></data>
   <data name="Output_CompareIncomplete" xml:space="preserve"><value>Fehler: Die Vergleichsgrundlage ist unvollständig (Dateien ohne Partner, doppelt, nicht lesbar oder übersprungen). Das Ergebnis gilt nicht als bestanden.</value></data>
   <data name="Output_CompareDuplicate" xml:space="preserve"><value>{0}: die Referenz „{1}“ kommt schon in „{2}“ vor; diese Datei wird nicht verglichen.</value></data>
-  <data name="Output_ReplayNoFiles" xml:space="preserve"><value>Fehler: Im Ordner „{0}“ liegt keine Datei E_EXP_DAT_*.xml. Es wurde nichts wiederholt.</value></data>
+  <data name="Output_ReplayNoFiles" xml:space="preserve"><value>Fehler: Im Ordner „{0}“ liegt keine XML-Datei. Es wurde nichts wiederholt.</value></data>
   <data name="Output_ReplayNoPdf" xml:space="preserve"><value>{0}: keine Rechnung (PDF) gefunden, deren Name die Referenz „{1}“ enthält.</value></data>
   <data name="Output_ReplayManyPdfs" xml:space="preserve"><value>{0}: mehrere Rechnungen (PDF) enthalten die Referenz „{1}“ im Namen.</value></data>
   <data name="Output_ReplayFailed" xml:space="preserve"><value>{0}: nicht nachgebaut. {1}</value></data>

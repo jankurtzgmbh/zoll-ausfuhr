@@ -18,21 +18,16 @@ internal sealed class DeclarationComparisonCommands(
     private const string FilePattern = "E_EXP_DAT_*.xml";
 
     // The files of the previous solution are named E_EXP_DAT_*.xml. An archive copy of the export (see docs/export.md) carries the
-    // name of its invoice file instead (<name>_HR.xml), so it counts as a declaration file if the invoice file of the same name is
-    // beside it (in the invoice folder given for the replay, or in its own folder).
-    // <name>.xml or, if the export made several declarations from one invoice file, <name>_Anmeldung01.xml, _Anmeldung02.xml, …
+    // name of its invoice file instead: <name>.xml or, if the export made several declarations from one invoice file,
+    // <name>_Anmeldung01.xml, _Anmeldung02.xml, … The replay looks for the invoice file of that name first.
     private static string InvoiceStem(string xmlName) =>
         System.Text.RegularExpressions.Regex.Replace(Path.GetFileNameWithoutExtension(xmlName), @"_Anmeldung\d{2,}$", string.Empty, System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
-    private static IEnumerable<string> DeclarationFiles(string xmlFolder, string pdfFolder) =>
-        Directory.EnumerateFiles(xmlFolder, "*.xml")
-            .Where(file =>
-            {
-                var name = Path.GetFileName(file);
-                return name.StartsWith("E_EXP_DAT_", StringComparison.OrdinalIgnoreCase)
-                    || File.Exists(Path.Combine(pdfFolder, InvoiceStem(name) + ".pdf"));
-            })
-            .Order(StringComparer.Ordinal);
+    // Every *.xml of the folder is a declaration file: an archive copy whose invoice file lies elsewhere (a folder of its own for the
+    // copies) or is missing must not be left out without a word. A file that is no declaration is reported as unreadable, so that a
+    // run over an incomplete or mixed folder never counts as complete.
+    private static IEnumerable<string> DeclarationFiles(string xmlFolder) =>
+        Directory.EnumerateFiles(xmlFolder, "*.xml").Order(StringComparer.Ordinal);
 
     public async Task<int> CompareAsync(string expected, string actual, string[] ignore, CancellationToken cancellationToken)
     {
@@ -135,7 +130,7 @@ internal sealed class DeclarationComparisonCommands(
 
         var ignored = ignore.ToHashSet(StringComparer.Ordinal);
         var pdfs = Directory.EnumerateFiles(pdfFolder, "*.pdf").Order(StringComparer.Ordinal).ToList();
-        var files = DeclarationFiles(xmlFolder, pdfFolder).ToList();
+        var files = DeclarationFiles(xmlFolder).ToList();
         var problems = 0;
         foreach (var file in files)
         {
@@ -287,7 +282,7 @@ internal sealed class DeclarationComparisonCommands(
     {
         var index = new Dictionary<string, string>(StringComparer.Ordinal);
         var files = 0;
-        foreach (var file in DeclarationFiles(folder, folder))
+        foreach (var file in DeclarationFiles(folder))
         {
             files++;
             var text = await ReadTextAsync(file, "file", cancellationToken).ConfigureAwait(false);
