@@ -32,6 +32,7 @@ The export log holds up to two lines per declaration of an export, joined by `op
 
 - `declaration resolve --tenant <ID>` lists the open exports (invoice, time, user, declaration file, whether it still waits in the output folder).
 - `declaration resolve --tenant <ID> --invoice <no> --imported` or `--not-imported` appends a line `resolvedImported` / `resolvedNotImported` for every open export of the invoice, with who cleared it and when. It reserves the tenant like an export.
+- `--not-imported` is refused (`Export_ResolveFileWaiting`, exit code 1) while a declaration file of an open export still waits in the output folder: Z-ATLAS can still pick it up, and a new export would put a second file next to it. Either wait until Z-ATLAS has it and clear with `--imported`, or move the file out of the output folder on purpose and then clear with `--not-imported`. `--imported` is allowed while the file waits.
 
 Exit codes of `declaration export`: `0` exported and recorded; `1` nothing published (blocked, warnings not accepted, error before publishing); `4` a declaration file is or may be published but a later step failed: do not repeat, check Z-ATLAS and the open exports.
 

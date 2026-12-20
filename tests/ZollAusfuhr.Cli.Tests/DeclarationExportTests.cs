@@ -550,6 +550,8 @@ public sealed class DeclarationExportTests : IDisposable
         _out.ToString().ShouldContain("Offen: Rechnung 900101-11012027");
         _out.ToString().ShouldContain("liegt noch im Importordner");
 
+        // The file is taken out of the output folder on purpose (it must not reach the customs software); only then not imported.
+        File.Delete(Directory.GetFiles(OutputFolder).ShouldHaveSingleItem());
         (await Resolve("--invoice", "900101-11012027", "--not-imported")).ShouldBe(ExitCodes.Ok);
         File.ReadAllLines(LogFile).Select(Status).ShouldBe(["started", "resolvedNotImported"]);
         _out.GetStringBuilder().Clear();
@@ -558,9 +560,38 @@ public sealed class DeclarationExportTests : IDisposable
         _out.ToString().ShouldContain("Keine offenen Exporte");
 
         // Not imported: no warning about an earlier export.
-        File.Delete(Directory.GetFiles(OutputFolder).ShouldHaveSingleItem());
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
         _out.ToString().ShouldNotContain("EXP013");
+    }
+
+    [Fact]
+    public async Task NotImportedIsRefusedWhileTheDeclarationFileStillWaitsInTheOutputFolder()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+        SimulateCrashAfterPublishing();
+        _now = _now.AddMinutes(5);
+
+        // Z-ATLAS has not picked the file up yet: "not imported" would allow a second export next to it.
+        (await Resolve("--invoice", "900101-11012027", "--not-imported")).ShouldBe(ExitCodes.ValidationErrors);
+
+        _error.ToString().ShouldContain("liegt noch im Importordner");
+        File.ReadAllLines(LogFile).Select(Status).ShouldBe(["started"]);
+        Directory.GetFiles(OutputFolder).ShouldHaveSingleItem();
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.ValidationErrors);
+        _out.ToString().ShouldContain("[Fehler] EXP021");
+        Directory.GetFiles(OutputFolder).ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task ImportedCanBeEnteredWhileTheFileStillWaits()
+    {
+        // The customs software will pick the file up; entering it as imported allows no second export (EXP013 warns).
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+        SimulateCrashAfterPublishing();
+
+        (await Resolve("--invoice", "900101-11012027", "--imported")).ShouldBe(ExitCodes.Ok);
+
+        File.ReadAllLines(LogFile).Select(Status).ShouldBe(["started", "resolvedImported"]);
     }
 
     [Fact]
