@@ -106,6 +106,8 @@ internal static class Scenarios
         {
             form.SelectEntry(samples.IndexOf("non-eu-origin"));
             form.ChooseDataView(data: true);
+            System.Windows.Forms.Application.DoEvents();
+            form.DataPanel!.FindingList.Items[0].Selected = true;
         }),
         WidePdf("data-non-eu-origin-1920x1080.png", samples, "non-eu-origin"),
         WidePdf("data-standard-single-invoice-1920x1080.png", samples, "standard-single-invoice"),
@@ -132,6 +134,9 @@ internal static class Scenarios
                 var panel = form.DataPanel!;
                 var finding = panel.Presenter.State.Findings.First(finding => finding.Target == FindingTarget.Field && finding.FieldPath.Contains(".items[", StringComparison.Ordinal));
                 panel.JumpTo(finding);
+                var shown = panel.FindingList.Items.Cast<ListViewItem>().First(item => ReferenceEquals(item.Tag, finding) || Equals(item.Tag, finding));
+                shown.Selected = true;
+                shown.Focused = true;
             }),
         Pdf("data-damaged-file-1280x720.png", MinimumSize, samples, form =>
         {

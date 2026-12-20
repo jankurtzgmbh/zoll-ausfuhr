@@ -29,6 +29,7 @@ internal sealed class MainForm : Form
     private RadioButton? showInvoiceButton;
     private RadioButton? showDataButton;
     private bool dataShown;
+    private int? logicalWidthOverride;
     private ListView list = null!;
     private Control emptyState = null!;
     private Control toolbar = null!;
@@ -143,7 +144,15 @@ internal sealed class MainForm : Form
     /// screen at 200 % never reaches the wide layout; the screenshots and tests of that layout set this.
     /// </summary>
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    internal int? LogicalWidthOverride { get; set; }
+    internal int? LogicalWidthOverride
+    {
+        get => logicalWidthOverride;
+        set
+        {
+            logicalWidthOverride = value;
+            PlaceInvoiceSplitter();
+        }
+    }
 
     /// <summary>Gets whether the PDF and the data are shown side by side (a wide window) and not one at a time.</summary>
     internal bool ShowsBothViews => viewSwitch is { Visible: false };
@@ -500,7 +509,7 @@ internal sealed class MainForm : Form
         var splitter = LogicalToDeviceUnits(Spacing.Half);
         var dataMinimum = LogicalToDeviceUnits(DataMinimumWidth);
         var pdfMinimum = LogicalToDeviceUnits(PdfMinimumWidth);
-        var wide = (LogicalWidthOverride is { } logical ? LogicalToDeviceUnits(logical) : ClientSize.Width) >= LogicalToDeviceUnits(WideWindowWidth) && invoiceSplit.Width >= dataMinimum + pdfMinimum + splitter;
+        var wide = (logicalWidthOverride is { } logical ? LogicalToDeviceUnits(logical) : ClientSize.Width) >= LogicalToDeviceUnits(WideWindowWidth) && invoiceSplit.Width >= dataMinimum + pdfMinimum + splitter;
         viewSwitch.Visible = !wide;
         if (wide)
         {
