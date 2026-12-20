@@ -13,6 +13,7 @@ internal sealed class ManualEntriesForm : Form
 {
     private const int InputWidth = 18 * Spacing.Unit;
     private const int WideInputWidth = 40 * Spacing.Unit;
+    private const int CaptionWidth = 32 * Spacing.Unit;
     private const int HintWidth = 28 * Spacing.Unit;
 
     private readonly ManualEntriesLayout layout;
@@ -332,7 +333,7 @@ internal sealed class ManualEntriesForm : Form
         var row = grid.RowCount++;
         grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         grid.Controls.Add(
-            new Label { Text = caption, AccessibleName = caption, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, Spacing.Half, Spacing.Medium, Spacing.Half) }, 0, row);
+            new Label { Text = caption, AccessibleName = caption, AutoSize = true, MaximumSize = new Size(CaptionWidth, 0), Anchor = AnchorStyles.Left, Margin = new Padding(0, Spacing.Half, Spacing.Medium, Spacing.Half) }, 0, row);
         grid.Controls.Add(input, 1, row);
         var side = SideText(missing, hint);
         var sideLabel = new Label
