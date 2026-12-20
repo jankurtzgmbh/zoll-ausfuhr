@@ -41,6 +41,8 @@ internal sealed class PdfViewer : UserControl
     private string? shownSelection;
     private string? hoveredField;
     private int loads;
+    private bool showing;
+    private bool showAgain;
     private bool disposed;
 
     public PdfViewer(IPdfRenderer renderer)
@@ -304,7 +306,36 @@ internal sealed class PdfViewer : UserControl
         presenter.SetViewport(canvas.ClientSize.Width - bar, DeviceDpi);
     }
 
+    // Showing a control creates its window, which resizes the page area and changes the presenter again. That change is shown after the
+    // current one instead of inside it: WinForms does not allow to change the visibility of a control while its window is being created.
     private void ShowState()
+    {
+        if (showing)
+        {
+            showAgain = true;
+            return;
+        }
+
+        showing = true;
+        try
+        {
+            for (var round = 0; round < 5; round++)
+            {
+                showAgain = false;
+                ShowStateNow();
+                if (!showAgain)
+                {
+                    break;
+                }
+            }
+        }
+        finally
+        {
+            showing = false;
+        }
+    }
+
+    private void ShowStateNow()
     {
         var state = presenter.State;
         toolbar.Visible = state.HasDocument;

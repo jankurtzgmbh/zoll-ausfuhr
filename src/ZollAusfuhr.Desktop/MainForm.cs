@@ -31,6 +31,7 @@ internal sealed class MainForm : Form
     private ProgressBar progress = null!;
     private Button cancelChecking = null!;
     private bool rebuilding;
+    private bool showPending;
     private (string Path, int? Invoice)? shownSelection;
     private bool disposed;
 
@@ -445,7 +446,7 @@ internal sealed class MainForm : Form
             removeButton.Enabled = view.SelectedItems.Count > 0;
             if (!rebuilding)
             {
-                ShowSelected();
+                ShowSelectedSoon();
             }
         };
         view.KeyDown += (_, e) =>
@@ -587,6 +588,27 @@ internal sealed class MainForm : Form
         }
 
         ShowSelected();
+    }
+
+    // A click from one line to another first unselects the old line, then selects the new one, each with its own event. The view follows
+    // once both are through, so that it does not close the document in between and open it again.
+    private void ShowSelectedSoon()
+    {
+        if (!IsHandleCreated)
+        {
+            ShowSelected();
+            return;
+        }
+
+        if (!showPending)
+        {
+            showPending = true;
+            BeginInvoke(() =>
+            {
+                showPending = false;
+                ShowSelected();
+            });
+        }
     }
 
     // The view shows the document of the focused (or first) selected line; an invoice line goes to its invoice number on its page.

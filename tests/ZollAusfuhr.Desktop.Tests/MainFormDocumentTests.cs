@@ -121,6 +121,9 @@ public sealed class MainFormDocumentTests
             var remove = Find<Button>(form, "removeDocuments");
             var list = Find<ListView>(form, "documentList");
 
+            // The first loaded document is selected at once, so that it is shown beside the list.
+            remove.Enabled.ShouldBeTrue();
+            list.Items[0].Selected = false;
             remove.Enabled.ShouldBeFalse();
             list.Items[0].Selected = true;
 

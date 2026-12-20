@@ -21,6 +21,9 @@ var samples = await SampleInvoices.LoadAsync(work.FullName);
 var failures = 0;
 var thread = new Thread(() =>
 {
+    // An error in a form ends its scenario with a message instead of a modal error dialog that nobody closes.
+    Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+
     // The same settings as the desktop application (its project file): per-monitor DPI, visual styles, Segoe UI 9 pt.
     Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
     Application.EnableVisualStyles();
