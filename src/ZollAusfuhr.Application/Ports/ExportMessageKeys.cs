@@ -57,6 +57,12 @@ public static class ExportMessageKeys
     /// <summary>No open export of the invoice is in the export log. Arguments: invoice number, tenant.</summary>
     public const string NoOpenExport = "Export_NoOpenExport";
 
+    /// <summary>
+    /// An open export is to be cleared as not imported, but its declaration file still waits in the output folder and the customs
+    /// software can still pick it up. Arguments: invoice number, file name.
+    /// </summary>
+    public const string ResolveFileWaiting = "Export_ResolveFileWaiting";
+
     /// <summary>The files were written, but the entry in the export log was not. Argument: file name.</summary>
     public const string LogNotWritten = "Export_LogNotWritten";
 
