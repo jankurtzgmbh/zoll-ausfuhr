@@ -42,6 +42,12 @@ public sealed record ExportInput
     /// <summary>Gets the net masses given by hand for item rows that print none; the invoices keep a printed net mass.</summary>
     public IReadOnlyList<ItemNetMassEntry> ItemNetMasses { get; init; } = [];
 
+    /// <summary>
+    /// Gets the preference statements chosen by hand, for single invoices or (without an invoice number) for all invoices of the document, in
+    /// place of the destination country's default text (specification 8). Above the value limit the statement of the registered exporter applies anyway.
+    /// </summary>
+    public IReadOnlyList<PreferenceStatementEntry> PreferenceStatements { get; init; } = [];
+
     /// <summary>Gets the name of the goods location; <see langword="null"/> takes the tenant's default location.</summary>
     public string? GoodsLocation { get; init; }
 
@@ -69,6 +75,7 @@ public sealed record ExportInput
         LoadCarriers = LoadCarriers,
         Freight = Freight,
         ItemNetMasses = ItemNetMasses,
+        PreferenceStatements = PreferenceStatements,
         OnlyDeclaration = OnlyDeclaration,
     };
 }

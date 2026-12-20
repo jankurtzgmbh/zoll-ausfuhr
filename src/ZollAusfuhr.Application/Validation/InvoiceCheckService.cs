@@ -68,8 +68,8 @@ public sealed class InvoiceCheckService(InvoiceReadService reader, IItemMemoryRe
 
         // Freight and net masses given by hand are put on the invoice first, so that the check and the declaration see it like a printed freight line.
         var scoped = Scope(read.Value.Document, read.Value.Tenant, manual.OnlyDeclaration);
-        var document = ManualItemNetMass.Apply(
-            ManualFreight.Apply(scoped, manual, read.Value.Tenant.Rules.ShipmentDeclaration), manual);
+        var document = ManualPreferenceStatement.Apply(
+            ManualItemNetMass.Apply(ManualFreight.Apply(scoped, manual, read.Value.Tenant.Rules.ShipmentDeclaration), manual), manual);
         var withFreight = read.Value with { Document = document };
         var currencies = document.Invoices.SelectMany(extracted => CurrencyConversionService.CurrenciesOf(extracted.Invoice));
         var converter = conversion is null

@@ -34,6 +34,12 @@ public sealed record ManualEntries
     public IReadOnlyList<ItemNetMassEntry> ItemNetMasses { get; init; } = [];
 
     /// <summary>
+    /// Gets the preference statements chosen by hand for single invoices (or, without an invoice number, for every invoice of the
+    /// document); they replace the destination country's default text below the value limit.
+    /// </summary>
+    public IReadOnlyList<PreferenceStatementEntry> PreferenceStatements { get; init; } = [];
+
+    /// <summary>
     /// Gets the number of the invoice whose declaration alone is checked, or <see langword="null"/> for the whole document. Only used
     /// if the tenant declares every invoice on its own: the replay of one declaration of a document then checks that invoice only, so
     /// that the packages and load carriers of its declaration apply and the other invoices do not block it.

@@ -39,7 +39,7 @@ Exit codes of `declaration export`: `0` exported and recorded; `1` nothing publi
 
 ## Correcting the invoice only
 
-`invoice correct <pdf> --tenant <ID>` (`DeclarationExportService.CorrectInvoiceAsync`) runs steps 1 and 2 and writes the corrected invoice, nothing else: no declaration file, no entry in the export log, no learning of items or exit customs offices, no reservation of the log. It exists for the parallel operation, where another program still sends the declarations and this one is tried on the same invoices. It takes the same inputs as `declaration export` (`--packages`, `--load-carriers`, `--freight`, `--net-mass`, `--accept-warnings`, `--rate-day`, …), because the correction writes what the user confirmed. Differences from the export:
+`invoice correct <pdf> --tenant <ID>` (`DeclarationExportService.CorrectInvoiceAsync`) runs steps 1 and 2 and writes the corrected invoice, nothing else: no declaration file, no entry in the export log, no learning of items or exit customs offices, no reservation of the log. It exists for the parallel operation, where another program still sends the declarations and this one is tried on the same invoices. It takes the same inputs as `declaration export` (`--packages`, `--load-carriers`, `--freight`, `--net-mass`, `--preference-text`, `--accept-warnings`, `--rate-day`, …), because the correction writes what the user confirmed. Differences from the export:
 
 - The export log is not read: an invoice that was exported before is no warning (`EXP013` does not appear).
 - `--date` only fixes the customs exchange rate; it is not checked against the past or against working days.

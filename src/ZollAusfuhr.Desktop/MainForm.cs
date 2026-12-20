@@ -2,6 +2,7 @@ using System.ComponentModel;
 using ZollAusfuhr.Desktop.Details;
 using ZollAusfuhr.Desktop.PdfView;
 using ZollAusfuhr.Desktop.Presentation.Documents;
+using ZollAusfuhr.Desktop.Presentation.Entries;
 using ZollAusfuhr.Desktop.Presentation.Resources;
 using ZollAusfuhr.Desktop.Presentation.Shell;
 using ZollAusfuhr.Desktop.Presentation.Theming;
@@ -34,6 +35,8 @@ internal sealed class MainForm : Form
     private GroupBox documentsArea = null!;
     private ToolStripButton? removeButton;
     private ToolStripMenuItem? removeMenu;
+    private ToolStripButton? entriesButton;
+    private ToolStripMenuItem? entriesMenu;
     private ToolStripButton? listButton;
     private ToolStripMenuItem? listMenu;
     private ListView list = null!;
@@ -210,6 +213,12 @@ internal sealed class MainForm : Form
             return true;
         }
 
+        if (keyData == Keys.F2 && documents is not null)
+        {
+            EditEntries();
+            return true;
+        }
+
         if (keyData == (Keys.Control | Keys.O) && documents is not null)
         {
             ChooseFiles();
@@ -296,6 +305,9 @@ internal sealed class MainForm : Form
             removeMenu = MenuItem("menuRemove", "Menu_Remove", "Menu_RemoveKeys", RemoveSelected);
             removeMenu.Enabled = false;
             file.DropDownItems.Add(removeMenu);
+            entriesMenu = MenuItem("menuEntries", "Menu_Entries", "Menu_EntriesKeys", EditEntries);
+            entriesMenu.Enabled = false;
+            file.DropDownItems.Add(entriesMenu);
             file.DropDownItems.Add(new ToolStripSeparator());
         }
 
@@ -396,6 +408,9 @@ internal sealed class MainForm : Form
             removeButton = ToolButton("removeDocuments", "Documents_Remove", "Documents_RemoveToolTip", RemoveSelected);
             removeButton.Enabled = false;
             tools.Items.Add(removeButton);
+            entriesButton = ToolButton("editEntries", "Menu_Entries", "Entries_ToolTip", EditEntries);
+            entriesButton.Enabled = false;
+            tools.Items.Add(entriesButton);
             if (renderer is not null)
             {
                 tools.Items.Add(new ToolStripSeparator());
@@ -884,6 +899,7 @@ internal sealed class MainForm : Form
         }
 
         var item = list.FocusedItem is { Selected: true } focused ? focused : list.SelectedItems.Cast<ListViewItem>().FirstOrDefault();
+        UpdateCommands();
         if (item?.Tag is not DocumentRow row || documents.Find(row.EntryId) is not { } entry)
         {
             shownKey = null;
@@ -1014,9 +1030,37 @@ internal sealed class MainForm : Form
         var selected = list.SelectedItems.Count > 0;
         removeButton?.Enabled = selected;
         removeMenu?.Enabled = selected;
+        var canEdit = SelectedEntry() is { Check.Hints: not null };
+        entriesButton?.Enabled = canEdit;
+        entriesMenu?.Enabled = canEdit;
         var hasDocuments = list.Items.Count > 0;
         listButton?.Enabled = hasDocuments;
         listMenu?.Enabled = hasDocuments;
+    }
+
+    // The document of the focused (or first) selected line, or null.
+    private DocumentEntry? SelectedEntry()
+    {
+        var item = list.FocusedItem is { Selected: true } focused ? focused : list.SelectedItems.Cast<ListViewItem>().FirstOrDefault();
+        return item?.Tag is DocumentRow row ? documents?.Find(row.EntryId) : null;
+    }
+
+    // „Angaben ergänzen“ (F2): the entries by hand for the selected document; afterwards it is checked again with them.
+    private void EditEntries()
+    {
+        if (documents is null || SelectedEntry() is not { Check.Hints: not null } entry)
+        {
+            return;
+        }
+
+        using var form = new ManualEntriesForm(ManualEntriesPresenter.Layout(entry.FileName, entry.Check, entry.Manual));
+        if (form.ShowDialog(this) != DialogResult.OK || form.Result is not { } input)
+        {
+            return;
+        }
+
+        documents.SetManual(documents.Entries.ToList().IndexOf(entry), input);
+        StartChecks();
     }
 
     private void ChooseFiles()

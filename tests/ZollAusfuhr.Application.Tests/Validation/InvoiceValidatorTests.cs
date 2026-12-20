@@ -642,6 +642,36 @@ public sealed class InvoiceValidatorTests
     }
 
     [Fact]
+    public void PreferenceStatementGivenByHandGoesOnTheInvoiceOfItsNumberOrOnEveryInvoiceWithoutAnEntryOfItsOwn()
+    {
+        var document = Document(Extracted(Invoice("1001")), Extracted(Invoice("1002")));
+        var manual = new ManualEntries
+        {
+            PreferenceStatements = [new PreferenceStatementEntry(null, "  Allgemeiner   Text "), new PreferenceStatementEntry("1002", "Eigener Text")],
+        };
+
+        var applied = ManualPreferenceStatement.Apply(document, manual);
+
+        applied.Invoices[0].Invoice.PreferenceStatementOverride.ShouldBe("Allgemeiner Text");
+        applied.Invoices[1].Invoice.PreferenceStatementOverride.ShouldBe("Eigener Text");
+        ManualPreferenceStatement.Apply(document, ManualEntries.None).ShouldBeSameAs(document);
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("   ", false)]
+    [InlineData("Zeile 1\nZeile 2", false)]
+    [InlineData("Text", true)]
+    public void PreferenceStatementGivenByHandMustBePrintable(string? text, bool usable)
+    {
+        ManualPreferenceStatement.IsUsable(text).ShouldBe(usable);
+        ManualPreferenceStatement.IsUsable(new string('x', ManualPreferenceStatement.MaxLength + 1)).ShouldBeFalse();
+        var document = Document(Extracted(Invoice()));
+        ManualPreferenceStatement.Apply(document, new ManualEntries { PreferenceStatements = [new PreferenceStatementEntry(null, text!)] })
+            .Invoices[0].Invoice.PreferenceStatementOverride.ShouldBe(usable ? text : null);
+    }
+
+    [Fact]
     public void NetMassGivenByHandMakesUpForARowThatPrintsNoneAndNeverReplacesAPrintedOne()
     {
         var document = Document(

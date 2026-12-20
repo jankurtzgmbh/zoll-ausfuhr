@@ -194,6 +194,26 @@ public sealed class DeclarationExportTests : IDisposable
         _error.ToString().ShouldContain("Eigenmasse");
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task BlankPreferenceTextIsAUsageError(string text)
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--preference-text", text)).ShouldBe(ExitCodes.Usage);
+
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+        _error.ToString().ShouldContain("Präferenzerklärung");
+    }
+
+    [Fact]
+    public async Task PreferenceTextGivenByHandIsAccepted()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--preference-text", "Der Ausführer der Waren erklärt, dass diese Waren präferenzbegünstigt sind.")).ShouldBe(ExitCodes.Ok);
+
+        _error.ToString().ShouldBeEmpty();
+        Directory.GetFiles(OutputFolder).ShouldHaveSingleItem();
+    }
+
     [Fact]
     public async Task FreightGivenByHandCannotBeAssignedToSeveralDeclarations()
     {

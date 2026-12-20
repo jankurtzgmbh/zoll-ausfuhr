@@ -1,6 +1,7 @@
 using Shouldly;
 using Xunit;
 using ZollAusfuhr.Desktop.Presentation.Documents;
+using ZollAusfuhr.Desktop.Presentation.Entries;
 
 namespace ZollAusfuhr.Desktop.Presentation.Tests;
 
@@ -373,5 +374,47 @@ public sealed class DocumentListTests
         one.CancelButton.ShouldBe("Abbrechen");
         one.Text.ShouldContain("bleibt unverändert");
         Should.Throw<ArgumentOutOfRangeException>(() => DocumentRemovePresenter.Confirmation(0));
+    }
+
+    [Fact]
+    public async Task EntriesByHandAreGivenToTheNextCheckOfThatDocumentOnly()
+    {
+        var list = Create();
+        list.Add([@"C:\in\a.pdf", @"C:\in\b.pdf"]);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        checker.Given.ShouldAllBe(given => given.IsEmpty);
+        checker.Given.Clear();
+        checker.Checked.Clear();
+        var given = new ManualInput { Packages = 5 };
+
+        list.SetManual(1, given);
+
+        list.Entries[0].Status.ShouldBe(DocumentStatus.Ready);
+        list.Entries[1].Status.ShouldBe(DocumentStatus.Queued);
+        list.Entries[1].Check.ShouldNotBeNull();
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        checker.Checked.ShouldBe(["b.pdf"]);
+        checker.Given.ShouldBe([given]);
+        list.Entries[1].Manual.ShouldBe(given);
+        list.Entries[0].Manual.IsEmpty.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task EntriesGivenWhileTheDocumentIsBeingCheckedLeadToAnotherCheck()
+    {
+        var list = Create();
+        list.Add([@"C:\in\a.pdf"]);
+        checker.Gate = new TaskCompletionSource();
+        var running = list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        list.Entries[0].Status.ShouldBe(DocumentStatus.Checking);
+        var given = new ManualInput { Packages = 2 };
+
+        list.SetManual(0, given);
+        checker.Gate.SetResult();
+        await running;
+
+        // The same run checks it again, now with the entries.
+        checker.Given.ShouldBe([ManualInput.None, given]);
+        list.Entries[0].Status.ShouldBe(DocumentStatus.Ready);
     }
 }
