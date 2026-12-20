@@ -148,6 +148,82 @@ public sealed class PdfViewerTests
         });
     }
 
+    [Fact]
+    public void ACheckThatFinishesWhileTheFileIsStillOpeningStillBringsItsMarks()
+    {
+        Sta.Run(() =>
+        {
+            var renderer = new FakePdfRenderer { OpenGate = new TaskCompletionSource() };
+            using var form = Show(renderer, []);
+            var viewer = form.PdfView!;
+
+            var opening = viewer.ShowDocumentAsync(@"C:\in\s.pdf", null);
+            viewer.UpdateCheck(TwoInvoices);
+            renderer.OpenGate.SetResult();
+            PumpUntil(() => opening.IsCompleted);
+
+            viewer.Presenter.State.Marks.Select(mark => mark.Field).ShouldBe(["invoices[0].number"]);
+        });
+    }
+
+    [Fact]
+    public void AFileThatIsStillOpeningIsNotShownAfterTheViewWasCleared()
+    {
+        Sta.Run(() =>
+        {
+            var renderer = new FakePdfRenderer { OpenGate = new TaskCompletionSource() };
+            using var form = Show(renderer, []);
+            var viewer = form.PdfView!;
+            var opening = viewer.ShowDocumentAsync(@"C:\in\s.pdf", null);
+
+            viewer.ShowNothing();
+            renderer.OpenGate.SetResult();
+            PumpUntil(() => opening.IsCompleted);
+
+            viewer.DocumentPath.ShouldBeNull();
+            viewer.Presenter.State.HasDocument.ShouldBeFalse();
+        });
+    }
+
+    [Fact]
+    public void ThePictureOfAPageAskedForAndLeftAgainNeverReplacesThePageShown()
+    {
+        Sta.Run(() =>
+        {
+            var renderer = new FakePdfRenderer();
+            using var form = Show(renderer, new() { ["s.pdf"] = TwoInvoices });
+            form.OpenFiles([@"C:\in\s.pdf"]);
+            Pump();
+            var viewer = form.PdfView!;
+            viewer.DrawnPicture.Page.ShouldBe(1);
+            renderer.HoldRendering = true;
+
+            // Page 2 is asked for, then page 1 again, whose picture is still there: the late picture of page 2 must not be taken.
+            viewer.Presenter.GoForward();
+            Pump();
+            renderer.Pending.Select(pending => pending.Page).ShouldBe([2]);
+            viewer.Presenter.GoBack();
+            Pump();
+            renderer.Pending[0].Result.Task.IsCanceled.ShouldBeTrue();
+            renderer.Pending[0].Result.TrySetResult(new Bitmap(10, 10));
+            Pump();
+
+            viewer.DrawnPicture.Page.ShouldBe(1);
+            Find<Label>(form, "pdfPageText").Text.ShouldBe("Seite 1 von 2");
+        });
+    }
+
+    private static void PumpUntil(Func<bool> done)
+    {
+        for (var i = 0; i < 200 && !done(); i++)
+        {
+            System.Windows.Forms.Application.DoEvents();
+            Thread.Sleep(5);
+        }
+
+        done().ShouldBeTrue();
+    }
+
     private static void Pump()
     {
         for (var i = 0; i < 5; i++)

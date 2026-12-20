@@ -12,6 +12,7 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
     private readonly List<DocumentEntry> entries = [];
     private CancellationTokenSource? run;
     private int runDone;
+    private int nextId;
     private string notice = string.Empty;
 
     /// <summary>Raised whenever <see cref="State"/> changes: a document was added, removed or checked, or the progress moved.</summary>
@@ -45,7 +46,7 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
             var existing = entries.Find(entry => string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase));
             if (existing is null)
             {
-                entries.Add(new DocumentEntry(path));
+                entries.Add(new DocumentEntry(nextId++, path));
                 added++;
             }
             else
@@ -94,7 +95,9 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
         }
         finally
         {
-            foreach (var entry in entries.Where(entry => entry.Status is DocumentStatus.Queued or DocumentStatus.Checking))
+            // Documents that wait are only given up when the window closes. After „Abbrechen“ they were given up already; those that were
+            // added since (the user cancelled and loaded the next PDF at once) wait for the run that follows.
+            foreach (var entry in entries.Where(entry => entry.Status == DocumentStatus.Checking || (entry.Status == DocumentStatus.Queued && cancellationToken.IsCancellationRequested)))
             {
                 entry.Status = DocumentStatus.NotChecked;
             }
@@ -102,10 +105,29 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
             run = null;
             OnChanged();
         }
+
+        if (!cancellationToken.IsCancellationRequested && entries.Exists(entry => entry.Status == DocumentStatus.Queued))
+        {
+            await CheckPendingAsync(cancellationToken).ConfigureAwait(true);
+        }
     }
 
     /// <summary>Stops the checks that are running. Documents not yet checked stay in the list as „nicht geprüft“.</summary>
-    public void CancelChecking() => run?.Cancel();
+    public void CancelChecking()
+    {
+        if (run is null)
+        {
+            return;
+        }
+
+        foreach (var entry in entries.Where(entry => entry.Status == DocumentStatus.Queued))
+        {
+            entry.Status = DocumentStatus.NotChecked;
+        }
+
+        run.Cancel();
+        OnChanged();
+    }
 
     /// <summary>Removes a document from the list. The file itself is not touched.</summary>
     /// <param name="entryIndex">The position of the document.</param>
@@ -121,6 +143,15 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
         entry.Cancellation?.Cancel();
         OnChanged();
     }
+
+    /// <summary>Removes a document by its identity. Unlike a position it still names the same document when the list changed meanwhile.</summary>
+    /// <param name="entryId">The <see cref="DocumentEntry.Id"/> of the document.</param>
+    public void RemoveEntry(int entryId) => Remove(entries.FindIndex(entry => entry.Id == entryId));
+
+    /// <summary>Finds a document by its identity.</summary>
+    /// <param name="entryId">The <see cref="DocumentEntry.Id"/> of the document.</param>
+    /// <returns>The document, or <see langword="null"/> if it was removed.</returns>
+    public DocumentEntry? Find(int entryId) => entries.Find(entry => entry.Id == entryId);
 
     private async Task CheckAsync(DocumentEntry entry, CancellationToken runToken)
     {
@@ -161,6 +192,7 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
             var entry = entries[index];
             rows.Add(new DocumentRow
             {
+                EntryId = entry.Id,
                 EntryIndex = index,
                 Status = entry.Status,
                 Symbol = Symbol(entry.Status),
@@ -174,6 +206,7 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
             {
                 rows.AddRange(check.Invoices.Select((invoice, invoiceIndex) => new DocumentRow
                 {
+                    EntryId = entry.Id,
                     EntryIndex = index,
                     InvoiceIndex = invoiceIndex,
                     IsInvoice = true,

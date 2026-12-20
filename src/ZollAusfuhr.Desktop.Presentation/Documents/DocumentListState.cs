@@ -26,4 +26,44 @@ public sealed record DocumentListState
 
     /// <summary>Gets a note about the last adding, for example that files were skipped. Empty if there is none.</summary>
     public string Notice { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Finds the lines of a selection made before the list changed. A line is found by its key; an invoice line that is gone (the document was
+    /// checked again and has fewer invoices) falls back to the line of its document, a document that is gone to nothing.
+    /// </summary>
+    /// <param name="keys">The keys of the lines that were selected.</param>
+    /// <returns>The positions of the lines in <see cref="Rows"/>.</returns>
+    public IReadOnlySet<int> Find(IEnumerable<RowKey> keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        var found = new HashSet<int>();
+        foreach (var key in keys)
+        {
+            var index = IndexOf(key);
+            if (index < 0 && key.Invoice is not null)
+            {
+                index = IndexOf(new RowKey(key.EntryId, null));
+            }
+
+            if (index >= 0)
+            {
+                found.Add(index);
+            }
+        }
+
+        return found;
+    }
+
+    private int IndexOf(RowKey key)
+    {
+        for (var index = 0; index < Rows.Count; index++)
+        {
+            if (Rows[index].Key == key)
+            {
+                return index;
+            }
+        }
+
+        return -1;
+    }
 }
