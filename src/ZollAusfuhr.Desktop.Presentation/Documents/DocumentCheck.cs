@@ -1,3 +1,4 @@
+using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Desktop.Presentation.Details;
 
 namespace ZollAusfuhr.Desktop.Presentation.Documents;
@@ -33,6 +34,9 @@ public sealed record DocumentCheck
 
     /// <summary>Gets the findings that belong to no invoice of the document (for example a skipped section), errors first.</summary>
     public IReadOnlyList<FindingView> DocumentFindings { get; init; } = [];
+
+    /// <summary>Gets what the dialog for the entries by hand needs: what the check lacks and the choices of the tenant; <see langword="null"/> if the file could not be read.</summary>
+    public ManualEntryHints? Hints { get; init; }
 
     /// <summary>Gets why the file could not be read, in German, or <see langword="null"/> if it could.</summary>
     public string? ReadProblem { get; init; }

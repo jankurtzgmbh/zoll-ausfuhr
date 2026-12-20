@@ -104,9 +104,10 @@ public static class CliApplication
         var correctRateDay = new Option<string?>("--rate-day") { Description = CliText.Get("Option_RateDay") };
         var correctFreight = new Option<decimal?>("--freight") { Description = CliText.Get("Option_Freight") };
         var correctNetMass = new Option<string[]>("--net-mass") { Description = CliText.Get("Option_NetMass"), AllowMultipleArgumentsPerToken = true };
+        var correctPreferenceText = new Option<string?>("--preference-text") { Description = CliText.Get("Option_PreferenceText") };
         var correct = new Command("correct", CliText.Get("Command_InvoiceCorrect"))
         {
-            correctPdf, correctTenant, correctDate, correctPackages, correctRepacked, correctLoadCarriers, correctGoodsLocation, correctExitOffice, correctAccept, correctRateDay, correctFreight, correctNetMass,
+            correctPdf, correctTenant, correctDate, correctPackages, correctRepacked, correctLoadCarriers, correctGoodsLocation, correctExitOffice, correctAccept, correctRateDay, correctFreight, correctNetMass, correctPreferenceText,
         };
         correct.SetAction((result, token) =>
             WithCommandsAsync<DeclarationCommands>(
@@ -126,7 +127,8 @@ public static class CliApplication
                         result.GetValue(correctAccept),
                         result.GetValue(correctRateDay),
                         result.GetValue(correctFreight),
-                        result.GetValue(correctNetMass) ?? []),
+                        result.GetValue(correctNetMass) ?? [],
+                        result.GetValue(correctPreferenceText)),
                     token)));
         return new Command("invoice", CliText.Get("Command_Invoice")) { read, check, learn, correct };
     }
@@ -145,7 +147,8 @@ public static class CliApplication
         var rateDay = new Option<string?>("--rate-day") { Description = CliText.Get("Option_RateDay") };
         var freight = new Option<decimal?>("--freight") { Description = CliText.Get("Option_Freight") };
         var netMass = new Option<string[]>("--net-mass") { Description = CliText.Get("Option_NetMass"), AllowMultipleArgumentsPerToken = true };
-        var export = new Command("export", CliText.Get("Command_DeclarationExport")) { pdf, tenant, date, packages, repacked, loadCarriers, goodsLocation, exitCustomsOffice, acceptWarnings, rateDay, freight, netMass };
+        var preferenceText = new Option<string?>("--preference-text") { Description = CliText.Get("Option_PreferenceText") };
+        var export = new Command("export", CliText.Get("Command_DeclarationExport")) { pdf, tenant, date, packages, repacked, loadCarriers, goodsLocation, exitCustomsOffice, acceptWarnings, rateDay, freight, netMass, preferenceText };
         export.SetAction((result, token) =>
             WithCommandsAsync<DeclarationCommands>(
                 result,
@@ -164,7 +167,8 @@ public static class CliApplication
                         result.GetValue(acceptWarnings),
                         result.GetValue(rateDay),
                         result.GetValue(freight),
-                        result.GetValue(netMass) ?? []),
+                        result.GetValue(netMass) ?? [],
+                        result.GetValue(preferenceText)),
                     token)));
 
         var expected = new Argument<string>("expected") { Description = CliText.Get("Argument_Expected") };

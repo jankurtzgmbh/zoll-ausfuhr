@@ -3,6 +3,7 @@ using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Desktop.Presentation.Details;
+using ZollAusfuhr.Desktop.Presentation.Entries;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.ValueObjects;
 
@@ -15,17 +16,18 @@ namespace ZollAusfuhr.Desktop.Presentation.Documents;
 public sealed class InvoiceDocumentChecker(InvoiceCheckService service, MessageCatalog messages) : IDocumentChecker
 {
     /// <inheritdoc/>
-    public async Task<DocumentCheck> CheckAsync(string tenantId, string path, CancellationToken cancellationToken)
+    public async Task<DocumentCheck> CheckAsync(string tenantId, string path, ManualInput manual, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(manual);
         var id = TenantId.TryCreate(tenantId);
         if (!id.IsSuccess)
         {
             return new DocumentCheck { ReadProblem = messages.Format(id.Error!) };
         }
 
-        var result = await Task.Run(() => service.CheckAsync(id.Value, path, cancellationToken), cancellationToken).ConfigureAwait(false);
+        var result = await Task.Run(() => service.CheckAsync(id.Value, path, manual.ToEntries(), cancellationToken), cancellationToken).ConfigureAwait(false);
         return result.IsSuccess ? Summarise(result.Value, messages) : new DocumentCheck { ReadProblem = messages.Format(result.Error!) };
     }
 
@@ -63,6 +65,7 @@ public sealed class InvoiceDocumentChecker(InvoiceCheckService service, MessageC
             Marks = Marks(report),
             Details = details,
             DocumentFindings = documentFindings,
+            Hints = ManualEntryHints.From(report),
             Pages = report.Read.Text?.Pages.Select(page => new PageSize(page.Width, page.Height)).ToList() ?? [],
             Errors = issues.Count(issue => issue.Severity == Severity.Error),
             Warnings = issues.Count(issue => issue.Severity == Severity.Warning),

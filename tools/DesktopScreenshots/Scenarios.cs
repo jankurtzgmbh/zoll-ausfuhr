@@ -1,6 +1,8 @@
+using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Desktop;
 using ZollAusfuhr.Desktop.Presentation.Details;
 using ZollAusfuhr.Desktop.Presentation.Documents;
+using ZollAusfuhr.Desktop.Presentation.Entries;
 using ZollAusfuhr.Desktop.Presentation.Resources;
 using ZollAusfuhr.Desktop.Presentation.Shell;
 using ZollAusfuhr.Desktop.Presentation.Startup;
@@ -133,6 +135,33 @@ internal static class Scenarios
                 shown.Selected = true;
                 shown.Focused = true;
             }),
+
+        // Entries by hand (plan D6): what the check of a real sample lacks, a document with several invoices and many rows, a wrong value.
+        Entries("entries-unknown-destination-760x680.png", new Size(760, 680), samples.Checks[samples.Paths[samples.IndexOf("unknown-destination")]], ManualInput.None),
+        Entries(
+            "entries-consolidated-given-760x720.png",
+            new Size(760, 720),
+            samples.Checks[samples.Paths[samples.IndexOf("consolidated-two-invoices")]],
+            new ManualInput
+            {
+                Packages = 4,
+                LoadCarriers = 2,
+                Freight = 120.5m,
+                GoodsLocation = "Lager Nord",
+                PreferenceStatements = [new PreferenceStatementEntry("900201-12012027", "Der Ausführer der Waren, auf die sich dieses Handelspapier bezieht, erklärt, dass diese Waren, soweit nicht anders angegeben, präferenzbegünstigte Ursprungswaren sind.")],
+            }),
+        Entries("entries-many-rows-760x860.png", new Size(760, 860), ManyRows(), ManualInput.None),
+        Entries(
+            "entries-problem-760x680.png",
+            new Size(760, 680),
+            samples.Checks[samples.Paths[samples.IndexOf("unknown-destination")]],
+            ManualInput.None,
+            form =>
+            {
+                form.Controls.Find("entryPackages", searchAllChildren: true)[0].Text = "drei";
+                form.Controls.Find("entryExitOffice", searchAllChildren: true)[0].Text = "DE0040";
+                form.TryApply();
+            }),
         Pdf("data-list-folded-1536x864.png", Laptop, samples, form =>
         {
             form.SelectEntry(samples.IndexOf("non-eu-origin"));
@@ -212,6 +241,28 @@ internal static class Scenarios
         ["Rechnung_Muster_Moebel_an_Probe_Textil_Lieferung_Januar_2027_Sammelrechnung_mit_Fracht_und_Verpackung_endgueltig_final_v3_korrigiert_nach_Rueckfrage_Einkauf_und_Versand_Abteilung_Ausfuhr_Nr_4711_0815.pdf"] = One("900701-12012027", DocumentStatus.Review, warnings: 2),
         ["scan0042.pdf"] = new DocumentCheck { ReadProblem = "Die Datei enthält keinen lesbaren Text. Bitte eine PDF mit Textebene verwenden." },
         ["standard-single-invoice.pdf"] = One("900101-12012027", DocumentStatus.Ready),
+    };
+
+    private static Scenario Entries(string fileName, Size size, DocumentCheck check, ManualInput given, Action<ManualEntriesForm>? prepare = null) =>
+        new(
+            fileName,
+            size,
+            () => new ManualEntriesForm(ManualEntriesPresenter.Layout("Rechnung_900501-12012027.pdf", check, given)),
+            prepare is null ? null : form => prepare((ManualEntriesForm)form));
+
+    private static DocumentCheck ManyRows() => new()
+    {
+        Hints = new ManualEntryHints
+        {
+            GoodsLocations = ["Lager Nord", "Lager Süd", "Außenlager Hafen"],
+            PackagesMissing = true,
+            LoadCarriersMissing = true,
+            Invoices =
+            [
+                new InvoiceHints("900801-12012027", "CH", "Der Ausführer erklärt, dass diese Waren präferenzbegünstigte Ursprungswaren sind.", [.. Enumerable.Range(1, 6).Select(n => new ItemHints(n.ToString(System.Globalization.CultureInfo.InvariantCulture), n % 2 == 0 ? "Beschlagsatz für Schubladenführung mit Selbsteinzug, verzinkt, links und rechts" : "Schraube", false))]),
+                new InvoiceHints("900802-12012027", "NO", null, [new ItemHints("1", "Montageschiene", false), new ItemHints("2", "Verbinder", true)]),
+            ],
+        },
     };
 
     private static Size MinimumSize => new(1280, 720);

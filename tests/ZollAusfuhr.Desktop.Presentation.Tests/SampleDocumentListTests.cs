@@ -6,6 +6,7 @@ using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Composition;
 using ZollAusfuhr.Desktop.Presentation.Documents;
+using ZollAusfuhr.Desktop.Presentation.Entries;
 
 namespace ZollAusfuhr.Desktop.Presentation.Tests;
 
@@ -73,6 +74,29 @@ public sealed class SampleDocumentListTests : IDisposable
         check.Warnings.ShouldBe(issues.Count(severity => severity == "Warning"));
         var worst = check.Invoices.Max(invoice => invoice.Status);
         list.Entries.Single().Status.ShouldBe(check.Errors > 0 ? DocumentStatus.DataMissing : worst, sample);
+    }
+
+    [Fact]
+    public async Task EntriesByHandMakeUpForWhatTheInvoiceLacksAndTheDocumentIsCheckedAgain()
+    {
+        // The sample for an unknown destination lacks the exit customs office, the packages and the load carriers (CLI test ManualEntriesCoverWhatAnInvoiceLacks).
+        var list = new DocumentList(
+            new InvoiceDocumentChecker(services.GetRequiredService<InvoiceCheckService>(), services.GetRequiredService<MessageCatalog>()), "MUSTER");
+        list.Add([Path.Combine(AppContext.BaseDirectory, "samples", "invoices", "unknown-destination.pdf")]);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        var before = list.Entries.Single();
+        before.Status.ShouldBe(DocumentStatus.DataMissing);
+        var hints = before.Check!.Hints.ShouldNotBeNull();
+        (hints.PackagesMissing, hints.LoadCarriersMissing, hints.ExitCustomsOfficeMissing).ShouldBe((true, true, true));
+        hints.GoodsLocations.ShouldNotBeEmpty();
+
+        list.SetManual(0, new ManualInput { Packages = 3, LoadCarriers = 1, ExitCustomsOffice = "DE004055" });
+        before.Status.ShouldBe(DocumentStatus.Queued);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+
+        before.Status.ShouldNotBe(DocumentStatus.DataMissing);
+        before.Check!.Errors.ShouldBe(0);
+        before.Check.Hints!.PackagesMissing.ShouldBeFalse();
     }
 
     [Fact]

@@ -6,6 +6,7 @@ using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Composition;
 using ZollAusfuhr.Desktop.Presentation.Documents;
+using ZollAusfuhr.Desktop.Presentation.Entries;
 
 namespace ZollAusfuhr.Desktop.Presentation.Tests;
 
@@ -110,7 +111,7 @@ public sealed class SampleMarkTests : IDisposable
     private async Task<DocumentCheck> Check(string path)
     {
         var checker = new InvoiceDocumentChecker(services.GetRequiredService<InvoiceCheckService>(), services.GetRequiredService<MessageCatalog>());
-        var check = await checker.CheckAsync("MUSTER", path, TestContext.Current.CancellationToken);
+        var check = await checker.CheckAsync("MUSTER", path, ManualInput.None, TestContext.Current.CancellationToken);
         check.ReadProblem.ShouldBeNull();
         return check;
     }

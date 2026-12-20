@@ -3,6 +3,7 @@ using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Composition;
 using ZollAusfuhr.Desktop.Presentation.Documents;
+using ZollAusfuhr.Desktop.Presentation.Entries;
 
 namespace ZollAusfuhr.Tools.DesktopScreenshots;
 
@@ -52,7 +53,7 @@ internal sealed class SampleInvoices
         var checks = new Dictionary<string, DocumentCheck>(StringComparer.OrdinalIgnoreCase);
         foreach (var path in paths)
         {
-            checks[path] = await checker.CheckAsync("MUSTER", path, CancellationToken.None);
+            checks[path] = await checker.CheckAsync("MUSTER", path, ManualInput.None, CancellationToken.None);
         }
 
         return new SampleInvoices(paths, checks);
@@ -77,6 +78,6 @@ internal sealed class SampleInvoices
     /// <summary>Answers the checks from the table, at once.</summary>
     public sealed class Checker(IReadOnlyDictionary<string, DocumentCheck> checks) : IDocumentChecker
     {
-        public Task<DocumentCheck> CheckAsync(string tenantId, string path, CancellationToken cancellationToken) => Task.FromResult(checks[path]);
+        public Task<DocumentCheck> CheckAsync(string tenantId, string path, ManualInput manual, CancellationToken cancellationToken) => Task.FromResult(checks[path]);
     }
 }

@@ -1,3 +1,5 @@
+using ZollAusfuhr.Desktop.Presentation.Entries;
+
 namespace ZollAusfuhr.Desktop.Presentation.Documents;
 
 /// <summary>One PDF in the list. One PDF is one entry, however many invoices it holds.</summary>
@@ -21,6 +23,11 @@ public sealed class DocumentEntry
 
     /// <summary>Gets what the check found, or <see langword="null"/> until the document was checked.</summary>
     public DocumentCheck? Check { get; internal set; }
+
+    /// <summary>Gets what the user gave by hand for this document; the check takes it into account.</summary>
+    public ManualInput Manual { get; internal set; } = ManualInput.None;
+
+    internal bool Recheck { get; set; }
 
     internal CancellationTokenSource? Cancellation { get; set; }
 }

@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+- Desktop application: „Angaben ergänzen“ (F2) for the selected document: Colli, umverpackt, Ladungsträger, Fracht, Ausgangszollstelle, Warenort, the preference statement per invoice and the net mass of rows that print none; the cursor starts at the first value the check lacks, the document is checked again with the entries
+- The preference statement of an invoice can be chosen by hand (`ExportInput.PreferenceStatements`, `declaration export --preference-text` and `invoice correct --preference-text`): it replaces the destination country's default text below the value limit
+
 ### Changed
 - The wiring of ports to adapters moved from the command line into the new project `ZollAusfuhr.Composition`, which the command line and the desktop application share; the command line behaves as before
 - Release workflow: a new job `gate` requires successful CI, CodeQL and Real-data check runs for exactly the tagged commit before anything is built, signed or released

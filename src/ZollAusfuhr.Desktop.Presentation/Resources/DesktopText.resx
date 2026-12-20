@@ -245,4 +245,40 @@
   <data name="Details_HeaderGroup" xml:space="preserve"><value>Kopfdaten – {0}</value></data>
   <data name="Details_ItemsGroup" xml:space="preserve"><value>Positionen</value></data>
   <data name="Details_FindingsGroup" xml:space="preserve"><value>Prüfung</value></data>
+  <data name="Entries_Title" xml:space="preserve"><value>Angaben ergänzen – {0}</value></data>
+  <data name="Entries_DefaultLocation" xml:space="preserve"><value>Standard des Mandanten</value></data>
+  <data name="Entries_GroupPackages" xml:space="preserve"><value>Packstücke</value></data>
+  <data name="Entries_GroupShipment" xml:space="preserve"><value>Fracht und Ausfuhr</value></data>
+  <data name="Entries_GroupStatements" xml:space="preserve"><value>Präferenzerklärung je Rechnung</value></data>
+  <data name="Entries_GroupNetMasses" xml:space="preserve"><value>Eigenmasse je Position</value></data>
+  <data name="Entries_Packages" xml:space="preserve"><value>Colli:</value></data>
+  <data name="Entries_Repacked" xml:space="preserve"><value>umverpackt</value></data>
+  <data name="Entries_LoadCarriers" xml:space="preserve"><value>Ladungsträger:</value></data>
+  <data name="Entries_LoadCarriersHint" xml:space="preserve"><value>0 = Colli lose, ohne Ladungsträger</value></data>
+  <data name="Entries_Freight" xml:space="preserve"><value>Fracht:</value></data>
+  <data name="Entries_FreightHint" xml:space="preserve"><value>in der Währung der Rechnung, nur wenn sie keine Frachtzeile ausweist</value></data>
+  <data name="Entries_ExitOffice" xml:space="preserve"><value>Ausgangszollstelle:</value></data>
+  <data name="Entries_ExitOfficeHint" xml:space="preserve"><value>z. B. DE004055; ersetzt die Zollstelle des Bestimmungslands</value></data>
+  <data name="Entries_Location" xml:space="preserve"><value>Warenort:</value></data>
+  <data name="Entries_StatementInvoice" xml:space="preserve"><value>Rechnung {0}</value></data>
+  <data name="Entries_StatementDestination" xml:space="preserve"><value>Rechnung {0} nach {1}</value></data>
+  <data name="Entries_StatementDefault" xml:space="preserve"><value>Vorgabe: {0}</value></data>
+  <data name="Entries_StatementNoDefault" xml:space="preserve"><value>Für dieses Bestimmungsland gilt keine Präferenzerklärung.</value></data>
+  <data name="Entries_StatementHint" xml:space="preserve"><value>Leer lassen = Vorgabe. Über der Wertgrenze gilt die Erklärung des ermächtigten Ausführers.</value></data>
+  <data name="Entries_NetMassRow" xml:space="preserve"><value>Position {0}: {1}</value></data>
+  <data name="Entries_NetMassRowInvoice" xml:space="preserve"><value>Rechnung {0}, Position {1}: {2}</value></data>
+  <data name="Entries_NetMassHint" xml:space="preserve"><value>kg, ganze Position; Komma als Dezimalzeichen</value></data>
+  <data name="Entries_Missing" xml:space="preserve"><value>fehlt</value></data>
+  <data name="Entries_Apply" xml:space="preserve"><value>Übernehmen</value></data>
+  <data name="Entries_Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="Entries_PackagesInvalid" xml:space="preserve"><value>Colli: bitte eine ganze Zahl ab 1 eingeben.</value></data>
+  <data name="Entries_CarriersInvalid" xml:space="preserve"><value>Ladungsträger: bitte eine ganze Zahl ab 0 eingeben.</value></data>
+  <data name="Entries_FreightInvalid" xml:space="preserve"><value>Fracht: bitte einen Betrag mit Komma eingeben, z. B. 120,50.</value></data>
+  <data name="Entries_OfficeInvalid" xml:space="preserve"><value>Ausgangszollstelle: erwartet werden zwei Buchstaben und sechs Ziffern, z. B. DE004055.</value></data>
+  <data name="Entries_StatementInvalid" xml:space="preserve"><value>Präferenzerklärung: höchstens {0} Zeichen, ohne Zeilenumbruch.</value></data>
+  <data name="Entries_NetMassInvalid" xml:space="preserve"><value>Eigenmasse: bitte eine Zahl größer 0 mit Komma eingeben, z. B. 3,5.</value></data>
+  <data name="Entries_ProblemLine" xml:space="preserve"><value>✖ {0}</value></data>
+  <data name="Menu_Entries" xml:space="preserve"><value>Angaben ergänzen …</value></data>
+  <data name="Menu_EntriesKeys" xml:space="preserve"><value>F2</value></data>
+  <data name="Entries_ToolTip" xml:space="preserve"><value>Fehlende Angaben wie Colli, Ladungsträger oder Fracht zum gewählten Dokument eintragen (F2)</value></data>
 </root>

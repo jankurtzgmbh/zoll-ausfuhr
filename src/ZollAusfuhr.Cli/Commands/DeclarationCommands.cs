@@ -247,8 +247,15 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Open
             netMasses.Add(entry);
         }
 
+        if (options.PreferenceText is { } preferenceText && !ManualPreferenceStatement.IsUsable(preferenceText))
+        {
+            await ErrorAsync(CliText.Format("Error_PreferenceTextInvalid", ManualPreferenceStatement.MaxLength)).ConfigureAwait(false);
+            return (null, ExitCodes.Usage);
+        }
+
         var input = new ExportInput
         {
+            PreferenceStatements = options.PreferenceText is null ? [] : [new PreferenceStatementEntry(null, ManualPreferenceStatement.Normalize(options.PreferenceText))],
             ItemNetMasses = netMasses,
             PresentationDate = date,
             RateDay = rateDay,
@@ -298,4 +305,4 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Open
 
 /// <summary>What the user gave on the command line for an export.</summary>
 internal sealed record ExportOptions(
-    string? Date, int? Packages, bool Repacked, int? LoadCarriers, string? GoodsLocation, string? ExitCustomsOffice, bool AcceptWarnings, string? RateDay = null, decimal? Freight = null, IReadOnlyList<string>? NetMasses = null);
+    string? Date, int? Packages, bool Repacked, int? LoadCarriers, string? GoodsLocation, string? ExitCustomsOffice, bool AcceptWarnings, string? RateDay = null, decimal? Freight = null, IReadOnlyList<string>? NetMasses = null, string? PreferenceText = null);

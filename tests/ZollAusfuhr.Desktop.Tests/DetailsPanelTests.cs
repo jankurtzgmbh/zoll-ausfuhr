@@ -3,6 +3,7 @@ using Shouldly;
 using Xunit;
 using ZollAusfuhr.Desktop.Presentation.Details;
 using ZollAusfuhr.Desktop.Presentation.Documents;
+using ZollAusfuhr.Desktop.Presentation.Entries;
 using ZollAusfuhr.Desktop.Presentation.Shell;
 using ZollAusfuhr.Desktop.Presentation.Startup;
 using ZollAusfuhr.Desktop.Presentation.Tenants;
@@ -233,7 +234,7 @@ public sealed class DetailsPanelTests
 
     private sealed class Checker(Dictionary<string, DocumentCheck> answers) : IDocumentChecker
     {
-        public Task<DocumentCheck> CheckAsync(string tenantId, string path, CancellationToken cancellationToken)
+        public Task<DocumentCheck> CheckAsync(string tenantId, string path, ManualInput manual, CancellationToken cancellationToken)
         {
             var name = path[(path.LastIndexOf('\\') + 1)..];
             return Task.FromResult(answers[name]);

@@ -1,3 +1,4 @@
+using ZollAusfuhr.Desktop.Presentation.Entries;
 using ZollAusfuhr.Desktop.Presentation.Resources;
 
 namespace ZollAusfuhr.Desktop.Presentation.Documents;
@@ -107,6 +108,35 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
     /// <summary>Stops the checks that are running. Documents not yet checked stay in the list as „nicht geprüft“.</summary>
     public void CancelChecking() => run?.Cancel();
 
+    /// <summary>
+    /// Sets what the user gave by hand for a document and queues it for a new check. Its earlier result stays visible until the new one is
+    /// there. The caller starts the check with <see cref="CheckPendingAsync"/>.
+    /// </summary>
+    /// <param name="entryIndex">The position of the document.</param>
+    /// <param name="manual">The entries; <see cref="ManualInput.None"/> takes them back.</param>
+    public void SetManual(int entryIndex, ManualInput manual)
+    {
+        ArgumentNullException.ThrowIfNull(manual);
+        if (entryIndex < 0 || entryIndex >= entries.Count)
+        {
+            return;
+        }
+
+        var entry = entries[entryIndex];
+        entry.Manual = manual;
+        if (entry.Status == DocumentStatus.Checking)
+        {
+            // The running check used the old entries: it is repeated as soon as it is done.
+            entry.Recheck = true;
+        }
+        else
+        {
+            entry.Status = DocumentStatus.Queued;
+        }
+
+        OnChanged();
+    }
+
     /// <summary>Removes a document from the list. The file itself is not touched.</summary>
     /// <param name="entryIndex">The position of the document.</param>
     public void Remove(int entryIndex)
@@ -132,7 +162,7 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
         var cancelled = false;
         try
         {
-            check = await checker.CheckAsync(tenantId, entry.Path, own.Token).ConfigureAwait(true);
+            check = await checker.CheckAsync(tenantId, entry.Path, entry.Manual, own.Token).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
@@ -149,7 +179,8 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
         if (entries.Contains(entry))
         {
             entry.Check = check;
-            entry.Status = cancelled ? DocumentStatus.NotChecked : check!.Status;
+            entry.Status = cancelled ? DocumentStatus.NotChecked : entry.Recheck ? DocumentStatus.Queued : check!.Status;
+            entry.Recheck = false;
         }
     }
 

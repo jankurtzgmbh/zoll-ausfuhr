@@ -1,6 +1,7 @@
 using Shouldly;
 using Xunit;
 using ZollAusfuhr.Desktop.Presentation.Documents;
+using ZollAusfuhr.Desktop.Presentation.Entries;
 using ZollAusfuhr.Desktop.Presentation.Shell;
 using ZollAusfuhr.Desktop.Presentation.Startup;
 using ZollAusfuhr.Desktop.Presentation.Tenants;
@@ -50,6 +51,35 @@ public sealed class MainFormDocumentTests
             list.Items[1].ToolTipText.ShouldEndWith("2 Fehler");
             Find<SingleLineLabel>(form, "statusText").Text.ShouldBe("2 Dokumente · 1 bereit · 1 Daten fehlen");
             form.OpenDocumentCount.ShouldBe(2);
+        });
+    }
+
+    [Fact]
+    public void EntriesByHandCanBeEditedOnlyForACheckedDocumentThatOffersThem()
+    {
+        Sta.Run(() =>
+        {
+            var checker = new Checker();
+            checker.Answers["a.pdf"] = new DocumentCheck
+            {
+                Invoices = [new InvoiceCheck("1", 1, DocumentStatus.DataMissing, 1, 0)],
+                Errors = 1,
+                Hints = new ZollAusfuhr.Application.Validation.ManualEntryHints { PackagesMissing = true },
+            };
+            using var form = Show(checker);
+            ControlTree.FindItem(form, "editEntries")!.Enabled.ShouldBeFalse();
+            ControlTree.FindItem(form, "menuEntries")!.Enabled.ShouldBeFalse();
+
+            form.OpenFiles([@"C:\in\a.pdf", @"C:\in\b.pdf"]);
+            Pump();
+            form.SelectEntry(0);
+            Pump();
+            ControlTree.FindItem(form, "editEntries")!.Enabled.ShouldBeTrue();
+            ControlTree.FindItem(form, "menuEntries")!.Enabled.ShouldBeTrue();
+
+            form.SelectEntry(1);
+            Pump();
+            ControlTree.FindItem(form, "editEntries")!.Enabled.ShouldBeFalse();
         });
     }
 
@@ -207,7 +237,7 @@ public sealed class MainFormDocumentTests
 
         public TaskCompletionSource? Gate { get; init; }
 
-        public async Task<DocumentCheck> CheckAsync(string tenantId, string path, CancellationToken cancellationToken)
+        public async Task<DocumentCheck> CheckAsync(string tenantId, string path, ManualInput manual, CancellationToken cancellationToken)
         {
             if (Gate is not null)
             {
