@@ -236,6 +236,15 @@ public sealed class DeclarationExportService(
         var groups = tenant.Rules.ShipmentDeclaration == ShipmentDeclarationMode.OneDeclarationPerInvoice
             ? invoices.Select(invoice => (IReadOnlyList<Domain.Invoices.Invoice>)[invoice]).ToList()
             : [invoices];
+        if (input.OnlyDeclaration is { } only)
+        {
+            groups = [.. groups.Where(group => string.Equals(group[0].Number.Value, only, StringComparison.Ordinal))];
+            if (groups.Count == 0)
+            {
+                return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.ReplayReferenceNotFound, only);
+            }
+        }
+
         if (groups.Count > 1 && (input.Packages is not null || input.LoadCarriers is not null || input.Freight is not null))
         {
             return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.InputForOneDeclaration);

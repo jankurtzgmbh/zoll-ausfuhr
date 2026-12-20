@@ -3,6 +3,7 @@ using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.Currency;
+using ZollAusfuhr.Domain.Tenants;
 using ZollAusfuhr.Domain.ValueObjects;
 
 namespace ZollAusfuhr.Application.Validation;
@@ -66,8 +67,9 @@ public sealed class InvoiceCheckService(InvoiceReadService reader, IItemMemoryRe
         }
 
         // Freight and net masses given by hand are put on the invoice first, so that the check and the declaration see it like a printed freight line.
+        var scoped = Scope(read.Value.Document, read.Value.Tenant, manual.OnlyDeclaration);
         var document = ManualItemNetMass.Apply(
-            ManualFreight.Apply(read.Value.Document, manual, read.Value.Tenant.Rules.ShipmentDeclaration), manual);
+            ManualFreight.Apply(scoped, manual, read.Value.Tenant.Rules.ShipmentDeclaration), manual);
         var withFreight = read.Value with { Document = document };
         var currencies = document.Invoices.SelectMany(extracted => CurrencyConversionService.CurrenciesOf(extracted.Invoice));
         var converter = conversion is null
@@ -75,5 +77,28 @@ public sealed class InvoiceCheckService(InvoiceReadService reader, IItemMemoryRe
             : await conversion.PrepareAsync(currencies, rateDay(read.Value.Tenant), cancellationToken).ConfigureAwait(false);
         var check = InvoiceValidator.Validate(document, read.Value.Tenant, read.Value.Global, memory.Value.Value, manual, converter);
         return new InvoiceCheckReport(withFreight, check) { Converter = converter };
+    }
+
+    // One declaration of a document that the tenant declares invoice by invoice: only its invoice is kept, as the first one, with the
+    // findings of reading it. Anything else (one declaration for the document, an unknown number) leaves the document as it is.
+    private static ExtractedDocument Scope(ExtractedDocument document, Tenant tenant, string? only)
+    {
+        if (only is null || tenant.Rules.ShipmentDeclaration != ShipmentDeclarationMode.OneDeclarationPerInvoice)
+        {
+            return document;
+        }
+
+        var index = document.Invoices.ToList().FindIndex(extracted => string.Equals(extracted.Invoice.Number.Value, only, StringComparison.Ordinal));
+        if (index < 0)
+        {
+            return document;
+        }
+
+        var prefix = InvoiceFieldNames.Invoice(index, string.Empty);
+        var issues = document.Issues
+            .Where(issue => !issue.Field.StartsWith("invoices[", StringComparison.Ordinal) || issue.Field.StartsWith(prefix, StringComparison.Ordinal))
+            .Select(issue => issue.Field.StartsWith(prefix, StringComparison.Ordinal) ? issue with { Field = InvoiceFieldNames.Invoice(0, issue.Field[prefix.Length..]) } : issue)
+            .ToList();
+        return new ExtractedDocument([document.Invoices[index]], issues);
     }
 }
