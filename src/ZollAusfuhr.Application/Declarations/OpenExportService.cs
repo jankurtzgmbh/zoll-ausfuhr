@@ -17,6 +17,18 @@ namespace ZollAusfuhr.Application.Declarations;
 /// <param name="time">The clock of the log entries.</param>
 public sealed class OpenExportService(IExportLog log, IDeclarationFileStore store, ITenantRepository tenants, ExportLogContext logContext, TimeProvider time)
 {
+    // The folder the file was written to, as the log has it; older lines have none, then the folder configured today is all there is.
+    private static string FolderOf(ExportLogEntry entry, string configuredFolder) => entry.DeclarationFolder.Length > 0 ? entry.DeclarationFolder : configuredFolder;
+
+    /// <summary>Looks for the declaration file of an open export in the folder it was written to (the configured folder for older log lines).</summary>
+    /// <param name="store">The file store.</param>
+    /// <param name="entry">The open export.</param>
+    /// <param name="configuredFolder">The output folder configured for the tenant today.</param>
+    /// <param name="tenantId">The tenant code.</param>
+    /// <returns>Whether the file is there, is not, or cannot be told.</returns>
+    internal static FilePresence Presence(IDeclarationFileStore store, ExportLogEntry entry, string configuredFolder, string tenantId)
+        => store.Probe(FolderOf(entry, configuredFolder), tenantId, entry.FileName);
+
     /// <summary>Lists the open exports of a tenant.</summary>
     /// <param name="tenantId">The tenant.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
@@ -39,7 +51,7 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
         var folder = loaded.Value.Value.Storage.DeclarationsFolder;
         return ExportLogStates.Current(read.Value.Entries)
             .Where(entry => entry.Status == ExportLogStatus.Started)
-            .Select(entry => new OpenExport(entry, store.Exists(folder, tenantId.Value, entry.FileName)))
+            .Select(entry => new OpenExport(entry, Presence(store, entry, folder, tenantId.Value)))
             .ToList();
     }
 
@@ -93,10 +105,18 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
             }
 
             var folder = loaded.Value.Value.Storage.DeclarationsFolder;
-            var waiting = open.FirstOrDefault(entry => store.Exists(folder, tenantId.Value, entry.FileName));
-            if (waiting is not null)
+            var presences = open.Select(entry => (Entry: entry, Presence: Presence(store, entry, folder, tenantId.Value))).ToList();
+            var waiting = presences.FirstOrDefault(known => known.Presence == FilePresence.Present);
+            if (waiting.Entry is not null)
             {
-                return OperationError.Create(ErrorKind.Conflict, ExportMessageKeys.ResolveFileWaiting, invoiceNumber.Trim(), waiting.FileName);
+                return OperationError.Create(ErrorKind.Conflict, ExportMessageKeys.ResolveFileWaiting, invoiceNumber.Trim(), waiting.Entry.FileName);
+            }
+
+            // A folder that cannot be reached says nothing about the file: it may be waiting there. Only a proven absence lets it pass.
+            var unknown = presences.FirstOrDefault(known => known.Presence == FilePresence.Unknown);
+            if (unknown.Entry is not null)
+            {
+                return OperationError.Create(ErrorKind.Conflict, ExportMessageKeys.ResolveFolderUnknown, invoiceNumber.Trim(), unknown.Entry.FileName, FolderOf(unknown.Entry, folder));
             }
         }
 
@@ -127,5 +147,9 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
 
 /// <summary>An export that began and never ended.</summary>
 /// <param name="Entry">The line that began it (time, user, invoices, name of the declaration file).</param>
-/// <param name="FileWaiting">Whether the declaration file is still in the output folder: then it is published and waits for the customs software.</param>
-public sealed record OpenExport(ExportLogEntry Entry, bool FileWaiting);
+/// <param name="Presence">Whether the declaration file is still in the output folder it was written to (then it is published and waits for the customs software), is not, or cannot be told.</param>
+public sealed record OpenExport(ExportLogEntry Entry, FilePresence Presence)
+{
+    /// <summary>Gets a value indicating whether the declaration file is still in the output folder.</summary>
+    public bool FileWaiting => Presence == FilePresence.Present;
+}

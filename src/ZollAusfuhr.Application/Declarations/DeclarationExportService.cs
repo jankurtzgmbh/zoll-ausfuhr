@@ -244,6 +244,12 @@ public sealed class DeclarationExportService(
             {
                 return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.ReplayReferenceNotFound, only);
             }
+
+            // The same number twice: the check scoped the document to the first of them, so which one is meant cannot be told.
+            if (groups.Count > 1)
+            {
+                return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.ReplayReferenceAmbiguous, only);
+            }
         }
 
         if (groups.Count > 1 && (input.Packages is not null || input.LoadCarriers is not null || input.Freight is not null))
@@ -356,8 +362,14 @@ public sealed class DeclarationExportService(
         {
             foreach (var open in current.Where(entry => entry.Status == ExportLogStatus.Started && ExportLogStates.Names(entry, declaration.InvoiceNumbers)))
             {
-                var waiting = store.Exists(tenant.Storage.DeclarationsFolder, tenant.Id.Value, open.FileName);
-                issues.Add((waiting ? ExportLogIssues.ExportOpenFileWaiting : ExportLogIssues.ExportOpen).For(
+                var presence = OpenExportService.Presence(store, open, tenant.Storage.DeclarationsFolder, tenant.Id.Value);
+                var definition = presence switch
+                {
+                    FilePresence.Present => ExportLogIssues.ExportOpenFileWaiting,
+                    FilePresence.Unknown => ExportLogIssues.ExportOpenFolderUnknown,
+                    _ => ExportLogIssues.ExportOpen,
+                };
+                issues.Add(definition.For(
                     "declaration.invoiceNumbers", string.Join(", ", open.InvoiceNumbers), open.Timestamp.DateTime, open.User, open.FileName));
             }
 
@@ -519,6 +531,7 @@ public sealed class DeclarationExportService(
                 tenant, declaration.Destination.Value, TotalsRules.OriginValueInEuro(new Declaration([], members), converter, global)).Mode.ToString(),
             FileName = file.FileName,
             InvoiceFileName = invoiceFileName,
+            DeclarationFolder = store.ResolveFolder(tenant.Storage.DeclarationsFolder, tenant.Id.Value) ?? string.Empty,
             EmbeddedFonts = embeddedFonts,
             RateDay = rates.Count == 0 ? null : converter.ReferenceDay,
             Rates = rates,

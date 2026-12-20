@@ -277,6 +277,46 @@ public sealed class DeclarationFileStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task ALockedFileStopsTheRollbackAndEverythingWrittenBeforeItStays()
+    {
+        // Z-ATLAS reads the declaration file right now: the corrected invoice and the archive copy must not disappear from under it.
+        Directory.CreateDirectory(Path.Combine(Target, "c.xml"));
+        var store = new DeclarationFileStore("unused") { IsLocked = path => Path.GetFileName(path) == "b.xml" };
+
+        var result = await store.SaveAllNewAsync(
+            [new NewFile(Target, "MUSTER", "inv.pdf", [1]), new NewFile(Target, "MUSTER", "a.xml", [2]), new NewFile(Target, "MUSTER", "b.xml", [3]), new NewFile(Target, "MUSTER", "c.xml", [4])],
+            TestContext.Current.CancellationToken);
+
+        result.Error!.MessageKey.ShouldBe(ExportMessageKeys.RollbackFailed);
+        result.Error.Arguments[0].ShouldBe($"{Path.Combine(Target, "inv.pdf")}; {Path.Combine(Target, "a.xml")}; {Path.Combine(Target, "b.xml")}");
+        Directory.GetFiles(Target).Select(Path.GetFileName).Order().ShouldBe(["a.xml", "b.xml", "inv.pdf"]);
+    }
+
+    [Fact]
+    public void ProbeSeparatesAFileThatIsThereFromOneThatIsNotAndFromAFolderThatCannotBeReached()
+    {
+        Directory.CreateDirectory(Target);
+        File.WriteAllBytes(Path.Combine(Target, "a.xml"), [1]);
+
+        _store.Probe(Target, "MUSTER", "a.xml").ShouldBe(FilePresence.Present);
+        _store.Probe(Target, "MUSTER", "b.xml").ShouldBe(FilePresence.Absent);
+
+        // A folder that is not there (a share that is offline looks the same): nothing is known about the file.
+        _store.Probe(Path.Combine(_folder.Path, "offline"), "MUSTER", "a.xml").ShouldBe(FilePresence.Unknown);
+        _store.Probe("relative", "MUSTER", "a.xml").ShouldBe(FilePresence.Unknown);
+    }
+
+    [Fact]
+    public void ResolveFolderGivesTheFullPathWithThePlaceholdersReplaced()
+    {
+        var store = new DeclarationFileStore(_folder.Path);
+
+        store.ResolveFolder(Path.Combine("%DOCUMENTS%", "x", "%TENANT%"), "MUSTER")
+            .ShouldBe(Path.Combine(_folder.Path, "x", "MUSTER"));
+        store.ResolveFolder("relative", "MUSTER").ShouldBeNull();
+    }
+
+    [Fact]
     public async Task SavedPathsFollowTheOrderOfTheList()
     {
         var result = await _store.SaveAllNewAsync(

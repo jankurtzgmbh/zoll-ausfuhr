@@ -10,6 +10,9 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
 {
     private const int MaxNameNumber = 1000;
 
+    /// <summary>For tests: tells that a file cannot be taken back because another program holds it (Windows locks are not enforced by moves on other systems).</summary>
+    internal Func<string, bool>? IsLocked { get; init; }
+
     /// <summary>For tests: called after a file of a batch was given its name, before the next one is.</summary>
     internal Action<string>? AfterMove { get; init; }
 
@@ -127,14 +130,17 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
     // Takes back the files that were already given their names, last first; returns those that could not be removed (they would be
     // left behind without anybody knowing, so the error names them). A file that is no longer there was not taken back by this
     // process: another program (the customs software) may have picked it up and imported it. Then the files written before it (its
-    // invoice, the archive copies, earlier declaration files) are kept as they are, and the file is returned as gone.
-    private static (List<string> Left, string? Gone) Undo(List<string> moved)
+    // invoice, the archive copies, earlier declaration files) are kept as they are, and the file is returned as gone. The same holds
+    // for a file that cannot be taken back because it is locked (being read): it and everything written before it stays, and all of
+    // them are returned as left.
+    private (List<string> Left, string? Gone) Undo(List<string> moved)
     {
         var left = new List<string>();
         string? gone = null;
+        var blocked = false;
         foreach (var path in Enumerable.Reverse(moved))
         {
-            if (gone is not null)
+            if (gone is not null || blocked)
             {
                 left.Add(path);
                 continue;
@@ -148,7 +154,10 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
                     gone = path;
                     break;
                 default:
+                    // Locked: the customs software may be reading it right now. Nothing written before it is taken back, or the file
+                    // would be left without its invoice and archive copy.
                     left.Add(path);
+                    blocked = true;
                     break;
             }
         }
@@ -160,8 +169,13 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
 
     // The file is first moved to a temporary name: only a move that succeeds proves that this process still had the file. A plain
     // delete of a file that is no longer there succeeds as well and would hide that somebody else took it.
-    private static TakenBack TakeBack(string path)
+    private TakenBack TakeBack(string path)
     {
+        if (IsLocked?.Invoke(path) == true)
+        {
+            return TakenBack.Left;
+        }
+
         var temp = Path.Combine(Path.GetDirectoryName(path)!, $".{Guid.NewGuid():N}.tmp");
         try
         {
@@ -250,6 +264,43 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
         ArgumentNullException.ThrowIfNull(fileName);
         var resolved = Resolve(new NewFile(folderPattern, tenantId, fileName, []));
         return resolved.IsSuccess && File.Exists(resolved.Value.Target);
+    }
+
+    /// <inheritdoc/>
+    public FilePresence Probe(string folderPattern, string tenantId, string fileName)
+    {
+        ArgumentNullException.ThrowIfNull(folderPattern);
+        ArgumentNullException.ThrowIfNull(tenantId);
+        ArgumentNullException.ThrowIfNull(fileName);
+        var resolved = Resolve(new NewFile(folderPattern, tenantId, fileName, []));
+        if (!resolved.IsSuccess)
+        {
+            return FilePresence.Unknown;
+        }
+
+        try
+        {
+            _ = File.GetAttributes(resolved.Value.Target);
+            return FilePresence.Present;
+        }
+        catch (FileNotFoundException)
+        {
+            // Not there is only proven if the folder itself could be reached: on an offline share the same exception type may come.
+            return Directory.Exists(resolved.Value.Root) ? FilePresence.Absent : FilePresence.Unknown;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
+        {
+            return FilePresence.Unknown;
+        }
+    }
+
+    /// <inheritdoc/>
+    public string? ResolveFolder(string folderPattern, string tenantId)
+    {
+        ArgumentNullException.ThrowIfNull(folderPattern);
+        ArgumentNullException.ThrowIfNull(tenantId);
+        var resolved = Resolve(new NewFile(folderPattern, tenantId, "x.xml", []));
+        return resolved.IsSuccess ? resolved.Value.Root : null;
     }
 
     /// <inheritdoc/>

@@ -583,6 +583,75 @@ public sealed class DeclarationExportTests : IDisposable
     }
 
     [Fact]
+    public async Task TheLogNamesTheFolderTheFileWasWrittenTo()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+
+        File.ReadAllLines(LogFile).ShouldAllBe(line => line.Contains("\"declarationFolder\"", StringComparison.Ordinal));
+        using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllLines(LogFile)[0]);
+        document.RootElement.GetProperty("declarationFolder").GetString().ShouldBe(OutputFolder);
+    }
+
+    [Fact]
+    public async Task NotImportedIsRefusedWhileTheOutputFolderCannotBeReached()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+        SimulateCrashAfterPublishing();
+        _now = _now.AddMinutes(5);
+        var away = OutputFolder + "_offline";
+        Directory.Move(OutputFolder, away);
+
+        // The share is offline: the file may well be waiting there, so nothing is entered.
+        (await Resolve("--invoice", "900101-11012027", "--not-imported")).ShouldBe(ExitCodes.ValidationErrors);
+
+        _error.ToString().ShouldContain("nicht erreichbar");
+        File.ReadAllLines(LogFile).Select(Status).ShouldBe(["started"]);
+        _out.GetStringBuilder().Clear();
+        (await Resolve()).ShouldBe(ExitCodes.Ok);
+        _out.ToString().ShouldContain("unbekannt");
+        _out.GetStringBuilder().Clear();
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.ValidationErrors);
+        _out.ToString().ShouldContain("[Fehler] EXP022");
+
+        // Reachable again, the file is still there: still refused for the right reason.
+        Directory.Move(away, OutputFolder);
+        (await Resolve("--invoice", "900101-11012027", "--not-imported")).ShouldBe(ExitCodes.ValidationErrors);
+        _error.ToString().ShouldContain("liegt noch im Importordner");
+    }
+
+    [Fact]
+    public async Task NotImportedLooksInTheFolderOfTheExportNotInTheFolderConfiguredToday()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+        SimulateCrashAfterPublishing();
+        _now = _now.AddMinutes(5);
+
+        // The output folder of the tenant is changed afterwards: the file waits in the old one.
+        var tenantFile = Path.Combine(_config, "tenants", "MUSTER", "tenant.json");
+        var elsewhere = Path.Combine(_root, "elsewhere");
+        Directory.CreateDirectory(elsewhere);
+        File.WriteAllText(tenantFile, File.ReadAllText(tenantFile).Replace(OutputFolder.Replace("\\", "\\\\", StringComparison.Ordinal), elsewhere.Replace("\\", "\\\\", StringComparison.Ordinal), StringComparison.Ordinal));
+
+        (await Resolve("--invoice", "900101-11012027", "--not-imported")).ShouldBe(ExitCodes.ValidationErrors);
+
+        _error.ToString().ShouldContain("liegt noch im Importordner");
+    }
+
+    [Fact]
+    public async Task ALogLineWithoutAFolderChecksTheFolderConfiguredToday()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+        SimulateCrashAfterPublishing();
+        _now = _now.AddMinutes(5);
+        var lines = File.ReadAllLines(LogFile);
+        File.WriteAllLines(LogFile, lines.Select(line => System.Text.RegularExpressions.Regex.Replace(line, "\"declarationFolder\":\"(?:[^\"\\\\]|\\\\.)*\",?", string.Empty)));
+
+        (await Resolve("--invoice", "900101-11012027", "--not-imported")).ShouldBe(ExitCodes.ValidationErrors);
+
+        _error.ToString().ShouldContain("liegt noch im Importordner");
+    }
+
+    [Fact]
     public async Task ImportedCanBeEnteredWhileTheFileStillWaits()
     {
         // The customs software will pick the file up; entering it as imported allows no second export (EXP013 warns).
