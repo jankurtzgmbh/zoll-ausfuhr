@@ -10,6 +10,9 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
 {
     private const int MaxNameNumber = 1000;
 
+    /// <summary>For tests: called after a file of a batch was given its name, before the next one is.</summary>
+    internal Action<string>? AfterMove { get; init; }
+
     /// <inheritdoc/>
     public async Task<Result<string>> SaveNewAsync(string folderPattern, string tenantId, string fileName, byte[] content, CancellationToken cancellationToken)
     {
@@ -80,6 +83,7 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
             {
                 File.Move(temps[index], targets[index].Target);
                 moved.Add(targets[index].Target);
+                AfterMove?.Invoke(targets[index].Target);
             }
 
             temps.Clear();
@@ -87,8 +91,13 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            var left = Undo(moved);
+            var (left, gone) = Undo(moved);
             var folder = targets.Count > 0 ? targets[0].Folder : string.Empty;
+            if (gone is not null)
+            {
+                return new OperationError(ErrorKind.StorageFailure, ExportMessageKeys.RollbackFileGone, [gone, string.Join("; ", left)]) { Detail = exception.Message };
+            }
+
             return left.Count == 0
                 ? new OperationError(ErrorKind.StorageFailure, ExportMessageKeys.WriteFailed, [folder]) { Detail = exception.Message }
                 : new OperationError(ErrorKind.StorageFailure, ExportMessageKeys.RollbackFailed, [string.Join("; ", left)]) { Detail = exception.Message };
@@ -96,7 +105,12 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
         catch (OperationCanceledException)
         {
             // The caller gets the cancellation, so the files that could not be removed are named in the exception message.
-            var left = Undo(moved);
+            var (left, gone) = Undo(moved);
+            if (gone is not null)
+            {
+                throw new OperationCanceledException($"Already gone when taken back: {gone}; not removed: {string.Join("; ", left)}");
+            }
+
             if (left.Count > 0)
             {
                 throw new OperationCanceledException($"Not removed: {string.Join("; ", left)}");
@@ -111,20 +125,61 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
     }
 
     // Takes back the files that were already given their names, last first; returns those that could not be removed (they would be
-    // left behind without anybody knowing, so the error names them).
-    private static List<string> Undo(List<string> moved)
+    // left behind without anybody knowing, so the error names them). A file that is no longer there was not taken back by this
+    // process: another program (the customs software) may have picked it up and imported it. Then the files written before it (its
+    // invoice, the archive copies, earlier declaration files) are kept as they are, and the file is returned as gone.
+    private static (List<string> Left, string? Gone) Undo(List<string> moved)
     {
         var left = new List<string>();
+        string? gone = null;
         foreach (var path in Enumerable.Reverse(moved))
         {
-            if (!TryDelete(path))
+            if (gone is not null)
             {
                 left.Add(path);
+                continue;
+            }
+
+            switch (TakeBack(path))
+            {
+                case TakenBack.Removed:
+                    break;
+                case TakenBack.Gone:
+                    gone = path;
+                    break;
+                default:
+                    left.Add(path);
+                    break;
             }
         }
 
         moved.Clear();
-        return left;
+        left.Reverse();
+        return (left, gone);
+    }
+
+    // The file is first moved to a temporary name: only a move that succeeds proves that this process still had the file. A plain
+    // delete of a file that is no longer there succeeds as well and would hide that somebody else took it.
+    private static TakenBack TakeBack(string path)
+    {
+        var temp = Path.Combine(Path.GetDirectoryName(path)!, $".{Guid.NewGuid():N}.tmp");
+        try
+        {
+            File.Move(path, temp);
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return TakenBack.Gone;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // In use (the customs software is reading it) or not allowed: the file stays where it is.
+            return File.Exists(path) ? TakenBack.Left : TakenBack.Gone;
+        }
+
+        // Under the temporary name nothing picks the file up any more; a temporary file that cannot be deleted is harmless.
+        TryDelete(temp);
+        return TakenBack.Removed;
     }
 
     // A corrected invoice that was exported before is kept: the new one gets the next free number behind its name.
@@ -202,6 +257,13 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
     {
         ArgumentNullException.ThrowIfNull(path);
         TryDelete(path);
+    }
+
+    private enum TakenBack
+    {
+        Removed,
+        Left,
+        Gone,
     }
 
     private static bool TryDelete(string path)
