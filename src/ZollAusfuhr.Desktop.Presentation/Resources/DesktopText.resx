@@ -114,6 +114,7 @@
   <data name="Pdf_NothingSelected" xml:space="preserve"><value>Dokument in der Liste wählen, um die Rechnung zu sehen.</value></data>
   <data name="Pdf_Loading" xml:space="preserve"><value>Rechnung wird geladen …</value></data>
   <data name="Pdf_CannotShow" xml:space="preserve"><value>Die Rechnung kann hier nicht angezeigt werden. Bitte die PDF mit einem anderen Programm öffnen.</value></data>
+  <data name="Pdf_TooLarge" xml:space="preserve"><value>Die Rechnung ist für die Anzeige zu groß (zu viele Seiten, zu große Seiten oder zu große Datei). Bitte die PDF mit einem anderen Programm öffnen.</value></data>
   <data name="Pdf_MarksUnavailable" xml:space="preserve"><value>Auf dieser Seite können die Fundstellen nicht markiert werden, weil die Seite gedreht oder beschnitten ist.</value></data>
   <data name="Pdf_PageOf" xml:space="preserve"><value>Seite {0} von {1}</value></data>
   <data name="Pdf_Back" xml:space="preserve"><value>◄</value></data>

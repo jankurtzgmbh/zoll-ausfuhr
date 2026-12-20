@@ -97,6 +97,21 @@ public sealed class PdfViewerTests
     }
 
     [Fact]
+    public void ADocumentOverTheLimitsSaysItIsTooLarge()
+    {
+        Sta.Run(() =>
+        {
+            using var form = Show(new FakePdfRenderer(), new Dictionary<string, DocumentCheck>());
+
+            form.OpenFiles([@"C:\in\zugross.pdf"]);
+            Pump();
+
+            Find<Label>(form, "pdfMessage").Text.ShouldContain("zu groß");
+            Find<Control>(form, "pdfToolbar").Visible.ShouldBeFalse();
+        });
+    }
+
+    [Fact]
     public void WithNothingSelectedTheViewAsksForADocument()
     {
         Sta.Run(() =>

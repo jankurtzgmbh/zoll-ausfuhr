@@ -51,6 +51,9 @@ public sealed class PdfViewPresenter
     /// <summary>Shows that the document cannot be shown. The list says why it cannot be read, if it cannot.</summary>
     public void ShowProblem() => ShowMessage(DesktopText.Get("Pdf_CannotShow"), problem: true);
 
+    /// <summary>Shows that the document is too large to be shown (too many pages, a page too big, or a file too large).</summary>
+    public void ShowTooLarge() => ShowMessage(DesktopText.Get("Pdf_TooLarge"), problem: true);
+
     /// <summary>Shows an opened document on its first page.</summary>
     /// <param name="shownPages">The size of every page as the renderer shows it, in points.</param>
     /// <param name="check">What the check found, with the marks, or <see langword="null"/> while it is not checked yet.</param>
@@ -60,6 +63,12 @@ public sealed class PdfViewPresenter
         if (shownPages.Count == 0)
         {
             ShowProblem();
+            return;
+        }
+
+        if (!PdfLimits.AreShowable(shownPages))
+        {
+            ShowTooLarge();
             return;
         }
 
