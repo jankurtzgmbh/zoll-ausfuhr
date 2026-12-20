@@ -1,8 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using ZollAusfuhr.Application.Declarations;
 using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Application.Validation;
+using ZollAusfuhr.Desktop.Presentation.Corrections;
 using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Settings;
 using ZollAusfuhr.Desktop.Presentation.Shell;
@@ -65,8 +67,10 @@ internal sealed class AppRunner(StartupOptions options, IHost? host, IDesktopSet
     {
         var documents = new DocumentList(
             new InvoiceDocumentChecker(host!.Services.GetRequiredService<InvoiceCheckService>(), host.Services.GetRequiredService<MessageCatalog>()),
-            tenant.Id);
-        using var main = new MainForm(MainWindowPresenter.Initial(options, version, tenant), documents);
+            tenant.Id,
+            new FileStampSource());
+        var previewer = new InvoiceCorrectionPreviewer(host.Services.GetRequiredService<DeclarationExportService>(), host.Services.GetRequiredService<MessageCatalog>());
+        using var main = new MainForm(MainWindowPresenter.Initial(options, version, tenant), documents, previewer: previewer);
         ActiveTenant? next = null;
         if (openFiles)
         {

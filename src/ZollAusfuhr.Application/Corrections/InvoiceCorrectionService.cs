@@ -71,8 +71,45 @@ public sealed class InvoiceCorrectionService(IPdfCorrectionEngine engine)
             }
         }
 
-        return new CorrectedInvoice(corrected.Value.Content, plan.Issues, [.. plan.Steps.Select(step => step.Kind).Distinct()], corrected.Value.Fonts);
+        return new CorrectedInvoice(corrected.Value.Content, plan.Issues, [.. plan.Steps.Select(step => step.Kind).Distinct()], corrected.Value.Fonts)
+        {
+            Changes = ChangesOf(plan, session.Measurer, session.Text),
+        };
     }
+
+    // The places for the preview: what goes lies on the original, what comes on the corrected file (its width is measured the way it is written).
+    private static List<CorrectionChange> ChangesOf(CorrectionPlan plan, ITextMeasurer measurer, DocumentText original)
+    {
+        var changes = new List<CorrectionChange>();
+        for (var number = 0; number < plan.Steps.Count; number++)
+        {
+            var step = plan.Steps[number];
+            var stepNumber = number;
+            changes.AddRange(step.Removals.Select(removal => new CorrectionChange(
+                stepNumber, step.Kind, IsInsertion: false, removal.Page, removal.Left, removal.Right, removal.Baseline, PrintedFontSize(original, removal), removal.Text)));
+            changes.AddRange(step.Insertions.Select(insertion => new CorrectionChange(
+                stepNumber,
+                step.Kind,
+                IsInsertion: true,
+                insertion.Page,
+                insertion.Left,
+                insertion.Left + measurer.Width(insertion.Page, insertion.StyleLeft, insertion.StyleBaseline, insertion.Text, insertion.FontSize),
+                insertion.Baseline,
+                insertion.FontSize,
+                insertion.Text)));
+        }
+
+        return changes;
+    }
+
+    private const double DefaultFontSize = 9;
+
+    // The size of the printed word, so that the mark covers the letters; a word that is not found there is marked with the usual size.
+    private static double PrintedFontSize(DocumentText original, TextRemoval removal) =>
+        original.Pages.FirstOrDefault(page => page.Number == removal.Page)?.Lines
+            .Where(line => Math.Abs(line.Top - removal.Baseline) <= 0.5)
+            .SelectMany(line => line.Words)
+            .FirstOrDefault(word => Math.Abs(word.Left - removal.Left) <= 0.5 && word.FontSize > 0)?.FontSize ?? DefaultFontSize;
 
     private static Result<IReadOnlyList<PlannedInvoice>> Plan(
         DeclarationPreparation preparation, InvoiceReadResult read, ExportInput input, IPdfCorrectionSession session, string name)
@@ -151,4 +188,8 @@ public sealed class InvoiceCorrectionService(IPdfCorrectionEngine engine)
 /// <param name="Issues">Findings of the planning (<c>COR…</c>); an entry that could not be planned is missing from the file.</param>
 /// <param name="Kinds">What was corrected; empty if nothing was.</param>
 /// <param name="Fonts">The fonts in which new text was set, see <see cref="CorrectedPdf.Fonts"/>; empty if no text was inserted.</param>
-public sealed record CorrectedInvoice(byte[] Content, IReadOnlyList<ValidationIssue> Issues, IReadOnlyList<CorrectionKind> Kinds, IReadOnlyList<string> Fonts);
+public sealed record CorrectedInvoice(byte[] Content, IReadOnlyList<ValidationIssue> Issues, IReadOnlyList<CorrectionKind> Kinds, IReadOnlyList<string> Fonts)
+{
+    /// <summary>Gets the places that change: removed text on the original, new text on the corrected file.</summary>
+    public IReadOnlyList<CorrectionChange> Changes { get; init; } = [];
+}

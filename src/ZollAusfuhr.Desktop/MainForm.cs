@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using ZollAusfuhr.Desktop.Details;
 using ZollAusfuhr.Desktop.PdfView;
+using ZollAusfuhr.Desktop.Presentation.Corrections;
 using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Entries;
 using ZollAusfuhr.Desktop.Presentation.Resources;
@@ -24,6 +25,7 @@ internal sealed class MainForm : Form
     private readonly DocumentList? documents;
     private readonly CancellationTokenSource closing = new();
     private readonly IPdfRenderer? renderer;
+    private readonly ICorrectionPreviewer? previewer;
     private SplitContainer split = null!;
     private PdfViewer? viewer;
     private DetailsPanel? details;
@@ -37,6 +39,10 @@ internal sealed class MainForm : Form
     private ToolStripMenuItem? removeMenu;
     private ToolStripButton? entriesButton;
     private ToolStripMenuItem? entriesMenu;
+    private ToolStripButton? previewButton;
+    private ToolStripButton? recheckButton;
+    private ToolStripMenuItem? recheckMenu;
+    private ToolStripMenuItem? previewMenu;
     private ToolStripButton? listButton;
     private ToolStripMenuItem? listMenu;
     private ListView list = null!;
@@ -58,13 +64,15 @@ internal sealed class MainForm : Form
     /// <param name="state">What the window shows besides the list.</param>
     /// <param name="documents">The list of loaded documents, or <see langword="null"/> without a tenant (nothing can be loaded then).</param>
     /// <param name="renderer">Draws the PDF pages; the renderer of Windows if <see langword="null"/> (ADR 0008).</param>
-    public MainForm(MainWindowState state, DocumentList? documents = null, IPdfRenderer? renderer = null)
+    /// <param name="previewer">Makes the corrected invoice for „Korrekturvorschau“; without it the command is not offered.</param>
+    public MainForm(MainWindowState state, DocumentList? documents = null, IPdfRenderer? renderer = null, ICorrectionPreviewer? previewer = null)
     {
         ArgumentNullException.ThrowIfNull(state);
 
         windowState = state;
         this.documents = documents;
         this.renderer = documents is null ? null : renderer ?? new WindowsPdfRenderer();
+        this.previewer = documents is null ? null : previewer;
         canSwitchTenant = state.Tenant is not null;
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96f, 96f);
@@ -184,7 +192,23 @@ internal sealed class MainForm : Form
             SelectEntry(before);
         }
 
+        // A shown file that is checked again was replaced: the view opens it again with the next change of the list.
+        foreach (var entry in documents.Entries.Where(entry => entry.Status == DocumentStatus.Queued))
+        {
+            ReloadViewerOf(entry.Path);
+        }
+
         StartChecks();
+    }
+
+    // The PDF view reads the file when it opens it; a file replaced under the same path is shown again from the start.
+    private void ReloadViewerOf(string path)
+    {
+        if (viewer is { DocumentPath: { } shown } && string.Equals(shown, path, StringComparison.OrdinalIgnoreCase))
+        {
+            shownKey = null;
+            viewer.ShowNothing();
+        }
     }
 
     /// <summary>Selects the line of a document in the list, which shows it in the PDF view; a position without a line selects nothing.</summary>
@@ -216,6 +240,18 @@ internal sealed class MainForm : Form
         if (keyData == Keys.F2 && documents is not null)
         {
             EditEntries();
+            return true;
+        }
+
+        if (keyData == Keys.F5 && documents is not null)
+        {
+            RecheckSelected();
+            return true;
+        }
+
+        if (keyData == (Keys.Control | Keys.K) && previewer is not null)
+        {
+            ShowPreview();
             return true;
         }
 
@@ -308,6 +344,16 @@ internal sealed class MainForm : Form
             entriesMenu = MenuItem("menuEntries", "Menu_Entries", "Menu_EntriesKeys", EditEntries);
             entriesMenu.Enabled = false;
             file.DropDownItems.Add(entriesMenu);
+            recheckMenu = MenuItem("menuRecheck", "Menu_Recheck", "Menu_RecheckKeys", RecheckSelected);
+            recheckMenu.Enabled = false;
+            file.DropDownItems.Add(recheckMenu);
+            if (previewer is not null)
+            {
+                previewMenu = MenuItem("menuPreview", "Menu_Preview", "Menu_PreviewKeys", ShowPreview);
+                previewMenu.Enabled = false;
+                file.DropDownItems.Add(previewMenu);
+            }
+
             file.DropDownItems.Add(new ToolStripSeparator());
         }
 
@@ -411,6 +457,15 @@ internal sealed class MainForm : Form
             entriesButton = ToolButton("editEntries", "Menu_Entries", "Entries_ToolTip", EditEntries);
             entriesButton.Enabled = false;
             tools.Items.Add(entriesButton);
+            recheckButton = ToolButton("recheckDocument", "Menu_Recheck", "Recheck_ToolTip", RecheckSelected);
+            recheckButton.Enabled = false;
+            tools.Items.Add(recheckButton);
+            if (previewer is not null)
+            {
+                previewButton = ToolButton("showPreview", "Menu_Preview", "Preview_ToolTip", ShowPreview);
+                previewButton.Enabled = false;
+                tools.Items.Add(previewButton);
+            }
             if (renderer is not null)
             {
                 tools.Items.Add(new ToolStripSeparator());
@@ -1033,6 +1088,12 @@ internal sealed class MainForm : Form
         var canEdit = SelectedEntry() is { Check.Hints: not null };
         entriesButton?.Enabled = canEdit;
         entriesMenu?.Enabled = canEdit;
+        var canRecheck = SelectedEntry() is not null;
+        recheckButton?.Enabled = canRecheck;
+        recheckMenu?.Enabled = canRecheck;
+        var canPreview = canEdit && windowState.Tenant is not null;
+        previewButton?.Enabled = canPreview;
+        previewMenu?.Enabled = canPreview;
         var hasDocuments = list.Items.Count > 0;
         listButton?.Enabled = hasDocuments;
         listMenu?.Enabled = hasDocuments;
@@ -1061,6 +1122,32 @@ internal sealed class MainForm : Form
 
         documents.SetManual(documents.Entries.ToList().IndexOf(entry), input);
         StartChecks();
+    }
+
+    // „Neu prüfen“ (F5): the selected document is read and checked again, for example after the PDF was replaced under the same name.
+    private void RecheckSelected()
+    {
+        if (documents is null || SelectedEntry() is not { } entry)
+        {
+            return;
+        }
+
+        documents.Recheck(entry.Id);
+        ReloadViewerOf(entry.Path);
+        StartChecks();
+    }
+
+    // „Korrekturvorschau“ (Strg+K): the corrected invoice of the selected document next to the original; nothing is saved.
+    private void ShowPreview()
+    {
+        if (previewer is null || renderer is null || windowState.Tenant is not { } tenant || SelectedEntry() is not { Check.Hints: not null } entry)
+        {
+            return;
+        }
+
+        using var form = new CorrectionPreviewForm(
+            entry.FileName, entry.Path, token => previewer.PreviewAsync(tenant.Id, entry.Path, entry.Manual, token), renderer);
+        form.ShowDialog(this);
     }
 
     private void ChooseFiles()

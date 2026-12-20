@@ -30,3 +30,7 @@ See the table in the pull request. In short: the unit behind a replaced total is
 ## Not part of this step
 
 Measuring text, choosing and embedding fonts, and changing the PDF are the job of the writer (`docs/pdf-writer.md`); `PdfTextMeasurer` fills the port `ITextMeasurer`. The plan is only checked on synthetic text with fixed character widths here; the look of real corrected invoices has to be seen at the laptop.
+
+## Preview
+
+`DeclarationExportService.PreviewCorrectionAsync` makes the corrected file for the desktop window „Korrekturvorschau“. It runs the same check, declarations, plan and writer as the export (`InvoiceCorrectionService`), keeps the result in memory and writes nothing: no declaration files, no log entry, no learning of items, no file in the invoice folder. The bytes are the ones the export writes for the same input (a test compares them on the sample invoices). `CorrectedInvoice.Changes` lists where the text changes: removed text on the original, new text on the corrected file (its width is measured the way the writer writes it); the window marks these places on both pages.

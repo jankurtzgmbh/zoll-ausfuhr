@@ -68,7 +68,7 @@ static void Capture(Scenario scenario, string path)
 
     // The PDF view opens and draws its page in the background; the picture waits for it (at most 20 seconds).
     var waited = System.Diagnostics.Stopwatch.StartNew();
-    while ((form as MainForm)?.PdfView?.IsBusy == true && waited.Elapsed < TimeSpan.FromSeconds(20))
+    while (((form as MainForm)?.PdfView?.IsBusy ?? (form as CorrectionPreviewForm)?.IsBusy) == true && waited.Elapsed < TimeSpan.FromSeconds(20))
     {
         Application.DoEvents();
         Thread.Sleep(20);

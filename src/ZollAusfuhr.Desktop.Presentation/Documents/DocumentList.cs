@@ -8,7 +8,10 @@ namespace ZollAusfuhr.Desktop.Presentation.Documents;
 /// read and checked in the background, one after the other, with progress and „Abbrechen“. It computes the lines and the texts of the list
 /// and holds no rule of its own: the check is <see cref="IDocumentChecker"/>.
 /// </summary>
-public sealed class DocumentList(IDocumentChecker checker, string tenantId)
+/// <param name="checker">Reads and checks one document.</param>
+/// <param name="tenantId">The code of the tenant whose rules apply.</param>
+/// <param name="stamps">Tells whether a file is still the one that was checked; without it a replaced file is not noticed.</param>
+public sealed class DocumentList(IDocumentChecker checker, string tenantId, IFileStampSource? stamps = null)
 {
     private readonly List<DocumentEntry> entries = [];
     private CancellationTokenSource? run;
@@ -52,10 +55,16 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
             }
             else
             {
-                // A document whose check was cancelled is checked again when the user loads it again.
+                // A document whose check was cancelled is checked again when the user loads it again, and so is a file that is not the one
+                // that was checked (it was replaced under the same path): the result in the list would not be about the file any more.
                 if (existing.Status == DocumentStatus.NotChecked)
                 {
                     existing.Status = DocumentStatus.Queued;
+                    added++;
+                }
+                else if (HasChanged(existing))
+                {
+                    Requeue(existing);
                     added++;
                 }
                 else
@@ -146,6 +155,29 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
 
         var entry = entries[entryIndex];
         entry.Manual = manual;
+        Requeue(entry);
+        OnChanged();
+    }
+
+    /// <summary>
+    /// Queues a document for a new check with what was given by hand kept (F5 „Neu prüfen“), for example after the PDF was replaced. Its earlier
+    /// result stays visible until the new one is there. The caller starts the check with <see cref="CheckPendingAsync"/>.
+    /// </summary>
+    /// <param name="entryId">The <see cref="DocumentEntry.Id"/> of the document.</param>
+    public void Recheck(int entryId)
+    {
+        if (Find(entryId) is not { } entry)
+        {
+            return;
+        }
+
+        Requeue(entry);
+        OnChanged();
+    }
+
+    // A document that is being checked now is checked again as soon as that check is done: it used the old file or the old entries.
+    private static void Requeue(DocumentEntry entry)
+    {
         if (entry.Status == DocumentStatus.Checking)
         {
             // The running check used the old entries: it is repeated as soon as it is done.
@@ -155,9 +187,11 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
         {
             entry.Status = DocumentStatus.Queued;
         }
-
-        OnChanged();
     }
+
+    // A file that cannot be read has no stamp and counts as unchanged.
+    private bool HasChanged(DocumentEntry entry) =>
+        stamps is not null && entry.Stamp is { } checkedFile && stamps.StampOf(entry.Path) is { } now && now != checkedFile;
 
     /// <summary>Removes a document from the list. The file itself is not touched.</summary>
     /// <param name="entryIndex">The position of the document.</param>
@@ -187,6 +221,7 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId)
     {
         using var own = CancellationTokenSource.CreateLinkedTokenSource(runToken);
         entry.Cancellation = own;
+        entry.Stamp = stamps?.StampOf(entry.Path);
         entry.Status = DocumentStatus.Checking;
         OnChanged();
         DocumentCheck? check = null;

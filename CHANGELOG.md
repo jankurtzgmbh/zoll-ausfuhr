@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 - Desktop application: „Angaben ergänzen“ (F2) for the selected document: Colli, umverpackt, Ladungsträger, Fracht, Ausgangszollstelle, Warenort, the preference statement per invoice and the net mass of rows that print none; the cursor starts at the first value the check lacks, the document is checked again with the entries
+- Desktop application: „Korrekturvorschau“ (Strg+K) shows the corrected invoice of the selected document next to the original, with the changes (gross and net mass totals, gross mass with load carriers, Colli, preference statement) marked on both pages and listed. The core makes the file in memory with `DeclarationExportService.PreviewCorrectionAsync`, by the same code as the export, so the preview is byte-identical to the corrected invoice the export writes for the same entries; nothing is written, logged or remembered. Warnings do not stop the preview (the export asks for them)
+- Desktop application: „Neu prüfen“ (F5) reads and checks the selected document again. A PDF that is loaded again after it was replaced under the same path is checked again, too (before, the old result stayed and the PDF view showed the new file)
 - The preference statement of an invoice can be chosen by hand (`ExportInput.PreferenceStatements`, `declaration export --preference-text` and `invoice correct --preference-text`): it replaces the destination country's default text below the value limit
 
 ### Changed

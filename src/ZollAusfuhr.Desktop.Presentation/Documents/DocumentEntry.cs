@@ -36,5 +36,8 @@ public sealed class DocumentEntry
 
     internal bool Recheck { get; set; }
 
+    /// <summary>Gets or sets the size and time of the file when its check started; <see langword="null"/> if it could not be read then.</summary>
+    internal string? Stamp { get; set; }
+
     internal CancellationTokenSource? Cancellation { get; set; }
 }

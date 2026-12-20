@@ -282,4 +282,35 @@
   <data name="Menu_Entries" xml:space="preserve"><value>Angaben ergänzen …</value></data>
   <data name="Menu_EntriesKeys" xml:space="preserve"><value>F2</value></data>
   <data name="Entries_ToolTip" xml:space="preserve"><value>Fehlende Angaben wie Colli, Ladungsträger oder Fracht zum gewählten Dokument eintragen (F2)</value></data>
+  <data name="Menu_Preview" xml:space="preserve"><value>Korrekturvorschau …</value></data>
+  <data name="Menu_PreviewKeys" xml:space="preserve"><value>Strg+K</value></data>
+  <data name="Preview_ToolTip" xml:space="preserve"><value>Zeigt die korrigierte Rechnung neben dem Original, mit den Änderungen markiert (Strg+K). Es wird nichts gespeichert.</value></data>
+  <data name="Preview_Title" xml:space="preserve"><value>Korrekturvorschau – {0}</value></data>
+  <data name="Preview_Loading" xml:space="preserve"><value>Korrigierte Rechnung wird erstellt …</value></data>
+  <data name="Preview_OriginalGroup" xml:space="preserve"><value>Original</value></data>
+  <data name="Preview_CorrectedGroup" xml:space="preserve"><value>Korrigiert (Vorschau)</value></data>
+  <data name="Preview_ChangesGroup" xml:space="preserve"><value>Änderungen</value></data>
+  <data name="Preview_ChangesName" xml:space="preserve"><value>Liste der Änderungen</value></data>
+  <data name="Preview_ColumnWhat" xml:space="preserve"><value>Änderung</value></data>
+  <data name="Preview_ColumnPage" xml:space="preserve"><value>Seite</value></data>
+  <data name="Preview_ColumnBefore" xml:space="preserve"><value>Bisher</value></data>
+  <data name="Preview_ColumnAfter" xml:space="preserve"><value>Neu</value></data>
+  <data name="Preview_Close" xml:space="preserve"><value>Schließen</value></data>
+  <data name="Preview_Hint" xml:space="preserve"><value>Nur eine Vorschau: Es wird nichts gespeichert und nichts protokolliert. Die Datei entsteht erst beim Export.</value></data>
+  <data name="Preview_NotReady" xml:space="preserve"><value>Die Korrektur kann erst gezeigt werden, wenn die Prüfung keine Fehler mehr meldet ({0} Fehler). Fehlende Angaben mit F2 ergänzen.</value></data>
+  <data name="Preview_NoCorrection" xml:space="preserve"><value>Diese Rechnung braucht keine Korrektur; der Export legt sie unverändert ab.</value></data>
+  <data name="Preview_Fonts" xml:space="preserve"><value>Schrift des neuen Textes: {0}.</value></data>
+  <data name="Preview_WarningsOpen" xml:space="preserve"><value>Es gibt Warnungen, die beim Export bestätigt werden müssen.</value></data>
+  <data name="Preview_Failed" xml:space="preserve"><value>Die Vorschau konnte nicht erstellt werden. Bitte versuchen Sie es erneut.</value></data>
+  <data name="Preview_NoTemp" xml:space="preserve"><value>Die korrigierte Rechnung konnte nicht zur Anzeige zwischengespeichert werden.</value></data>
+  <data name="Preview_Kind_TotalGrossMass" xml:space="preserve"><value>Gesamt-Rohmasse ersetzt</value></data>
+  <data name="Preview_Kind_TotalNetMass" xml:space="preserve"><value>Gesamt-Eigenmasse ersetzt</value></data>
+  <data name="Preview_Kind_GrossMassWithLoadCarriers" xml:space="preserve"><value>Rohmasse mit Ladungsträgern ergänzt</value></data>
+  <data name="Preview_Kind_Packages" xml:space="preserve"><value>Colli ergänzt</value></data>
+  <data name="Preview_Kind_ReplaceStatement" xml:space="preserve"><value>Präferenzerklärung ersetzt</value></data>
+  <data name="Preview_Kind_AddStatement" xml:space="preserve"><value>Präferenzerklärung ergänzt</value></data>
+  <data name="Preview_Kind_RemoveStatement" xml:space="preserve"><value>Präferenzerklärung entfernt</value></data>
+  <data name="Menu_Recheck" xml:space="preserve"><value>Neu prüfen</value></data>
+  <data name="Menu_RecheckKeys" xml:space="preserve"><value>F5</value></data>
+  <data name="Recheck_ToolTip" xml:space="preserve"><value>Das gewählte Dokument noch einmal lesen und prüfen, zum Beispiel nachdem die PDF ersetzt wurde (F5)</value></data>
 </root>
