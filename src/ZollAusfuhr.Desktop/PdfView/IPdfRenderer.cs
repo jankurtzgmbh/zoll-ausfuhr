@@ -9,6 +9,7 @@ internal interface IPdfRenderer
     /// <param name="path">The full path of the file.</param>
     /// <param name="cancellationToken">Cancels the opening.</param>
     /// <exception cref="OperationCanceledException">The opening was cancelled.</exception>
+    /// <exception cref="PdfTooLargeException">The file, the page count or a page size is over the limits of <c>PdfLimits</c>.</exception>
     /// <exception cref="Exception">Any other exception: the file cannot be shown (missing, locked, damaged, protected by a password).</exception>
     Task<IRenderedPdf> OpenAsync(string path, CancellationToken cancellationToken);
 }

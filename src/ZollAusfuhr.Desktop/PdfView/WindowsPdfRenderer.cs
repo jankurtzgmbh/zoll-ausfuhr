@@ -1,6 +1,7 @@
 using Windows.Data.Pdf;
 using Windows.Storage.Streams;
 using ZollAusfuhr.Desktop.Presentation.Documents;
+using ZollAusfuhr.Desktop.Presentation.PdfView;
 
 namespace ZollAusfuhr.Desktop.PdfView;
 
@@ -18,17 +19,34 @@ internal sealed class WindowsPdfRenderer : IPdfRenderer
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
+        if (new FileInfo(path).Length > PdfLimits.MaxFileBytes)
+        {
+            throw new PdfTooLargeException("The file is larger than the view shows.");
+        }
+
         // The file is read into memory first: the file stays free for other programs, and a path on a network share needs no file broker.
         var bytes = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(true);
         var stream = new MemoryStream(bytes, writable: false).AsRandomAccessStream();
         try
         {
             var document = await PdfDocument.LoadFromStreamAsync(stream).AsTask(cancellationToken).ConfigureAwait(true);
+            if (document.PageCount > PdfLimits.MaxPages)
+            {
+                throw new PdfTooLargeException("The document has more pages than the view shows.");
+            }
+
             var pages = new List<PageSize>((int)document.PageCount);
             for (uint index = 0; index < document.PageCount; index++)
             {
+                // Measuring a page runs on this thread; the cancellation stops it between two pages.
+                cancellationToken.ThrowIfCancellationRequested();
                 using var page = document.GetPage(index);
                 pages.Add(new PageSize(page.Size.Width * PointsPerDip, page.Size.Height * PointsPerDip));
+            }
+
+            if (!PdfLimits.AreShowable(pages))
+            {
+                throw new PdfTooLargeException("A page is larger than the view shows.");
             }
 
             return new Rendered(document, stream, pages);
@@ -50,7 +68,9 @@ internal sealed class WindowsPdfRenderer : IPdfRenderer
             ArgumentOutOfRangeException.ThrowIfGreaterThan(pageNumber, Pages.Count);
             using var page = document.GetPage((uint)(pageNumber - 1));
             using var output = new InMemoryRandomAccessStream();
-            var options = new PdfPageRenderOptions { DestinationWidth = (uint)Math.Max(width, 1), DestinationHeight = (uint)Math.Max(height, 1) };
+            // Whatever the caller asks, the picture stays within the pixel budget.
+            var (fitWidth, fitHeight) = PdfLimits.FitPicture(width, height);
+            var options = new PdfPageRenderOptions { DestinationWidth = (uint)fitWidth, DestinationHeight = (uint)fitHeight };
             await page.RenderToStreamAsync(output, options).AsTask(cancellationToken).ConfigureAwait(true);
             output.Seek(0);
             using var picture = output.AsStreamForRead();

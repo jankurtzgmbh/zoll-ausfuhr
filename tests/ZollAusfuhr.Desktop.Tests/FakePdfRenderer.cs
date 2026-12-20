@@ -3,7 +3,7 @@ using ZollAusfuhr.Desktop.Presentation.Documents;
 
 namespace ZollAusfuhr.Desktop.Tests;
 
-/// <summary>Opens every path as a document of A4 pages at once, without Windows.Data.Pdf; a path containing „kaputt“ cannot be opened.</summary>
+/// <summary>Opens every path as a document of A4 pages at once, without Windows.Data.Pdf; a path containing „kaputt“ cannot be opened, one containing „zugross“ is over the limits.</summary>
 internal sealed class FakePdfRenderer(int pages = 2) : IPdfRenderer
 {
     public List<string> Opened { get; } = [];
@@ -16,6 +16,11 @@ internal sealed class FakePdfRenderer(int pages = 2) : IPdfRenderer
         if (path.Contains("kaputt", StringComparison.Ordinal))
         {
             return Task.FromException<IRenderedPdf>(new InvalidDataException("damaged"));
+        }
+
+        if (path.Contains("zugross", StringComparison.Ordinal))
+        {
+            return Task.FromException<IRenderedPdf>(new PdfTooLargeException("too large"));
         }
 
         return Task.FromResult<IRenderedPdf>(new Document(this, Enumerable.Repeat(new PageSize(595, 842), pages).ToList()));
