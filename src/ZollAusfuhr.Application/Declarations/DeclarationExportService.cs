@@ -249,6 +249,45 @@ public sealed class DeclarationExportService(
     }
 
     /// <summary>
+    /// Finds out what <see cref="ExportAsync"/> would do for the same input, writing nothing and holding no reservation of the export log:
+    /// the same check, the same declarations, the same look at the export log (an earlier export of an invoice, <c>EXP013</c>, or an open one,
+    /// <c>EXP020</c>) and the same planning of the correction. Warnings are listed, never a reason to stop: the export dialog asks for each one.
+    /// </summary>
+    /// <param name="tenantId">The tenant.</param>
+    /// <param name="path">The path of the document.</param>
+    /// <param name="input">What the user confirmed; <see cref="ExportInput.AcceptWarnings"/> is ignored here.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The review (without declarations if the document is blocked by findings), or an error.</returns>
+    public async Task<Result<ExportReview>> ReviewAsync(
+        TenantId tenantId, string path, ExportInput input, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(tenantId);
+        ArgumentNullException.ThrowIfNull(input);
+        input = input with { AcceptWarnings = true };
+        var prepared = await PrepareAsync(tenantId, path, input, cancellationToken).ConfigureAwait(false);
+        if (!prepared.IsSuccess)
+        {
+            return prepared.Error!;
+        }
+
+        var preparation = prepared.Value;
+        var issues = preparation.Check.Check.Issues.Concat(preparation.BuildIssues).ToList();
+        if (preparation.Declarations.Count == 0 || correction is null)
+        {
+            return new ExportReview(preparation.Check, issues, preparation.Declarations);
+        }
+
+        var made = await correction.CorrectAsync(preparation, path, input, cancellationToken).ConfigureAwait(false);
+        if (!made.IsSuccess)
+        {
+            return made.Error!;
+        }
+
+        var invoice = made.Value;
+        return new ExportReview(preparation.Check, [.. issues, .. invoice.Issues], preparation.Declarations) { Corrections = invoice.Kinds };
+    }
+
+    /// <summary>
     /// Checks a document and creates the files of its declaration(s) without writing them. The files are empty if an invoice lacks
     /// data, a finding of severity error remains, or the declarations cannot be put together.
     /// </summary>

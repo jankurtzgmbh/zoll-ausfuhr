@@ -1,0 +1,21 @@
+using ZollAusfuhr.Application.Validation;
+using ZollAusfuhr.Domain.Common;
+using ZollAusfuhr.Domain.Declarations;
+
+namespace ZollAusfuhr.Application.Declarations;
+
+/// <summary>
+/// What an export of a document would do, found out without writing anything: the invoices as checked, every finding of the check, the
+/// declarations and the correction of the invoice file, and the declarations themselves for the summary of the export dialog.
+/// </summary>
+/// <param name="Check">The invoices as read and checked.</param>
+/// <param name="Issues">Findings of the declarations, of the export log and of the correction planning, for all declarations.</param>
+/// <param name="Declarations">The declarations that the export would write; empty if the document is blocked by findings.</param>
+public sealed record ExportReview(InvoiceCheckReport Check, IReadOnlyList<ValidationIssue> Issues, IReadOnlyList<ExportDeclaration> Declarations)
+{
+    /// <summary>Gets what would be corrected on the invoice file; empty if it needs no correction or the document is blocked.</summary>
+    public IReadOnlyList<Corrections.CorrectionKind> Corrections { get; init; } = [];
+
+    /// <summary>Gets a value indicating whether the export can be released: declarations exist and no finding is an error.</summary>
+    public bool CanExport => Declarations.Count > 0;
+}

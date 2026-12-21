@@ -175,6 +175,23 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId, IFil
         OnChanged();
     }
 
+    /// <summary>
+    /// Marks a document after its export: „erzeugt“ or „Export offen“. Neither is checked again by itself; a new check (F5) or new entries
+    /// bring the document back to the state of its check.
+    /// </summary>
+    /// <param name="entryId">The <see cref="DocumentEntry.Id"/> of the document.</param>
+    /// <param name="status"><see cref="DocumentStatus.Exported"/> or <see cref="DocumentStatus.ExportOpen"/>.</param>
+    public void MarkExported(int entryId, DocumentStatus status)
+    {
+        if (status is not (DocumentStatus.Exported or DocumentStatus.ExportOpen) || Find(entryId) is not { } entry)
+        {
+            return;
+        }
+
+        entry.Status = status;
+        OnChanged();
+    }
+
     // A document that is being checked now is checked again as soon as that check is done: it used the old file or the old entries.
     private static void Requeue(DocumentEntry entry)
     {
@@ -317,6 +334,7 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId, IFil
         foreach (var status in new[]
         {
             DocumentStatus.Ready, DocumentStatus.Review, DocumentStatus.DataMissing, DocumentStatus.Unreadable,
+            DocumentStatus.Exported, DocumentStatus.ExportOpen,
             DocumentStatus.NotChecked, DocumentStatus.Checking, DocumentStatus.Queued,
         })
         {
@@ -377,6 +395,8 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId, IFil
         DocumentStatus.Review => "Documents_StatusReview",
         DocumentStatus.DataMissing => "Documents_StatusDataMissing",
         DocumentStatus.Unreadable => "Documents_StatusUnreadable",
+        DocumentStatus.Exported => "Documents_StatusExported",
+        DocumentStatus.ExportOpen => "Documents_StatusExportOpen",
         _ => "Documents_StatusNotChecked",
     });
 
@@ -385,6 +405,8 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId, IFil
     public static string Symbol(DocumentStatus status) => DesktopText.Get(status switch
     {
         DocumentStatus.Ready => "Documents_SymbolReady",
+        DocumentStatus.Exported => "Documents_SymbolExported",
+        DocumentStatus.ExportOpen => "Documents_SymbolExportOpen",
         DocumentStatus.Review => "Documents_SymbolReview",
         DocumentStatus.DataMissing or DocumentStatus.Unreadable => "Documents_SymbolMissing",
         _ => "Documents_SymbolWaiting",

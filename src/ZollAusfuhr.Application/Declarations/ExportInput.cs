@@ -1,4 +1,5 @@
 using ZollAusfuhr.Application.Validation;
+using ZollAusfuhr.Domain.Tenants;
 
 namespace ZollAusfuhr.Application.Declarations;
 
@@ -78,4 +79,9 @@ public sealed record ExportInput
         PreferenceStatements = PreferenceStatements,
         OnlyDeclaration = OnlyDeclaration,
     };
+
+    /// <summary>Returns the goods location the declaration uses: the one named in <see cref="GoodsLocation"/>, otherwise the tenant's default.</summary>
+    /// <param name="tenant">The tenant.</param>
+    /// <returns>The location, or <see langword="null"/> if there is none.</returns>
+    public GoodsLocation? SelectLocation(Tenant tenant) => PartyReader.SelectLocation(tenant, this);
 }

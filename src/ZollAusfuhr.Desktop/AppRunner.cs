@@ -3,9 +3,11 @@ using Microsoft.Extensions.Hosting;
 using ZollAusfuhr.Application.Declarations;
 using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Ports;
+using ZollAusfuhr.Application.Presentation;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Desktop.Presentation.Corrections;
 using ZollAusfuhr.Desktop.Presentation.Documents;
+using ZollAusfuhr.Desktop.Presentation.Export;
 using ZollAusfuhr.Desktop.Presentation.Settings;
 using ZollAusfuhr.Desktop.Presentation.Shell;
 using ZollAusfuhr.Desktop.Presentation.Startup;
@@ -70,7 +72,11 @@ internal sealed class AppRunner(StartupOptions options, IHost? host, IDesktopSet
             tenant.Id,
             new FileStampSource());
         var previewer = new InvoiceCorrectionPreviewer(host.Services.GetRequiredService<DeclarationExportService>(), host.Services.GetRequiredService<MessageCatalog>());
-        using var main = new MainForm(MainWindowPresenter.Initial(options, version, tenant), documents, previewer: previewer);
+        var messages = host.Services.GetRequiredService<MessageCatalog>();
+        var exporter = new DocumentExporter(host.Services.GetRequiredService<DeclarationExportService>(), messages);
+        var dates = new PresentationDates(
+            host.Services.GetRequiredService<ITenantRepository>(), host.Services.GetRequiredService<PresentationDateService>(), messages);
+        using var main = new MainForm(MainWindowPresenter.Initial(options, version, tenant), documents, previewer: previewer, exporter: exporter, dates: dates);
         ActiveTenant? next = null;
         if (openFiles)
         {

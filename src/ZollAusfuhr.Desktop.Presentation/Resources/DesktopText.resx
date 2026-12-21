@@ -313,4 +313,67 @@
   <data name="Menu_Recheck" xml:space="preserve"><value>Neu prüfen</value></data>
   <data name="Menu_RecheckKeys" xml:space="preserve"><value>F5</value></data>
   <data name="Recheck_ToolTip" xml:space="preserve"><value>Das gewählte Dokument noch einmal lesen und prüfen, zum Beispiel nachdem die PDF ersetzt wurde (F5)</value></data>
+  <data name="Documents_StatusExported" xml:space="preserve"><value>erzeugt</value></data>
+  <data name="Documents_StatusExportOpen" xml:space="preserve"><value>Export offen</value></data>
+  <data name="Documents_SymbolExported" xml:space="preserve"><value>✔</value></data>
+  <data name="Documents_SymbolExportOpen" xml:space="preserve"><value>✖</value></data>
+  <data name="Export_Title" xml:space="preserve"><value>Export freigeben – {0}</value></data>
+  <data name="Export_Invoices" xml:space="preserve"><value>Rechnung(en)</value></data>
+  <data name="Export_Recipient" xml:space="preserve"><value>Empfänger</value></data>
+  <data name="Export_Destination" xml:space="preserve"><value>Bestimmungsland</value></data>
+  <data name="Export_ExitOffice" xml:space="preserve"><value>Ausgangszollstelle</value></data>
+  <data name="Export_GoodsLocation" xml:space="preserve"><value>Warenort</value></data>
+  <data name="Export_GoodsLocationValue" xml:space="preserve"><value>{0} (Ausfuhrzollstelle {1})</value></data>
+  <data name="Export_Value" xml:space="preserve"><value>Warenwert</value></data>
+  <data name="Export_ValueValue" xml:space="preserve"><value>{0:N2} {1}</value></data>
+  <data name="Export_GrossMass" xml:space="preserve"><value>Rohmasse</value></data>
+  <data name="Export_GrossMassValue" xml:space="preserve"><value>{0:N2} kg</value></data>
+  <data name="Export_Packages" xml:space="preserve"><value>Colli</value></data>
+  <data name="Export_PackagesRepacked" xml:space="preserve"><value>{0} (umverpackt)</value></data>
+  <data name="Export_LoadCarriers" xml:space="preserve"><value>Ladungsträger</value></data>
+  <data name="Export_Presentation" xml:space="preserve"><value>Gestellung</value></data>
+  <data name="Export_PresentationValue" xml:space="preserve"><value>{0:dd.MM.yyyy} {0:HH:mm}–{1:HH:mm} Uhr</value></data>
+  <data name="Export_DeclarationTitle" xml:space="preserve"><value>Anmeldung {0}: {1}</value></data>
+  <data name="Export_Window" xml:space="preserve"><value>{0:HH:mm}–{1:HH:mm} Uhr</value></data>
+  <data name="Export_DateFinding" xml:space="preserve"><value>{0} {1} {2}: {3}</value></data>
+  <data name="Export_NoGoodsLocation" xml:space="preserve"><value>Der Mandant hat keinen Warenort.</value></data>
+  <data name="Export_Reviewing" xml:space="preserve"><value>Der Export wird vorbereitet …</value></data>
+  <data name="Export_GroupSummary" xml:space="preserve"><value>Zusammenfassung</value></data>
+  <data name="Export_GroupFindings" xml:space="preserve"><value>Prüfung</value></data>
+  <data name="Export_GroupCorrections" xml:space="preserve"><value>Korrektur der Rechnung</value></data>
+  <data name="Export_NoFindings" xml:space="preserve"><value>Keine Befunde.</value></data>
+  <data name="Export_WarningCheck" xml:space="preserve"><value>{0} {1}: gesehen, trotzdem exportieren</value></data>
+  <data name="Export_ErrorsBlock" xml:space="preserve"><value>Fehler verhindern den Export. Ergänzen Sie die Angaben mit F2 oder korrigieren Sie die Rechnung.</value></data>
+  <data name="Export_Release" xml:space="preserve"><value>Export freigeben</value></data>
+  <data name="Export_Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="Export_Close" xml:space="preserve"><value>Schließen</value></data>
+  <data name="Export_Preview" xml:space="preserve"><value>Vorschau …</value></data>
+  <data name="Export_OpenFolder" xml:space="preserve"><value>Ordner öffnen</value></data>
+  <data name="Export_Running" xml:space="preserve"><value>Die Dateien werden geschrieben …</value></data>
+  <data name="Export_Created" xml:space="preserve"><value>Export erzeugt.</value></data>
+  <data name="Export_NotCreated" xml:space="preserve"><value>Nichts erzeugt</value></data>
+  <data name="Export_NotCreatedWarnings" xml:space="preserve"><value>Es gibt Warnungen, die nicht bestätigt wurden.</value></data>
+  <data name="Export_NotCreatedBlocked" xml:space="preserve"><value>Ein Fehler verhindert den Export.</value></data>
+  <data name="Export_FollowUpFailed" xml:space="preserve"><value>Nachverarbeitung fehlgeschlagen – nicht erneut exportieren</value></data>
+  <data name="Export_DoNotRepeat" xml:space="preserve"><value>Die Dateien sind bereitgestellt. Den Export nicht wiederholen, bevor geklärt ist, ob die Anmeldung in Z-ATLAS angekommen ist (Befehl declaration resolve).</value></data>
+  <data name="Export_ShowFiles" xml:space="preserve"><value>Dateien</value></data>
+  <data name="Export_ToolTip" xml:space="preserve"><value>Rechnung und XML erzeugen (Strg+E)</value></data>
+  <data name="Menu_Export" xml:space="preserve"><value>Exportieren …</value></data>
+  <data name="Menu_ExportKeys" xml:space="preserve"><value>Strg+E</value></data>
+  <data name="Export_NotReady" xml:space="preserve"><value>Exportieren geht erst, wenn die Prüfung keine Fehler mehr meldet. Fehlende Angaben mit F2 ergänzen.</value></data>
+  <data name="Export_AlreadyDone" xml:space="preserve"><value>Dieses Dokument ist schon exportiert. Zum erneuten Export mit „Neu prüfen“ (F5) zurücksetzen.</value></data>
+  <data name="Export_DateLabel" xml:space="preserve"><value>Gestellung:</value></data>
+  <data name="Export_DateReset" xml:space="preserve"><value>Vorschlag</value></data>
+  <data name="Export_DateResetToolTip" xml:space="preserve"><value>Wieder dem Vorschlag folgen (nächster Werktag vor dem Annahmeschluss)</value></data>
+  <data name="Export_DateName" xml:space="preserve"><value>Gestellungsdatum</value></data>
+  <data name="Export_DateBlocked" xml:space="preserve"><value>Dieses Datum sperrt den Export.</value></data>
+  <data name="Export_TickWarnings" xml:space="preserve"><value>Jede Warnung braucht ihr Häkchen „gesehen, trotzdem exportieren“.</value></data>
+  <data name="Export_ReviewFailed" xml:space="preserve"><value>Der Export konnte nicht vorbereitet werden.</value></data>
+  <data name="Export_ProblemLine" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="Export_OkLine" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="Export_FindingLine" xml:space="preserve"><value>{0} {1} {2}: {3}</value></data>
+  <data name="Export_Unknown" xml:space="preserve"><value>Beim Export ist ein unerwarteter Fehler aufgetreten. Ob Dateien erzeugt wurden, ist nicht bekannt: im Verlauf oder mit „declaration resolve“ nachsehen, bevor erneut exportiert wird.</value></data>
+  <data name="Export_FolderFailed" xml:space="preserve"><value>Der Ordner konnte nicht geöffnet werden.</value></data>
+  <data name="Export_DateFollows" xml:space="preserve"><value>folgt dem Vorschlag, {0}</value></data>
+  <data name="Export_DateChosen" xml:space="preserve"><value>selbst gewählt, {0}</value></data>
 </root>
