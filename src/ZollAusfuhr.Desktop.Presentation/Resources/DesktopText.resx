@@ -417,4 +417,48 @@
   <data name="OpenExports_ReloadFailed" xml:space="preserve"><value>Die Liste konnte nicht neu gelesen werden. Schließen Sie das Fenster und öffnen Sie es noch einmal.</value></data>
   <data name="OpenExports_ReadFailed" xml:space="preserve"><value>Die offenen Exporte konnten nicht gelesen werden.</value></data>
   <data name="OpenExports_BannerFailed" xml:space="preserve"><value>Ob Exporte offen sind, konnte nicht geprüft werden. Öffnen Sie „Offene Exporte klären …“ im Menü „Datei“.</value></data>
+  <data name="Menu_Batch" xml:space="preserve"><value>Alle bereiten exportieren …</value></data>
+  <data name="Menu_BatchKeys" xml:space="preserve"><value>Strg+Umschalt+A</value></data>
+  <data name="Batch_ToolTip" xml:space="preserve"><value>Alle bereiten Dokumente nacheinander exportieren (Strg+Umschalt+A)</value></data>
+  <data name="Batch_NoCandidates" xml:space="preserve"><value>Es gibt kein Dokument, das „bereit“ ist oder „prüfen“ zeigt. Exportiert werden nur diese.</value></data>
+  <data name="Batch_Title" xml:space="preserve"><value>Alle bereiten exportieren</value></data>
+  <data name="Batch_Intro" xml:space="preserve"><value>Jedes Dokument wird einzeln geprüft und nacheinander exportiert. Gestellung für alle: {0}. Ein Dokument mit Warnungen wird nur exportiert, wenn sein Kästchen „Warnungen gesehen“ gesetzt ist.</value></data>
+  <data name="Batch_Reviewing" xml:space="preserve"><value>Die Dokumente werden geprüft …</value></data>
+  <data name="Batch_ReviewingProgress" xml:space="preserve"><value>Die Dokumente werden geprüft … {0} von {1}</value></data>
+  <data name="Batch_ListName" xml:space="preserve"><value>Dokumente des Sammelexports</value></data>
+  <data name="Batch_DetailsName" xml:space="preserve"><value>Warnungen je Dokument</value></data>
+  <data name="Batch_ColDocument" xml:space="preserve"><value>Dokument</value></data>
+  <data name="Batch_ColDestination" xml:space="preserve"><value>Land</value></data>
+  <data name="Batch_ColOutcome" xml:space="preserve"><value>Ergebnis</value></data>
+  <data name="Batch_ColReason" xml:space="preserve"><value>Grund</value></data>
+  <data name="Batch_Release" xml:space="preserve"><value>Freigegebene exportieren</value></data>
+  <data name="Batch_ReleaseCount" xml:space="preserve"><value>{0} Dokument(e) exportieren</value></data>
+  <data name="Batch_Stop" xml:space="preserve"><value>Anhalten</value></data>
+  <data name="Batch_Stopping" xml:space="preserve"><value>Das Anhalten wirkt nach dem Dokument, das gerade exportiert wird.</value></data>
+  <data name="Batch_Running" xml:space="preserve"><value>Die Dokumente werden nacheinander exportiert …</value></data>
+  <data name="Batch_WarningsSeen" xml:space="preserve"><value>Warnungen gesehen, trotzdem exportieren</value></data>
+  <data name="Batch_DuplicateSeen" xml:space="preserve"><value>Eine Rechnung wurde schon exportiert: bewusst noch einmal exportieren</value></data>
+  <data name="Batch_NoFindings" xml:space="preserve"><value>Keine Befunde bei den Dokumenten, die exportiert werden.</value></data>
+  <data name="Batch_NotExported" xml:space="preserve"><value>Wird nicht exportiert: {0}</value></data>
+  <data name="Batch_TickWarnings" xml:space="preserve"><value>Kein Dokument ist freigegeben. Warnungen mit „Warnungen gesehen“ bestätigen, dann wird das Dokument exportiert.</value></data>
+  <data name="Batch_NothingToExport" xml:space="preserve"><value>Es ist nichts zu exportieren. Fehler beheben (F2, Rechnung) und das Dokument neu prüfen.</value></data>
+  <data name="Batch_UntickedSkipped" xml:space="preserve"><value>{0} Dokument(e) ohne Häkchen werden nicht exportiert.</value></data>
+  <data name="Batch_WillExport" xml:space="preserve"><value>wird exportiert</value></data>
+  <data name="Batch_Skipped" xml:space="preserve"><value>übersprungen</value></data>
+  <data name="Batch_Untouched" xml:space="preserve"><value>unberührt</value></data>
+  <data name="Batch_Created" xml:space="preserve"><value>erzeugt</value></data>
+  <data name="Batch_Open" xml:space="preserve"><value>Export offen</value></data>
+  <data name="Batch_Unknown" xml:space="preserve"><value>unklar</value></data>
+  <data name="Batch_UnknownReason" xml:space="preserve"><value>Ob Dateien erzeugt wurden, ist nicht bekannt – nicht erneut exportieren, erst klären.</value></data>
+  <data name="Batch_ChangedReason" xml:space="preserve"><value>Die Exportdaten haben sich seit der Prüfung geändert. Es wurde nichts erzeugt.</value></data>
+  <data name="Batch_StoppedReason" xml:space="preserve"><value>Angehalten, nichts erzeugt.</value></data>
+  <data name="Batch_NotCheckedYet" xml:space="preserve"><value>wird noch geprüft</value></data>
+  <data name="Batch_OpenExportBlocks" xml:space="preserve"><value>Ein früherer Export ist noch offen (EXP020). Erst klären.</value></data>
+  <data name="Batch_ErrorBlocks" xml:space="preserve"><value>Ein Fehler verhindert den Export.</value></data>
+  <data name="Batch_WarningsUnseen" xml:space="preserve"><value>Warnungen nicht als gesehen bestätigt.</value></data>
+  <data name="Batch_DuplicateUnseen" xml:space="preserve"><value>Eine Rechnung wurde schon exportiert; nicht bewusst bestätigt.</value></data>
+  <data name="Batch_Summary" xml:space="preserve"><value>{0} erzeugt, {1} übersprungen.</value></data>
+  <data name="Batch_SummaryOpen" xml:space="preserve"><value>{0} mit offenem Export.</value></data>
+  <data name="Batch_SummaryStopped" xml:space="preserve"><value>{0} unberührt, weil der Sammelexport angehalten hat.</value></data>
+  <data name="Batch_StoppedExplanation" xml:space="preserve"><value>Der Sammelexport hat angehalten: Bei einem Dokument ist nicht sicher, ob die Anmeldung vollständig bereitgestellt ist. Die Dokumente danach sind unberührt. Erst klären („Offene Exporte klären …“), dann die übrigen Dokumente erneut exportieren.</value></data>
 </root>
