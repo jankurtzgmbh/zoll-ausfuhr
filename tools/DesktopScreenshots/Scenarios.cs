@@ -79,7 +79,6 @@ internal static class Scenarios
         Documents("main-documents-checked-1280x720.png", MinimumSize, Checked(), run: false),
         DocumentsWithOpenExports("main-open-exports-banner-1280x720.png", MinimumSize, CannedOpenExports.Three()),
         BatchDialog("batch-review-1280x720.png", MinimumSize, release: false),
-        BatchDialog("batch-stopped-1280x720.png", MinimumSize, release: true),
         OpenExportsDialog("open-exports-three-900x520.png", new Size(900, 520), CannedOpenExports.Three(), choose: 1),
         OpenExportsDialog("open-exports-one-900x520.png", new Size(900, 520), CannedOpenExports.One(), choose: null),
         OpenExportsDialog("open-exports-none-900x520.png", new Size(900, 520), CannedOpenExports.None(), choose: null),
