@@ -44,6 +44,7 @@ public sealed class ManualEntriesFormTests
         Sta.Run(() =>
         {
             using var form = Show(Check());
+            System.Windows.Forms.Application.DoEvents();
 
             ControlTree.Find<TextBox>(form, "entryPackages").Focused.ShouldBeTrue();
             ControlTree.All(form).OfType<Label>().Select(label => label.Text).ShouldContain(label => label.StartsWith("✖ fehlt", StringComparison.Ordinal));
@@ -145,6 +146,7 @@ public sealed class ManualEntriesFormTests
             names.ShouldContain("entryDeclarationPackages0");
             names.ShouldContain("entryDeclarationLoadCarriers1");
             names.ShouldContain("entryDeclarationFreight1");
+            System.Windows.Forms.Application.DoEvents();
             ControlTree.Find<TextBox>(form, "entryDeclarationPackages0").Focused.ShouldBeTrue();
             ControlTree.Find<TextBox>(form, "entryDeclarationPackages0").Text = "3";
             ControlTree.Find<TextBox>(form, "entryDeclarationLoadCarriers1").Text = "2";
