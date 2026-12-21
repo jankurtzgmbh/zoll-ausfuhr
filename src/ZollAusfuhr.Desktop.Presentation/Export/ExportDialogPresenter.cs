@@ -38,6 +38,9 @@ public sealed class ExportDialogPresenter(IDocumentExporter exporter, string ten
     /// <summary>Gets the result; <see langword="null"/> until the export is over.</summary>
     public ExportResultView? Result { get; private set; }
 
+    /// <summary>Gets the line above the review that says why it is shown again; empty for the first review.</summary>
+    public string Notice { get; private set; } = string.Empty;
+
     /// <summary>Gets the warnings of the review, each with its own box.</summary>
     public IReadOnlyList<ExportFinding> Warnings => Review?.Findings.Where(finding => finding.Level == FindingLevel.Warning).ToList() ?? [];
 
@@ -78,11 +81,13 @@ public sealed class ExportDialogPresenter(IDocumentExporter exporter, string ten
     }
 
     /// <summary>
-    /// Releases the export with the warnings the user ticked. Only the first call does anything: a second click while the files are
-    /// written, or after they are, never writes them again.
+    /// Releases the export with the warnings the user ticked: the export writes only what this review showed (its stamp). Only the first call
+    /// does anything: a second click while the files are written, or after they are, never writes them again. If the export would write
+    /// something else by now (a new warning such as an export of the same invoice by someone else, another date, a changed PDF), nothing is
+    /// written: the review is made again, every box is cleared and <see cref="Notice"/> says why, so that the user decides on what is written.
     /// </summary>
     /// <param name="cancellationToken">Cancels the export before anything is written.</param>
-    /// <returns>The result, or <see langword="null"/> if the export cannot be released now.</returns>
+    /// <returns>The result (<see cref="ExportResultKind.Changed"/> with the dialog back at <see cref="ExportPhase.Review"/>), or <see langword="null"/> if the export cannot be released now.</returns>
     public async Task<ExportResultView?> ReleaseAsync(CancellationToken cancellationToken)
     {
         if (!CanRelease || released)
@@ -92,15 +97,43 @@ public sealed class ExportDialogPresenter(IDocumentExporter exporter, string ten
 
         released = true;
         Phase = ExportPhase.Running;
+        ExportResultView result;
         try
         {
-            Result = await exporter.ExportAsync(tenantId, path, manual, presentationDate, warningsAccepted: Warnings.Count > 0, cancellationToken).ConfigureAwait(true);
+            result = await exporter.ExportAsync(tenantId, path, manual, presentationDate, Review!.Stamp, cancellationToken).ConfigureAwait(true);
         }
         finally
         {
             Phase = ExportPhase.Done;
         }
 
-        return Result;
+        if (result.Kind != ExportResultKind.Changed)
+        {
+            Result = result;
+            return result;
+        }
+
+        // Nothing was written: the boxes belonged to the old review. A review that fails now is shown as a problem; the export stays possible
+        // only after a review that can be released.
+        accepted.Clear();
+        released = false;
+        Notice = DesktopText.Get("Export_Changed");
+        try
+        {
+            await LoadAsync(cancellationToken).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+#pragma warning disable CA1031 // The files were not written; a failed review is shown as a problem of the review, not as an unknown export.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            Review = new ExportReviewView { Problem = DesktopText.Get("Export_ReviewFailed") };
+            Phase = ExportPhase.Review;
+        }
+
+        return result;
     }
 }

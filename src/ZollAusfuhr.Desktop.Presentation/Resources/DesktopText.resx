@@ -354,6 +354,7 @@
   <data name="Export_NotCreated" xml:space="preserve"><value>Nichts erzeugt</value></data>
   <data name="Export_NotCreatedWarnings" xml:space="preserve"><value>Es gibt Warnungen, die nicht bestätigt wurden.</value></data>
   <data name="Export_NotCreatedBlocked" xml:space="preserve"><value>Ein Fehler verhindert den Export.</value></data>
+  <data name="Export_Changed" xml:space="preserve"><value>Die Exportdaten haben sich seit Ihrer Prüfung geändert. Es wurde nichts erzeugt. Bitte prüfen Sie die aktualisierte Anmeldung erneut.</value></data>
   <data name="Export_FollowUpFailed" xml:space="preserve"><value>Nachverarbeitung fehlgeschlagen – nicht erneut exportieren</value></data>
   <data name="Export_DoNotRepeat" xml:space="preserve"><value>Die Dateien sind bereitgestellt. Den Export nicht wiederholen, bevor geklärt ist, ob die Anmeldung in Z-ATLAS angekommen ist (Befehl declaration resolve).</value></data>
   <data name="Export_ShowFiles" xml:space="preserve"><value>Dateien</value></data>

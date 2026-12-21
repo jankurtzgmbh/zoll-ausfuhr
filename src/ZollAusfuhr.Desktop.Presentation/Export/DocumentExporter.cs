@@ -35,7 +35,7 @@ public sealed class DocumentExporter(DeclarationExportService service, MessageCa
 
     /// <inheritdoc/>
     public async Task<ExportResultView> ExportAsync(
-        string tenantId, string path, ManualInput manual, DateOnly? presentationDate, bool warningsAccepted, CancellationToken cancellationToken)
+        string tenantId, string path, ManualInput manual, DateOnly? presentationDate, string? reviewStamp, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(manual);
         var id = TenantId.TryCreate(tenantId);
@@ -44,7 +44,8 @@ public sealed class DocumentExporter(DeclarationExportService service, MessageCa
             return NotCreated(messages.Format(id.Error!));
         }
 
-        var input = manual.ToExportInput() with { PresentationDate = presentationDate, AcceptWarnings = warningsAccepted };
+        // The warnings accepted are those of the released review: the core writes only if it would write what that review showed.
+        var input = manual.ToExportInput() with { PresentationDate = presentationDate, AcceptWarnings = reviewStamp is not null, ReviewStamp = reviewStamp };
         var result = await Task.Run(() => service.ExportAsync(id.Value, path, input, cancellationToken), cancellationToken).ConfigureAwait(false);
         return result.IsSuccess ? From(result.Value, messages) : From(result.Error!, messages);
     }
@@ -76,6 +77,7 @@ public sealed class DocumentExporter(DeclarationExportService service, MessageCa
             Findings = findings,
             Declarations = [.. review.Declarations.Select((declaration, index) => Summarize(declaration, index, several))],
             Corrections = [.. review.Corrections.Select(InvoiceCorrectionPreviewer.KindText)],
+            Stamp = review.Stamp,
         };
     }
 
@@ -111,6 +113,16 @@ public sealed class DocumentExporter(DeclarationExportService service, MessageCa
     {
         ArgumentNullException.ThrowIfNull(outcome);
         ArgumentNullException.ThrowIfNull(messages);
+        if (outcome.ReviewChanged)
+        {
+            return new ExportResultView
+            {
+                Kind = ExportResultKind.Changed,
+                Title = DesktopText.Get("Export_NotCreated"),
+                Details = [DesktopText.Get("Export_Changed")],
+            };
+        }
+
         if (!outcome.Exported)
         {
             return NotCreated(DesktopText.Get(outcome.WarningsUnconfirmed ? "Export_NotCreatedWarnings" : "Export_NotCreatedBlocked"));

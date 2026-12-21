@@ -68,6 +68,13 @@ public sealed record ExportInput
     public bool AcceptWarnings { get; init; }
 
     /// <summary>
+    /// Gets the stamp of the review the user released (<see cref="ExportReview.Stamp"/>). The export works it out again under the reservation
+    /// of the export log and writes nothing if it differs (<see cref="DeclarationExportOutcome.ReviewChanged"/>): the warnings the user
+    /// accepted are those of that review and no others. <see langword="null"/> exports without a review (command line).
+    /// </summary>
+    public string? ReviewStamp { get; init; }
+
+    /// <summary>
     /// Gets the reference (number of the first invoice) of the only declaration to put together; the other declarations of the
     /// document are left out. For the replay of one declaration of a document that yields several (one declaration per invoice): the
     /// packages, load carriers and freight then belong to that declaration. <see langword="null"/> puts together all of them.

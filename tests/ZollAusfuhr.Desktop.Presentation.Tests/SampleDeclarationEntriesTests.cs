@@ -106,7 +106,8 @@ public sealed class SampleDeclarationEntriesTests : IDisposable
             PerInvoice = [new InvoiceEntry(numbers[0], Packages: 3, LoadCarriers: 1), new InvoiceEntry(numbers[1], Packages: 7, LoadCarriers: 2)],
         };
 
-        var result = await Exporter().ExportAsync("MUSTER", Pdf("consolidated-two-invoices"), manual, null, warningsAccepted: true, TestContext.Current.CancellationToken);
+        var review = await Exporter().ReviewAsync("MUSTER", Pdf("consolidated-two-invoices"), manual, null, TestContext.Current.CancellationToken);
+        var result = await Exporter().ExportAsync("MUSTER", Pdf("consolidated-two-invoices"), manual, null, review.Stamp, TestContext.Current.CancellationToken);
 
         result.Kind.ShouldBe(ExportResultKind.Created, string.Join(" ", result.Details));
         var declarations = result.Files.Where(file => file.Path.StartsWith(OutputFolder, StringComparison.Ordinal) && file.Name.EndsWith(".xml", StringComparison.Ordinal)).ToList();
