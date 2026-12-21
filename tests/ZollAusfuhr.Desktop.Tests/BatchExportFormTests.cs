@@ -56,8 +56,8 @@ public sealed class BatchExportFormTests
             form.Text.ShouldBe("Alle bereiten exportieren");
             ControlTree.All(form).Where(c => string.IsNullOrWhiteSpace(c.AccessibleName)).Select(c => c.Name).ShouldBeEmpty();
             list.Items.Cast<ListViewItem>().Select(item => item.Text).ShouldBe(["a.pdf", "b.pdf", "c.pdf"]);
-            list.Items[1].SubItems[8].Text.ShouldContain("übersprungen");
-            list.Items[2].SubItems[9].Text.ShouldBe("Daten fehlen");
+            list.Items[1].SubItems[9].Text.ShouldContain("übersprungen");
+            list.Items[2].SubItems[10].Text.ShouldBe("Daten fehlen");
             form.CancelButton.ShouldBe(ControlTree.Find<Button>(form, "cancelBatch"));
         });
     }
@@ -80,7 +80,7 @@ public sealed class BatchExportFormTests
             box.Checked = true;
 
             release.Text.ShouldBe("2 Dokument(e) exportieren");
-            list.Items[1].SubItems[8].Text.ShouldContain("wird exportiert");
+            list.Items[1].SubItems[9].Text.ShouldContain("wird exportiert");
 
             box.Checked = false;
 
@@ -106,7 +106,7 @@ public sealed class BatchExportFormTests
             ControlTree.Find<Button>(form, "cancelBatch").Text.ShouldBe("Schließen");
             ControlTree.Find<Button>(form, "openBatchFolder").Visible.ShouldBeTrue();
             ControlTree.Find<Label>(form, "batchStatus").Text.ShouldContain("2 erzeugt, 1 übersprungen");
-            ControlTree.Find<ListView>(form, "batchList").Items[0].SubItems[8].Text.ShouldContain("erzeugt");
+            ControlTree.Find<ListView>(form, "batchList").Items[0].SubItems[9].Text.ShouldContain("erzeugt");
         });
     }
 
@@ -126,7 +126,7 @@ public sealed class BatchExportFormTests
             exporter.Exported.ShouldBe(["a"]);
             presenter.Items[1].End.ShouldBe(BatchEnd.Stopped);
             ControlTree.Find<Button>(form, "clearOpenExportsFromBatch").Visible.ShouldBeTrue();
-            ControlTree.Find<ListView>(form, "batchList").Items[1].SubItems[8].Text.ShouldContain("unberührt");
+            ControlTree.Find<ListView>(form, "batchList").Items[1].SubItems[9].Text.ShouldContain("unberührt");
         });
     }
 

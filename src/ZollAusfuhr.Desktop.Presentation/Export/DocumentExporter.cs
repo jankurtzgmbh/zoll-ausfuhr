@@ -7,6 +7,7 @@ using ZollAusfuhr.Desktop.Presentation.Entries;
 using ZollAusfuhr.Desktop.Presentation.Resources;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.Declarations;
+using ZollAusfuhr.Domain.Tenants;
 using ZollAusfuhr.Domain.ValueObjects;
 
 namespace ZollAusfuhr.Desktop.Presentation.Export;
@@ -75,13 +76,13 @@ public sealed class DocumentExporter(DeclarationExportService service, MessageCa
         return new ExportReviewView
         {
             Findings = findings,
-            Declarations = [.. review.Declarations.Select((declaration, index) => Summarize(declaration, index, several))],
+            Declarations = [.. review.Declarations.Select((declaration, index) => Summarize(declaration, index, several, index < review.Preferences.Count ? review.Preferences[index] : null))],
             Corrections = [.. review.Corrections.Select(InvoiceCorrectionPreviewer.KindText)],
             Stamp = review.Stamp,
         };
     }
 
-    private static DeclarationSummary Summarize(ExportDeclaration declaration, int index, bool several)
+    private static DeclarationSummary Summarize(ExportDeclaration declaration, int index, bool several, PreferenceMode? preference)
     {
         var consignee = declaration.Consignee;
         var recipient = string.Join(", ", new[] { consignee.Name, consignee.City }.Where(part => part.Length > 0));
@@ -98,6 +99,7 @@ public sealed class DocumentExporter(DeclarationExportService service, MessageCa
                 ? DesktopText.Format("Export_PackagesRepacked", declaration.Packages)
                 : declaration.Packages.ToString(System.Globalization.CultureInfo.GetCultureInfo("de-DE"))),
             new(DesktopText.Get("Export_LoadCarriers"), declaration.LoadCarriers.ToString(System.Globalization.CultureInfo.GetCultureInfo("de-DE"))),
+            new(DesktopText.Get("Export_Preference"), PreferenceText(preference)),
             new(
                 DesktopText.Get("Export_Presentation"),
                 DesktopText.Format("Export_PresentationValue", declaration.PresentationFrom, declaration.PresentationTo)),
@@ -105,6 +107,18 @@ public sealed class DocumentExporter(DeclarationExportService service, MessageCa
         var title = several ? DesktopText.Format("Export_DeclarationTitle", index + 1, string.Join(", ", declaration.InvoiceNumbers)) : string.Empty;
         return new DeclarationSummary(title, lines);
     }
+
+    /// <summary>Gets the words for the preference that applies to a declaration: how the preferential origin is proven, not whether goods are EU goods.</summary>
+    /// <param name="preference">The preference of the declaration; <see langword="null"/> if it is not known.</param>
+    public static string PreferenceText(PreferenceMode? preference) => preference switch
+    {
+        PreferenceMode.None => DesktopText.Get("Export_PreferenceNone"),
+        PreferenceMode.ApprovedExporter => DesktopText.Get("Export_PreferenceApproved"),
+        PreferenceMode.RegisteredExporter => DesktopText.Get("Export_PreferenceRegistered"),
+        PreferenceMode.WithoutAuthorisation => DesktopText.Get("Export_PreferenceWithout"),
+        PreferenceMode.MovementCertificate => DesktopText.Get("Export_PreferenceCertificate"),
+        _ => string.Empty,
+    };
 
     /// <summary>Turns the outcome of an export into what the dialog shows.</summary>
     /// <param name="outcome">The outcome of the core.</param>

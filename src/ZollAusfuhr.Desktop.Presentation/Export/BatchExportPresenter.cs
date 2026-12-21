@@ -299,6 +299,7 @@ public sealed class BatchExportPresenter(IDocumentExporter exporter, string tena
             Value("Export_Packages"),
             Value("Export_LoadCarriers"),
             Value("Export_GrossMass"),
+            Value("Export_Preference"),
             outcome,
             reason);
     }

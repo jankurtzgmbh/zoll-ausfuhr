@@ -17,6 +17,12 @@ public sealed record ExportReview(InvoiceCheckReport Check, IReadOnlyList<Valida
     public IReadOnlyList<Corrections.CorrectionKind> Corrections { get; init; } = [];
 
     /// <summary>
+    /// Gets the preference that applies to each declaration, in the order of <see cref="Declarations"/>: the rule of the destination country or,
+    /// above the value limit of the statement without authorisation, what is configured for that country. Empty if the document is blocked.
+    /// </summary>
+    public IReadOnlyList<Domain.Tenants.PreferenceMode> Preferences { get; init; } = [];
+
+    /// <summary>
     /// Gets the stamp of what the export would write (declaration files, corrected invoice, exchange rates, warnings); empty if the document is
     /// blocked. Give it to the export as <see cref="ExportInput.ReviewStamp"/> when the user releases this review.
     /// </summary>

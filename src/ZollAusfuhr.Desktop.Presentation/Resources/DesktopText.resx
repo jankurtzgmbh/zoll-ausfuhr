@@ -461,4 +461,11 @@
   <data name="Batch_SummaryOpen" xml:space="preserve"><value>{0} mit offenem Export.</value></data>
   <data name="Batch_SummaryStopped" xml:space="preserve"><value>{0} unberührt, weil der Sammelexport angehalten hat.</value></data>
   <data name="Batch_StoppedExplanation" xml:space="preserve"><value>Der Sammelexport hat angehalten: Bei einem Dokument ist nicht sicher, ob die Anmeldung vollständig bereitgestellt ist. Die Dokumente danach sind unberührt. Erst klären („Offene Exporte klären …“), dann die übrigen Dokumente erneut exportieren.</value></data>
+  <data name="Export_Preference" xml:space="preserve"><value>Präferenz</value></data>
+  <data name="Export_PreferenceNone" xml:space="preserve"><value>keine Präferenz</value></data>
+  <data name="Export_PreferenceApproved" xml:space="preserve"><value>Ausführererklärung (Bewilligung)</value></data>
+  <data name="Export_PreferenceRegistered" xml:space="preserve"><value>Ausführererklärung (REX)</value></data>
+  <data name="Export_PreferenceWithout" xml:space="preserve"><value>Ausführererklärung (ohne Nummer, bis zur Wertgrenze)</value></data>
+  <data name="Export_PreferenceCertificate" xml:space="preserve"><value>Warenverkehrsbescheinigung EUR.1</value></data>
+  <data name="Batch_ColPreference" xml:space="preserve"><value>Präferenz</value></data>
 </root>

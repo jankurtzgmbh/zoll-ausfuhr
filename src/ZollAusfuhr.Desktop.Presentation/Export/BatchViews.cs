@@ -71,6 +71,7 @@ public enum BatchEnd
 /// <param name="Packages">The number of packages (Colli).</param>
 /// <param name="LoadCarriers">The number of load carriers.</param>
 /// <param name="GrossMass">The gross mass.</param>
+/// <param name="Preference">How the preferential origin is proven for the destination (statement, REX, EUR.1 or none).</param>
 /// <param name="Outcome">Symbol and word of what happens or happened to the document.</param>
 /// <param name="Reason">Why the document is not exported or what went wrong; empty if nothing.</param>
 public sealed record BatchRow(
@@ -83,5 +84,6 @@ public sealed record BatchRow(
     string Packages,
     string LoadCarriers,
     string GrossMass,
+    string Preference,
     string Outcome,
     string Reason);
