@@ -66,11 +66,13 @@ public sealed class SampleCorrectionPreviewTests : IDisposable
             "non-eu-origin" => new ManualInput { Packages = 3, LoadCarriers = 1 },
             _ => ManualInput.None,
         };
-        var preview = await Previewer().PreviewAsync("MUSTER", Pdf(sample), manual, TestContext.Current.CancellationToken);
+        // The date chosen in the window goes to the preview as to the export: it fixes the exchange rate and with it the preference statement.
+        var date = new DateOnly(2026, 3, 10);
+        var preview = await Previewer().PreviewAsync("MUSTER", Pdf(sample), manual, date, TestContext.Current.CancellationToken);
         preview.Problem.ShouldBeNull();
         var content = preview.Content.ShouldNotBeNull();
 
-        var input = manual.ToExportInput() with { PresentationDate = new DateOnly(2026, 3, 10), CheckPresentationDate = false, AcceptWarnings = true };
+        var input = manual.ToExportInput() with { PresentationDate = date, CheckPresentationDate = false, AcceptWarnings = true };
         var exported = await services.GetRequiredService<DeclarationExportService>().ExportAsync(
             TenantId.TryCreate("MUSTER").Value, Pdf(sample), input, TestContext.Current.CancellationToken);
 
@@ -84,7 +86,7 @@ public sealed class SampleCorrectionPreviewTests : IDisposable
     {
         var manual = new ManualInput { Packages = 5, LoadCarriers = 2 };
 
-        var preview = await Previewer().PreviewAsync("MUSTER", Pdf("consolidated-two-invoices"), manual, TestContext.Current.CancellationToken);
+        var preview = await Previewer().PreviewAsync("MUSTER", Pdf("consolidated-two-invoices"), manual, null, TestContext.Current.CancellationToken);
 
         preview.Content.ShouldNotBeNull();
         Directory.Exists(OutputFolder).ShouldBeFalse();
@@ -97,7 +99,7 @@ public sealed class SampleCorrectionPreviewTests : IDisposable
     {
         var manual = new ManualInput { Packages = 5, LoadCarriers = 2 };
 
-        var preview = await Previewer().PreviewAsync("MUSTER", Pdf("consolidated-two-invoices"), manual, TestContext.Current.CancellationToken);
+        var preview = await Previewer().PreviewAsync("MUSTER", Pdf("consolidated-two-invoices"), manual, null, TestContext.Current.CancellationToken);
 
         preview.Rows.ShouldNotBeEmpty();
         preview.Pages.ShouldNotBeEmpty();
@@ -117,7 +119,7 @@ public sealed class SampleCorrectionPreviewTests : IDisposable
     [Fact]
     public async Task ADocumentThatLacksDataGivesAGermanReasonInsteadOfAFile()
     {
-        var preview = await Previewer().PreviewAsync("MUSTER", Pdf("unknown-destination"), ManualInput.None, TestContext.Current.CancellationToken);
+        var preview = await Previewer().PreviewAsync("MUSTER", Pdf("unknown-destination"), ManualInput.None, null, TestContext.Current.CancellationToken);
 
         preview.Content.ShouldBeNull();
         preview.Problem.ShouldNotBeNull().ShouldContain("Fehler");
@@ -131,7 +133,7 @@ public sealed class SampleCorrectionPreviewTests : IDisposable
         Directory.CreateDirectory(root);
         await File.WriteAllTextAsync(path, "kein PDF", TestContext.Current.CancellationToken);
 
-        var preview = await Previewer().PreviewAsync("MUSTER", path, ManualInput.None, TestContext.Current.CancellationToken);
+        var preview = await Previewer().PreviewAsync("MUSTER", path, ManualInput.None, null, TestContext.Current.CancellationToken);
 
         preview.Content.ShouldBeNull();
         preview.Problem.ShouldNotBeNullOrWhiteSpace();

@@ -306,11 +306,18 @@ public sealed class DeclarationReplayTests : IDisposable
         var old = await PrepareOldFolder();
         await File.WriteAllTextAsync(Path.Combine(OldFolder, "900999-01012027_HR.xml"), await File.ReadAllTextAsync(old, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
 
-        (await Run("replay", OldFolder, "--tenant", "MUSTER", "--output", NewFolder)).ShouldBe(ExitCodes.ValidationErrors);
+        // The replayed files are named after the time: with the clock of the machine both could fall into the same second, and the second file
+        // would then fail as already there (this made the test depend on the time it ran). The clock moves on, so both are written.
+        var code = await CliApplication.RunAsync(
+            ["declaration", "replay", OldFolder, "--tenant", "MUSTER", "--output", NewFolder, "--config", _config],
+            new CliConsole(_out, _error, _ => null, new SteppingTimeProvider(new DateTimeOffset(2026, 3, 9, 9, 0, 0, TimeSpan.Zero))),
+            CancellationToken.None);
 
         // The copy is the second file of the same reference: it is replayed against the same invoice and counted, not ignored.
+        code.ShouldBe(ExitCodes.Ok, _out.ToString());
         _out.ToString().ShouldContain("900999-01012027_HR.xml");
         _out.ToString().ShouldContain("2 Paar(e) verglichen");
+        Directory.GetFiles(NewFolder, "*.xml").Length.ShouldBe(2);
     }
 
     [Fact]
