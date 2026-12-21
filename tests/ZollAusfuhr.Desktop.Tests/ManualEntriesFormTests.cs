@@ -46,7 +46,7 @@ public sealed class ManualEntriesFormTests
             using var form = Show(Check());
             System.Windows.Forms.Application.DoEvents();
 
-            ControlTree.Find<TextBox>(form, "entryPackages").Focused.ShouldBeTrue();
+            form.ActiveControl.ShouldBe(ControlTree.Find<TextBox>(form, "entryPackages"));
             ControlTree.All(form).OfType<Label>().Select(label => label.Text).ShouldContain(label => label.StartsWith("✖ fehlt", StringComparison.Ordinal));
             form.AcceptButton.ShouldBe(ControlTree.Find<Button>(form, "applyEntries"));
             form.CancelButton.ShouldBe(ControlTree.Find<Button>(form, "cancelEntries"));
@@ -103,7 +103,7 @@ public sealed class ManualEntriesFormTests
             problem.Visible.ShouldBeTrue();
             problem.Text.ShouldBe("✖ Colli: bitte eine ganze Zahl ab 1 eingeben.");
             ControlTree.Find<Label>(form, "side_Packages0").Text.ShouldNotContain("fehlt");
-            ControlTree.Find<TextBox>(form, "entryPackages").Focused.ShouldBeTrue();
+            form.ActiveControl.ShouldBe(ControlTree.Find<TextBox>(form, "entryPackages"));
 
             ControlTree.Find<TextBox>(form, "entryPackages").Text = "2";
             form.TryApply().ShouldBeTrue();
@@ -147,7 +147,7 @@ public sealed class ManualEntriesFormTests
             names.ShouldContain("entryDeclarationLoadCarriers1");
             names.ShouldContain("entryDeclarationFreight1");
             System.Windows.Forms.Application.DoEvents();
-            ControlTree.Find<TextBox>(form, "entryDeclarationPackages0").Focused.ShouldBeTrue();
+            form.ActiveControl.ShouldBe(ControlTree.Find<TextBox>(form, "entryDeclarationPackages0"));
             ControlTree.Find<TextBox>(form, "entryDeclarationPackages0").Text = "3";
             ControlTree.Find<TextBox>(form, "entryDeclarationLoadCarriers1").Text = "2";
 

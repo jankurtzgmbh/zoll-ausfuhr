@@ -182,7 +182,8 @@ internal sealed class ManualEntriesForm : Form
     {
         if (fields.TryGetValue((field, index), out var target))
         {
-            target.Input.Focus();
+            // Select makes it the active control of the form even if Windows has not activated the form (yet); focus follows with the activation.
+            target.Input.Select();
             if (target.Input is TextBox box)
             {
                 box.SelectAll();
