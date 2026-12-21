@@ -46,6 +46,38 @@ public sealed class ExportFormTests
     }
 
     [Fact]
+    public void AnInvoiceExportedBeforeOffersTheLinkToTheHistoryWithItsNumber()
+    {
+        Sta.Run(() =>
+        {
+            var earlier = Warning with { Subject = "R-1001" };
+            using var form = Show(new FakeExporter(Review(earlier)));
+            PumpUntil(() => ControlTree.All(form).Any(c => c.Name == "accept0"));
+            var link = ControlTree.Find<Button>(form, "showHistory");
+
+            link.Visible.ShouldBeTrue();
+            link.Text.ShouldBe("Im Verlauf zeigen");
+            form.HistoryInvoice.ShouldBeEmpty();
+
+            link.PerformClick();
+
+            form.HistoryInvoice.ShouldBe("R-1001");
+        });
+    }
+
+    [Fact]
+    public void WithoutAnEarlierExportThereIsNoLinkToTheHistory()
+    {
+        Sta.Run(() =>
+        {
+            using var form = Show(new FakeExporter(Review()));
+            PumpUntil(() => ControlTree.Find<Button>(form, "releaseExport").Enabled);
+
+            ControlTree.Find<Button>(form, "showHistory").Visible.ShouldBeFalse();
+        });
+    }
+
+    [Fact]
     public void TheMainButtonWaitsForTheBoxOfEveryWarning()
     {
         Sta.Run(() =>

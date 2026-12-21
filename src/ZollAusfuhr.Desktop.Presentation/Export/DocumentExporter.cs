@@ -69,7 +69,10 @@ public sealed class DocumentExporter(DeclarationExportService service, MessageCa
                     text = DesktopText.Format("Details_WithSuggestion", text, entry.Issue.Suggestion);
                 }
 
-                return new ExportFinding(index, entry.Level, InvoiceDetailsBuilder.Symbol(entry.Level), InvoiceDetailsBuilder.Word(entry.Level), entry.Issue.Code, text);
+                return new ExportFinding(index, entry.Level, InvoiceDetailsBuilder.Symbol(entry.Level), InvoiceDetailsBuilder.Word(entry.Level), entry.Issue.Code, text)
+                {
+                    Subject = entry.Issue.Code == "EXP013" ? FirstInvoice(entry.Issue) : string.Empty,
+                };
             })
             .ToList();
         var several = review.Declarations.Count > 1;
@@ -199,6 +202,12 @@ public sealed class DocumentExporter(DeclarationExportService service, MessageCa
         Severity.Warning => FindingLevel.Warning,
         _ => FindingLevel.Info,
     };
+
+    // The invoice numbers of an EXP013 finding are its first argument, separated by commas; the first one finds the entry in the history.
+    private static string FirstInvoice(ValidationIssue issue) =>
+        issue.Arguments.Count > 0 && issue.Arguments[0] is string numbers
+            ? numbers.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty
+            : string.Empty;
 
     private static string NameOf(string path) => path[(path.LastIndexOfAny(['\\', '/']) + 1)..];
 

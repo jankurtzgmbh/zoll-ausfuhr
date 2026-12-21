@@ -5,6 +5,7 @@ using ZollAusfuhr.Desktop.Presentation.Corrections;
 using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Entries;
 using ZollAusfuhr.Desktop.Presentation.Export;
+using ZollAusfuhr.Desktop.Presentation.History;
 using ZollAusfuhr.Desktop.Presentation.OpenExports;
 using ZollAusfuhr.Desktop.Presentation.Resources;
 using ZollAusfuhr.Desktop.Presentation.Shell;
@@ -30,6 +31,7 @@ internal sealed class MainForm : Form
     private readonly ICorrectionPreviewer? previewer;
     private readonly IDocumentExporter? exporter;
     private readonly IOpenExports? openExports;
+    private readonly IExportHistory? history;
     private readonly IPresentationDates? dates;
     private readonly System.Windows.Forms.Timer proposalTimer = new() { Interval = 60_000 };
     private ToolStripButton? exportButton;
@@ -87,8 +89,9 @@ internal sealed class MainForm : Form
     /// <param name="exporter">Reviews and releases the export for „Exportieren“; without it the command is not offered.</param>
     /// <param name="dates">Proposes and checks the presentation date shown in the toolbar; without it the date is not shown and the export follows the proposal.</param>
     /// <param name="openExports">Lists and clears the open exports for „Offene Exporte klären“ and the banner; without it neither is offered.</param>
+    /// <param name="history">Reads the export log for „Verlauf“; without it the command is not offered.</param>
     public MainForm(MainWindowState state, DocumentList? documents = null, IPdfRenderer? renderer = null, ICorrectionPreviewer? previewer = null,
-        IDocumentExporter? exporter = null, IPresentationDates? dates = null, IOpenExports? openExports = null)
+        IDocumentExporter? exporter = null, IPresentationDates? dates = null, IOpenExports? openExports = null, IExportHistory? history = null)
     {
         ArgumentNullException.ThrowIfNull(state);
 
@@ -99,6 +102,7 @@ internal sealed class MainForm : Form
         this.exporter = documents is null || state.Tenant is null ? null : exporter;
         this.dates = documents is null || state.Tenant is null ? null : dates;
         this.openExports = documents is null || state.Tenant is null ? null : openExports;
+        this.history = documents is null || state.Tenant is null ? null : history;
         canSwitchTenant = state.Tenant is not null;
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96f, 96f);
@@ -315,6 +319,12 @@ internal sealed class MainForm : Form
             return true;
         }
 
+        if (keyData == (Keys.Control | Keys.H) && history is not null)
+        {
+            ShowHistory(string.Empty);
+            return true;
+        }
+
         if (keyData == (Keys.Control | Keys.O) && documents is not null)
         {
             ChooseFiles();
@@ -429,6 +439,11 @@ internal sealed class MainForm : Form
             if (openExports is not null)
             {
                 file.DropDownItems.Add(MenuItem("menuOpenExports", "Menu_OpenExports", "Menu_OpenExportsKeys", ShowOpenExports));
+            }
+
+            if (history is not null)
+            {
+                file.DropDownItems.Add(MenuItem("menuHistory", "Menu_History", "Menu_HistoryKeys", () => ShowHistory(string.Empty)));
             }
 
             file.DropDownItems.Add(new ToolStripSeparator());
@@ -1306,6 +1321,11 @@ internal sealed class MainForm : Form
         {
             ShowOpenExports();
         }
+        else if (form.HistoryInvoice.Length > 0)
+        {
+            // An invoice exported before (EXP013): the history shows that export.
+            ShowHistory(form.HistoryInvoice);
+        }
         else
         {
             _ = RefreshOpenExportsAsync();
@@ -1364,6 +1384,26 @@ internal sealed class MainForm : Form
             }
         }
 
+        if (form.OpenExportsRequested)
+        {
+            ShowOpenExports();
+        }
+        else
+        {
+            _ = RefreshOpenExportsAsync();
+        }
+    }
+
+    // „Verlauf …“ (Strg+H): the declarations of the export log of the tenant; an open export can be sent on to „Offene Exporte klären …“.
+    private void ShowHistory(string search)
+    {
+        if (history is null || windowState.Tenant is not { } tenant)
+        {
+            return;
+        }
+
+        using var form = new HistoryForm(new HistoryPresenter(history, tenant.Id, search));
+        form.ShowDialog(this);
         if (form.OpenExportsRequested)
         {
             ShowOpenExports();

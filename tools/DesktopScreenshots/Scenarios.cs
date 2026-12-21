@@ -5,6 +5,7 @@ using ZollAusfuhr.Desktop.Presentation.Details;
 using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Entries;
 using ZollAusfuhr.Desktop.Presentation.Export;
+using ZollAusfuhr.Desktop.Presentation.History;
 using ZollAusfuhr.Desktop.Presentation.OpenExports;
 using ZollAusfuhr.Desktop.Presentation.Resources;
 using ZollAusfuhr.Desktop.Presentation.Shell;
@@ -83,6 +84,9 @@ internal static class Scenarios
         OpenExportsDialog("open-exports-one-900x520.png", new Size(900, 520), CannedOpenExports.One(), choose: null),
         OpenExportsDialog("open-exports-none-900x520.png", new Size(900, 520), CannedOpenExports.None(), choose: null),
         OpenExportsDialog("open-exports-problem-900x520.png", new Size(900, 520), CannedOpenExports.Unreadable(), choose: null),
+        HistoryDialog("history-several-1100x720.png", new Size(1100, 720), CannedHistory.Several(), choose: 0),
+        HistoryDialog("history-none-1100x720.png", new Size(1100, 720), CannedHistory.None(), choose: null),
+        HistoryDialog("history-problem-1100x720.png", new Size(1100, 720), CannedHistory.Unreadable(), choose: null),
         Documents("main-documents-checked-1600x900.png", new Size(1600, 900), Checked(), run: false),
         Documents("main-documents-checking-1280x720.png", MinimumSize, Checked(), run: true),
         Documents("main-documents-long-names-and-problems-1280x720.png", MinimumSize, LongNames(), run: false),
@@ -298,6 +302,25 @@ internal static class Scenarios
             size,
             () => new OpenExportsForm(new OpenExportsPresenter(openExports, "MUSTER")),
             choose is null ? null : form => ((ListView)form.Controls.Find("openExportsList", searchAllChildren: true)[0]).Items[choose.Value].Selected = true);
+
+    private static Scenario HistoryDialog(string fileName, Size size, IExportHistory history, int? choose) =>
+        new(
+            fileName,
+            size,
+            () => new HistoryForm(new HistoryPresenter(history, "MUSTER")),
+            form =>
+            {
+                // The list is read when the dialog is shown. Every wait ends after 20 seconds with a message, so that a slow machine fails the scenario instead of hanging the run.
+                var list = (ListView)form.Controls.Find("historyList", searchAllChildren: true)[0];
+                var overview = (Label)form.Controls.Find("historyOverview", searchAllChildren: true)[0];
+                PumpUntil(() => list.Items.Count > 0 || (overview.Text.Length > 0 && !overview.Text.StartsWith("Das Exportprotokoll wird", StringComparison.Ordinal)));
+                if (choose is { } index)
+                {
+                    list.Items[index].Selected = true;
+                    var details = (TextBox)form.Controls.Find("historyDetails", searchAllChildren: true)[0];
+                    PumpUntil(() => details.Text.Contains("Archivkopie", StringComparison.Ordinal));
+                }
+            });
 
     private static DocumentCheck One(string number, DocumentStatus status, int errors = 0, int warnings = 0) =>
         new() { Invoices = [new InvoiceCheck(number, 1, status, errors, warnings)], Errors = errors, Warnings = warnings };

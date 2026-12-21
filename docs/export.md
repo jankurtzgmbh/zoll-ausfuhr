@@ -82,6 +82,22 @@ The customs software (Z-ATLAS) deletes the import file after the import, and the
 - Several declarations from one invoice file (tenant rule `shipmentDeclaration: OneDeclarationPerInvoice`): every copy is one declaration, and the replay puts together only the declaration of its reference (the first invoice number). Only that invoice is checked, and the packages read from the copy and the inputs of its companion file belong to it; the other invoices of the document do not block it (`ExportInput.OnlyDeclaration`, `ManualEntries.OnlyDeclaration`).
 - `invoice correct` writes no copy (it writes no declaration).
 
+## History in the desktop application
+
+„Datei“ › „Verlauf …“ (Strg+H) shows every declaration of the export log of the tenant (`HistoryPresenter`, `HistoryForm`; `ExportHistoryService` reads the log and looks for the files, it writes nothing). One line per declaration, newest first, in the state its last log line gives it:
+
+| State in the window | Log state | Meaning |
+|---|---|---|
+| erzeugt | `Published` (and every line written before the state was logged) | Files are written, the declaration file lies in the import folder. Whether Z-ATLAS has imported it, the log does not know |
+| Export offen | `Started` without an end | The export began and never ended. The window offers „Offene Exporte klären …“ |
+| abgeschlossen | `ResolvedImported` | Somebody looked in Z-ATLAS and entered that it has the declaration |
+| nicht in Z-ATLAS | `ResolvedNotImported` | Somebody entered that Z-ATLAS does not have it; the invoice can be exported again |
+| zurückgenommen | `RolledBack` | Writing failed and every file was removed; nothing was handed over |
+
+The search takes several words that all must match (invoice number, delivery note, destination country, user, file names, state); the filters are the state and the period (day of the last line, both days included). The details of the chosen declaration name the user, machine and version, value, gross mass, customs exchange rate, accepted warnings and the font of inserted text, and the files with „vorhanden“ or „nicht mehr im Ordner“. „Ordner öffnen“ selects the declaration file in its folder (the folder the log names), „Korrigierte Rechnung öffnen“ opens the corrected invoice if it is still there. The corrected invoice and the archive copy are looked for in the folders configured for the tenant today, because the log names only the folder of the declaration file. A file name from the log is only opened if it is a plain file name. A damaged last line of the log (what a crash while writing leaves) is left out and named in the window; a log that cannot be read at all is said so instead of a list.
+
+When the export dialog warns that an invoice was exported before (`EXP013`), „Im Verlauf zeigen“ opens the history with a search for that invoice.
+
 ## Licences in the output
 
 The folder `licenses` next to the programs holds the licence texts that PdfPig (Apache-2.0), Noto Sans (OFL 1.1) and this project ask to be passed on, plus `THIRD-PARTY-NOTICES.md`. `ShippedLicensesTests` checks the build output.

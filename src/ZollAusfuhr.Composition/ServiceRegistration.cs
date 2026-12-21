@@ -58,6 +58,7 @@ public static class ServiceRegistration
         services.AddSingleton<PresentationDateService>();
         services.AddSingleton<DeclarationExportService>();
         services.AddSingleton<OpenExportService>();
+        services.AddSingleton<ExportHistoryService>();
         services.AddSingleton<DeclarationReplayService>();
         services.AddSingleton<MessageCatalog>();
         return services;

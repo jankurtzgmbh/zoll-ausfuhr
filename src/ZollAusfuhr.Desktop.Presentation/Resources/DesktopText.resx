@@ -417,6 +417,69 @@
   <data name="OpenExports_ReloadFailed" xml:space="preserve"><value>Die Liste konnte nicht neu gelesen werden. Schließen Sie das Fenster und öffnen Sie es noch einmal.</value></data>
   <data name="OpenExports_ReadFailed" xml:space="preserve"><value>Die offenen Exporte konnten nicht gelesen werden.</value></data>
   <data name="OpenExports_BannerFailed" xml:space="preserve"><value>Ob Exporte offen sind, konnte nicht geprüft werden. Öffnen Sie „Offene Exporte klären …“ im Menü „Datei“.</value></data>
+  <data name="Menu_History" xml:space="preserve"><value>Verlauf …</value></data>
+  <data name="Menu_HistoryKeys" xml:space="preserve"><value>Strg+H</value></data>
+  <data name="Export_ShowHistory" xml:space="preserve"><value>Im Verlauf zeigen</value></data>
+  <data name="History_Title" xml:space="preserve"><value>Verlauf</value></data>
+  <data name="History_Intro" xml:space="preserve"><value>Alle Anmeldungen dieses Mandanten aus dem Exportprotokoll, die neuesten zuerst. Suchen Sie nach Rechnungsnummer, Lieferschein, Land, Benutzer oder Dateiname; mehrere Wörter müssen alle passen.</value></data>
+  <data name="History_Loading" xml:space="preserve"><value>Das Exportprotokoll wird gelesen …</value></data>
+  <data name="History_None" xml:space="preserve"><value>Für diesen Mandanten wurde noch nichts exportiert.</value></data>
+  <data name="History_NoMatch" xml:space="preserve"><value>Keine Anmeldung passt zur Suche und zu den Filtern. „Filter zurücksetzen“ zeigt wieder alle.</value></data>
+  <data name="History_Matching" xml:space="preserve"><value>{0} von {1} Anmeldungen passen.</value></data>
+  <data name="History_Overview" xml:space="preserve"><value>{0} Anmeldungen im Protokoll: {1}</value></data>
+  <data name="History_OverviewPart" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="History_LogUnreadable" xml:space="preserve"><value>Das Exportprotokoll ist nicht lesbar. {0}</value></data>
+  <data name="History_LogNotice" xml:space="preserve"><value>Nicht gelesen und im Verlauf ausgelassen: {0}</value></data>
+  <data name="History_ReadFailed" xml:space="preserve"><value>Das Exportprotokoll konnte nicht gelesen werden.</value></data>
+  <data name="History_Search" xml:space="preserve"><value>Suche</value></data>
+  <data name="History_StateFilter" xml:space="preserve"><value>Status</value></data>
+  <data name="History_StateAll" xml:space="preserve"><value>Alle</value></data>
+  <data name="History_From" xml:space="preserve"><value>Von</value></data>
+  <data name="History_To" xml:space="preserve"><value>bis</value></data>
+  <data name="History_ClearFilters" xml:space="preserve"><value>Filter zurücksetzen</value></data>
+  <data name="History_ListName" xml:space="preserve"><value>Anmeldungen im Exportprotokoll</value></data>
+  <data name="History_ColWhen" xml:space="preserve"><value>Zeitpunkt</value></data>
+  <data name="History_ColUser" xml:space="preserve"><value>Benutzer</value></data>
+  <data name="History_ColInvoices" xml:space="preserve"><value>Rechnung(en)</value></data>
+  <data name="History_ColDestination" xml:space="preserve"><value>Land</value></data>
+  <data name="History_ColValue" xml:space="preserve"><value>Wert</value></data>
+  <data name="History_ColState" xml:space="preserve"><value>Status</value></data>
+  <data name="History_StateCreated" xml:space="preserve"><value>erzeugt</value></data>
+  <data name="History_StateOpen" xml:space="preserve"><value>Export offen</value></data>
+  <data name="History_StateCompleted" xml:space="preserve"><value>abgeschlossen</value></data>
+  <data name="History_StateNotImported" xml:space="preserve"><value>nicht in Z-ATLAS</value></data>
+  <data name="History_StateRolledBack" xml:space="preserve"><value>zurückgenommen</value></data>
+  <data name="History_HintCreated" xml:space="preserve"><value>Die Dateien sind geschrieben und die Importdatei liegt für Z-ATLAS bereit. Ob Z-ATLAS die Anmeldung übernommen hat, steht nicht im Exportprotokoll.</value></data>
+  <data name="History_HintOpen" xml:space="preserve"><value>Der Export wurde begonnen und nicht beendet. Die Rechnung lässt sich nicht noch einmal exportieren, bis geklärt ist, ob Z-ATLAS die Anmeldung hat: „Offene Exporte klären …“.</value></data>
+  <data name="History_HintCompleted" xml:space="preserve"><value>Jemand hat in Z-ATLAS nachgesehen und eingetragen, dass die Anmeldung dort vorhanden ist. Ein neuer Export dieser Rechnung wird als Doppelexport gewarnt.</value></data>
+  <data name="History_HintNotImported" xml:space="preserve"><value>Jemand hat in Z-ATLAS nachgesehen und eingetragen, dass die Anmeldung dort nicht vorhanden ist. Die Rechnung kann neu exportiert werden.</value></data>
+  <data name="History_HintRolledBack" xml:space="preserve"><value>Das Schreiben ist fehlgeschlagen und alle Dateien wurden wieder entfernt. Es wurde nichts übergeben; die Rechnung kann neu exportiert werden.</value></data>
+  <data name="History_DetailState" xml:space="preserve"><value>Status</value></data>
+  <data name="History_DetailInvoices" xml:space="preserve"><value>Rechnung(en)</value></data>
+  <data name="History_DetailDeliveryNote" xml:space="preserve"><value>Lieferschein</value></data>
+  <data name="History_DetailDestination" xml:space="preserve"><value>Bestimmungsland</value></data>
+  <data name="History_DetailValue" xml:space="preserve"><value>Wert</value></data>
+  <data name="History_DetailMass" xml:space="preserve"><value>Rohmasse</value></data>
+  <data name="History_DetailBy" xml:space="preserve"><value>Exportiert von</value></data>
+  <data name="History_ByOn" xml:space="preserve"><value>{0} auf {1} (Version {2})</value></data>
+  <data name="History_DetailRates" xml:space="preserve"><value>Zollkurs</value></data>
+  <data name="History_Rate" xml:space="preserve"><value>{0}: {1} je Euro, gültig {2} bis {3}</value></data>
+  <data name="History_DetailWarnings" xml:space="preserve"><value>Bestätigte Warnungen</value></data>
+  <data name="History_DetailFonts" xml:space="preserve"><value>Schrift der eingefügten Texte</value></data>
+  <data name="History_FileDeclaration" xml:space="preserve"><value>Anmeldung</value></data>
+  <data name="History_FileInvoice" xml:space="preserve"><value>Korrigierte Rechnung</value></data>
+  <data name="History_FileArchive" xml:space="preserve"><value>Archivkopie</value></data>
+  <data name="History_FilePresent" xml:space="preserve"><value>vorhanden</value></data>
+  <data name="History_FileAbsent" xml:space="preserve"><value>nicht mehr im Ordner</value></data>
+  <data name="History_FileAbsentDeclaration" xml:space="preserve"><value>nicht mehr im Importordner (Z-ATLAS hat sie übernommen oder sie wurde entfernt)</value></data>
+  <data name="History_FileUnknown" xml:space="preserve"><value>Ordner nicht erreichbar – unbekannt</value></data>
+  <data name="History_FileLine" xml:space="preserve"><value>{0}: {1} – {2}</value></data>
+  <data name="History_OpenFolder" xml:space="preserve"><value>Ordner öffnen</value></data>
+  <data name="History_OpenInvoice" xml:space="preserve"><value>Korrigierte Rechnung öffnen</value></data>
+  <data name="History_Refresh" xml:space="preserve"><value>Aktualisieren</value></data>
+  <data name="History_Close" xml:space="preserve"><value>Schließen</value></data>
+  <data name="History_FolderFailed" xml:space="preserve"><value>Der Ordner konnte nicht geöffnet werden.</value></data>
+  <data name="History_FileFailed" xml:space="preserve"><value>Die Datei konnte nicht geöffnet werden.</value></data>
   <data name="Menu_Batch" xml:space="preserve"><value>Alle bereiten exportieren …</value></data>
   <data name="Menu_BatchKeys" xml:space="preserve"><value>Strg+Umschalt+A</value></data>
   <data name="Batch_ToolTip" xml:space="preserve"><value>Alle bereiten Dokumente nacheinander exportieren (Strg+Umschalt+A)</value></data>
