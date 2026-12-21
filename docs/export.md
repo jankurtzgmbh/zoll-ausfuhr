@@ -85,3 +85,19 @@ The customs software (Z-ATLAS) deletes the import file after the import, and the
 ## Licences in the output
 
 The folder `licenses` next to the programs holds the licence texts that PdfPig (Apache-2.0), Noto Sans (OFL 1.1) and this project ask to be passed on, plus `THIRD-PARTY-NOTICES.md`. `ShippedLicensesTests` checks the build output.
+
+## Batch export in the desktop application
+
+„Datei“ › „Alle bereiten exportieren …“ (Strg+Umschalt+A) is the desktop way to export several documents (`BatchExportPresenter`, `BatchExportForm`). It adds no export logic of its own: every document goes through `IDocumentExporter`, that is `DeclarationExportService.ReviewAsync` and `ExportAsync`, the same calls as the single dialog „Exportieren …“, so a document gives the same files either way.
+
+| Rule | How it works |
+|---|---|
+| Which documents | Status „bereit“ or „prüfen“ are reviewed and exported. „Daten fehlen“, „nicht lesbar“, „nicht geprüft“ and documents still being checked are listed with the reason and skipped. Documents already exported (`erzeugt`, `Export offen`) are not in the dialog |
+| Warnings | One box „Warnungen gesehen, trotzdem exportieren“ per document covers all its warnings. A warning that an invoice was exported before (`EXP013`) needs a second box of its own. A document without its box is skipped; there is no common „Ja“ |
+| Errors | An error of the review (including `EXP020`–`EXP022`, an open export) skips the document; the dialog offers „Offene Exporte klären …“ |
+| Date of the presentation | The date of the toolbar is taken once and given to every document (a proposal is fixed when the dialog opens), so a cut-off time in the middle of the batch cannot give documents different dates |
+| Release bound to the review | Each document is exported with the stamp of its own review (`ExportReviewView.Stamp`). If it would write something else by now (changed PDF, another user exported the same invoice, a new warning) it is skipped as „geändert“ and nothing is written for it; the others go on |
+| Stop | A document that ends open (`ExportResultKind.Open`, files published but the log not up to date, `EXP020`) or fails unexpectedly stops the batch at once. The documents after it are not touched and are marked „unberührt“. „Anhalten“ stops before the next document; the one being written is finished, because its files and log entry belong together |
+| Result | Per document: erzeugt, übersprungen (reason), Export offen, unklar, unberührt; files and „Ordner öffnen“. The document list shows „erzeugt“ or „Export offen“ afterwards |
+
+To change what a document is reviewed or exported with, change the single export (`DeclarationExportService`); the batch picks it up. To change which documents a batch takes, or the texts, see `BatchDocument`, `BatchItem.Decision` and the `Batch_*` texts in `DesktopText.resx`.

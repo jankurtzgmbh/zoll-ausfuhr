@@ -4,6 +4,7 @@ using ZollAusfuhr.Desktop.PdfView;
 using ZollAusfuhr.Desktop.Presentation.Details;
 using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Entries;
+using ZollAusfuhr.Desktop.Presentation.Export;
 using ZollAusfuhr.Desktop.Presentation.OpenExports;
 using ZollAusfuhr.Desktop.Presentation.Resources;
 using ZollAusfuhr.Desktop.Presentation.Shell;
@@ -77,6 +78,7 @@ internal static class Scenarios
         // Main window with the document list: loaded and checked, still being checked, long names with problems.
         Documents("main-documents-checked-1280x720.png", MinimumSize, Checked(), run: false),
         DocumentsWithOpenExports("main-open-exports-banner-1280x720.png", MinimumSize, CannedOpenExports.Three()),
+        BatchDialog("batch-review-1280x720.png", MinimumSize, release: false),
         OpenExportsDialog("open-exports-three-900x520.png", new Size(900, 520), CannedOpenExports.Three(), choose: 1),
         OpenExportsDialog("open-exports-one-900x520.png", new Size(900, 520), CannedOpenExports.One(), choose: null),
         OpenExportsDialog("open-exports-none-900x520.png", new Size(900, 520), CannedOpenExports.None(), choose: null),
@@ -241,6 +243,54 @@ internal static class Scenarios
                     new ActiveTenant { Id = "MUSTER", DisplayName = "Muster Möbel GmbH", Logo = SampleLogos.Wide() }),
                 new DocumentList(new CannedChecker(new Dictionary<string, DocumentCheck>()), "MUSTER"),
                 openExports: openExports));
+
+    // The batch dialog with five invented documents: two with warnings (one with an invoice exported before), one without data, one that ends open.
+    private static Scenario BatchDialog(string fileName, Size size, bool release) =>
+        new(
+            fileName,
+            size,
+            () => new BatchExportForm(
+                new BatchExportPresenter(
+                    new CannedBatchExporter(),
+                    "MUSTER",
+                    [
+                        new BatchDocument(1, CannedBatchExporter.Names[0], @"C:\Zoll\in\" + CannedBatchExporter.Names[0], ManualInput.None, DocumentStatus.Ready),
+                        new BatchDocument(2, CannedBatchExporter.Names[1], @"C:\Zoll\in\" + CannedBatchExporter.Names[1], ManualInput.None, DocumentStatus.Review),
+                        new BatchDocument(3, CannedBatchExporter.Names[2], @"C:\Zoll\in\" + CannedBatchExporter.Names[2], ManualInput.None, DocumentStatus.Review),
+                        new BatchDocument(4, "Rechnung_900701.pdf", @"C:\Zoll\in\Rechnung_900701.pdf", ManualInput.None, DocumentStatus.DataMissing),
+                        new BatchDocument(5, CannedBatchExporter.Names[3], @"C:\Zoll\in\" + CannedBatchExporter.Names[3], ManualInput.None, DocumentStatus.Ready),
+                        new BatchDocument(6, CannedBatchExporter.Names[4], @"C:\Zoll\in\" + CannedBatchExporter.Names[4], ManualInput.None, DocumentStatus.Ready),
+                    ],
+                    new DateOnly(2027, 1, 13)),
+                "13.01.2027 (Vorschlag)"),
+            form =>
+            {
+                // The reviews are made when the dialog is shown; the boxes of the second document are ticked, the third is left without a tick.
+                // Every wait ends after 20 seconds with a message, so that a slow machine fails the scenario instead of hanging the run.
+                PumpUntil(() => form.Controls.Find("seen2", searchAllChildren: true).Length > 0);
+                ((CheckBox)form.Controls.Find("seen2", searchAllChildren: true)[0]).Checked = true;
+                if (release)
+                {
+                    var button = (Button)form.Controls.Find("releaseBatch", searchAllChildren: true)[0];
+                    button.PerformClick();
+                    PumpUntil(() => !button.Visible);
+                }
+            });
+
+    private static void PumpUntil(Func<bool> done)
+    {
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (!done())
+        {
+            if (waited.Elapsed > TimeSpan.FromSeconds(20))
+            {
+                throw new TimeoutException("The dialog did not reach its state within 20 seconds.");
+            }
+
+            System.Windows.Forms.Application.DoEvents();
+            Thread.Sleep(10);
+        }
+    }
 
     private static Scenario OpenExportsDialog(string fileName, Size size, IOpenExports openExports, int? choose) =>
         new(

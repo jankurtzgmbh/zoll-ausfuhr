@@ -34,6 +34,7 @@ internal sealed class MainForm : Form
     private readonly System.Windows.Forms.Timer proposalTimer = new() { Interval = 60_000 };
     private ToolStripButton? exportButton;
     private ToolStripMenuItem? exportMenu;
+    private ToolStripMenuItem? batchMenu;
     private Control? openExportsBanner;
     private Label? openExportsText;
     private int openExportsRefresh;
@@ -302,6 +303,12 @@ internal sealed class MainForm : Form
             return true;
         }
 
+        if (keyData == (Keys.Control | Keys.Shift | Keys.A) && exporter is not null)
+        {
+            ExportBatch();
+            return true;
+        }
+
         if (keyData == (Keys.Control | Keys.Shift | Keys.E) && openExports is not null)
         {
             ShowOpenExports();
@@ -414,6 +421,9 @@ internal sealed class MainForm : Form
                 exportMenu = MenuItem("menuExport", "Menu_Export", "Menu_ExportKeys", ExportSelected);
                 exportMenu.Enabled = false;
                 file.DropDownItems.Add(exportMenu);
+                batchMenu = MenuItem("menuBatchExport", "Menu_Batch", "Menu_BatchKeys", ExportBatch);
+                batchMenu.Enabled = false;
+                file.DropDownItems.Add(batchMenu);
             }
 
             if (openExports is not null)
@@ -1177,6 +1187,9 @@ internal sealed class MainForm : Form
         exportButton?.Enabled = exportReason.Length == 0;
         exportMenu?.Enabled = exportReason.Length == 0;
         exportButton?.ToolTipText = exportReason.Length == 0 ? DesktopText.Get("Export_ToolTip") : exportReason;
+        var batchReason = BatchBlockReason();
+        batchMenu?.Enabled = batchReason.Length == 0;
+        batchMenu?.ToolTipText = batchReason.Length == 0 ? DesktopText.Get("Batch_ToolTip") : batchReason;
         var hasDocuments = list.Items.Count > 0;
         listButton?.Enabled = hasDocuments;
         listMenu?.Enabled = hasDocuments;
@@ -1289,6 +1302,68 @@ internal sealed class MainForm : Form
         }
 
         // An export that ended open, or one stopped by an open export, goes straight to clearing; otherwise the banner is brought up to date.
+        if (form.OpenExportsRequested)
+        {
+            ShowOpenExports();
+        }
+        else
+        {
+            _ = RefreshOpenExportsAsync();
+        }
+    }
+
+    // Why „Alle bereiten exportieren“ is not possible now; empty if it is. Only documents that are ready or have warnings are exported.
+    private string BatchBlockReason()
+    {
+        if (exporter is null || documents is null)
+        {
+            return string.Empty;
+        }
+
+        if (dateBlocks)
+        {
+            return DesktopText.Get("Export_DateBlocked");
+        }
+
+        return documents.Entries.Any(entry => entry.Status is DocumentStatus.Ready or DocumentStatus.Review) ? string.Empty : DesktopText.Get("Batch_NoCandidates");
+    }
+
+    // „Alle bereiten exportieren …“ (Strg+Umschalt+A, plan D9): every document that is „bereit“ or „prüfen“ is reviewed and, with its box
+    // „Warnungen gesehen“ where it has warnings, exported one after the other. Documents already exported are not offered at all. The date of
+    // the presentation is fixed once for all documents, so that a cut-off time in the middle of the batch cannot give them different dates.
+    private void ExportBatch()
+    {
+        if (exporter is null || documents is null || windowState.Tenant is not { } tenant || BatchBlockReason().Length > 0)
+        {
+            return;
+        }
+
+        var date = chosenDate ?? proposal?.Date;
+        var candidates = documents.Entries
+            .Where(entry => entry.Status is not (DocumentStatus.Exported or DocumentStatus.ExportOpen))
+            .Select(entry => new BatchDocument(entry.Id, entry.FileName, entry.Path, entry.Manual, entry.Status))
+            .ToList();
+        var dateText = date is { } day
+            ? day.ToString("dd.MM.yyyy", System.Globalization.CultureInfo.GetCultureInfo("de-DE")) + (chosenDate is null ? " (Vorschlag)" : " (selbst gewählt)")
+            : DesktopText.Get("Export_DateName");
+        var batch = new BatchExportPresenter(exporter, tenant.Id, candidates, date);
+        using var form = new BatchExportForm(batch, dateText);
+        form.ShowDialog(this);
+        foreach (var item in batch.Items)
+        {
+            switch (item.End)
+            {
+                case BatchEnd.Created:
+                    documents.MarkExported(item.Document.EntryId, DocumentStatus.Exported);
+                    break;
+                case BatchEnd.Open or BatchEnd.Unknown:
+                    documents.MarkExported(item.Document.EntryId, DocumentStatus.ExportOpen);
+                    break;
+                default:
+                    break;
+            }
+        }
+
         if (form.OpenExportsRequested)
         {
             ShowOpenExports();
