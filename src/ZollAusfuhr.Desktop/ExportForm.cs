@@ -27,6 +27,7 @@ internal sealed class ExportForm : Form
     private readonly Button preview;
     private readonly Button cancel;
     private readonly Button openFolder;
+    private readonly Button clearOpen;
     private readonly FlowLayoutPanel buttons;
     private bool disposed;
 
@@ -88,6 +89,13 @@ internal sealed class ExportForm : Form
         openFolder = new Button { Name = "openExportFolder", Text = DesktopText.Get("Export_OpenFolder"), AccessibleName = DesktopText.Get("Export_OpenFolder"), Visible = false };
         Theme.StyleSecondary(openFolder);
         openFolder.Click += (_, _) => OpenFolder();
+        clearOpen = new Button { Name = "clearOpenExports", Text = DesktopText.Get("Menu_OpenExports"), AccessibleName = DesktopText.Get("Menu_OpenExports"), Visible = false };
+        Theme.StyleSecondary(clearOpen);
+        clearOpen.Click += (_, _) =>
+        {
+            OpenExportsRequested = true;
+            Close();
+        };
         CancelButton = cancel;
 
         buttons = new FlowLayoutPanel
@@ -99,7 +107,7 @@ internal sealed class ExportForm : Form
             Dock = DockStyle.Bottom,
             Padding = new Padding(Spacing.Small),
         };
-        buttons.Controls.AddRange([release, cancel, openFolder, preview]);
+        buttons.Controls.AddRange([release, cancel, openFolder, clearOpen, preview]);
 
         Controls.Add(body);
         Controls.Add(status);
@@ -113,6 +121,9 @@ internal sealed class ExportForm : Form
 
     /// <summary>Gets the result of the export; <see langword="null"/> if the dialog ended without one.</summary>
     public ExportResultView? Result => presenter.Result;
+
+    /// <summary>Gets a value indicating whether the user chose „Offene Exporte klären …“: the export is stopped by an open export, or ended open.</summary>
+    public bool OpenExportsRequested { get; private set; }
 
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
@@ -271,6 +282,7 @@ internal sealed class ExportForm : Form
         body.ResumeLayout(performLayout: true);
         NameAll(body);
         preview.Enabled = !review.IsBlocked;
+        clearOpen.Visible = review.Findings.Any(finding => finding.Code is "EXP020" or "EXP021" or "EXP022");
         UpdateButtons();
         Wrap();
         if (presenter.CanRelease || review.IsBlocked)
@@ -423,6 +435,7 @@ internal sealed class ExportForm : Form
         cancel.Enabled = true;
         cancel.Text = DesktopText.Get("Export_Close");
         openFolder.Visible = result.Folder.Length > 0;
+        clearOpen.Visible = result.Kind == ExportResultKind.Open;
         AcceptButton = cancel;
         Wrap();
     }

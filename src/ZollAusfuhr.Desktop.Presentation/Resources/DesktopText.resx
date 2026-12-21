@@ -356,7 +356,7 @@
   <data name="Export_NotCreatedBlocked" xml:space="preserve"><value>Ein Fehler verhindert den Export.</value></data>
   <data name="Export_Changed" xml:space="preserve"><value>Die Exportdaten haben sich seit Ihrer Prüfung geändert. Es wurde nichts erzeugt. Bitte prüfen Sie die aktualisierte Anmeldung erneut.</value></data>
   <data name="Export_FollowUpFailed" xml:space="preserve"><value>Nachverarbeitung fehlgeschlagen – nicht erneut exportieren</value></data>
-  <data name="Export_DoNotRepeat" xml:space="preserve"><value>Die Dateien sind bereitgestellt. Den Export nicht wiederholen, bevor geklärt ist, ob die Anmeldung in Z-ATLAS angekommen ist (Befehl declaration resolve).</value></data>
+  <data name="Export_DoNotRepeat" xml:space="preserve"><value>Die Dateien sind bereitgestellt. Den Export nicht wiederholen, bevor geklärt ist, ob die Anmeldung in Z-ATLAS angekommen ist (Menü „Datei“, „Offene Exporte klären …“).</value></data>
   <data name="Export_ShowFiles" xml:space="preserve"><value>Dateien</value></data>
   <data name="Export_ToolTip" xml:space="preserve"><value>Rechnung und XML erzeugen (Strg+E)</value></data>
   <data name="Menu_Export" xml:space="preserve"><value>Exportieren …</value></data>
@@ -382,4 +382,39 @@
   <data name="Entries_DeclarationCarriers" xml:space="preserve"><value>Rechnung {0}: Ladungsträger</value></data>
   <data name="Entries_DeclarationFreight" xml:space="preserve"><value>Rechnung {0}: Fracht</value></data>
   <data name="Entries_DeclarationHint" xml:space="preserve"><value>Der Mandant meldet jede Rechnung einzeln an: Colli und Ladungsträger gelten je Anmeldung.</value></data>
+  <data name="Menu_OpenExports" xml:space="preserve"><value>Offene Exporte klären …</value></data>
+  <data name="Menu_OpenExportsKeys" xml:space="preserve"><value>Strg+Umschalt+E</value></data>
+  <data name="OpenExports_Title" xml:space="preserve"><value>Offene Exporte klären</value></data>
+  <data name="OpenExports_Intro" xml:space="preserve"><value>Ein Export ist offen, wenn er begonnen, aber nicht abgeschlossen wurde (Absturz, Stromausfall, Exportprotokoll nicht schreibbar). Die Rechnung lässt sich dann nicht noch einmal exportieren. Schauen Sie in Z-ATLAS nach, ob die Anmeldung dort ist, und tragen Sie das Ergebnis ein.</value></data>
+  <data name="OpenExports_Loading" xml:space="preserve"><value>Offene Exporte werden gelesen …</value></data>
+  <data name="OpenExports_None" xml:space="preserve"><value>Es gibt keine offenen Exporte.</value></data>
+  <data name="OpenExports_BannerOne" xml:space="preserve"><value>Ein Export ist offen: Seine Rechnung lässt sich erst wieder exportieren, wenn geklärt ist, ob Z-ATLAS die Anmeldung hat.</value></data>
+  <data name="OpenExports_BannerMany" xml:space="preserve"><value>{0} Exporte sind offen: Ihre Rechnungen lassen sich erst wieder exportieren, wenn geklärt ist, ob Z-ATLAS die Anmeldungen hat.</value></data>
+  <data name="OpenExports_BannerButton" xml:space="preserve"><value>Klären …</value></data>
+  <data name="OpenExports_ListName" xml:space="preserve"><value>Offene Exporte</value></data>
+  <data name="OpenExports_ColInvoices" xml:space="preserve"><value>Rechnung</value></data>
+  <data name="OpenExports_ColStarted" xml:space="preserve"><value>Begonnen</value></data>
+  <data name="OpenExports_ColFile" xml:space="preserve"><value>Importdatei</value></data>
+  <data name="OpenExports_ColState" xml:space="preserve"><value>Stand</value></data>
+  <data name="OpenExports_Started" xml:space="preserve"><value>{0} von {1}</value></data>
+  <data name="OpenExports_FileGone" xml:space="preserve"><value>nicht mehr im Importordner – in Z-ATLAS prüfen</value></data>
+  <data name="OpenExports_FileWaiting" xml:space="preserve"><value>liegt noch im Importordner – wartet auf Z-ATLAS</value></data>
+  <data name="OpenExports_FileUnknown" xml:space="preserve"><value>Importordner nicht erreichbar – unbekannt</value></data>
+  <data name="OpenExports_HintGone" xml:space="preserve"><value>Die Importdatei liegt nicht mehr im Importordner. Schauen Sie in Z-ATLAS nach, ob die Anmeldung vorhanden ist, und wählen Sie die passende Antwort.</value></data>
+  <data name="OpenExports_HintWaiting" xml:space="preserve"><value>Die Importdatei liegt noch im Importordner und wartet auf Z-ATLAS. Bitte nicht erneut exportieren. „In Z-ATLAS vorhanden“ passt, sobald Z-ATLAS die Anmeldung hat. „Nicht in Z-ATLAS“ ist erst möglich, wenn die Datei nicht mehr im Importordner liegt (von Z-ATLAS übernommen oder bewusst entfernt).</value></data>
+  <data name="OpenExports_HintUnknown" xml:space="preserve"><value>Der Importordner ist nicht erreichbar (Netzfreigabe, Berechtigung): Es ist nicht bekannt, ob die Datei noch dort liegt und von Z-ATLAS übernommen wird. „Nicht in Z-ATLAS“ ist deshalb nicht möglich. Prüfen Sie den Zugriff und wählen Sie „Aktualisieren“, oder schauen Sie in Z-ATLAS nach und wählen Sie „In Z-ATLAS vorhanden“.</value></data>
+  <data name="OpenExports_Imported" xml:space="preserve"><value>In Z-ATLAS vorhanden</value></data>
+  <data name="OpenExports_NotImported" xml:space="preserve"><value>Nicht in Z-ATLAS</value></data>
+  <data name="OpenExports_Refresh" xml:space="preserve"><value>Aktualisieren</value></data>
+  <data name="OpenExports_Close" xml:space="preserve"><value>Schließen</value></data>
+  <data name="OpenExports_ConfirmImported" xml:space="preserve"><value>Rechnung {0} als „in Z-ATLAS vorhanden“ eintragen?</value></data>
+  <data name="OpenExports_ConfirmImportedText" xml:space="preserve"><value>Eine neue Anmeldung dieser Rechnung wird danach als mögliche Doppelanmeldung gewarnt. Der Eintrag im Exportprotokoll lässt sich nicht zurücknehmen.</value></data>
+  <data name="OpenExports_ConfirmNotImported" xml:space="preserve"><value>Rechnung {0} als „nicht in Z-ATLAS“ eintragen?</value></data>
+  <data name="OpenExports_ConfirmNotImportedText" xml:space="preserve"><value>Die Rechnung kann danach ohne Warnung neu exportiert werden. Tragen Sie das nur ein, wenn Sie in Z-ATLAS nachgesehen haben und die Anmeldung dort nicht vorhanden ist. Der Eintrag im Exportprotokoll lässt sich nicht zurücknehmen.</value></data>
+  <data name="OpenExports_ClearedImported" xml:space="preserve"><value>Rechnung {0}: als in Z-ATLAS vorhanden eingetragen. Ein erneuter Export wird als Doppelexport gewarnt.</value></data>
+  <data name="OpenExports_ClearedNotImported" xml:space="preserve"><value>Rechnung {0}: als nicht in Z-ATLAS eingetragen. Sie kann neu exportiert werden.</value></data>
+  <data name="OpenExports_ClearFailed" xml:space="preserve"><value>Ob der Eintrag geschrieben wurde, ist nicht sicher. Die Liste wurde neu gelesen; sie zeigt, ob der Export noch offen ist.</value></data>
+  <data name="OpenExports_ReloadFailed" xml:space="preserve"><value>Die Liste konnte nicht neu gelesen werden. Schließen Sie das Fenster und öffnen Sie es noch einmal.</value></data>
+  <data name="OpenExports_ReadFailed" xml:space="preserve"><value>Die offenen Exporte konnten nicht gelesen werden.</value></data>
+  <data name="OpenExports_BannerFailed" xml:space="preserve"><value>Ob Exporte offen sind, konnte nicht geprüft werden. Öffnen Sie „Offene Exporte klären …“ im Menü „Datei“.</value></data>
 </root>

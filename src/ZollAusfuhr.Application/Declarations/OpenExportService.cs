@@ -67,11 +67,39 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
     /// The exports that were cleared, or an error (none open, log unreadable, another export running, or cleared as not imported while
     /// a declaration file of the invoice still waits in the output folder).
     /// </returns>
-    public async Task<Result<IReadOnlyList<ExportLogEntry>>> ResolveAsync(TenantId tenantId, string invoiceNumber, bool imported, CancellationToken cancellationToken)
+    public Task<Result<IReadOnlyList<ExportLogEntry>>> ResolveAsync(TenantId tenantId, string invoiceNumber, bool imported, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(tenantId);
         ArgumentException.ThrowIfNullOrWhiteSpace(invoiceNumber);
+        var number = invoiceNumber.Trim();
+        return ResolveAsync(tenantId, number, entry => ExportLogStates.Names(entry, [number]), imported, cancellationToken);
+    }
 
+    /// <summary>
+    /// Clears one open export, the one the user chose in the list: exactly this declaration, not every open export that names one of its
+    /// invoices. Otherwise like <see cref="ResolveAsync(TenantId, string, bool, CancellationToken)"/>.
+    /// </summary>
+    /// <param name="tenantId">The tenant.</param>
+    /// <param name="open">The open export as <see cref="ListAsync"/> returned it.</param>
+    /// <param name="imported">Whether the customs software has the declaration.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The export that was cleared, or an error (it is not open any more, log unreadable, another export running, file waiting).</returns>
+    public Task<Result<IReadOnlyList<ExportLogEntry>>> ResolveAsync(TenantId tenantId, OpenExport open, bool imported, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(tenantId);
+        ArgumentNullException.ThrowIfNull(open);
+        var chosen = open.Entry;
+        return ResolveAsync(
+            tenantId,
+            string.Join(", ", chosen.InvoiceNumbers),
+            entry => string.Equals(entry.OperationId, chosen.OperationId, StringComparison.Ordinal) && string.Equals(entry.FileName, chosen.FileName, StringComparison.Ordinal),
+            imported,
+            cancellationToken);
+    }
+
+    private async Task<Result<IReadOnlyList<ExportLogEntry>>> ResolveAsync(
+        TenantId tenantId, string label, Func<ExportLogEntry, bool> selects, bool imported, CancellationToken cancellationToken)
+    {
         // Like an export: nobody else writes the log between reading the open exports and clearing them.
         var reserved = await log.ReserveAsync(tenantId, cancellationToken).ConfigureAwait(false);
         if (!reserved.IsSuccess)
@@ -87,11 +115,11 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
         }
 
         var open = ExportLogStates.Current(read.Value.Entries)
-            .Where(entry => entry.Status == ExportLogStatus.Started && ExportLogStates.Names(entry, [invoiceNumber.Trim()]))
+            .Where(entry => entry.Status == ExportLogStatus.Started && selects(entry))
             .ToList();
         if (open.Count == 0)
         {
-            return OperationError.Create(ErrorKind.NotFound, ExportMessageKeys.NoOpenExport, invoiceNumber.Trim(), tenantId.Value);
+            return OperationError.Create(ErrorKind.NotFound, ExportMessageKeys.NoOpenExport, label, tenantId.Value);
         }
 
         // Not imported while the file still waits in the output folder would let the invoice be exported again next to a file that the
@@ -109,14 +137,14 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
             var waiting = presences.FirstOrDefault(known => known.Presence == FilePresence.Present);
             if (waiting.Entry is not null)
             {
-                return OperationError.Create(ErrorKind.Conflict, ExportMessageKeys.ResolveFileWaiting, invoiceNumber.Trim(), waiting.Entry.FileName);
+                return OperationError.Create(ErrorKind.Conflict, ExportMessageKeys.ResolveFileWaiting, label, waiting.Entry.FileName);
             }
 
             // A folder that cannot be reached says nothing about the file: it may be waiting there. Only a proven absence lets it pass.
             var unknown = presences.FirstOrDefault(known => known.Presence == FilePresence.Unknown);
             if (unknown.Entry is not null)
             {
-                return OperationError.Create(ErrorKind.Conflict, ExportMessageKeys.ResolveFolderUnknown, invoiceNumber.Trim(), unknown.Entry.FileName, FolderOf(unknown.Entry, folder));
+                return OperationError.Create(ErrorKind.Conflict, ExportMessageKeys.ResolveFolderUnknown, label, unknown.Entry.FileName, FolderOf(unknown.Entry, folder));
             }
         }
 
