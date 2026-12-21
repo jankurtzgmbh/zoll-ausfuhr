@@ -361,7 +361,7 @@ public sealed class DeclarationExportService(
                 return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.ReplayReferenceNotFound, only);
             }
 
-            // The same number twice: the check scoped the document to the first of them, so which one is meant cannot be told.
+            // The same number twice: which of the invoices is meant cannot be told (the check left the document whole for this case).
             if (groups.Count > 1)
             {
                 return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.ReplayReferenceAmbiguous, only);

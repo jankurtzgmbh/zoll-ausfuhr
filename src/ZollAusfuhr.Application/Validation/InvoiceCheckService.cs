@@ -80,19 +80,25 @@ public sealed class InvoiceCheckService(InvoiceReadService reader, IItemMemoryRe
     }
 
     // One declaration of a document that the tenant declares invoice by invoice: only its invoice is kept, as the first one, with the
-    // findings of reading it. Anything else (one declaration for the document, an unknown number) leaves the document as it is.
-    private static ExtractedDocument Scope(ExtractedDocument document, Tenant tenant, string? only)
+    // findings of reading it. Anything else (one declaration for the document, an unknown number, a number that two invoices of the document
+    // carry) leaves the document as it is: the export then tells the unknown and the ambiguous reference apart (Replay_ReferenceNotFound,
+    // Replay_ReferenceAmbiguous) instead of declaring the first of two invoices with the same number.
+    internal static ExtractedDocument Scope(ExtractedDocument document, Tenant tenant, string? only)
     {
         if (only is null || tenant.Rules.ShipmentDeclaration != ShipmentDeclarationMode.OneDeclarationPerInvoice)
         {
             return document;
         }
 
-        var index = document.Invoices.ToList().FindIndex(extracted => string.Equals(extracted.Invoice.Number.Value, only, StringComparison.Ordinal));
-        if (index < 0)
+        var matches = Enumerable.Range(0, document.Invoices.Count)
+            .Where(position => string.Equals(document.Invoices[position].Invoice.Number.Value, only, StringComparison.Ordinal))
+            .ToList();
+        if (matches.Count != 1)
         {
             return document;
         }
+
+        var index = matches[0];
 
         var prefix = InvoiceFieldNames.Invoice(index, string.Empty);
         var issues = document.Issues
