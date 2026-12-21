@@ -210,6 +210,7 @@
   <data name="Export_FileExists" xml:space="preserve"><value>Die Datei „{0}“ gibt es bereits. Sie wird nicht überschrieben.</value></data>
   <data name="Export_OutsideFolder" xml:space="preserve"><value>Der Dateiname „{0}“ würde den Ausgabeordner verlassen. Es wurde nichts geschrieben.</value></data>
   <data name="Export_WriteFailed" xml:space="preserve"><value>Die Datei konnte nicht in den Ordner „{0}“ geschrieben werden.</value></data>
+  <data name="Export_EntryInvoiceUnknown" xml:space="preserve"><value>Colli, Ladungsträger und Fracht je Rechnung gelten für die erste Rechnung einer Anmeldung. Die Rechnung {0} ist in diesem Dokument keine.</value></data>
   <data name="Export_InputForOneDeclaration" xml:space="preserve"><value>Anzahl Colli und Ladungsträger gelten für eine Anmeldung. Der Mandant meldet jede Rechnung einzeln an; die Angaben sind hier nicht eindeutig.</value></data>
   <data name="Compare_XmlInvalid" xml:space="preserve"><value>Die Datei ({0}) ist keine lesbare Importdatei (XML) oder zu groß.</value></data>
   <data name="Replay_ElementMissing" xml:space="preserve"><value>In der Datei der Altlösung fehlt „{0}“ oder der Wert ist ungültig.</value></data>

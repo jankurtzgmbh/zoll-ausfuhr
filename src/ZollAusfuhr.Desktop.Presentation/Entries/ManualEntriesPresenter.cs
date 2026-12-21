@@ -45,15 +45,33 @@ public static class ManualEntriesPresenter
             }
         }
 
-        var focus = hints.PackagesMissing || (!hints.LoadCarriersMissing && !hints.ExitCustomsOfficeMissing && masses.Count == 0)
+        var declarations = new List<DeclarationRow>();
+        if (hints.DeclarationPerInvoice)
+        {
+            foreach (var invoice in hints.Invoices)
+            {
+                var given = current.PerInvoice.LastOrDefault(entry => entry.Invoice == invoice.Number);
+                declarations.Add(new DeclarationRow(
+                    invoice.Number,
+                    given?.Packages?.ToString(German) ?? string.Empty,
+                    given?.LoadCarriers?.ToString(German) ?? string.Empty,
+                    given?.Freight is { } amount ? amount.ToString("0.##", German) : string.Empty,
+                    invoice.PackagesMissing && given?.Packages is null,
+                    invoice.LoadCarriersMissing && given?.LoadCarriers is null));
+            }
+        }
+
+        var focus = declarations.Count > 0
+            ? declarations.Any(row => row.PackagesMissing) || !declarations.Any(row => row.LoadCarriersMissing) ? EntryField.DeclarationPackages : EntryField.DeclarationLoadCarriers
+            : hints.PackagesMissing || (!hints.LoadCarriersMissing && !hints.ExitCustomsOfficeMissing && masses.Count == 0)
             ? EntryField.Packages
             : hints.LoadCarriersMissing ? EntryField.LoadCarriers
             : hints.ExitCustomsOfficeMissing ? EntryField.ExitCustomsOffice : EntryField.NetMass;
         return new ManualEntriesLayout
         {
             Title = DesktopText.Format("Entries_Title", fileName),
-            PackagesMissing = hints.PackagesMissing && current.Packages is null,
-            LoadCarriersMissing = hints.LoadCarriersMissing && current.LoadCarriers is null,
+            PackagesMissing = declarations.Count == 0 && hints.PackagesMissing && current.Packages is null,
+            LoadCarriersMissing = declarations.Count == 0 && hints.LoadCarriersMissing && current.LoadCarriers is null,
             ExitCustomsOfficeMissing = hints.ExitCustomsOfficeMissing && string.IsNullOrEmpty(current.ExitCustomsOffice),
             Packages = current.Packages?.ToString(German) ?? string.Empty,
             Repacked = current.Repacked,
@@ -62,6 +80,7 @@ public static class ManualEntriesPresenter
             ExitCustomsOffice = current.ExitCustomsOffice ?? string.Empty,
             GoodsLocations = locations,
             GoodsLocationIndex = locationIndex,
+            Declarations = declarations,
             Statements = statements,
             NetMasses = masses,
             FirstFocus = focus,
@@ -89,6 +108,31 @@ public static class ManualEntriesPresenter
             else
             {
                 problems.Add(new EntryProblem(EntryField.Freight, 0, DesktopText.Get("Entries_FreightInvalid")));
+            }
+        }
+
+        var perInvoice = new List<InvoiceEntry>();
+        for (var row = 0; row < layout.Declarations.Count; row++)
+        {
+            var typed = row < draft.Declarations.Count ? draft.Declarations[row] : new DeclarationDraft(string.Empty, string.Empty, string.Empty);
+            var rowPackages = ParseCount(typed.Packages, EntryField.DeclarationPackages, row, atLeast: 1, problems);
+            var rowCarriers = ParseCount(typed.LoadCarriers, EntryField.DeclarationLoadCarriers, row, atLeast: 0, problems);
+            decimal? rowFreight = null;
+            if (!string.IsNullOrWhiteSpace(typed.Freight))
+            {
+                if (TryParseDecimal(typed.Freight, out var amount) && amount >= 0m)
+                {
+                    rowFreight = amount;
+                }
+                else
+                {
+                    problems.Add(new EntryProblem(EntryField.DeclarationFreight, row, DesktopText.Get("Entries_FreightInvalid")));
+                }
+            }
+
+            if (rowPackages is not null || rowCarriers is not null || rowFreight is not null)
+            {
+                perInvoice.Add(new InvoiceEntry(layout.Declarations[row].Invoice, rowPackages, rowCarriers, rowFreight));
             }
         }
 
@@ -165,6 +209,7 @@ public static class ManualEntriesPresenter
                 ExitCustomsOffice = office,
                 GoodsLocation = location,
                 PreferenceStatements = statements,
+                PerInvoice = perInvoice,
             },
             []);
     }
@@ -181,7 +226,8 @@ public static class ManualEntriesPresenter
             return value;
         }
 
-        problems.Add(new EntryProblem(field, index, DesktopText.Get(field == EntryField.Packages ? "Entries_PackagesInvalid" : "Entries_CarriersInvalid")));
+        problems.Add(new EntryProblem(
+            field, index, DesktopText.Get(field is EntryField.Packages or EntryField.DeclarationPackages ? "Entries_PackagesInvalid" : "Entries_CarriersInvalid")));
         return null;
     }
 

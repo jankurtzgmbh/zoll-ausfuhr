@@ -192,4 +192,66 @@ public sealed class ManualEntriesPresenterTests
         full.ItemNetMasses.Count.ShouldBe(1);
         full.PreferenceStatements.Count.ShouldBe(1);
     }
+
+    private static DocumentCheck TwoDeclarations() => new()
+    {
+        Hints = new ManualEntryHints
+        {
+            DeclarationPerInvoice = true,
+            PackagesMissing = true,
+            LoadCarriersMissing = true,
+            Invoices =
+            [
+                new InvoiceHints("1001", "CH", null, []) { PackagesMissing = true, LoadCarriersMissing = true },
+                new InvoiceHints("1002", "CH", null, []) { LoadCarriersMissing = true },
+            ],
+        },
+    };
+
+    [Fact]
+    public void ADocumentOfSeveralDeclarationsAsksForPackagesLoadCarriersAndFreightPerInvoice()
+    {
+        var layout = ManualEntriesPresenter.Layout("a.pdf", TwoDeclarations(), ManualInput.None);
+
+        layout.Declarations.Select(row => row.Invoice).ShouldBe(["1001", "1002"]);
+        layout.Declarations.Select(row => row.PackagesMissing).ShouldBe([true, false]);
+        layout.Declarations.Select(row => row.LoadCarriersMissing).ShouldBe([true, true]);
+        layout.PackagesMissing.ShouldBeFalse();
+        layout.LoadCarriersMissing.ShouldBeFalse();
+        layout.FirstFocus.ShouldBe(EntryField.DeclarationPackages);
+    }
+
+    [Fact]
+    public void TheValuesTypedPerDeclarationBecomeEntriesOfThatInvoiceAndAnEmptyRowIsNoEntry()
+    {
+        var layout = ManualEntriesPresenter.Layout("a.pdf", TwoDeclarations(), ManualInput.None);
+        var draft = Draft(layout) with
+        {
+            Declarations = [new DeclarationDraft("3", "1", "12,50"), new DeclarationDraft(string.Empty, string.Empty, string.Empty)],
+        };
+
+        var result = ManualEntriesPresenter.Validate(layout, draft);
+
+        result.Problems.ShouldBeEmpty();
+        var input = result.Input.ShouldNotBeNull();
+        input.PerInvoice.ShouldBe([new InvoiceEntry("1001", 3, 1, 12.5m)]);
+        input.Packages.ShouldBeNull();
+        input.ToExportInput().PerInvoice.ShouldBe(input.PerInvoice);
+        ManualEntriesPresenter.Layout("a.pdf", TwoDeclarations(), input).Declarations[0].Packages.ShouldBe("3");
+    }
+
+    [Fact]
+    public void AWrongValueOfADeclarationNamesItsRow()
+    {
+        var layout = ManualEntriesPresenter.Layout("a.pdf", TwoDeclarations(), ManualInput.None);
+        var draft = Draft(layout) with
+        {
+            Declarations = [new DeclarationDraft("0", string.Empty, string.Empty), new DeclarationDraft("2", "x", "-1")],
+        };
+
+        var problems = ManualEntriesPresenter.Validate(layout, draft).Problems;
+
+        problems.Select(problem => (problem.Field, problem.Index)).ShouldBe(
+            [(EntryField.DeclarationPackages, 0), (EntryField.DeclarationLoadCarriers, 1), (EntryField.DeclarationFreight, 1)]);
+    }
 }

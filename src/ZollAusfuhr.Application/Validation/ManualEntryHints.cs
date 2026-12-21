@@ -1,3 +1,4 @@
+using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Domain.Invoices;
 using ZollAusfuhr.Domain.Tenants;
 
@@ -21,6 +22,12 @@ public sealed record ManualEntryHints
     /// <summary>Gets a value indicating whether the check lacks an exit customs office for the destination country (INV009).</summary>
     public bool ExitCustomsOfficeMissing { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether the document yields one declaration per invoice (several invoices, tenant declares them one by one): packages,
+    /// load carriers and freight are then asked for per invoice, see <see cref="InvoiceHints.PackagesMissing"/>.
+    /// </summary>
+    public bool DeclarationPerInvoice { get; init; }
+
     /// <summary>Gets the invoices of the document with the data a form offers entries for.</summary>
     public IReadOnlyList<InvoiceHints> Invoices { get; init; } = [];
 
@@ -33,15 +40,24 @@ public sealed record ManualEntryHints
         var tenant = report.Read.Tenant;
         var codes = report.Check.Issues.Select(issue => issue.Code).ToHashSet(StringComparer.Ordinal);
         var invoices = new List<InvoiceHints>();
+        var index = -1;
         foreach (var extracted in report.Read.Document.Invoices)
         {
+            index++;
+            var own = InvoiceFieldNames.Invoice(index, string.Empty);
+            var packagesMissing = report.Check.Issues.Any(issue => issue.Code == InvoiceIssues.PackagesMissing.Code && issue.Field.StartsWith(own, StringComparison.Ordinal));
+            var carriersMissing = report.Check.Issues.Any(issue => issue.Code == InvoiceIssues.GrossMassWithLoadCarriersMissing.Code && issue.Field.StartsWith(own, StringComparison.Ordinal));
             var country = HeaderRules.Consignee(extracted.Invoice, tenant).Address?.Country?.Value;
             var statement = country is null ? null : PreferenceStatementDefaults.For(tenant, country).Statement;
             invoices.Add(new InvoiceHints(
                 extracted.Invoice.Number.Value,
                 country,
                 statement,
-                [.. extracted.Invoice.Items.Select(item => new ItemHints(item.Position, item.Description, item.NetMass is { Kilograms: > 0m }))]));
+                [.. extracted.Invoice.Items.Select(item => new ItemHints(item.Position, item.Description, item.NetMass is { Kilograms: > 0m }))])
+            {
+                PackagesMissing = packagesMissing,
+                LoadCarriersMissing = carriersMissing,
+            });
         }
 
         return new ManualEntryHints
@@ -52,6 +68,7 @@ public sealed record ManualEntryHints
             LoadCarriersMissing = codes.Contains(InvoiceIssues.GrossMassWithLoadCarriersMissing.Code),
             ExitCustomsOfficeMissing = codes.Contains(InvoiceIssues.ExitCustomsOfficeMissing.Code),
             Invoices = invoices,
+            DeclarationPerInvoice = invoices.Count > 1 && tenant.Rules.ShipmentDeclaration == ShipmentDeclarationMode.OneDeclarationPerInvoice,
         };
     }
 }
@@ -61,7 +78,14 @@ public sealed record ManualEntryHints
 /// <param name="Destination">The ISO code of the destination country, or <see langword="null"/> if the invoice names none.</param>
 /// <param name="DefaultStatement">The preference statement printed by default for the destination; <see langword="null"/> if the country prints none.</param>
 /// <param name="Items">The item rows.</param>
-public sealed record InvoiceHints(string Number, string? Destination, string? DefaultStatement, IReadOnlyList<ItemHints> Items);
+public sealed record InvoiceHints(string Number, string? Destination, string? DefaultStatement, IReadOnlyList<ItemHints> Items)
+{
+    /// <summary>Gets a value indicating whether the check lacks the packages of this invoice (INV015).</summary>
+    public bool PackagesMissing { get; init; }
+
+    /// <summary>Gets a value indicating whether the check lacks the gross mass with load carriers of this invoice (INV013).</summary>
+    public bool LoadCarriersMissing { get; init; }
+}
 
 /// <summary>One item row, for the net mass given by hand.</summary>
 /// <param name="Position">The position as printed.</param>

@@ -73,10 +73,11 @@ public static class InvoiceValidator
         ManualItemNetMass.Check(document, manual, findings);
         CheckDuplicateNumbers(document, findings);
         var declarations = Declaration.Split(document, tenant.Rules.ShipmentDeclaration);
-        // Packages and load carriers belong to one declaration; for several declarations they are ambiguous and the export refuses them.
-        var perDeclaration = declarations.Count == 1 ? manual : ManualEntries.None;
+        // Packages, load carriers and freight belong to one declaration; for several declarations only the ones given for the invoice
+        // of that declaration count (the general ones are ambiguous and the export refuses them).
         foreach (var declaration in declarations)
         {
+            var perDeclaration = manual.ForDeclaration(declaration.Invoices[0].Invoice.Number.Value, declarations.Count == 1);
             TotalsRules.Check(declaration, tenant, global, perDeclaration, converter, findings);
             PreferenceRules.Check(declaration, tenant, global, converter, findings);
         }

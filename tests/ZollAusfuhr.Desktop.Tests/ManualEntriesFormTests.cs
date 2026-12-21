@@ -122,4 +122,37 @@ public sealed class ManualEntriesFormTests
             ControlTree.Find<TextBox>(form, "entryStatement0").Text.ShouldBe("Eigener Text");
         });
     }
+
+    [Fact]
+    public void SeveralDeclarationsAreAskedForPerInvoiceAndTheGeneralFieldsAreNotShown()
+    {
+        Sta.Run(() =>
+        {
+            var check = new DocumentCheck
+            {
+                Hints = new ManualEntryHints
+                {
+                    DeclarationPerInvoice = true,
+                    PackagesMissing = true,
+                    Invoices = [new InvoiceHints("1001", "CH", null, []) { PackagesMissing = true }, new InvoiceHints("1002", "CH", null, [])],
+                },
+            };
+            using var form = Show(check);
+
+            var names = ControlTree.All(form).OfType<TextBox>().Where(box => box.Parent is not null).Select(box => box.Name).ToList();
+            names.ShouldNotContain("entryPackages");
+            names.ShouldNotContain("entryFreight");
+            names.ShouldContain("entryDeclarationPackages0");
+            names.ShouldContain("entryDeclarationLoadCarriers1");
+            names.ShouldContain("entryDeclarationFreight1");
+            ControlTree.Find<TextBox>(form, "entryDeclarationPackages0").Focused.ShouldBeTrue();
+            ControlTree.Find<TextBox>(form, "entryDeclarationPackages0").Text = "3";
+            ControlTree.Find<TextBox>(form, "entryDeclarationLoadCarriers1").Text = "2";
+
+            form.TryApply().ShouldBeTrue();
+
+            form.Result.ShouldNotBeNull().PerInvoice.ShouldBe([new InvoiceEntry("1001", Packages: 3), new InvoiceEntry("1002", LoadCarriers: 2)]);
+            ControlTree.All(form).Where(c => string.IsNullOrWhiteSpace(c.AccessibleName)).Select(c => c.Name).ShouldBeEmpty();
+        });
+    }
 }

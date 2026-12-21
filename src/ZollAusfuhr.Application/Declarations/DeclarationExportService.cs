@@ -346,6 +346,13 @@ public sealed class DeclarationExportService(
             return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.InputForOneDeclaration);
         }
 
+        // Values given per invoice name a declaration by its first invoice; any other number would be silently ignored.
+        var unknown = input.PerInvoice.FirstOrDefault(entry => !groups.Any(group => string.Equals(group[0].Number.Value, entry.Invoice, StringComparison.Ordinal)));
+        if (unknown is not null)
+        {
+            return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.EntryInvoiceUnknown, unknown.Invoice);
+        }
+
         if (IsBlocked(report.Check))
         {
             return new DeclarationPreparation(report, [], []);
@@ -368,7 +375,7 @@ public sealed class DeclarationExportService(
         var declarations = new List<ExportDeclaration>();
         foreach (var group in groups)
         {
-            var built = DeclarationBuilder.Build(group, tenant, report.Read.Global, input, report.Converter);
+            var built = DeclarationBuilder.Build(group, tenant, report.Read.Global, input.ForDeclaration(group[0].Number.Value), report.Converter);
             issues.AddRange(built.Issues);
             if (built.Declaration is not null)
             {

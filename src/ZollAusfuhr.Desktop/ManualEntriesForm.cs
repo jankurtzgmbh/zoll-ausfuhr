@@ -67,6 +67,11 @@ internal sealed class ManualEntriesForm : Form
             Padding = Theme.All(Spacing.Small),
         };
         content.Controls.Add(BuildPackages());
+        if (layout.Declarations.Count > 0)
+        {
+            content.Controls.Add(BuildDeclarations());
+        }
+
         content.Controls.Add(BuildShipment());
         content.Controls.Add(BuildStatements());
         if (layout.NetMasses.Count > 0)
@@ -139,6 +144,7 @@ internal sealed class ManualEntriesForm : Form
             Freight = freight.Text,
             ExitCustomsOffice = office.Text,
             GoodsLocationIndex = location.SelectedIndex,
+            Declarations = [.. declarationBoxes.Select(row => new DeclarationDraft(row.Packages.Text, row.Carriers.Text, row.Freight.Text))],
             Statements = [.. statements.Select(box => box.Text)],
             NetMasses = [.. masses.Select(box => box.Text)],
         };
@@ -184,11 +190,37 @@ internal sealed class ManualEntriesForm : Form
         }
     }
 
+    private readonly List<(TextBox Packages, TextBox Carriers, TextBox Freight)> declarationBoxes = [];
+
+    // A document that the tenant declares invoice by invoice: Colli, Ladungsträger and Fracht belong to each declaration, so they are asked for per invoice.
+    private GroupBox BuildDeclarations()
+    {
+        var grid = Grid("declarationsGrid", DesktopText.Get("Entries_GroupDeclarations"));
+        for (var row = 0; row < layout.Declarations.Count; row++)
+        {
+            var declaration = layout.Declarations[row];
+            var rowPackages = Input("entryDeclarationPackages" + row, DesktopText.Format("Entries_DeclarationPackages", declaration.Invoice), declaration.Packages, InputWidth);
+            AddRow(grid, EntryField.DeclarationPackages, row, DesktopText.Format("Entries_DeclarationPackages", declaration.Invoice), rowPackages, declaration.PackagesMissing, string.Empty);
+            var rowCarriers = Input("entryDeclarationLoadCarriers" + row, DesktopText.Format("Entries_DeclarationCarriers", declaration.Invoice), declaration.LoadCarriers, InputWidth);
+            AddRow(grid, EntryField.DeclarationLoadCarriers, row, DesktopText.Format("Entries_DeclarationCarriers", declaration.Invoice), rowCarriers, declaration.LoadCarriersMissing, DesktopText.Get("Entries_LoadCarriersHint"));
+            var rowFreight = Input("entryDeclarationFreight" + row, DesktopText.Format("Entries_DeclarationFreight", declaration.Invoice), declaration.Freight, InputWidth);
+            AddRow(grid, EntryField.DeclarationFreight, row, DesktopText.Format("Entries_DeclarationFreight", declaration.Invoice), rowFreight, missing: false, DesktopText.Get("Entries_FreightHint"));
+            declarationBoxes.Add((rowPackages, rowCarriers, rowFreight));
+        }
+
+        return Frame(grid);
+    }
+
     private GroupBox BuildPackages()
     {
         var grid = Grid("packagesGrid", DesktopText.Get("Entries_GroupPackages"));
         packages = Input("entryPackages", DesktopText.Get("Entries_Packages"), layout.Packages, InputWidth);
-        AddRow(grid, EntryField.Packages, 0, DesktopText.Get("Entries_Packages"), packages, layout.PackagesMissing, string.Empty);
+        carriers = Input("entryLoadCarriers", DesktopText.Get("Entries_LoadCarriers"), layout.LoadCarriers, InputWidth);
+        freight = Input("entryFreight", DesktopText.Get("Entries_Freight"), layout.Freight, InputWidth);
+        if (layout.Declarations.Count == 0)
+        {
+            AddRow(grid, EntryField.Packages, 0, DesktopText.Get("Entries_Packages"), packages, layout.PackagesMissing, string.Empty);
+        }
         repacked = new CheckBox
         {
             Name = "entryRepacked",
@@ -200,16 +232,22 @@ internal sealed class ManualEntriesForm : Form
         };
         grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         grid.Controls.Add(repacked, 1, grid.RowCount++);
-        carriers = Input("entryLoadCarriers", DesktopText.Get("Entries_LoadCarriers"), layout.LoadCarriers, InputWidth);
-        AddRow(grid, EntryField.LoadCarriers, 0, DesktopText.Get("Entries_LoadCarriers"), carriers, layout.LoadCarriersMissing, DesktopText.Get("Entries_LoadCarriersHint"));
+        if (layout.Declarations.Count == 0)
+        {
+            AddRow(grid, EntryField.LoadCarriers, 0, DesktopText.Get("Entries_LoadCarriers"), carriers, layout.LoadCarriersMissing, DesktopText.Get("Entries_LoadCarriersHint"));
+        }
+
         return Frame(grid);
     }
 
     private GroupBox BuildShipment()
     {
         var grid = Grid("shipmentGrid", DesktopText.Get("Entries_GroupShipment"));
-        freight = Input("entryFreight", DesktopText.Get("Entries_Freight"), layout.Freight, InputWidth);
-        AddRow(grid, EntryField.Freight, 0, DesktopText.Get("Entries_Freight"), freight, missing: false, DesktopText.Get("Entries_FreightHint"));
+        if (layout.Declarations.Count == 0)
+        {
+            AddRow(grid, EntryField.Freight, 0, DesktopText.Get("Entries_Freight"), freight, missing: false, DesktopText.Get("Entries_FreightHint"));
+        }
+
         office = Input("entryExitOffice", DesktopText.Get("Entries_ExitOffice"), layout.ExitCustomsOffice, InputWidth);
         office.CharacterCasing = CharacterCasing.Upper;
         AddRow(grid, EntryField.ExitCustomsOffice, 0, DesktopText.Get("Entries_ExitOffice"), office, layout.ExitCustomsOfficeMissing, DesktopText.Get("Entries_ExitOfficeHint"));
