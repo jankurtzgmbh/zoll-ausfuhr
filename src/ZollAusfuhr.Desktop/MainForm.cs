@@ -1343,7 +1343,7 @@ internal sealed class MainForm : Form
             Anchor = AnchorStyles.Left,
             Margin = new Padding(0, 0, Spacing.Small, 0),
         };
-        openExportsText = new Label { Name = "openExportsText", AutoSize = true, Anchor = AnchorStyles.Left, Margin = Padding.Empty };
+        openExportsText = new Label { Name = "openExportsText", AccessibleName = DesktopText.Get("Menu_OpenExports"), AutoSize = true, Anchor = AnchorStyles.Left, Margin = Padding.Empty };
         var button = new Button { Name = "clearOpenExportsButton", Text = DesktopText.Get("OpenExports_BannerButton"), AccessibleName = DesktopText.Get("Menu_OpenExports") };
         Theme.StyleSecondary(button);
         button.Click += (_, _) => ShowOpenExports();
@@ -1387,7 +1387,7 @@ internal sealed class MainForm : Form
         }
 
         openExportsText.Text = text;
-        openExportsText.AccessibleName = text;
+        openExportsText.AccessibleName = text.Length > 0 ? text : DesktopText.Get("Menu_OpenExports");
         openExportsBanner.Visible = text.Length > 0;
         UpdateBannerWidth();
     }

@@ -64,7 +64,7 @@ internal sealed class OpenExportsForm : Form
             Dock = DockStyle.Top,
             Padding = new Padding(Spacing.Small),
         };
-        summary = new Label { Name = "openExportsSummary", AutoSize = true, Dock = DockStyle.Top, Font = Theme.BodyStrong, Padding = new Padding(Spacing.Small, 0, Spacing.Small, Spacing.Half) };
+        summary = new Label { Name = "openExportsSummary", AccessibleName = title, AutoSize = true, Dock = DockStyle.Top, Font = Theme.BodyStrong, Padding = new Padding(Spacing.Small, 0, Spacing.Small, Spacing.Half) };
         list = new ListView
         {
             Name = "openExportsList",
@@ -95,8 +95,8 @@ internal sealed class OpenExportsForm : Form
                 UpdateCommands();
             }
         };
-        notice = new Label { Name = "openExportsNotice", AutoSize = true, Dock = DockStyle.Bottom, Padding = new Padding(Spacing.Small, Spacing.Half, Spacing.Small, 0) };
-        hint = new Label { Name = "openExportsHint", AutoSize = true, Dock = DockStyle.Bottom, ForeColor = Theme.TextMuted, Padding = new Padding(Spacing.Small, Spacing.Half, Spacing.Small, 0) };
+        notice = new Label { Name = "openExportsNotice", AccessibleName = title, AutoSize = true, Dock = DockStyle.Bottom, Padding = new Padding(Spacing.Small, Spacing.Half, Spacing.Small, 0) };
+        hint = new Label { Name = "openExportsHint", AccessibleName = title, AutoSize = true, Dock = DockStyle.Bottom, ForeColor = Theme.TextMuted, Padding = new Padding(Spacing.Small, Spacing.Half, Spacing.Small, 0) };
         imported = Button("answerImported", "OpenExports_Imported");
         imported.Click += async (_, _) => await ClearAsync(answer: true).ConfigureAwait(true);
         notImported = Button("answerNotImported", "OpenExports_NotImported");
@@ -274,13 +274,13 @@ internal sealed class OpenExportsForm : Form
         if (presenter.Problem is null)
         {
             summary.Text = presenter.Summary;
-            summary.AccessibleName = presenter.Summary;
+            summary.AccessibleName = presenter.Summary.Length > 0 ? presenter.Summary : Text;
         }
 
         notice.Text = presenter.Notice;
-        notice.AccessibleName = presenter.Notice;
+        notice.AccessibleName = presenter.Notice.Length > 0 ? presenter.Notice : Text;
         hint.Text = presenter.Hint;
-        hint.AccessibleName = presenter.Hint;
+        hint.AccessibleName = presenter.Hint.Length > 0 ? presenter.Hint : Text;
         imported.Enabled = presenter.CanClearImported;
         notImported.Enabled = presenter.CanClearNotImported;
         refresh.Enabled = presenter.Phase != OpenExportsPhase.Clearing;
