@@ -18,6 +18,7 @@ Windows desktop application that turns commercial invoices (PDF) into export dec
 - [Validation codes](docs/validation-codes.md)
 - [Coding guidelines](docs/coding-guidelines.md)
 - [UI guidelines](docs/ui-guidelines.md)
+- [Backup and restore](docs/backup.md)
 - [Security](docs/security.md) · [Security policy](SECURITY.md)
 - [Architecture decisions](docs/adr/)
 - [Changelog](CHANGELOG.md)
@@ -35,7 +36,7 @@ Early development. The command line is complete enough for a parallel run next t
 - `invoice read`, `invoice check`, `invoice learn`: read an invoice PDF with a taught layout, validate it, remember layouts.
 - `invoice correct`: write only the corrected invoice PDF (gross mass, packages, preference statement, missing totals), with no declaration file and no log entry. Meant for the parallel run.
 - `declaration export`: validate, then write the `E_EXP_DAT` file(s) and the corrected PDF as one unit, with an export log; foreign currencies are converted with the customs rate of the presentation date (`--rate-day` for another day).
-- `declaration resolve`: list the open exports of a tenant (begun, end unknown) and clear one after looking in Z-ATLAS (`--imported` / `--not-imported`).
+- `declaration resolve`: list the open exports of a tenant (begun, end unknown) and clear one after looking in Z-ATLAS (`--imported` / `--not-imported`). The desktop application does the same in „Datei“ › „Offene Exporte klären …“.
 - `declaration compare` and `declaration replay`: compare files with those of the previous solution, or recreate old reference cases (optionally with a companion file for their manual inputs); intended differences are listed in `docs/xml-deviations.md` and counted for spot checks.
 - `items list|set|forget`: the memory of HS codes and origins per tenant.
 - `tenants list|validate`: tenant configuration.

@@ -5,6 +5,7 @@ using ZollAusfuhr.Desktop.Presentation.Corrections;
 using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Entries;
 using ZollAusfuhr.Desktop.Presentation.Export;
+using ZollAusfuhr.Desktop.Presentation.OpenExports;
 using ZollAusfuhr.Desktop.Presentation.Resources;
 using ZollAusfuhr.Desktop.Presentation.Shell;
 using ZollAusfuhr.Desktop.Presentation.Theming;
@@ -28,10 +29,14 @@ internal sealed class MainForm : Form
     private readonly IPdfRenderer? renderer;
     private readonly ICorrectionPreviewer? previewer;
     private readonly IDocumentExporter? exporter;
+    private readonly IOpenExports? openExports;
     private readonly IPresentationDates? dates;
     private readonly System.Windows.Forms.Timer proposalTimer = new() { Interval = 60_000 };
     private ToolStripButton? exportButton;
     private ToolStripMenuItem? exportMenu;
+    private Control? openExportsBanner;
+    private Label? openExportsText;
+    private int openExportsRefresh;
     private DateTimePicker? dateBox;
     private ToolStripButton? dateReset;
     private ToolStripLabel? dateInfo;
@@ -80,8 +85,9 @@ internal sealed class MainForm : Form
     /// <param name="previewer">Makes the corrected invoice for „Korrekturvorschau“; without it the command is not offered.</param>
     /// <param name="exporter">Reviews and releases the export for „Exportieren“; without it the command is not offered.</param>
     /// <param name="dates">Proposes and checks the presentation date shown in the toolbar; without it the date is not shown and the export follows the proposal.</param>
+    /// <param name="openExports">Lists and clears the open exports for „Offene Exporte klären“ and the banner; without it neither is offered.</param>
     public MainForm(MainWindowState state, DocumentList? documents = null, IPdfRenderer? renderer = null, ICorrectionPreviewer? previewer = null,
-        IDocumentExporter? exporter = null, IPresentationDates? dates = null)
+        IDocumentExporter? exporter = null, IPresentationDates? dates = null, IOpenExports? openExports = null)
     {
         ArgumentNullException.ThrowIfNull(state);
 
@@ -91,6 +97,7 @@ internal sealed class MainForm : Form
         this.previewer = documents is null ? null : previewer;
         this.exporter = documents is null || state.Tenant is null ? null : exporter;
         this.dates = documents is null || state.Tenant is null ? null : dates;
+        this.openExports = documents is null || state.Tenant is null ? null : openExports;
         canSwitchTenant = state.Tenant is not null;
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96f, 96f);
@@ -111,7 +118,7 @@ internal sealed class MainForm : Form
             AccessibleName = state.WindowTitle,
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 6,
+            RowCount = 7,
             Margin = Padding.Empty,
             Padding = Padding.Empty,
         };
@@ -119,6 +126,7 @@ internal sealed class MainForm : Form
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 1f));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 1f));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -129,15 +137,20 @@ internal sealed class MainForm : Form
         root.Controls.Add(menu, 0, 0);
         root.Controls.Add(BuildHeader(state), 0, 1);
         root.Controls.Add(Separator("headerLine"), 0, 2);
-        root.Controls.Add(BuildContent(state), 0, 3);
-        root.Controls.Add(Separator("statusLine"), 0, 4);
-        root.Controls.Add(BuildStatusBar(state), 0, 5);
+        root.Controls.Add(BuildOpenExportsBanner(), 0, 3);
+        root.Controls.Add(BuildContent(state), 0, 4);
+        root.Controls.Add(Separator("statusLine"), 0, 5);
+        root.Controls.Add(BuildStatusBar(state), 0, 6);
         Controls.Add(root);
         if (documents is not null)
         {
             documents.Changed += OnListChanged;
             EnableDrop(this);
             Shown += (_, _) => ShowList();
+            if (this.openExports is not null)
+            {
+                Shown += async (_, _) => await RefreshOpenExportsAsync().ConfigureAwait(true);
+            }
             if (this.dates is not null)
             {
                 Shown += async (_, _) => await RefreshProposalAsync().ConfigureAwait(true);
@@ -156,7 +169,11 @@ internal sealed class MainForm : Form
             PlaceSplitter();
             PlaceInvoiceSplitter();
         };
-        SizeChanged += (_, _) => PlaceInvoiceSplitter();
+        SizeChanged += (_, _) =>
+        {
+            PlaceInvoiceSplitter();
+            UpdateBannerWidth();
+        };
 
         ShowList();
         ResumeLayout(performLayout: true);
@@ -285,6 +302,12 @@ internal sealed class MainForm : Form
             return true;
         }
 
+        if (keyData == (Keys.Control | Keys.Shift | Keys.E) && openExports is not null)
+        {
+            ShowOpenExports();
+            return true;
+        }
+
         if (keyData == (Keys.Control | Keys.O) && documents is not null)
         {
             ChooseFiles();
@@ -391,6 +414,11 @@ internal sealed class MainForm : Form
                 exportMenu = MenuItem("menuExport", "Menu_Export", "Menu_ExportKeys", ExportSelected);
                 exportMenu.Enabled = false;
                 file.DropDownItems.Add(exportMenu);
+            }
+
+            if (openExports is not null)
+            {
+                file.DropDownItems.Add(MenuItem("menuOpenExports", "Menu_OpenExports", "Menu_OpenExportsKeys", ShowOpenExports));
             }
 
             file.DropDownItems.Add(new ToolStripSeparator());
@@ -1258,6 +1286,117 @@ internal sealed class MainForm : Form
                 break;
             default:
                 break;
+        }
+
+        // An export that ended open, or one stopped by an open export, goes straight to clearing; otherwise the banner is brought up to date.
+        if (form.OpenExportsRequested)
+        {
+            ShowOpenExports();
+        }
+        else
+        {
+            _ = RefreshOpenExportsAsync();
+        }
+    }
+
+    // „Offene Exporte klären …“ (Strg+Umschalt+E): the exports that began and never ended, and the answer from Z-ATLAS for each.
+    private void ShowOpenExports()
+    {
+        if (openExports is null || windowState.Tenant is not { } tenant)
+        {
+            return;
+        }
+
+        using var form = new OpenExportsForm(new OpenExportsPresenter(openExports, tenant.Id));
+        form.ShowDialog(this);
+        _ = RefreshOpenExportsAsync();
+    }
+
+    // The banner under the toolbar says that exports are open as long as there are some, for every tenant window at its start.
+    private TableLayoutPanel BuildOpenExportsBanner()
+    {
+        var banner = new TableLayoutPanel
+        {
+            Name = "openExportsBanner",
+            AccessibleName = DesktopText.Get("Menu_OpenExports"),
+            AccessibleRole = AccessibleRole.Grouping,
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            BackColor = Theme.Surface,
+            ColumnCount = 3,
+            RowCount = 1,
+            Margin = Padding.Empty,
+            Padding = new Padding(Spacing.Small, Spacing.Half, Spacing.Small, Spacing.Half),
+            Visible = false,
+        };
+        banner.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        banner.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        banner.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        var symbol = new Label
+        {
+            Name = "openExportsSymbol",
+            Text = DesktopText.Get("Symbol_Problem"),
+            AccessibleName = DesktopText.Get("Symbol_Problem"),
+            AutoSize = true,
+            ForeColor = Theme.StatusMissing,
+            Font = Theme.BodyStrong,
+            Anchor = AnchorStyles.Left,
+            Margin = new Padding(0, 0, Spacing.Small, 0),
+        };
+        openExportsText = new Label { Name = "openExportsText", AccessibleName = DesktopText.Get("Menu_OpenExports"), AutoSize = true, Anchor = AnchorStyles.Left, Margin = Padding.Empty };
+        var button = new Button { Name = "clearOpenExportsButton", Text = DesktopText.Get("OpenExports_BannerButton"), AccessibleName = DesktopText.Get("Menu_OpenExports") };
+        Theme.StyleSecondary(button);
+        button.Click += (_, _) => ShowOpenExports();
+        banner.Controls.Add(symbol, 0, 0);
+        banner.Controls.Add(openExportsText, 1, 0);
+        banner.Controls.Add(button, 2, 0);
+        openExportsBanner = banner;
+        return banner;
+    }
+
+    // Looks in the export log of the tenant and shows or hides the banner. Runs at the start, after every export and after „Offene Exporte
+    // klären“; of several runs at once only the last one shows its result.
+    private async Task RefreshOpenExportsAsync()
+    {
+        if (openExports is null || openExportsBanner is null || openExportsText is null || windowState.Tenant is not { } tenant)
+        {
+            return;
+        }
+
+        var run = ++openExportsRefresh;
+        string text;
+        try
+        {
+            var view = await openExports.ListAsync(tenant.Id, closing.Token).ConfigureAwait(true);
+            text = view.Problem is not null ? DesktopText.Get("OpenExports_BannerFailed") : OpenExportsPresenter.BannerText(view.Rows.Count);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+#pragma warning disable CA1031 // The banner is a hint; a log that cannot be read is said so, it never stops the window.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            text = DesktopText.Get("OpenExports_BannerFailed");
+        }
+
+        if (disposed || IsDisposed || run != openExportsRefresh)
+        {
+            return;
+        }
+
+        openExportsText.Text = text;
+        openExportsText.AccessibleName = text.Length > 0 ? text : DesktopText.Get("Menu_OpenExports");
+        openExportsBanner.Visible = text.Length > 0;
+        UpdateBannerWidth();
+    }
+
+    private void UpdateBannerWidth()
+    {
+        if (openExportsText is not null && openExportsBanner is not null)
+        {
+            openExportsText.MaximumSize = new Size(Math.Max(ClientSize.Width - LogicalToDeviceUnits(30 * Spacing.Unit), LogicalToDeviceUnits(30 * Spacing.Unit)), 0);
         }
     }
 

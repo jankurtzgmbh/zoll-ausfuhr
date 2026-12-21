@@ -4,6 +4,7 @@ using ZollAusfuhr.Desktop.PdfView;
 using ZollAusfuhr.Desktop.Presentation.Details;
 using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Entries;
+using ZollAusfuhr.Desktop.Presentation.OpenExports;
 using ZollAusfuhr.Desktop.Presentation.Resources;
 using ZollAusfuhr.Desktop.Presentation.Shell;
 using ZollAusfuhr.Desktop.Presentation.Startup;
@@ -75,6 +76,11 @@ internal static class Scenarios
 
         // Main window with the document list: loaded and checked, still being checked, long names with problems.
         Documents("main-documents-checked-1280x720.png", MinimumSize, Checked(), run: false),
+        DocumentsWithOpenExports("main-open-exports-banner-1280x720.png", MinimumSize, CannedOpenExports.Three()),
+        OpenExportsDialog("open-exports-three-900x520.png", new Size(900, 520), CannedOpenExports.Three(), choose: 1),
+        OpenExportsDialog("open-exports-one-900x520.png", new Size(900, 520), CannedOpenExports.One(), choose: null),
+        OpenExportsDialog("open-exports-none-900x520.png", new Size(900, 520), CannedOpenExports.None(), choose: null),
+        OpenExportsDialog("open-exports-problem-900x520.png", new Size(900, 520), CannedOpenExports.Unreadable(), choose: null),
         Documents("main-documents-checked-1600x900.png", new Size(1600, 900), Checked(), run: false),
         Documents("main-documents-checking-1280x720.png", MinimumSize, Checked(), run: true),
         Documents("main-documents-long-names-and-problems-1280x720.png", MinimumSize, LongNames(), run: false),
@@ -223,6 +229,25 @@ internal static class Scenarios
                         new ActiveTenant { Id = "MUSTER", DisplayName = "Muster Möbel GmbH", Logo = SampleLogos.Wide() }),
                     list);
             });
+
+    private static Scenario DocumentsWithOpenExports(string fileName, Size size, IOpenExports openExports) =>
+        new(
+            fileName,
+            size,
+            () => new MainForm(
+                MainWindowPresenter.Initial(
+                    Started("--config", @"C:\Zoll-Ausfuhr\config"),
+                    Version,
+                    new ActiveTenant { Id = "MUSTER", DisplayName = "Muster Möbel GmbH", Logo = SampleLogos.Wide() }),
+                new DocumentList(new CannedChecker(new Dictionary<string, DocumentCheck>()), "MUSTER"),
+                openExports: openExports));
+
+    private static Scenario OpenExportsDialog(string fileName, Size size, IOpenExports openExports, int? choose) =>
+        new(
+            fileName,
+            size,
+            () => new OpenExportsForm(new OpenExportsPresenter(openExports, "MUSTER")),
+            choose is null ? null : form => ((ListView)form.Controls.Find("openExportsList", searchAllChildren: true)[0]).Items[choose.Value].Selected = true);
 
     private static DocumentCheck One(string number, DocumentStatus status, int errors = 0, int warnings = 0) =>
         new() { Invoices = [new InvoiceCheck(number, 1, status, errors, warnings)], Errors = errors, Warnings = warnings };
