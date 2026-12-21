@@ -74,5 +74,5 @@ public sealed record HistoryFileRow(string Label, string Name, string? Folder, H
     /// <summary>Gets the full path of the file; <see langword="null"/> if the folder cannot be used or the name is not a plain file name (the log is a file that anybody with access can edit).</summary>
     public string? Path => Folder is null || Name.Length == 0 || Name.IndexOfAny(['\\', '/', ':']) >= 0 || Name is "." or ".."
         ? null
-        : System.IO.Path.Combine(Folder, Name);
+        : Folder.TrimEnd('\\', '/') + "\\" + Name;
 }

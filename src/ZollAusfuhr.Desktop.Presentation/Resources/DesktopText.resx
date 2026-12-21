@@ -428,7 +428,7 @@
   <data name="History_Matching" xml:space="preserve"><value>{0} von {1} Anmeldungen passen.</value></data>
   <data name="History_Overview" xml:space="preserve"><value>{0} Anmeldungen im Protokoll: {1}</value></data>
   <data name="History_OverviewPart" xml:space="preserve"><value>{0} {1}</value></data>
-  <data name="History_LogUnreadable" xml:space="preserve"><value>Das Exportprotokoll ist nicht lesbar. {0}</value></data>
+  <data name="History_LogUnreadable" xml:space="preserve"><value>{0}</value></data>
   <data name="History_LogNotice" xml:space="preserve"><value>Nicht gelesen und im Verlauf ausgelassen: {0}</value></data>
   <data name="History_ReadFailed" xml:space="preserve"><value>Das Exportprotokoll konnte nicht gelesen werden.</value></data>
   <data name="History_Search" xml:space="preserve"><value>Suche</value></data>

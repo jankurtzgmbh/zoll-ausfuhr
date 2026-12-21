@@ -75,7 +75,7 @@ internal sealed class HistoryForm : Form
         overview = new Label { Name = "historyOverview", AccessibleName = title, AutoSize = true, Dock = DockStyle.Top, Font = Theme.BodyStrong, Padding = new Padding(Spacing.Small, 0, Spacing.Small, Spacing.Half) };
         matching = new Label { Name = "historyMatching", AccessibleName = title, AutoSize = true, Dock = DockStyle.Top, ForeColor = Theme.TextMuted, Padding = new Padding(Spacing.Small, Spacing.Half, Spacing.Small, Spacing.Half) };
 
-        search = new TextBox { Name = "historySearch", AccessibleName = DesktopText.Get("History_Search"), Width = LogicalToDeviceUnits(28 * Spacing.Unit), Text = presenter.Search };
+        search = new TextBox { Name = "historySearch", AccessibleName = DesktopText.Get("History_Search"), Width = LogicalToDeviceUnits(20 * Spacing.Unit), Text = presenter.Search };
         search.TextChanged += (_, _) =>
         {
             if (!rebuilding)
@@ -84,7 +84,7 @@ internal sealed class HistoryForm : Form
                 ShowList();
             }
         };
-        state = new ComboBox { Name = "historyState", AccessibleName = DesktopText.Get("History_StateFilter"), DropDownStyle = ComboBoxStyle.DropDownList, Width = LogicalToDeviceUnits(16 * Spacing.Unit) };
+        state = new ComboBox { Name = "historyState", AccessibleName = DesktopText.Get("History_StateFilter"), DropDownStyle = ComboBoxStyle.DropDownList, Width = LogicalToDeviceUnits(13 * Spacing.Unit) };
         state.Items.Add(DesktopText.Get("History_StateAll"));
         foreach (var value in Enum.GetValues<HistoryState>())
         {
@@ -294,7 +294,7 @@ internal sealed class HistoryForm : Form
             Format = DateTimePickerFormat.Short,
             ShowCheckBox = true,
             Checked = false,
-            Width = LogicalToDeviceUnits(16 * Spacing.Unit),
+            Width = LogicalToDeviceUnits(13 * Spacing.Unit),
         };
         picker.ValueChanged += (_, _) => ApplyPeriod();
         return picker;
