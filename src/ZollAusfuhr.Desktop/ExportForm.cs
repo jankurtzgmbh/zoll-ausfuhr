@@ -28,6 +28,7 @@ internal sealed class ExportForm : Form
     private readonly Button cancel;
     private readonly Button openFolder;
     private readonly Button clearOpen;
+    private readonly Button showHistory;
     private readonly FlowLayoutPanel buttons;
     private bool disposed;
 
@@ -96,6 +97,13 @@ internal sealed class ExportForm : Form
             OpenExportsRequested = true;
             Close();
         };
+        showHistory = new Button { Name = "showHistory", Text = DesktopText.Get("Export_ShowHistory"), AccessibleName = DesktopText.Get("Export_ShowHistory"), Visible = false, AutoSize = true };
+        Theme.StyleSecondary(showHistory);
+        showHistory.Click += (_, _) =>
+        {
+            HistoryInvoice = presenter.EarlierExportInvoice;
+            Close();
+        };
         CancelButton = cancel;
 
         buttons = new FlowLayoutPanel
@@ -107,7 +115,7 @@ internal sealed class ExportForm : Form
             Dock = DockStyle.Bottom,
             Padding = new Padding(Spacing.Small),
         };
-        buttons.Controls.AddRange([release, cancel, openFolder, clearOpen, preview]);
+        buttons.Controls.AddRange([release, cancel, openFolder, clearOpen, showHistory, preview]);
 
         Controls.Add(body);
         Controls.Add(status);
@@ -124,6 +132,9 @@ internal sealed class ExportForm : Form
 
     /// <summary>Gets a value indicating whether the user chose „Offene Exporte klären …“: the export is stopped by an open export, or ended open.</summary>
     public bool OpenExportsRequested { get; private set; }
+
+    /// <summary>Gets the invoice number to look for in the history when the user chose „Im Verlauf zeigen“ (the invoice was exported before, <c>EXP013</c>); empty if not.</summary>
+    public string HistoryInvoice { get; private set; } = string.Empty;
 
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
@@ -283,6 +294,7 @@ internal sealed class ExportForm : Form
         NameAll(body);
         preview.Enabled = !review.IsBlocked;
         clearOpen.Visible = review.Findings.Any(finding => finding.Code is "EXP020" or "EXP021" or "EXP022");
+        showHistory.Visible = presenter.EarlierExportInvoice.Length > 0;
         UpdateButtons();
         Wrap();
         if (presenter.CanRelease || review.IsBlocked)

@@ -39,7 +39,7 @@ The user interface is German. These guidelines describe layout, behaviour and wo
 
 ## 4. Interaction
 
-- Keyboard first: every action has a shortcut (`Strg+O` laden, `F5` neu prüfen, `Strg+E` exportieren, `F2` bearbeiten, `Strg+K` Korrekturvorschau, `Entf` entfernen, `Strg+M` Mandant wechseln). Logical tab order. Enter confirms, Esc cancels.
+- Keyboard first: every action has a shortcut (`Strg+O` laden, `F5` neu prüfen, `Strg+E` exportieren, `F2` bearbeiten, `Strg+K` Korrekturvorschau, `Entf` entfernen, `Strg+M` Mandant wechseln, `Strg+H` Verlauf, `Strg+Umschalt+E` offene Exporte klären, `Strg+Umschalt+A` alle bereiten exportieren). Logical tab order. Enter confirms, Esc cancels.
 - In the invoice view: `Bild auf`/`Bild ab` previous/next page, `Strg+Plus`/`Strg+Minus` (or `Strg` and the mouse wheel) larger/smaller, `Strg+0` page width, arrow keys scroll. Selecting an invoice line of a PDF with several invoices goes to its invoice number; a click on a mark selects its value.
 - Drag & drop of PDFs onto the main window; "Senden an" and command line arguments open files directly.
 - Long operations (loading many PDFs) run in the background with progress and cancel; the UI never freezes.

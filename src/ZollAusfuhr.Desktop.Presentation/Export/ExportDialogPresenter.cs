@@ -35,6 +35,9 @@ public sealed class ExportDialogPresenter(IDocumentExporter exporter, string ten
     /// <summary>Gets the review; <see langword="null"/> until it is made.</summary>
     public ExportReviewView? Review { get; private set; }
 
+    /// <summary>Gets the number of the invoice that was exported before (<c>EXP013</c>), for the link to the history; empty if there is no such finding.</summary>
+    public string EarlierExportInvoice => Review?.Findings.FirstOrDefault(finding => finding.Code == "EXP013" && finding.Subject.Length > 0)?.Subject ?? string.Empty;
+
     /// <summary>Gets the result; <see langword="null"/> until the export is over.</summary>
     public ExportResultView? Result { get; private set; }
 

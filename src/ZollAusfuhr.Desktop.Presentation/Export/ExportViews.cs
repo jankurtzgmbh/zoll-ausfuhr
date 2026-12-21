@@ -9,7 +9,11 @@ namespace ZollAusfuhr.Desktop.Presentation.Export;
 /// <param name="Word">Fehler, Warnung or Hinweis.</param>
 /// <param name="Code">The code, e.g. <c>EXP013</c>.</param>
 /// <param name="Text">The German text, with the suggestion if there is one.</param>
-public sealed record ExportFinding(int Id, FindingLevel Level, string Symbol, string Word, string Code, string Text);
+public sealed record ExportFinding(int Id, FindingLevel Level, string Symbol, string Word, string Code, string Text)
+{
+    /// <summary>Gets the invoice number the finding is about, for <c>EXP013</c> (an invoice exported before) the first invoice of the declaration; empty for any other finding.</summary>
+    public string Subject { get; init; } = string.Empty;
+}
 
 /// <summary>One line of the summary: a label and its value.</summary>
 /// <param name="Label">What the value is, e.g. „Empfänger“.</param>
