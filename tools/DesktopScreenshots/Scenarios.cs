@@ -267,23 +267,31 @@ internal static class Scenarios
             form =>
             {
                 // The reviews are made when the dialog is shown; the boxes of the second document are ticked, the third is left without a tick.
-                for (var i = 0; i < 50; i++)
-                {
-                    System.Windows.Forms.Application.DoEvents();
-                    Thread.Sleep(10);
-                }
-
+                // Every wait ends after 20 seconds with a message, so that a slow machine fails the scenario instead of hanging the run.
+                PumpUntil(() => form.Controls.Find("seen2", searchAllChildren: true).Length > 0);
                 ((CheckBox)form.Controls.Find("seen2", searchAllChildren: true)[0]).Checked = true;
                 if (release)
                 {
-                    ((Button)form.Controls.Find("releaseBatch", searchAllChildren: true)[0]).PerformClick();
-                    for (var i = 0; i < 100; i++)
-                    {
-                        System.Windows.Forms.Application.DoEvents();
-                        Thread.Sleep(10);
-                    }
+                    var button = (Button)form.Controls.Find("releaseBatch", searchAllChildren: true)[0];
+                    button.PerformClick();
+                    PumpUntil(() => !button.Visible);
                 }
             });
+
+    private static void PumpUntil(Func<bool> done)
+    {
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (!done())
+        {
+            if (waited.Elapsed > TimeSpan.FromSeconds(20))
+            {
+                throw new TimeoutException("The dialog did not reach its state within 20 seconds.");
+            }
+
+            System.Windows.Forms.Application.DoEvents();
+            Thread.Sleep(10);
+        }
+    }
 
     private static Scenario OpenExportsDialog(string fileName, Size size, IOpenExports openExports, int? choose) =>
         new(
