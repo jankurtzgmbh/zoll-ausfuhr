@@ -92,7 +92,8 @@ public sealed class SampleHistoryTests : IDisposable
         presenter.Files.Select(file => file.Label).ShouldBe(["Anmeldung", "Korrigierte Rechnung", "Archivkopie"]);
         presenter.Files.ShouldAllBe(file => file.Presence == HistoryFilePresence.Present);
         presenter.FolderFile.ShouldNotBeNull().Folder.ShouldBe(OutputFolder);
-        File.Exists(presenter.InvoiceFile.ShouldNotBeNull().Path!).ShouldBeTrue();
+        var invoice = presenter.InvoiceFile.ShouldNotBeNull();
+        File.Exists(System.IO.Path.Combine(invoice.Folder!, invoice.Name)).ShouldBeTrue();
 
         // The customs software takes the declaration file away.
         File.Delete(Directory.GetFiles(OutputFolder, "*.xml").ShouldHaveSingleItem());
