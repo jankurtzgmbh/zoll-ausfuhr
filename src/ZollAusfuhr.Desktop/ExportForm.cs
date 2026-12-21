@@ -226,7 +226,9 @@ internal sealed class ExportForm : Form
         if (review.Corrections.Count > 0)
         {
             var group = Group("exportCorrections", DesktopText.Get("Export_GroupCorrections"));
-            group.Controls.Add(Wrapped(string.Join("; ", review.Corrections), Theme.Text));
+            var corrections = Wrapped(string.Join("; ", review.Corrections), Theme.Text);
+            corrections.Dock = DockStyle.Top;
+            group.Controls.Add(corrections);
             stack.Controls.Add(group);
         }
 

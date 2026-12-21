@@ -362,8 +362,6 @@
   <data name="Menu_ExportKeys" xml:space="preserve"><value>Strg+E</value></data>
   <data name="Export_NotReady" xml:space="preserve"><value>Exportieren geht erst, wenn die Prüfung keine Fehler mehr meldet. Fehlende Angaben mit F2 ergänzen.</value></data>
   <data name="Export_AlreadyDone" xml:space="preserve"><value>Dieses Dokument ist schon exportiert. Zum erneuten Export mit „Neu prüfen“ (F5) zurücksetzen.</value></data>
-  <data name="Export_DateFollowsProposal" xml:space="preserve"><value>Vorschlag: {0:ddd dd.MM.yyyy}, {1}</value></data>
-  <data name="Export_DateChosen" xml:space="preserve"><value>Gewählt: {0:ddd dd.MM.yyyy}, {1}</value></data>
   <data name="Export_DateLabel" xml:space="preserve"><value>Gestellung:</value></data>
   <data name="Export_DateReset" xml:space="preserve"><value>Vorschlag</value></data>
   <data name="Export_DateResetToolTip" xml:space="preserve"><value>Wieder dem Vorschlag folgen (nächster Werktag vor dem Annahmeschluss)</value></data>
