@@ -15,6 +15,12 @@ public sealed record DeclarationExportOutcome(
     public bool Exported => Files.Count > 0;
 
     /// <summary>
+    /// Gets a value indicating whether nothing was written because the export would no longer write what the released review showed
+    /// (<see cref="ExportInput.ReviewStamp"/>): the document, the settings, the date, a rate or the warnings changed in between.
+    /// </summary>
+    public bool ReviewChanged { get; init; }
+
+    /// <summary>
     /// Gets the problems after the files were written: the export log or the memory could not be updated. The files stay;
     /// these errors need attention because the log is what warns about a second export of an invoice.
     /// </summary>

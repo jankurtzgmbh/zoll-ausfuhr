@@ -338,7 +338,33 @@ internal sealed class ExportForm : Form
             return;
         }
 
+        // The export would have written something else than the review showed: nothing was written, the new review is shown to be checked again.
+        if (presenter.Phase == ExportPhase.Review)
+        {
+            cancel.Enabled = true;
+            ShowReviewAgain();
+            return;
+        }
+
         ShowResult(result);
+    }
+
+    private void ShowReviewAgain()
+    {
+        var notice = DesktopText.Format("Export_ProblemLine", DesktopText.Get("Symbol_Problem"), presenter.Notice);
+        if (presenter.Review?.Problem is { } problem)
+        {
+            ShowReviewProblem(problem);
+            status.Text = notice + Environment.NewLine + status.Text;
+        }
+        else
+        {
+            ShowReview();
+            status.Text = notice;
+        }
+
+        status.Visible = true;
+        status.AccessibleName = status.Text;
     }
 
     // The export ended with an exception: whether files were written is not known. The log says; the dialog does not guess.
@@ -459,6 +485,9 @@ internal sealed class ExportForm : Form
     private void Wrap()
     {
         var width = Math.Max(body.ClientSize.Width - LogicalToDeviceUnits(14 * Spacing.Unit), LogicalToDeviceUnits(20 * Spacing.Unit));
+
+        // The line above the review can be long (the review was made again): it wraps within the window.
+        status.MaximumSize = new Size(Math.Max(ClientSize.Width - status.Padding.Horizontal, LogicalToDeviceUnits(20 * Spacing.Unit)), 0);
         foreach (var label in wrapping)
         {
             label.MaximumSize = new Size(label.Parent is TableLayoutPanel { ColumnCount: 2 } ? width - LogicalToDeviceUnits(14 * Spacing.Unit) : width, 0);

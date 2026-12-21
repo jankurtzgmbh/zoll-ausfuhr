@@ -166,7 +166,7 @@ public sealed class ManualEntriesPresenterTests
         // Plan D6: every option of `declaration export` can be set in the window. The options that are no entries by hand come from other
         // parts of the window: the presentation date and the rate day from the toolbar (D8), the warnings from the export dialog (D8),
         // the checks of date and log from the program itself, and the one declaration is for the replay only.
-        string[] elsewhere = ["PresentationDate", "CheckPresentationDate", "CheckExportLog", "RateDay", "AcceptWarnings", "OnlyDeclaration"];
+        string[] elsewhere = ["PresentationDate", "CheckPresentationDate", "CheckExportLog", "RateDay", "AcceptWarnings", "ReviewStamp", "OnlyDeclaration"];
         var asEntries = new HashSet<string>(typeof(ManualInput).GetProperties().Select(property => property.Name));
         asEntries.Add("ItemNetMasses");
         asEntries.Remove("NetMasses");

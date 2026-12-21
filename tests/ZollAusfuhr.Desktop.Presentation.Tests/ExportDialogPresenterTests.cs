@@ -14,7 +14,7 @@ public sealed class ExportDialogPresenterTests
     private static ExportFinding Finding(int id, FindingLevel level) => new(id, level, "x", level.ToString(), "EXP0" + id, "Text");
 
     private static ExportReviewView ReviewOf(params ExportFinding[] findings) =>
-        new() { Findings = findings, Declarations = [Declaration] };
+        new() { Findings = findings, Declarations = [Declaration], Stamp = "stamp-" + findings.Length };
 
     private static ExportDialogPresenter Create(FakeExporter exporter) =>
         new(exporter, "MUSTER", @"C:\in\a.pdf", ManualInput.None, null);
@@ -107,23 +107,46 @@ public sealed class ExportDialogPresenterTests
     }
 
     [Fact]
-    public async Task OnlyWarningsThatWereShownCountAsAccepted()
+    public async Task TheReleaseHandsBackTheStampOfTheReviewThatWasShown()
     {
-        var withWarning = new FakeExporter(ReviewOf(Finding(0, FindingLevel.Warning)));
-        var presenter = Create(withWarning);
+        var exporter = new FakeExporter(ReviewOf(Finding(0, FindingLevel.Warning)));
+        var presenter = Create(exporter);
         await presenter.LoadAsync(TestContext.Current.CancellationToken);
         presenter.SetAccepted(0, true);
+
         await presenter.ReleaseAsync(TestContext.Current.CancellationToken);
 
-        var without = new FakeExporter(ReviewOf());
-        var clean = Create(without);
-        await clean.LoadAsync(TestContext.Current.CancellationToken);
-        await clean.ReleaseAsync(TestContext.Current.CancellationToken);
+        // The warnings accepted are those of this review: the core writes only what has this stamp.
+        exporter.LastStamp.ShouldBe("stamp-1");
+    }
 
-        withWarning.LastWarningsAccepted.ShouldBeTrue();
+    [Fact]
+    public async Task AChangeSinceTheReviewWritesNothingAndShowsTheNewReviewWithEveryBoxCleared()
+    {
+        var first = ReviewOf(Finding(0, FindingLevel.Warning));
+        var second = ReviewOf(Finding(0, FindingLevel.Warning), new ExportFinding(1, FindingLevel.Warning, "x", "Warnung", "EXP013", "Schon exportiert"));
+        var exporter = new FakeExporter(first) { Next = second, ChangedOnce = true };
+        var presenter = Create(exporter);
+        await presenter.LoadAsync(TestContext.Current.CancellationToken);
+        presenter.SetAccepted(0, true);
 
-        // A warning that shows up only at the export was never seen: it stops the export instead of being accepted blindly.
-        without.LastWarningsAccepted.ShouldBeFalse();
+        var result = await presenter.ReleaseAsync(TestContext.Current.CancellationToken);
+
+        result.ShouldNotBeNull().Kind.ShouldBe(ExportResultKind.Changed);
+        presenter.Result.ShouldBeNull();
+        presenter.Phase.ShouldBe(ExportPhase.Review);
+        presenter.Review.ShouldBe(second);
+        presenter.Notice.ShouldContain("geändert");
+        presenter.IsAccepted(0).ShouldBeFalse();
+        presenter.CanRelease.ShouldBeFalse();
+
+        presenter.SetAccepted(0, true);
+        presenter.SetAccepted(1, true);
+        var created = await presenter.ReleaseAsync(TestContext.Current.CancellationToken);
+
+        created.ShouldNotBeNull().Kind.ShouldBe(ExportResultKind.Created);
+        exporter.LastStamp.ShouldBe("stamp-2");
+        exporter.Exports.ShouldBe(2);
     }
 
     [Fact]
@@ -142,18 +165,32 @@ public sealed class ExportDialogPresenterTests
 
     private sealed class FakeExporter(ExportReviewView review) : IDocumentExporter
     {
+        private ExportReviewView current = review;
+
         public int Exports { get; private set; }
 
-        public bool LastWarningsAccepted { get; private set; }
+        public string? LastStamp { get; private set; }
+
+        // The review after the first export, which finds a change, when ChangedOnce is set.
+        public ExportReviewView? Next { get; init; }
+
+        public bool ChangedOnce { get; set; }
 
         public Task<ExportReviewView> ReviewAsync(string tenantId, string path, ManualInput manual, DateOnly? presentationDate, CancellationToken cancellationToken) =>
-            Task.FromResult(review);
+            Task.FromResult(current);
 
         public Task<ExportResultView> ExportAsync(
-            string tenantId, string path, ManualInput manual, DateOnly? presentationDate, bool warningsAccepted, CancellationToken cancellationToken)
+            string tenantId, string path, ManualInput manual, DateOnly? presentationDate, string? reviewStamp, CancellationToken cancellationToken)
         {
             Exports++;
-            LastWarningsAccepted = warningsAccepted;
+            LastStamp = reviewStamp;
+            if (ChangedOnce)
+            {
+                ChangedOnce = false;
+                current = Next ?? current;
+                return Task.FromResult(new ExportResultView { Kind = ExportResultKind.Changed, Title = "Nichts erzeugt" });
+            }
+
             return Task.FromResult(new ExportResultView { Kind = ExportResultKind.Created, Title = "Export erzeugt." });
         }
     }

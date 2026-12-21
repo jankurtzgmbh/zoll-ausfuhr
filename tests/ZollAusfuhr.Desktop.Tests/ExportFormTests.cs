@@ -122,7 +122,7 @@ public sealed class ExportFormTests
             Task.FromResult(review);
 
         public Task<ExportResultView> ExportAsync(
-            string tenantId, string path, ManualInput manual, DateOnly? presentationDate, bool warningsAccepted, CancellationToken cancellationToken)
+            string tenantId, string path, ManualInput manual, DateOnly? presentationDate, string? reviewStamp, CancellationToken cancellationToken)
         {
             Exports++;
             return Task.FromResult(new ExportResultView

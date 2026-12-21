@@ -16,6 +16,12 @@ public sealed record ExportReview(InvoiceCheckReport Check, IReadOnlyList<Valida
     /// <summary>Gets what would be corrected on the invoice file; empty if it needs no correction or the document is blocked.</summary>
     public IReadOnlyList<Corrections.CorrectionKind> Corrections { get; init; } = [];
 
+    /// <summary>
+    /// Gets the stamp of what the export would write (declaration files, corrected invoice, exchange rates, warnings); empty if the document is
+    /// blocked. Give it to the export as <see cref="ExportInput.ReviewStamp"/> when the user releases this review.
+    /// </summary>
+    public string Stamp { get; init; } = string.Empty;
+
     /// <summary>Gets a value indicating whether the export can be released: declarations exist and no finding is an error.</summary>
     public bool CanExport => Declarations.Count > 0;
 }
