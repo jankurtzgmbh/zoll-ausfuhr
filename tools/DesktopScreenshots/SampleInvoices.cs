@@ -67,11 +67,11 @@ internal sealed class SampleInvoices
         var previews = new Dictionary<string, CorrectionPreview>(StringComparer.Ordinal)
         {
             ["consolidated-two-invoices"] = await previewer.PreviewAsync(
-                "MUSTER", paths.Single(path => path.EndsWith("consolidated-two-invoices.pdf", StringComparison.Ordinal)), new ManualInput { Packages = 5, LoadCarriers = 2 }, CancellationToken.None),
+                "MUSTER", paths.Single(path => path.EndsWith("consolidated-two-invoices.pdf", StringComparison.Ordinal)), new ManualInput { Packages = 5, LoadCarriers = 2 }, null, CancellationToken.None),
             ["standard-single-invoice"] = await previewer.PreviewAsync(
-                "MUSTER", paths.Single(path => path.EndsWith("standard-single-invoice.pdf", StringComparison.Ordinal)), ManualInput.None, CancellationToken.None),
+                "MUSTER", paths.Single(path => path.EndsWith("standard-single-invoice.pdf", StringComparison.Ordinal)), ManualInput.None, null, CancellationToken.None),
             ["unknown-destination"] = await previewer.PreviewAsync(
-                "MUSTER", paths.Single(path => path.EndsWith("unknown-destination.pdf", StringComparison.Ordinal)), ManualInput.None, CancellationToken.None),
+                "MUSTER", paths.Single(path => path.EndsWith("unknown-destination.pdf", StringComparison.Ordinal)), ManualInput.None, null, CancellationToken.None),
         };
         return new SampleInvoices(paths, checks, previews);
     }

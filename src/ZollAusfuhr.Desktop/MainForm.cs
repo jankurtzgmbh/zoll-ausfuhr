@@ -1209,7 +1209,7 @@ internal sealed class MainForm : Form
         }
 
         using var form = new CorrectionPreviewForm(
-            entry.FileName, entry.Path, token => previewer.PreviewAsync(tenant.Id, entry.Path, entry.Manual, token), renderer);
+            entry.FileName, entry.Path, token => previewer.PreviewAsync(tenant.Id, entry.Path, entry.Manual, chosenDate, token), renderer);
         form.ShowDialog(this);
     }
 

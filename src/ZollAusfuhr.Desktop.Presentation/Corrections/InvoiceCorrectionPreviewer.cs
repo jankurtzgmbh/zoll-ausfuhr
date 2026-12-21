@@ -21,7 +21,7 @@ public sealed class InvoiceCorrectionPreviewer(DeclarationExportService service,
     private const double MarkPadding = 0.15;
 
     /// <inheritdoc/>
-    public async Task<CorrectionPreview> PreviewAsync(string tenantId, string path, ManualInput manual, CancellationToken cancellationToken)
+    public async Task<CorrectionPreview> PreviewAsync(string tenantId, string path, ManualInput manual, DateOnly? presentationDate, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -32,7 +32,8 @@ public sealed class InvoiceCorrectionPreviewer(DeclarationExportService service,
             return new CorrectionPreview { Problem = messages.Format(id.Error!) };
         }
 
-        var input = manual.ToExportInput() with { AcceptWarnings = true };
+        // The same date as the export: it fixes the exchange rate, and the value in euros decides on the preference statement.
+        var input = manual.ToExportInput() with { AcceptWarnings = true, PresentationDate = presentationDate };
         var result = await Task.Run(() => service.PreviewCorrectionAsync(id.Value, path, input, cancellationToken), cancellationToken).ConfigureAwait(false);
         return result.IsSuccess ? From(result.Value) : new CorrectionPreview { Problem = messages.Format(result.Error!) };
     }
