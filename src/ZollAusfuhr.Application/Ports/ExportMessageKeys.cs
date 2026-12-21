@@ -21,6 +21,9 @@ public static class ExportMessageKeys
     /// <summary>Package count or load carriers cannot be given for several declarations at once.</summary>
     public const string InputForOneDeclaration = "Export_InputForOneDeclaration";
 
+    /// <summary>Colli, load carriers or freight were given for an invoice that is not the first invoice of a declaration of the document.</summary>
+    public const string EntryInvoiceUnknown = "Export_EntryInvoiceUnknown";
+
     /// <summary>A file to compare is not readable XML or too large. Argument: which file (expected or actual).</summary>
     public const string CompareXmlInvalid = "Compare_XmlInvalid";
 

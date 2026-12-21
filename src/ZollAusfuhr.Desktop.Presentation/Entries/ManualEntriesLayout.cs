@@ -24,9 +24,33 @@ public enum EntryField
     /// <summary>Preference statement of an invoice; the index names the invoice.</summary>
     Statement,
 
+    /// <summary>Packages of a declaration; the index names the row.</summary>
+    DeclarationPackages,
+
+    /// <summary>Load carriers of a declaration; the index names the row.</summary>
+    DeclarationLoadCarriers,
+
+    /// <summary>Freight of a declaration; the index names the row.</summary>
+    DeclarationFreight,
+
     /// <summary>Net mass of an item row; the index names the row.</summary>
     NetMass,
 }
+
+/// <summary>The packages, load carriers and freight of one declaration, as typed.</summary>
+/// <param name="Invoice">The number of the first invoice of the declaration.</param>
+/// <param name="Packages">The packages.</param>
+/// <param name="LoadCarriers">The load carriers.</param>
+/// <param name="Freight">The freight.</param>
+/// <param name="PackagesMissing">The check lacks the packages.</param>
+/// <param name="LoadCarriersMissing">The check lacks the load carriers.</param>
+public sealed record DeclarationRow(string Invoice, string Packages, string LoadCarriers, string Freight, bool PackagesMissing, bool LoadCarriersMissing);
+
+/// <summary>The texts of one declaration row as they stand in the fields.</summary>
+/// <param name="Packages">The packages.</param>
+/// <param name="LoadCarriers">The load carriers.</param>
+/// <param name="Freight">The freight.</param>
+public sealed record DeclarationDraft(string Packages, string LoadCarriers, string Freight);
 
 /// <summary>A preference statement row of the dialog: one per invoice.</summary>
 /// <param name="Invoice">The invoice number.</param>
@@ -78,6 +102,12 @@ public sealed record ManualEntriesLayout
     /// <summary>Gets the position of the chosen goods location in <see cref="GoodsLocations"/>.</summary>
     public int GoodsLocationIndex { get; init; }
 
+    /// <summary>
+    /// Gets the packages, load carriers and freight per declaration, one row per invoice; empty for a document of one declaration, which uses the
+    /// fields above.
+    /// </summary>
+    public IReadOnlyList<DeclarationRow> Declarations { get; init; } = [];
+
     /// <summary>Gets the preference statement rows.</summary>
     public IReadOnlyList<StatementRow> Statements { get; init; } = [];
 
@@ -108,6 +138,9 @@ public sealed record ManualEntriesDraft
 
     /// <summary>Gets the chosen goods location (position in the list; 0 = standard).</summary>
     public int GoodsLocationIndex { get; init; }
+
+    /// <summary>Gets the values as typed, one per <see cref="ManualEntriesLayout.Declarations"/> row.</summary>
+    public IReadOnlyList<DeclarationDraft> Declarations { get; init; } = [];
 
     /// <summary>Gets the statements as typed, one per <see cref="ManualEntriesLayout.Statements"/> row.</summary>
     public IReadOnlyList<string> Statements { get; init; } = [];

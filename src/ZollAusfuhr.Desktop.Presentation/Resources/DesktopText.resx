@@ -376,4 +376,9 @@
   <data name="Export_FolderFailed" xml:space="preserve"><value>Der Ordner konnte nicht geöffnet werden.</value></data>
   <data name="Export_DateFollows" xml:space="preserve"><value>folgt dem Vorschlag, {0}</value></data>
   <data name="Export_DateChosen" xml:space="preserve"><value>selbst gewählt, {0}</value></data>
+  <data name="Entries_GroupDeclarations" xml:space="preserve"><value>Colli, Ladungsträger und Fracht je Anmeldung</value></data>
+  <data name="Entries_DeclarationPackages" xml:space="preserve"><value>Rechnung {0}: Colli</value></data>
+  <data name="Entries_DeclarationCarriers" xml:space="preserve"><value>Rechnung {0}: Ladungsträger</value></data>
+  <data name="Entries_DeclarationFreight" xml:space="preserve"><value>Rechnung {0}: Fracht</value></data>
+  <data name="Entries_DeclarationHint" xml:space="preserve"><value>Der Mandant meldet jede Rechnung einzeln an: Colli und Ladungsträger gelten je Anmeldung.</value></data>
 </root>

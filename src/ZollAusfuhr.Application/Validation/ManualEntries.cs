@@ -16,6 +16,12 @@ public sealed record ManualEntries
     public int? Packages { get; init; }
 
     /// <summary>
+    /// Gets the packages, load carriers and freight of single declarations of a document that the tenant declares invoice by invoice. The
+    /// declaration is named by the number of its invoice. They take the place of the values above, which are ambiguous for several declarations.
+    /// </summary>
+    public IReadOnlyList<InvoiceEntry> PerInvoice { get; init; } = [];
+
+    /// <summary>
     /// Gets the number of load carriers, or <see langword="null"/> if none was given. A number makes up for the gross mass with load carriers
     /// missing on the invoice; 0 means loose packages without load carriers (e.g. parcels), so the gross mass of the goods counts.
     /// </summary>
@@ -46,7 +52,28 @@ public sealed record ManualEntries
     /// </summary>
     public string? OnlyDeclaration { get; init; }
 
-    /// <summary>Gets a value indicating whether freight costs were given.</summary>
+    /// <summary>
+    /// Returns the entries that apply to one declaration. For a document of several declarations only the packages, load carriers and
+    /// freight of that declaration count (everything else is ambiguous there and left out); for a single declaration the entries of
+    /// its invoice take the place of the general ones.
+    /// </summary>
+    /// <param name="reference">The number of the first invoice of the declaration.</param>
+    /// <param name="onlyDeclaration">The document yields one declaration only.</param>
+    public ManualEntries ForDeclaration(string reference, bool onlyDeclaration)
+    {
+        var own = PerInvoice.FirstOrDefault(entry => string.Equals(entry.Invoice, reference, StringComparison.Ordinal));
+        var basis = onlyDeclaration ? this : None;
+        return own is null
+            ? basis
+            : basis with
+            {
+                Packages = own.Packages ?? basis.Packages,
+                LoadCarriers = own.LoadCarriers ?? basis.LoadCarriers,
+                Freight = own.Freight ?? basis.Freight,
+            };
+    }
+
+    /// <summary>Gets a value indicating whether freight was given.</summary>
     public bool HasFreight => Freight is not null;
 
     /// <summary>Gets a value indicating whether an exit customs office was given.</summary>

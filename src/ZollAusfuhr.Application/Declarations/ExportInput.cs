@@ -49,6 +49,12 @@ public sealed record ExportInput
     /// </summary>
     public IReadOnlyList<PreferenceStatementEntry> PreferenceStatements { get; init; } = [];
 
+    /// <summary>
+    /// Gets the packages, load carriers and freight given for single declarations of a document that the tenant declares invoice by invoice,
+    /// named by the number of the invoice. For such a document the values above are refused (they would be ambiguous); these take their place.
+    /// </summary>
+    public IReadOnlyList<InvoiceEntry> PerInvoice { get; init; } = [];
+
     /// <summary>Gets the name of the goods location; <see langword="null"/> takes the tenant's default location.</summary>
     public string? GoodsLocation { get; init; }
 
@@ -78,7 +84,25 @@ public sealed record ExportInput
         ItemNetMasses = ItemNetMasses,
         PreferenceStatements = PreferenceStatements,
         OnlyDeclaration = OnlyDeclaration,
+        PerInvoice = PerInvoice,
     };
+
+    /// <summary>
+    /// Returns the input for one declaration: the packages, load carriers and freight given for its invoice take the place of the general ones.
+    /// </summary>
+    /// <param name="reference">The number of the first invoice of the declaration.</param>
+    public ExportInput ForDeclaration(string reference)
+    {
+        var own = PerInvoice.FirstOrDefault(entry => string.Equals(entry.Invoice, reference, StringComparison.Ordinal));
+        return own is null
+            ? this
+            : this with
+            {
+                Packages = own.Packages ?? Packages,
+                LoadCarriers = own.LoadCarriers ?? LoadCarriers,
+                Freight = own.Freight ?? Freight,
+            };
+    }
 
     /// <summary>Returns the goods location the declaration uses: the one named in <see cref="GoodsLocation"/>, otherwise the tenant's default.</summary>
     /// <param name="tenant">The tenant.</param>

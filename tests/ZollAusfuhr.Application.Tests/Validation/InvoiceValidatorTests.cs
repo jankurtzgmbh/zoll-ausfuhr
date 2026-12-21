@@ -734,6 +734,67 @@ public sealed class InvoiceValidatorTests
         result.Issues.Count(issue => issue.Code == "INV013").ShouldBe(2);
     }
 
+    [Fact]
+    public void PackagesAndLoadCarriersGivenForAnInvoiceCoverOnlyItsOwnDeclaration()
+    {
+        var first = Invoice() with { GrossMassIncludingLoadCarriers = null, Packages = null };
+        var tenant = Tenant(t => t with { Rules = t.Rules with { ShipmentDeclaration = ShipmentDeclarationMode.OneDeclarationPerInvoice } });
+        var second = Invoice("900102-11012027") with { GrossMassIncludingLoadCarriers = null, Packages = null };
+        var document = Document(Extracted(first), Extracted(second));
+        var manual = new ManualEntries { PerInvoice = [new InvoiceEntry(first.Number.Value, Packages: 3, LoadCarriers: 1)] };
+
+        var result = InvoiceValidator.Validate(document, tenant, Global, ItemMemory.Empty, manual);
+
+        result.Issues.Where(issue => issue.Code is "INV015" or "INV013").Select(issue => issue.Field).ShouldAllBe(field => field.StartsWith("invoices[1]", StringComparison.Ordinal));
+        result.Statuses[0].ShouldNotBe(InvoiceStatus.DataMissing);
+        result.Statuses[1].ShouldBe(InvoiceStatus.DataMissing);
+    }
+
+    [Fact]
+    public void FreightGivenForAnInvoiceGoesOnThatInvoiceOnlyAndNeverReplacesPrintedFreight()
+    {
+        var printed = Invoice("900103-12012027") with { Freight = Money.Euro(7m) };
+        var document = Document(Extracted(Invoice()), Extracted(Invoice("900102-11012027")), Extracted(printed));
+        var manual = new ManualEntries
+        {
+            PerInvoice =
+            [
+                new InvoiceEntry("900102-11012027", Freight: 12m),
+                new InvoiceEntry("900103-12012027", Freight: 99m),
+                new InvoiceEntry("unknown", Freight: 1m),
+            ],
+        };
+
+        var applied = ManualFreight.Apply(document, manual, ShipmentDeclarationMode.OneDeclarationPerInvoice);
+
+        applied.Invoices[0].Invoice.Freight.ShouldBeNull();
+        applied.Invoices[1].Invoice.Freight.ShouldBe(Money.Euro(12m));
+        applied.Invoices[2].Invoice.Freight.ShouldBe(Money.Euro(7m));
+    }
+
+    [Fact]
+    public void TheEntriesOfADeclarationAreThoseOfItsInvoiceAndNothingElseForSeveralDeclarations()
+    {
+        var manual = new ManualEntries
+        {
+            ExitCustomsOffice = "DE004055",
+            Packages = 9,
+            PerInvoice = [new InvoiceEntry("A", Packages: 3), new InvoiceEntry("B", LoadCarriers: 2, Freight: 5m)],
+        };
+
+        var several = manual.ForDeclaration("A", onlyDeclaration: false);
+        var only = manual.ForDeclaration("B", onlyDeclaration: true);
+
+        several.Packages.ShouldBe(3);
+        several.LoadCarriers.ShouldBeNull();
+        several.ExitCustomsOffice.ShouldBeNull();
+        manual.ForDeclaration("C", onlyDeclaration: false).ShouldBeSameAs(ManualEntries.None);
+        only.Packages.ShouldBe(9);
+        only.LoadCarriers.ShouldBe(2);
+        only.Freight.ShouldBe(5m);
+        only.ExitCustomsOffice.ShouldBe("DE004055");
+    }
+
     private static InvoiceCheckResult Check(Invoice invoice, Tenant? tenant = null) =>
         Check(Document(Extracted(invoice)), tenant ?? Tenant());
 

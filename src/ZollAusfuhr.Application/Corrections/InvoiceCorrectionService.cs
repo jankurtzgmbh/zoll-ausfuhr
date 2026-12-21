@@ -129,14 +129,15 @@ public sealed class InvoiceCorrectionService(IPdfCorrectionEngine engine)
             }
 
             var members = group.Select(index => invoices[index]).ToList();
+            var declarationInput = input.ForDeclaration(declaration.InvoiceNumbers[0]);
             foreach (var index in group)
             {
                 // What belongs to the whole declaration (gross mass with load carriers, packages) is written once, on the last invoice.
                 var correctionInput = new CorrectionInput
                 {
-                    Packages = input.Packages,
-                    Repacked = input.Repacked,
-                    LoadCarriers = input.LoadCarriers ?? 0,
+                    Packages = declarationInput.Packages,
+                    Repacked = declarationInput.Repacked,
+                    LoadCarriers = declarationInput.LoadCarriers ?? 0,
                     Converter = preparation.Check.Converter,
                     Global = read.Global,
                     WriteDeclarationTotals = index == group[^1],

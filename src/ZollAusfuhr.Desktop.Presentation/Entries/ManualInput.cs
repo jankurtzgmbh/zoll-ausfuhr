@@ -33,13 +33,19 @@ public sealed record ManualInput
     /// <summary>Gets the name of the goods location; <see langword="null"/> takes the tenant's default.</summary>
     public string? GoodsLocation { get; init; }
 
+    /// <summary>
+    /// Gets the packages, load carriers and freight given for single declarations of a document that the tenant declares invoice by invoice;
+    /// for such a document the values above stay empty.
+    /// </summary>
+    public IReadOnlyList<InvoiceEntry> PerInvoice { get; init; } = [];
+
     /// <summary>Gets the preference statements chosen for single invoices.</summary>
     public IReadOnlyList<PreferenceStatementEntry> PreferenceStatements { get; init; } = [];
 
     /// <summary>Gets a value indicating whether nothing was given.</summary>
     public bool IsEmpty =>
         Packages is null && !Repacked && LoadCarriers is null && Freight is null && NetMasses.Count == 0
-        && string.IsNullOrEmpty(ExitCustomsOffice) && string.IsNullOrEmpty(GoodsLocation) && PreferenceStatements.Count == 0;
+        && string.IsNullOrEmpty(ExitCustomsOffice) && string.IsNullOrEmpty(GoodsLocation) && PreferenceStatements.Count == 0 && PerInvoice.Count == 0;
 
     /// <summary>Gets the entries the check of the invoices takes into account.</summary>
     public ManualEntries ToEntries() => ToExportInput().Manual;
@@ -58,5 +64,6 @@ public sealed record ManualInput
         ExitCustomsOffice = string.IsNullOrEmpty(ExitCustomsOffice) ? null : ExitCustomsOffice,
         GoodsLocation = string.IsNullOrEmpty(GoodsLocation) ? null : GoodsLocation,
         PreferenceStatements = PreferenceStatements,
+        PerInvoice = PerInvoice,
     };
 }
