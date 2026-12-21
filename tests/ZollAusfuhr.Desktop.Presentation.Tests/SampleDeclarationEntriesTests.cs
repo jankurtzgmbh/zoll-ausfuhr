@@ -4,10 +4,10 @@ using Xunit;
 using ZollAusfuhr.Application.Declarations;
 using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Validation;
-using ZollAusfuhr.Domain.ValueObjects;
 using ZollAusfuhr.Composition;
 using ZollAusfuhr.Desktop.Presentation.Entries;
 using ZollAusfuhr.Desktop.Presentation.Export;
+using ZollAusfuhr.Domain.ValueObjects;
 
 namespace ZollAusfuhr.Desktop.Presentation.Tests;
 
