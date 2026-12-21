@@ -75,7 +75,11 @@ public sealed class DeclarationExportService(
         var preparation = prepared.Value;
         if (preparation.Files.Count == 0)
         {
-            return new DeclarationExportOutcome(preparation.Check, preparation.BuildIssues, [], preparation.WarningsUnconfirmed);
+            // Released after a review that could be released: an error that is new since then is a change, too.
+            return new DeclarationExportOutcome(preparation.Check, preparation.BuildIssues, [], preparation.WarningsUnconfirmed)
+            {
+                ReviewChanged = input.ReviewStamp is not null && !preparation.WarningsUnconfirmed,
+            };
         }
 
         CorrectedInvoice? invoice = null;
@@ -93,6 +97,14 @@ public sealed class DeclarationExportService(
             {
                 return new DeclarationExportOutcome(preparation.Check, preparation.BuildIssues, [], WarningsUnconfirmed: true);
             }
+        }
+
+        // Released after a review: what would be written now is compared with what the user saw, under the reservation of the log, so
+        // that nothing can change between the comparison and the entry as begun. A difference writes nothing; the dialog shows the new state.
+        if (input.ReviewStamp is { } reviewed
+            && !string.Equals(reviewed, Stamp(preparation, invoice, preparation.Check.Check.Issues.Concat(preparation.BuildIssues)), StringComparison.Ordinal))
+        {
+            return new DeclarationExportOutcome(preparation.Check, preparation.BuildIssues, []) { ReviewChanged = true };
         }
 
         // Before any file is published, every declaration is entered as begun: if the program ends before the export is complete
@@ -252,6 +264,8 @@ public sealed class DeclarationExportService(
     /// Finds out what <see cref="ExportAsync"/> would do for the same input, writing nothing and holding no reservation of the export log:
     /// the same check, the same declarations, the same look at the export log (an earlier export of an invoice, <c>EXP013</c>, or an open one,
     /// <c>EXP020</c>) and the same planning of the correction. Warnings are listed, never a reason to stop: the export dialog asks for each one.
+    /// The review carries the stamp of what the export would write (<see cref="ExportReview.Stamp"/>); an export released with it
+    /// (<see cref="ExportInput.ReviewStamp"/>) writes only if it would write exactly that.
     /// </summary>
     /// <param name="tenantId">The tenant.</param>
     /// <param name="path">The path of the document.</param>
@@ -272,9 +286,14 @@ public sealed class DeclarationExportService(
 
         var preparation = prepared.Value;
         var issues = preparation.Check.Check.Issues.Concat(preparation.BuildIssues).ToList();
-        if (preparation.Declarations.Count == 0 || correction is null)
+        if (preparation.Declarations.Count == 0)
         {
             return new ExportReview(preparation.Check, issues, preparation.Declarations);
+        }
+
+        if (correction is null)
+        {
+            return new ExportReview(preparation.Check, issues, preparation.Declarations) { Stamp = Stamp(preparation, null, issues) };
         }
 
         var made = await correction.CorrectAsync(preparation, path, input, cancellationToken).ConfigureAwait(false);
@@ -284,8 +303,16 @@ public sealed class DeclarationExportService(
         }
 
         var invoice = made.Value;
-        return new ExportReview(preparation.Check, [.. issues, .. invoice.Issues], preparation.Declarations) { Corrections = invoice.Kinds };
+        List<ValidationIssue> all = [.. issues, .. invoice.Issues];
+        return new ExportReview(preparation.Check, all, preparation.Declarations)
+        {
+            Corrections = invoice.Kinds,
+            Stamp = Stamp(preparation, invoice, all),
+        };
     }
+
+    private static string Stamp(DeclarationPreparation preparation, CorrectedInvoice? invoice, IEnumerable<ValidationIssue> issues) =>
+        ExportStamp.Of(preparation.Files, invoice?.Content, preparation.Check.Converter, issues);
 
     /// <summary>
     /// Checks a document and creates the files of its declaration(s) without writing them. The files are empty if an invoice lacks

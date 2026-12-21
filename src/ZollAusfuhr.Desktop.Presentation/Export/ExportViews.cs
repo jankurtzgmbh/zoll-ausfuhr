@@ -36,6 +36,9 @@ public sealed record ExportReviewView
     /// <summary>Gets what would be corrected on the invoice file, in words; empty if nothing.</summary>
     public IReadOnlyList<string> Corrections { get; init; } = [];
 
+    /// <summary>Gets the stamp of what the export writes (Prüfstand); the release hands it back to the export, which writes only that.</summary>
+    public string Stamp { get; init; } = string.Empty;
+
     /// <summary>Gets a value indicating whether an error blocks the export.</summary>
     public bool IsBlocked => Problem is not null || Findings.Any(finding => finding.Level == FindingLevel.Error) || Declarations.Count == 0;
 }
@@ -51,6 +54,12 @@ public enum ExportResultKind
 
     /// <summary>Files are published, but the log or the memory is not up to date, or taking back failed: „offen“. The export must not be repeated.</summary>
     Open = 2,
+
+    /// <summary>
+    /// Nothing was written: the export would no longer write what the released review showed (document, settings, date, rate or warnings changed
+    /// in between). The dialog shows the new review, to be checked again.
+    /// </summary>
+    Changed = 3,
 }
 
 /// <summary>A file the export wrote.</summary>

@@ -78,7 +78,7 @@ public sealed class SampleExportTests : IDisposable
         expected.IsSuccess.ShouldBeTrue();
         var file = expected.Value.Files.ShouldHaveSingleItem();
 
-        var result = await Exporter().ExportAsync("MUSTER", Pdf("standard-single-invoice"), manual, null, warningsAccepted: false, TestContext.Current.CancellationToken);
+        var result = await Exporter().ExportAsync("MUSTER", Pdf("standard-single-invoice"), manual, null, reviewStamp: null, TestContext.Current.CancellationToken);
 
         result.Kind.ShouldBe(ExportResultKind.Created, string.Join(" ", result.Details));
         var written = result.Files.Single(candidate => candidate.Name.EndsWith(".xml", StringComparison.Ordinal) && candidate.Path.StartsWith(OutputFolder, StringComparison.Ordinal));
@@ -95,15 +95,103 @@ public sealed class SampleExportTests : IDisposable
         review.IsBlocked.ShouldBeFalse();
         review.Findings.ShouldContain(finding => finding.Level == FindingLevel.Warning);
 
-        var refused = await Exporter().ExportAsync("MUSTER", Pdf("non-eu-origin"), manual, null, warningsAccepted: false, TestContext.Current.CancellationToken);
+        var refused = await Exporter().ExportAsync("MUSTER", Pdf("non-eu-origin"), manual, null, reviewStamp: null, TestContext.Current.CancellationToken);
         refused.Kind.ShouldBe(ExportResultKind.NotCreated);
         refused.Files.ShouldBeEmpty();
         Directory.Exists(OutputFolder).ShouldBeFalse();
 
-        var accepted = await Exporter().ExportAsync("MUSTER", Pdf("non-eu-origin"), manual, null, warningsAccepted: true, TestContext.Current.CancellationToken);
+        var accepted = await Exporter().ExportAsync("MUSTER", Pdf("non-eu-origin"), manual, null, review.Stamp, TestContext.Current.CancellationToken);
         accepted.Kind.ShouldBe(ExportResultKind.Created);
         accepted.Files.ShouldNotBeEmpty();
     }
+
+    [Fact]
+    public async Task OfTwoOpenDialogsTheSecondReleaseFindsTheFirstExportAndWritesNothingUntilItsWarningIsTicked()
+    {
+        var a = Dialog();
+        var b = Dialog();
+        await a.LoadAsync(TestContext.Current.CancellationToken);
+        await b.LoadAsync(TestContext.Current.CancellationToken);
+        a.CanRelease.ShouldBeTrue();
+
+        (await b.ReleaseAsync(TestContext.Current.CancellationToken)).ShouldNotBeNull().Kind.ShouldBe(ExportResultKind.Created);
+        var changed = await a.ReleaseAsync(TestContext.Current.CancellationToken);
+
+        // The export of the other dialog is a warning that A never saw: nothing is written, A sees the new review.
+        changed.ShouldNotBeNull().Kind.ShouldBe(ExportResultKind.Changed);
+        DeclarationFiles().Count.ShouldBe(1);
+        a.Phase.ShouldBe(ExportPhase.Review);
+        a.Notice.ShouldNotBeEmpty();
+        var twice = a.Warnings.ShouldHaveSingleItem();
+        twice.Code.ShouldBe("EXP013");
+        a.CanRelease.ShouldBeFalse();
+
+        // The customs software has picked up the file of the first export (both exports may fall into the same second, which is part of the name).
+        File.Delete(DeclarationFiles().Single());
+        a.SetAccepted(twice.Id, true);
+        var created = (await a.ReleaseAsync(TestContext.Current.CancellationToken)).ShouldNotBeNull();
+        created.Kind.ShouldBe(ExportResultKind.Created, string.Join(" ", created.Details));
+        DeclarationFiles().ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task AnotherPresentationDateThanInTheReviewWritesNothing()
+    {
+        var service = services.GetRequiredService<DeclarationExportService>();
+        var tenant = TenantId.TryCreate("MUSTER").Value;
+        var seen = ManualInput.None.ToExportInput() with { PresentationDate = new DateOnly(2027, 3, 10), CheckPresentationDate = false };
+        var review = await service.ReviewAsync(tenant, Pdf("standard-single-invoice"), seen, TestContext.Current.CancellationToken);
+        review.Value.Stamp.ShouldNotBeEmpty();
+
+        var later = seen with { PresentationDate = new DateOnly(2027, 3, 11), AcceptWarnings = true, ReviewStamp = review.Value.Stamp };
+        var changed = await service.ExportAsync(tenant, Pdf("standard-single-invoice"), later, TestContext.Current.CancellationToken);
+
+        changed.Value.ReviewChanged.ShouldBeTrue();
+        changed.Value.Exported.ShouldBeFalse();
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.Exists(InvoiceFolder).ShouldBeFalse();
+
+        var same = await service.ExportAsync(tenant, Pdf("standard-single-invoice"), seen with { AcceptWarnings = true, ReviewStamp = review.Value.Stamp }, TestContext.Current.CancellationToken);
+        same.Value.ReviewChanged.ShouldBeFalse();
+        same.Value.Exported.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task OtherEntriesOrAnotherPdfThanInTheReviewWriteNothing()
+    {
+        var path = Path.Combine(root, "in", "rechnung.pdf");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.Copy(Pdf("non-eu-origin"), path);
+        var manual = new ManualInput { Packages = 3, LoadCarriers = 1 };
+        var review = await Exporter().ReviewAsync("MUSTER", path, manual, null, TestContext.Current.CancellationToken);
+        review.Stamp.ShouldNotBeEmpty();
+
+        var otherEntries = await Exporter().ExportAsync("MUSTER", path, manual with { Packages = 4 }, null, review.Stamp, TestContext.Current.CancellationToken);
+        File.Copy(Pdf("standard-single-invoice"), path, overwrite: true);
+        var otherPdf = await Exporter().ExportAsync("MUSTER", path, manual, null, review.Stamp, TestContext.Current.CancellationToken);
+
+        otherEntries.Kind.ShouldBe(ExportResultKind.Changed);
+        otherPdf.Kind.ShouldBe(ExportResultKind.Changed);
+        otherPdf.Details.ShouldHaveSingleItem().ShouldContain("geändert");
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task TheSameReviewTwiceHasTheSameStamp()
+    {
+        var manual = new ManualInput { Packages = 5, LoadCarriers = 2 };
+
+        var first = await Exporter().ReviewAsync("MUSTER", Pdf("consolidated-two-invoices"), manual, null, TestContext.Current.CancellationToken);
+        var second = await Exporter().ReviewAsync("MUSTER", Pdf("consolidated-two-invoices"), manual, null, TestContext.Current.CancellationToken);
+
+        first.Stamp.ShouldNotBeEmpty();
+        second.Stamp.ShouldBe(first.Stamp);
+    }
+
+    private ExportDialogPresenter Dialog() => new(Exporter(), "MUSTER", Pdf("standard-single-invoice"), ManualInput.None, null);
+
+    private List<string> DeclarationFiles() =>
+        Directory.Exists(OutputFolder) ? [.. Directory.EnumerateFiles(OutputFolder, "*.xml")] : [];
 
     [Fact]
     public async Task ADocumentThatLacksDataIsBlockedWithItsFindings()
@@ -120,7 +208,7 @@ public sealed class SampleExportTests : IDisposable
     public async Task ASecondExportOfTheSameInvoiceIsAWarningInTheReview()
     {
         var manual = ManualInput.None;
-        (await Exporter().ExportAsync("MUSTER", Pdf("standard-single-invoice"), manual, null, false, TestContext.Current.CancellationToken))
+        (await Exporter().ExportAsync("MUSTER", Pdf("standard-single-invoice"), manual, null, null, TestContext.Current.CancellationToken))
             .Kind.ShouldBe(ExportResultKind.Created);
 
         var review = await Exporter().ReviewAsync("MUSTER", Pdf("standard-single-invoice"), manual, null, TestContext.Current.CancellationToken);
