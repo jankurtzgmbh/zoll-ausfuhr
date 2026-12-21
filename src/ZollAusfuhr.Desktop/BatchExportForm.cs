@@ -29,7 +29,6 @@ internal sealed class BatchExportForm : Form
     private readonly Button cancel;
     private readonly Button openFolder;
     private readonly Button clearOpen;
-    private readonly ToolTip toolTip = new();
     private bool disposed;
 
     /// <param name="presenter">The logic of the dialog.</param>
@@ -185,7 +184,6 @@ internal sealed class BatchExportForm : Form
             disposed = true;
             closing.Cancel();
             closing.Dispose();
-            toolTip.Dispose();
         }
 
         base.Dispose(disposing);
@@ -454,7 +452,7 @@ internal sealed class BatchExportForm : Form
             foreach (var file in item.Result?.Files ?? [])
             {
                 var label = Wrapped(file.Name, Theme.TextMuted);
-                toolTip.SetToolTip(label, file.Path);
+                label.AccessibleDescription = file.Path;
                 inner.Controls.Add(label);
             }
 
