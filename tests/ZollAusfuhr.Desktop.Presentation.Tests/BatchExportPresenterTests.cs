@@ -27,6 +27,7 @@ public sealed class BatchExportPresenterTests
                     new SummaryLine("Colli", "3"),
                     new SummaryLine("Ladungsträger", "0"),
                     new SummaryLine("Rohmasse", "12,00 kg"),
+                    new SummaryLine("Präferenz", "Ausführererklärung (REX)"),
                 ]),
         ],
         Stamp = "stamp-" + name,
@@ -79,6 +80,7 @@ public sealed class BatchExportPresenterTests
         row.Packages.ShouldBe("3");
         row.LoadCarriers.ShouldBe("0");
         row.GrossMass.ShouldBe("12,00 kg");
+        row.Preference.ShouldBe("Ausführererklärung (REX)");
         row.Outcome.ShouldContain("wird exportiert");
     }
 

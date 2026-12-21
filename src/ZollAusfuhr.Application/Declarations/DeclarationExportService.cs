@@ -293,7 +293,7 @@ public sealed class DeclarationExportService(
 
         if (correction is null)
         {
-            return new ExportReview(preparation.Check, issues, preparation.Declarations) { Stamp = Stamp(preparation, null, issues) };
+            return new ExportReview(preparation.Check, issues, preparation.Declarations) { Preferences = PreferencesOf(preparation), Stamp = Stamp(preparation, null, issues) };
         }
 
         var made = await correction.CorrectAsync(preparation, path, input, cancellationToken).ConfigureAwait(false);
@@ -307,8 +307,23 @@ public sealed class DeclarationExportService(
         return new ExportReview(preparation.Check, all, preparation.Declarations)
         {
             Corrections = invoice.Kinds,
+            Preferences = PreferencesOf(preparation),
             Stamp = Stamp(preparation, invoice, all),
         };
+    }
+
+    // The preference of each declaration, by the same rule as the export log and the correction plan (country rule, or above the value limit).
+    private static List<Domain.Tenants.PreferenceMode> PreferencesOf(DeclarationPreparation preparation)
+    {
+        var read = preparation.Check.Read;
+        return [.. preparation.Declarations.Select(declaration =>
+        {
+            var members = read.Document.Invoices
+                .Where(extracted => declaration.InvoiceNumbers.Contains(extracted.Invoice.Number.Value, StringComparer.OrdinalIgnoreCase))
+                .ToList();
+            var value = TotalsRules.OriginValueInEuro(new Declaration([], members), preparation.Check.Converter, read.Global);
+            return PreferenceRules.Resolve(read.Tenant, declaration.Destination.Value, value).Mode;
+        })];
     }
 
     private static string Stamp(DeclarationPreparation preparation, CorrectedInvoice? invoice, IEnumerable<ValidationIssue> issues) =>

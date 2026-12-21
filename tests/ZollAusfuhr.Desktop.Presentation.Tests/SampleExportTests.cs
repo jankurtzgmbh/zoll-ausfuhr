@@ -52,6 +52,22 @@ public sealed class SampleExportTests : IDisposable
 
     private DocumentExporter Exporter() => new(services.GetRequiredService<DeclarationExportService>(), services.GetRequiredService<MessageCatalog>());
 
+    [Theory]
+    [InlineData("standard-single-invoice")]
+    [InlineData("many-items")]
+    public async Task TheSummaryNamesTheProofOfPreferenceOfEveryDeclaration(string sample)
+    {
+        var review = await Exporter().ReviewAsync("MUSTER", Pdf(sample), ManualInput.None, null, TestContext.Current.CancellationToken);
+
+        review.Problem.ShouldBeNull();
+        review.Declarations.ShouldNotBeEmpty();
+        string[] words = ["keine Präferenz", "Ausführererklärung (Bewilligung)", "Ausführererklärung (REX)", "Ausführererklärung (ohne Nummer, bis zur Wertgrenze)", "Warenverkehrsbescheinigung EUR.1"];
+        foreach (var declaration in review.Declarations)
+        {
+            declaration.Lines.Single(line => line.Label == "Präferenz").Value.ShouldBeOneOf(words);
+        }
+    }
+
     [Fact]
     public async Task TheReviewShowsTheSummaryAndWritesNothing()
     {
@@ -62,7 +78,7 @@ public sealed class SampleExportTests : IDisposable
         var summary = review.Declarations.ShouldHaveSingleItem();
         summary.Title.ShouldBeEmpty();
         summary.Lines.Select(line => line.Label).ShouldBe(
-            ["Rechnung(en)", "Empfänger", "Bestimmungsland", "Ausgangszollstelle", "Warenort", "Warenwert", "Rohmasse", "Colli", "Ladungsträger", "Gestellung"]);
+            ["Rechnung(en)", "Empfänger", "Bestimmungsland", "Ausgangszollstelle", "Warenort", "Warenwert", "Rohmasse", "Colli", "Ladungsträger", "Präferenz", "Gestellung"]);
         summary.Lines.ShouldAllBe(line => line.Value.Length > 0);
         Directory.Exists(OutputFolder).ShouldBeFalse();
         Directory.Exists(InvoiceFolder).ShouldBeFalse();

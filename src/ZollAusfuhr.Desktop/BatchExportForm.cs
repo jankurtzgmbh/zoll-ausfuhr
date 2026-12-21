@@ -98,7 +98,7 @@ internal sealed class BatchExportForm : Form
         {
             ("colDocument", "Batch_ColDocument"), ("colInvoices", "Export_Invoices"), ("colRecipient", "Export_Recipient"),
             ("colDestination", "Batch_ColDestination"), ("colValue", "Export_Value"), ("colPackages", "Export_Packages"),
-            ("colLoadCarriers", "Export_LoadCarriers"), ("colGrossMass", "Export_GrossMass"), ("colOutcome", "Batch_ColOutcome"),
+            ("colLoadCarriers", "Export_LoadCarriers"), ("colGrossMass", "Export_GrossMass"), ("colPreference", "Batch_ColPreference"), ("colOutcome", "Batch_ColOutcome"),
             ("colReason", "Batch_ColReason"),
         })
         {
@@ -247,7 +247,7 @@ internal sealed class BatchExportForm : Form
         foreach (var row in presenter.Rows)
         {
             var item = new ListViewItem(row.Document) { Tag = row.EntryId, ToolTipText = row.Reason.Length > 0 ? row.Reason : row.Document };
-            foreach (var value in new[] { row.Invoices, row.Recipient, row.Destination, row.Value, row.Packages, row.LoadCarriers, row.GrossMass, row.Outcome, row.Reason })
+            foreach (var value in new[] { row.Invoices, row.Recipient, row.Destination, row.Value, row.Packages, row.LoadCarriers, row.GrossMass, row.Preference, row.Outcome, row.Reason })
             {
                 item.SubItems.Add(value);
             }
@@ -265,8 +265,8 @@ internal sealed class BatchExportForm : Form
         for (var index = 0; index < rows.Count && index < list.Items.Count; index++)
         {
             var item = list.Items[index];
-            item.SubItems[8].Text = rows[index].Outcome;
-            item.SubItems[9].Text = rows[index].Reason;
+            item.SubItems[9].Text = rows[index].Outcome;
+            item.SubItems[10].Text = rows[index].Reason;
             item.ToolTipText = rows[index].Reason.Length > 0 ? rows[index].Reason : rows[index].Document;
         }
     }
@@ -529,13 +529,13 @@ internal sealed class BatchExportForm : Form
 
     private void FitColumns()
     {
-        if (list.Columns.Count < 10 || list.ClientSize.Width <= 0)
+        if (list.Columns.Count < 11 || list.ClientSize.Width <= 0)
         {
             return;
         }
 
         var width = list.ClientSize.Width;
-        int[] percent = [13, 9, 15, 5, 10, 5, 7, 8, 14];
+        int[] percent = [12, 8, 13, 4, 9, 4, 6, 7, 12, 12];
         var used = 0;
         for (var index = 0; index < percent.Length; index++)
         {
@@ -543,7 +543,7 @@ internal sealed class BatchExportForm : Form
             used += list.Columns[index].Width;
         }
 
-        list.Columns[9].Width = Math.Max(width - used, 0);
+        list.Columns[10].Width = Math.Max(width - used, 0);
     }
 
     // Long texts wrap at the width of the dialog; a label that does not wrap would run out of the window.

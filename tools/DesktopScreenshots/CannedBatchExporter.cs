@@ -37,6 +37,7 @@ internal sealed class CannedBatchExporter : IDocumentExporter
                         new SummaryLine("Colli", "4"),
                         new SummaryLine("Ladungsträger", "1"),
                         new SummaryLine("Rohmasse", "333,92 kg"),
+                        new SummaryLine("Präferenz", "Ausführererklärung (REX)"),
                     ]),
             ],
             Stamp = "stamp-" + number,
