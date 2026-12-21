@@ -13,7 +13,7 @@ namespace ZollAusfuhr.Desktop;
 /// </summary>
 internal sealed class BatchExportForm : Form
 {
-    private const int PreferredWidth = 120 * Spacing.Unit;
+    private const int PreferredWidth = 140 * Spacing.Unit;
     private const int PreferredHeight = 90 * Spacing.Unit;
 
     private readonly BatchExportPresenter presenter;
@@ -535,7 +535,7 @@ internal sealed class BatchExportForm : Form
         }
 
         var width = list.ClientSize.Width;
-        int[] percent = [12, 8, 13, 4, 9, 4, 6, 7, 12, 12];
+        int[] percent = [11, 10, 14, 4, 8, 4, 7, 7, 11, 11];
         var used = 0;
         for (var index = 0; index < percent.Length; index++)
         {
