@@ -23,7 +23,9 @@ public enum OpenExportsPhase
 /// </summary>
 public sealed class OpenExportsPresenter(IOpenExports openExports, string tenantId)
 {
+    private readonly List<ClearedExport> cleared = [];
     private OpenExportRow? selected;
+    private int loadRun;
 
     /// <summary>Gets where the dialog stands.</summary>
     public OpenExportsPhase Phase { get; private set; } = OpenExportsPhase.Loading;
@@ -38,7 +40,13 @@ public sealed class OpenExportsPresenter(IOpenExports openExports, string tenant
     public string Notice { get; private set; } = string.Empty;
 
     /// <summary>Gets the number of exports cleared since the dialog was opened.</summary>
-    public int ClearedCount { get; private set; }
+    public int ClearedCount => cleared.Count;
+
+    /// <summary>Gets the exports cleared since the dialog was opened, with the answer for each.</summary>
+    public IReadOnlyList<ClearedExport> Cleared => cleared;
+
+    /// <summary>Gets the invoice numbers of the exports that are still open.</summary>
+    public IReadOnlyCollection<string> StillOpen => [.. Rows.SelectMany(row => row.Source.Entry.InvoiceNumbers)];
 
     /// <summary>Gets the chosen open export; <see langword="null"/> if none is chosen.</summary>
     public OpenExportRow? Selected => selected;
@@ -75,11 +83,30 @@ public sealed class OpenExportsPresenter(IOpenExports openExports, string tenant
     };
 
     /// <summary>Reads the list. A problem ends in <see cref="Problem"/>; a chosen export that is no longer open is no longer chosen.</summary>
+    /// <remarks>While an answer is written nothing is read (it is read afterwards anyway); of several readings only the last one counts.</remarks>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public async Task LoadAsync(CancellationToken cancellationToken)
+    public Task LoadAsync(CancellationToken cancellationToken) =>
+        Phase == OpenExportsPhase.Clearing ? Task.CompletedTask : ReadAsync(cancellationToken);
+
+    private async Task ReadAsync(CancellationToken cancellationToken)
     {
+        var run = ++loadRun;
         Phase = OpenExportsPhase.Loading;
-        var view = await openExports.ListAsync(tenantId, cancellationToken).ConfigureAwait(true);
+        OpenExportsView view;
+        try
+        {
+            view = await openExports.ListAsync(tenantId, cancellationToken).ConfigureAwait(true);
+        }
+        catch (Exception) when (run != loadRun)
+        {
+            return;
+        }
+
+        if (run != loadRun)
+        {
+            return;
+        }
+
         Problem = view.Problem;
         Rows = view.Rows;
         selected = selected is null ? null : Rows.FirstOrDefault(row => Same(row, selected));
@@ -133,6 +160,7 @@ public sealed class OpenExportsPresenter(IOpenExports openExports, string tenant
         }
 
         Phase = OpenExportsPhase.Clearing;
+        loadRun++;
         OpenExportClearing result;
         try
         {
@@ -153,14 +181,14 @@ public sealed class OpenExportsPresenter(IOpenExports openExports, string tenant
         Notice = result.Message;
         if (result.Cleared)
         {
-            ClearedCount++;
+            cleared.Add(new ClearedExport(row.Source.Entry.InvoiceNumbers, imported));
             selected = null;
         }
 
         // The log decides what is still open (another user may have cleared it, an export may have ended): always read it again.
         try
         {
-            await LoadAsync(cancellationToken).ConfigureAwait(true);
+            await ReadAsync(cancellationToken).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {

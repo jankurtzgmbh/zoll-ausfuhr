@@ -1,4 +1,5 @@
 using ZollAusfuhr.Desktop.Presentation.Entries;
+using ZollAusfuhr.Desktop.Presentation.OpenExports;
 using ZollAusfuhr.Desktop.Presentation.Resources;
 
 namespace ZollAusfuhr.Desktop.Presentation.Documents;
@@ -203,6 +204,39 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId, IFil
         }
 
         entry.Status = status;
+        OnChanged();
+    }
+
+    /// <summary>
+    /// Brings the documents with an open export up to date after exports were cleared by hand: „erzeugt“ if the customs software has the
+    /// declaration; otherwise the document is checked again and can be exported. A document with another export that is still open stays open.
+    /// The caller starts the check with <see cref="CheckPendingAsync"/>.
+    /// </summary>
+    /// <param name="cleared">The exports cleared, with the answer for each.</param>
+    /// <param name="stillOpen">The invoice numbers of the exports that are still open.</param>
+    public void ApplyClearing(IReadOnlyList<ClearedExport> cleared, IReadOnlyCollection<string> stillOpen)
+    {
+        ArgumentNullException.ThrowIfNull(cleared);
+        ArgumentNullException.ThrowIfNull(stillOpen);
+        foreach (var entry in entries.Where(entry => entry.Status == DocumentStatus.ExportOpen))
+        {
+            var numbers = entry.Check?.Invoices.Select(invoice => invoice.Number).ToHashSet(StringComparer.OrdinalIgnoreCase) ?? [];
+            var answers = cleared.Where(export => export.InvoiceNumbers.Any(numbers.Contains)).ToList();
+            if (answers.Count == 0 || stillOpen.Any(numbers.Contains))
+            {
+                continue;
+            }
+
+            if (answers.All(answer => answer.Imported))
+            {
+                entry.Status = DocumentStatus.Exported;
+            }
+            else
+            {
+                Requeue(entry);
+            }
+        }
+
         OnChanged();
     }
 

@@ -738,15 +738,16 @@ public sealed class DeclarationExportTests : IDisposable
     }
 
     [Fact]
-    public async Task AFailureAfterPublishingHasAnExitCodeOfItsOwnAndSaysNotToRepeat()
+    public async Task ALearningFailureIsANoteAndTheExportIsComplete()
     {
-        // The item memory cannot be written (a folder stands where its file belongs): the files are published all the same.
+        // The item memory cannot be written (a folder stands where its file belongs): the export is complete all the same, nothing is left open.
         Directory.CreateDirectory(Path.Combine(_config, "tenants", "MUSTER", "data", "item-customs-data.json"));
 
-        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.PublishedIncomplete);
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
 
         Directory.GetFiles(OutputFolder).ShouldHaveSingleItem();
-        _error.ToString().ShouldContain("NICHT wiederholen");
+        _error.ToString().ShouldContain("„Artikelgedächtnis“ konnte nicht gespeichert werden");
+        _error.ToString().ShouldNotContain("NICHT wiederholen");
         PublishedLines().ShouldHaveSingleItem();
     }
 

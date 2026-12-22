@@ -373,7 +373,7 @@
   <data name="Export_ProblemLine" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="Export_OkLine" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="Export_FindingLine" xml:space="preserve"><value>{0} {1} {2}: {3}</value></data>
-  <data name="Export_Unknown" xml:space="preserve"><value>Beim Export ist ein unerwarteter Fehler aufgetreten. Ob Dateien erzeugt wurden, ist nicht bekannt: im Verlauf oder mit „declaration resolve“ nachsehen, bevor erneut exportiert wird.</value></data>
+  <data name="Export_Unknown" xml:space="preserve"><value>Beim Export ist ein unerwarteter Fehler aufgetreten. Ob Dateien erzeugt wurden, ist nicht bekannt: im Verlauf und unter „Offene Exporte klären …“ (Menü „Datei“) nachsehen, bevor erneut exportiert wird.</value></data>
   <data name="Export_FolderFailed" xml:space="preserve"><value>Der Ordner konnte nicht geöffnet werden.</value></data>
   <data name="Export_DateFollows" xml:space="preserve"><value>folgt dem Vorschlag, {0}</value></data>
   <data name="Export_DateChosen" xml:space="preserve"><value>selbst gewählt, {0}</value></data>
@@ -449,7 +449,7 @@
   <data name="History_StateCompleted" xml:space="preserve"><value>abgeschlossen</value></data>
   <data name="History_StateNotImported" xml:space="preserve"><value>nicht in Z-ATLAS</value></data>
   <data name="History_StateRolledBack" xml:space="preserve"><value>zurückgenommen</value></data>
-  <data name="History_HintCreated" xml:space="preserve"><value>Die Dateien sind geschrieben und die Importdatei liegt für Z-ATLAS bereit. Ob Z-ATLAS die Anmeldung übernommen hat, steht nicht im Exportprotokoll.</value></data>
+  <data name="History_HintCreated" xml:space="preserve"><value>Die Importdatei wurde für Z-ATLAS bereitgestellt. Ob Z-ATLAS sie übernommen hat, ist nicht bekannt.</value></data>
   <data name="History_HintOpen" xml:space="preserve"><value>Der Export wurde begonnen und nicht beendet. Die Rechnung lässt sich nicht noch einmal exportieren, bis geklärt ist, ob Z-ATLAS die Anmeldung hat: „Offene Exporte klären …“.</value></data>
   <data name="History_HintCompleted" xml:space="preserve"><value>Jemand hat in Z-ATLAS nachgesehen und eingetragen, dass die Anmeldung dort vorhanden ist. Ein neuer Export dieser Rechnung wird als Doppelexport gewarnt.</value></data>
   <data name="History_HintNotImported" xml:space="preserve"><value>Jemand hat in Z-ATLAS nachgesehen und eingetragen, dass die Anmeldung dort nicht vorhanden ist. Die Rechnung kann neu exportiert werden.</value></data>
@@ -514,6 +514,8 @@
   <data name="Batch_Unknown" xml:space="preserve"><value>unklar</value></data>
   <data name="Batch_UnknownReason" xml:space="preserve"><value>Ob Dateien erzeugt wurden, ist nicht bekannt – nicht erneut exportieren, erst klären.</value></data>
   <data name="Batch_ChangedReason" xml:space="preserve"><value>Die Exportdaten haben sich seit der Prüfung geändert. Es wurde nichts erzeugt.</value></data>
+  <data name="Batch_SameInvoiceReason" xml:space="preserve"><value>Die Rechnung {0} wurde in diesem Sammelexport schon mit „{1}“ exportiert. Es wurde nichts noch einmal erzeugt.</value></data>
+  <data name="Batch_NoDate" xml:space="preserve"><value>Es gibt keinen Vorschlag für die Gestellung. Bitte erst oben ein Gestellungsdatum wählen.</value></data>
   <data name="Batch_StoppedReason" xml:space="preserve"><value>Angehalten, nichts erzeugt.</value></data>
   <data name="Batch_NotCheckedYet" xml:space="preserve"><value>wird noch geprüft</value></data>
   <data name="Batch_OpenExportBlocks" xml:space="preserve"><value>Ein früherer Export ist noch offen (EXP020). Erst klären.</value></data>

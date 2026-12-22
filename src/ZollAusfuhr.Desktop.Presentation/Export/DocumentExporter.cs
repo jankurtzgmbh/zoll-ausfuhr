@@ -82,6 +82,7 @@ public sealed class DocumentExporter(DeclarationExportService service, MessageCa
             Declarations = [.. review.Declarations.Select((declaration, index) => Summarize(declaration, index, several, index < review.Preferences.Count ? review.Preferences[index] : null))],
             Corrections = [.. review.Corrections.Select(InvoiceCorrectionPreviewer.KindText)],
             Stamp = review.Stamp,
+            PresentationDate = review.Declarations.Count > 0 ? DateOnly.FromDateTime(review.Declarations[0].PresentationFrom) : null,
         };
     }
 
@@ -156,14 +157,21 @@ public sealed class DocumentExporter(DeclarationExportService service, MessageCa
         var folder = outcome.Files.Count > 0 ? FolderOf(outcome.Files[0]) : string.Empty;
         if (outcome.FollowUpErrors.Count == 0)
         {
-            return new ExportResultView { Kind = ExportResultKind.Created, Title = DesktopText.Get("Export_Created"), Files = files, Folder = folder };
+            return new ExportResultView
+            {
+                Kind = ExportResultKind.Created,
+                Title = DesktopText.Get("Export_Created"),
+                Details = [.. outcome.LearningErrors.Select(messages.Format)],
+                Files = files,
+                Folder = folder,
+            };
         }
 
         return new ExportResultView
         {
             Kind = ExportResultKind.Open,
             Title = DesktopText.Get("Export_FollowUpFailed"),
-            Details = [.. outcome.FollowUpErrors.Select(messages.Format), DesktopText.Get("Export_DoNotRepeat")],
+            Details = [.. outcome.FollowUpErrors.Concat(outcome.LearningErrors).Select(messages.Format), DesktopText.Get("Export_DoNotRepeat")],
             Files = files,
             Folder = folder,
         };

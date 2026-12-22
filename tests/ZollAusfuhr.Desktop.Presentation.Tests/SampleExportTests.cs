@@ -9,6 +9,9 @@ using ZollAusfuhr.Composition;
 using ZollAusfuhr.Desktop.Presentation.Details;
 using ZollAusfuhr.Desktop.Presentation.Entries;
 using ZollAusfuhr.Desktop.Presentation.Export;
+using ZollAusfuhr.Domain.Common;
+using ZollAusfuhr.Domain.Declarations;
+using ZollAusfuhr.Domain.Items;
 using ZollAusfuhr.Domain.ValueObjects;
 
 namespace ZollAusfuhr.Desktop.Presentation.Tests;
@@ -148,6 +151,66 @@ public sealed class SampleExportTests : IDisposable
         var created = (await a.ReleaseAsync(TestContext.Current.CancellationToken)).ShouldNotBeNull();
         created.Kind.ShouldBe(ExportResultKind.Created, string.Join(" ", created.Details));
         DeclarationFiles().ShouldHaveSingleItem();
+    }
+
+    // The files and the log are complete; only the item memory could not be saved: that is a note, not an open export.
+    [Fact]
+    public async Task ALearningFailureIsANoteOnACompleteExport()
+    {
+        await using var failing = new ServiceCollection()
+            .AddZollAusfuhr(Path.Combine(root, "config"))
+            .AddSingleton<IItemMemoryRepository>(new UnwritableMemory(services.GetRequiredService<IItemMemoryRepository>()))
+            .BuildServiceProvider();
+        var exporter = new DocumentExporter(failing.GetRequiredService<DeclarationExportService>(), failing.GetRequiredService<MessageCatalog>());
+
+        var result = await exporter.ExportAsync("MUSTER", Pdf("standard-single-invoice"), ManualInput.None, null, null, TestContext.Current.CancellationToken);
+
+        result.Kind.ShouldBe(ExportResultKind.Created);
+        result.Title.ShouldBe("Export erzeugt.");
+        result.Details.ShouldHaveSingleItem().ShouldContain("„Artikelgedächtnis“ konnte nicht gespeichert werden");
+        var open = await failing.GetRequiredService<OpenExportService>().ListAsync(TenantId.TryCreate("MUSTER").Value, TestContext.Current.CancellationToken);
+        open.IsSuccess.ShouldBeTrue();
+        File.ReadAllLines(Path.Combine(root, "config", "tenants", "MUSTER", "data", "export-log.jsonl"))[^1].ShouldContain("\"status\":\"published\"");
+    }
+
+    // The files are there but the line "published" could not be written: the export stays open and must not be repeated.
+    [Fact]
+    public async Task ALogThatCannotBeFinishedLeavesTheExportOpen()
+    {
+        await using var failing = new ServiceCollection()
+            .AddZollAusfuhr(Path.Combine(root, "config"))
+            .AddSingleton<IExportLog>(new UnfinishableLog(services.GetRequiredService<IExportLog>()))
+            .BuildServiceProvider();
+        var exporter = new DocumentExporter(failing.GetRequiredService<DeclarationExportService>(), failing.GetRequiredService<MessageCatalog>());
+
+        var result = await exporter.ExportAsync("MUSTER", Pdf("standard-single-invoice"), ManualInput.None, null, null, TestContext.Current.CancellationToken);
+
+        result.Kind.ShouldBe(ExportResultKind.Open);
+        result.Files.ShouldNotBeEmpty();
+        result.Details[^1].ShouldContain("nicht wiederholen");
+    }
+
+    private sealed class UnfinishableLog(IExportLog inner) : IExportLog
+    {
+        public Task<Result<ExportLogRead>> ReadAsync(TenantId tenant, CancellationToken cancellationToken) => inner.ReadAsync(tenant, cancellationToken);
+
+        public Task<Result> AppendAsync(TenantId tenant, ExportLogEntry entry, CancellationToken cancellationToken) =>
+            entry.Status == ExportLogStatus.Published
+                ? Task.FromResult(Result.Failure(OperationError.Create(ErrorKind.StorageFailure, StorageMessageKeys.Failure, "export log")))
+                : inner.AppendAsync(tenant, entry, cancellationToken);
+
+        public Task<Result<IAsyncDisposable>> ReserveAsync(TenantId tenant, CancellationToken cancellationToken) => inner.ReserveAsync(tenant, cancellationToken);
+    }
+
+    private sealed class UnwritableMemory(IItemMemoryRepository inner) : IItemMemoryRepository
+    {
+        public Task<Result<StoredDocument<ItemMemory>>> LoadAsync(TenantId tenant, CancellationToken cancellationToken) => inner.LoadAsync(tenant, cancellationToken);
+
+        public Task<Result<long>> SaveAsync(TenantId tenant, ItemMemory memory, long expectedRevision, CancellationToken cancellationToken)
+        {
+            Result<long> failed = OperationError.Create(ErrorKind.StorageFailure, StorageMessageKeys.Failure, "item memory");
+            return Task.FromResult(failed);
+        }
     }
 
     [Fact]

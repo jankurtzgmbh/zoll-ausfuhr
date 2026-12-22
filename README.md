@@ -29,14 +29,14 @@ AI tools are used in the development of this project. Every domain decision, suc
 
 ## Status
 
-Early development. The command line is complete enough for a parallel run next to the previous solution (1.0.3); the desktop user interface is still a library without a window, and the declarations are still sent with the previous solution. The application is signed in the release workflow (Artifact Signing), there is no installer yet. Versions follow Semantic Versioning and come from the Git tag; see [docs/release.md](docs/release.md).
+Early development. The command line is complete enough for a parallel run next to the previous solution (1.0.3); the desktop application covers the daily work (check, complete, preview, export one or several documents, clear open exports, history, settings in part), and the declarations are still sent with the previous solution until the pilot. The application is signed in the release workflow (Artifact Signing), there is no installer yet. Versions follow Semantic Versioning and come from the Git tag; see [docs/release.md](docs/release.md).
 
 ## What it does today
 
 - `invoice read`, `invoice check`, `invoice learn`: read an invoice PDF with a taught layout, validate it, remember layouts.
 - `invoice correct`: write only the corrected invoice PDF (gross mass, packages, preference statement, missing totals), with no declaration file and no log entry. Meant for the parallel run.
 - `declaration export`: validate, then write the `E_EXP_DAT` file(s) and the corrected PDF as one unit, with an export log; foreign currencies are converted with the customs rate of the presentation date (`--rate-day` for another day).
-- `declaration resolve`: list the open exports of a tenant (begun, end unknown) and clear one after looking in Z-ATLAS (`--imported` / `--not-imported`). The desktop application does the same in „Datei“ › „Offene Exporte klären …“.
+- `declaration resolve`: list the open exports of a tenant (begun, end unknown) and clear one after looking in Z-ATLAS (`--imported` / `--not-imported`). In the desktop application: „Datei“ › „Offene Exporte klären …“, which is the way for daily work; it clears exactly the chosen export, the command line every open export of the invoice.
 - `declaration compare` and `declaration replay`: compare files with those of the previous solution, or recreate old reference cases (optionally with a companion file for their manual inputs); intended differences are listed in `docs/xml-deviations.md` and counted for spot checks.
 - `items list|set|forget`: the memory of HS codes and origins per tenant.
 - `tenants list|validate`: tenant configuration.
@@ -70,7 +70,7 @@ Exit codes: 0 success, 1 validation errors or unreadable configuration, 2 invali
 
 ## Desktop application
 
-The WinForms application is being built step by step (version 0.3.0). For now it opens an empty main window; it takes the configuration folder like the command line (`--config` or `ZOLLAUSFUHR_CONFIG`) and needs Windows.
+The WinForms application is being built step by step (version 0.3.0). It checks invoice PDFs, takes missing values, previews the corrected invoice, exports, clears open exports and shows the history; it takes the configuration folder like the command line (`--config` or `ZOLLAUSFUHR_CONFIG`) and needs Windows.
 
 ```
 dotnet run --project src/ZollAusfuhr.Desktop -- --config samples/config

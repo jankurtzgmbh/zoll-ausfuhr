@@ -594,6 +594,7 @@ public sealed class DeclarationExportService(
             }
         }
 
+        var forgotten = new List<OperationError>();
         LearnResult? items = null;
         var learned = await memory.LearnAsync(tenant.Id, preparation.Check, cancellationToken).ConfigureAwait(false);
         if (learned.IsSuccess)
@@ -602,18 +603,19 @@ public sealed class DeclarationExportService(
         }
         else
         {
-            errors.Add(OperationError.Create(ErrorKind.StorageFailure, ExportMessageKeys.LearningFailed, "Artikelgedächtnis") with { Detail = learned.Error!.MessageKey });
+            forgotten.Add(OperationError.Create(ErrorKind.StorageFailure, ExportMessageKeys.LearningFailed, "Artikelgedächtnis") with { Detail = learned.Error!.MessageKey });
         }
 
         var countries = await LearnExitOfficesAsync(tenant.Id, preparation.Declarations, input, cancellationToken).ConfigureAwait(false);
         if (!countries.IsSuccess)
         {
-            errors.Add(OperationError.Create(ErrorKind.StorageFailure, ExportMessageKeys.LearningFailed, "Ausgangszollstelle") with { Detail = countries.Error!.MessageKey });
+            forgotten.Add(OperationError.Create(ErrorKind.StorageFailure, ExportMessageKeys.LearningFailed, "Ausgangszollstelle") with { Detail = countries.Error!.MessageKey });
         }
 
         return outcome with
         {
             FollowUpErrors = errors,
+            LearningErrors = forgotten,
             LearnedItems = items,
             LearnedExitCountries = countries.IsSuccess ? countries.Value : [],
         };

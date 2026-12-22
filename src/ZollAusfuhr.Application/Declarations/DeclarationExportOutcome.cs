@@ -21,10 +21,16 @@ public sealed record DeclarationExportOutcome(
     public bool ReviewChanged { get; init; }
 
     /// <summary>
-    /// Gets the problems after the files were written: the export log or the memory could not be updated. The files stay;
-    /// these errors need attention because the log is what warns about a second export of an invoice.
+    /// Gets the problems with the export log after the files were written. The files stay and the export is open: the log is what warns
+    /// about a second export of an invoice, so these errors have to be cleared.
     /// </summary>
     public IReadOnlyList<OperationError> FollowUpErrors { get; init; } = [];
+
+    /// <summary>
+    /// Gets what could not be remembered after the files were written (items, exit customs offices). The export is complete and recorded; the
+    /// value is only asked for again next time.
+    /// </summary>
+    public IReadOnlyList<OperationError> LearningErrors { get; init; } = [];
 
     /// <summary>Gets the path of the corrected invoice file that was written with the declarations; <see langword="null"/> if the export does not write the invoice.</summary>
     public string? InvoiceFile { get; init; }
