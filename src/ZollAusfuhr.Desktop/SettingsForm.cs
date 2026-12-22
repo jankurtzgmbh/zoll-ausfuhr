@@ -51,6 +51,7 @@ internal sealed class SettingsForm : Form
         ClientSize = new Size(
             Math.Min(LogicalToDeviceUnits(PreferredWidth), area.Width - 40),
             Math.Min(LogicalToDeviceUnits(PreferredHeight), area.Height - 80));
+
         tabs = new TabControl { Name = "settingsTabs", AccessibleName = title, Dock = DockStyle.Fill, Margin = Padding.Empty };
         // Another tab may have changed what a tab shows, e.g. the text of the tenant that a country uses.
         tabs.SelectedIndexChanged += async (_, _) => await ShowPageAsync().ConfigureAwait(true);
