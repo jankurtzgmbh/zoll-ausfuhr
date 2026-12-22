@@ -27,7 +27,7 @@ public sealed class ExportHistoryService(IExportLog log, IDeclarationFileStore s
             return read.Error!;
         }
 
-        return new ExportHistory(ExportLogStates.Current(read.Value.Entries), read.Value.Problems);
+        return new ExportHistory(ExportLogStates.Declarations(read.Value.Entries), read.Value.Problems);
     }
 
     /// <summary>
@@ -74,9 +74,9 @@ public sealed class ExportHistoryService(IExportLog log, IDeclarationFileStore s
 }
 
 /// <summary>The declarations of an export log.</summary>
-/// <param name="Declarations">The last line of every declaration, oldest first; its <see cref="ExportLogEntry.Status"/> is the state.</param>
+/// <param name="Declarations">Every declaration, oldest first.</param>
 /// <param name="Problems">What could not be read and was left out, for the user; empty if everything was read.</param>
-public sealed record ExportHistory(IReadOnlyList<ExportLogEntry> Declarations, IReadOnlyList<string> Problems);
+public sealed record ExportHistory(IReadOnlyList<LoggedDeclaration> Declarations, IReadOnlyList<string> Problems);
 
 /// <summary>Which file of a declaration.</summary>
 public enum HistoryFileKind

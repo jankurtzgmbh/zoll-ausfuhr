@@ -164,7 +164,7 @@ public sealed class HistoryPresenterTests
         details["Bestimmungsland"].ShouldBe("CH");
         details["Wert"].ShouldBe("1.234,50 EUR");
         details["Rohmasse"].ShouldBe("12,500 kg");
-        details["Exportiert von"].ShouldBe("a.mustermann auf PC-1 (Version 0.3.0)");
+        details["Exportiert von"].ShouldBe("a.mustermann am 01.12.2026 10:00 auf PC-1 (Version 0.3.0)");
         details["Zollkurs"].ShouldBe("USD: 1,085 je Euro, gültig 01.12.2026 bis 31.12.2026");
         details["Bestätigte Warnungen"].ShouldBe("INV012, EXT003");
         details["Schrift der eingefügten Texte"].ShouldBe("Arial-BoldMT (installed)");

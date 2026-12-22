@@ -326,8 +326,18 @@ public sealed class DeclarationExportService(
         })];
     }
 
-    private static string Stamp(DeclarationPreparation preparation, CorrectedInvoice? invoice, IEnumerable<ValidationIssue> issues) =>
-        ExportStamp.Of(preparation.Files, invoice?.Content, preparation.Check.Converter, issues);
+    private string Stamp(DeclarationPreparation preparation, CorrectedInvoice? invoice, IEnumerable<ValidationIssue> issues)
+    {
+        // Where the files go and how the invoice file is called: a tenant changed since the review must not redirect a released export.
+        var tenant = preparation.Check.Read.Tenant;
+        string[] targets =
+        [
+            .. new[] { tenant.Storage.DeclarationsFolder, tenant.Storage.InvoicesFolder, tenant.Storage.XmlArchiveFolder }
+                .Select(folder => store.ResolveFolder(folder, tenant.Id.Value) ?? folder),
+            InvoiceFileName(tenant, preparation.Check.Read.Document.Invoices[0].Invoice.Number.Value),
+        ];
+        return ExportStamp.Of(preparation.Files, invoice?.Content, preparation.Check.Converter, issues, targets);
+    }
 
     /// <summary>
     /// Checks a document and creates the files of its declaration(s) without writing them. The files are empty if an invoice lacks
@@ -490,7 +500,8 @@ public sealed class DeclarationExportService(
             return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.LogUnreadable, tenant.Id.Value) with { Detail = read.Error!.MessageKey };
         }
 
-        var current = ExportLogStates.Current(read.Value.Entries);
+        var known = ExportLogStates.Declarations(read.Value.Entries);
+        var current = known.Select(declaration => declaration.Current).ToList();
         if (read.Value.Problems.Count > 0)
         {
             issues.Add(ExportLogIssues.LogIncomplete.For("declaration.invoiceNumbers", string.Join("; ", read.Value.Problems)));
@@ -511,16 +522,26 @@ public sealed class DeclarationExportService(
                     "declaration.invoiceNumbers", string.Join(", ", open.InvoiceNumbers), open.Timestamp.DateTime, open.User, open.FileName));
             }
 
-            var earlier = current.LastOrDefault(entry => ExportLogStates.CountsAsExported(entry.Status) && ExportLogStates.Names(entry, declaration.InvoiceNumbers));
-            if (earlier is not null)
-            {
-                issues.Add(ExportLogIssues.AlreadyExported.For(
-                    "declaration.invoiceNumbers", string.Join(", ", declaration.InvoiceNumbers), DateOnly.FromDateTime(earlier.Timestamp.DateTime), earlier.User));
-            }
+            issues.AddRange(EarlierExports(declaration, known));
         }
 
         return Result.Success;
     }
+
+    // One warning per earlier export, with the invoices it is about: a shipment may hold invoices of different exports and new ones. The time
+    // of the export belongs to the identity of the warning (ExportStamp): another export since the review is another warning, also on the
+    // same day by the same user.
+    private static IEnumerable<ValidationIssue> EarlierExports(ExportDeclaration declaration, IReadOnlyList<LoggedDeclaration> known) =>
+        declaration.InvoiceNumbers
+            .Select(number => (Number: number, Earlier: known.LastOrDefault(entry =>
+                ExportLogStates.CountsAsExported(entry.Current.Status) && ExportLogStates.Names(entry.Current, [number]))))
+            .Where(found => found.Earlier is not null)
+            .GroupBy(found => found.Earlier!)
+            .Select(export => ExportLogIssues.AlreadyExported.For(
+                "declaration.invoiceNumbers",
+                string.Join(", ", export.Select(found => found.Number)),
+                export.Key.Export.Timestamp.DateTime,
+                export.Key.Export.User));
 
     // Enters every declaration of the export in the log with the state; returns the first error, or null if all lines were written.
     // If a line of "started" cannot be written the export stops before anything is published; the lines already written are entered

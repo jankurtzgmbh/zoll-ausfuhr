@@ -461,7 +461,8 @@
   <data name="History_DetailValue" xml:space="preserve"><value>Wert</value></data>
   <data name="History_DetailMass" xml:space="preserve"><value>Rohmasse</value></data>
   <data name="History_DetailBy" xml:space="preserve"><value>Exportiert von</value></data>
-  <data name="History_ByOn" xml:space="preserve"><value>{0} auf {1} (Version {2})</value></data>
+  <data name="History_ByOn" xml:space="preserve"><value>{0} am {3} auf {1} (Version {2})</value></data>
+  <data name="History_DetailClearedBy" xml:space="preserve"><value>Geklärt von</value></data>
   <data name="History_DetailRates" xml:space="preserve"><value>Zollkurs</value></data>
   <data name="History_Rate" xml:space="preserve"><value>{0}: {1} je Euro, gültig {2} bis {3}</value></data>
   <data name="History_DetailWarnings" xml:space="preserve"><value>Bestätigte Warnungen</value></data>

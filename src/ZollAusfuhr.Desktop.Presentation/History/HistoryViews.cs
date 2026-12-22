@@ -25,7 +25,7 @@ public enum HistoryState
 }
 
 /// <summary>One declaration in the history.</summary>
-/// <param name="When">The time of its last line.</param>
+/// <param name="When">The time of the export (not of a later clearing).</param>
 /// <param name="WhenText">The time as shown (German date and time).</param>
 /// <param name="User">The Windows account that exported.</param>
 /// <param name="Invoices">The invoice numbers, separated by commas.</param>
@@ -35,7 +35,11 @@ public enum HistoryState
 /// <param name="StateText">The state as a word (never a symbol alone).</param>
 /// <param name="Source">The last line of the declaration in the export log.</param>
 public sealed record HistoryRow(
-    DateTimeOffset When, string WhenText, string User, string Invoices, string Destination, string ValueText, HistoryState State, string StateText, ExportLogEntry Source);
+    DateTimeOffset When, string WhenText, string User, string Invoices, string Destination, string ValueText, HistoryState State, string StateText, ExportLogEntry Source)
+{
+    /// <summary>Gets the line of the export itself: who exported, when and where. Differs from <see cref="Source"/> if the export was cleared by hand.</summary>
+    public ExportLogEntry Export { get; init; } = Source;
+}
 
 /// <summary>The history of a tenant as the window shows it.</summary>
 public sealed record HistoryView

@@ -2,11 +2,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 using ZollAusfuhr.Application.Declarations;
+using ZollAusfuhr.Application.Documents;
 using ZollAusfuhr.Application.Messages;
+using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Composition;
 using ZollAusfuhr.Desktop.Presentation.Entries;
 using ZollAusfuhr.Desktop.Presentation.Export;
+using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.ValueObjects;
 
 namespace ZollAusfuhr.Desktop.Presentation.Tests;
@@ -58,6 +61,37 @@ public sealed class SampleDeclarationEntriesTests : IDisposable
         var numbers = report.Value.Read.Document.Invoices.Select(extracted => extracted.Invoice.Number.Value).ToList();
         numbers.Count.ShouldBe(2);
         return numbers;
+    }
+
+    // Two invoices of one document with the same number: a replay of "the" invoice cannot tell which one is meant.
+    [Fact]
+    public async Task AReferenceThatTwoInvoicesOfTheDocumentCarryIsAmbiguous()
+    {
+        var numbers = await NumbersAsync();
+        await using var same = new ServiceCollection()
+            .AddZollAusfuhr(Path.Combine(root, "config"))
+            .AddSingleton<IDocumentTextReader>(new SameNumberReader(services.GetRequiredService<IDocumentTextReader>(), numbers[1], numbers[0]))
+            .BuildServiceProvider();
+
+        var prepared = await same.GetRequiredService<DeclarationExportService>().PrepareAsync(
+            TenantId.TryCreate("MUSTER").Value, Pdf("consolidated-two-invoices"), new ExportInput { OnlyDeclaration = numbers[0] }, TestContext.Current.CancellationToken);
+
+        prepared.IsSuccess.ShouldBeFalse();
+        prepared.Error!.MessageKey.ShouldBe(ExportMessageKeys.ReplayReferenceAmbiguous);
+        same.GetRequiredService<MessageCatalog>().Format(prepared.Error).ShouldContain(numbers[0]);
+    }
+
+    // Reads the document as if the second invoice had the number of the first.
+    private sealed class SameNumberReader(IDocumentTextReader inner, string from, string to) : IDocumentTextReader
+    {
+        public async Task<Result<DocumentText>> ReadAsync(string path, CancellationToken cancellationToken)
+        {
+            var read = await inner.ReadAsync(path, cancellationToken);
+            return read.Value with { Pages = [.. read.Value.Pages.Select(page => page with { Lines = [.. page.Lines.Select(Renamed)] })] };
+        }
+
+        private TextLine Renamed(TextLine line) =>
+            new(line.Top, [.. line.Words.Select(word => word with { Text = word.Text.Replace(from, to, StringComparison.Ordinal) })]);
     }
 
     [Fact]

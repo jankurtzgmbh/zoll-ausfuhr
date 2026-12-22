@@ -178,7 +178,7 @@
   <data name="Validation_DeclarationCurrenciesMixed" xml:space="preserve"><value>Die Rechnungen der Anmeldung lauten auf verschiedene Währungen.</value></data>
   <data name="Validation_DeclarationHeaderIncomplete" xml:space="preserve"><value>Empfänger, Lieferbedingung (Incoterm) oder Lieferort sind unvollständig.</value></data>
   <data name="Validation_DeclarationPartiesDiffer" xml:space="preserve"><value>Die Rechnungen einer Sammelanmeldung nennen verschiedene Empfänger, Lieferbedingungen oder Lieferorte. Die Anmeldung hat nur einen Kopf; bitte melden Sie die Rechnungen einzeln an.</value></data>
-  <data name="Validation_DeclarationAlreadyExported" xml:space="preserve"><value>Die Rechnung {0} wurde schon am {1} von {2} exportiert. Wenn Sie sie erneut exportieren, entsteht eine zweite Anmeldung.</value></data>
+  <data name="Validation_DeclarationAlreadyExported" xml:space="preserve"><value>Die Rechnung {0} wurde schon am {1:dd.MM.yyyy} um {1:HH:mm} Uhr von {2} exportiert. Wenn Sie sie erneut exportieren, entsteht eine zweite Anmeldung.</value></data>
   <data name="Validation_InvoiceExchangeRateMissing" xml:space="preserve"><value>Für die Währung {0} liegt kein Zollkurs für den {1} vor. Ohne Kurs lässt sich der Wert in Euro nicht bestimmen. Bitte prüfen Sie die Internetverbindung und versuchen Sie es erneut.</value></data>
   <data name="Validation_InvoiceValueNegative" xml:space="preserve"><value>Position {0} hat einen negativen Wert. Rabatt- oder Gutschriftzeilen kommen in einer Ausfuhrrechnung nicht vor; die Rechnung kann so nicht exportiert werden.</value></data>
   <data name="Validation_DeclarationValueNegative" xml:space="preserve"><value>Position {0} hat einen negativen Wert und kann nicht angemeldet werden.</value></data>
