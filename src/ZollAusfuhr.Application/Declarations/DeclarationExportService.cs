@@ -432,6 +432,7 @@ public sealed class DeclarationExportService(
 
         if (input.CheckExportLog)
         {
+            CheckArchiveFolder(tenant, issues);
             var known = await FindEarlierExportsAsync(tenant, declarations, issues, cancellationToken).ConfigureAwait(false);
             if (!known.IsSuccess)
             {
@@ -487,7 +488,7 @@ public sealed class DeclarationExportService(
         var read = await log.ReadAsync(tenant.Id, cancellationToken).ConfigureAwait(false);
         if (!read.IsSuccess)
         {
-            return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.LogUnreadable, tenant.Id.Value) with { Detail = read.Error!.MessageKey };
+            return ExportLogErrors.Unreadable(tenant.Id, read.Error!);
         }
 
         var current = ExportLogStates.Current(read.Value.Entries);
@@ -500,7 +501,7 @@ public sealed class DeclarationExportService(
         {
             foreach (var open in current.Where(entry => entry.Status == ExportLogStatus.Started && ExportLogStates.Names(entry, declaration.InvoiceNumbers)))
             {
-                var presence = OpenExportService.Presence(store, open, tenant.Storage.DeclarationsFolder, tenant.Id.Value);
+                var presence = OpenExportService.Presence(store, open, tenant, logContext.Machine);
                 var definition = presence switch
                 {
                     FilePresence.Present => ExportLogIssues.ExportOpenFileWaiting,
@@ -671,7 +672,7 @@ public sealed class DeclarationExportService(
             InvoiceFileName = invoiceFileName,
             DeclarationFolder = store.ResolveFolder(tenant.Storage.DeclarationsFolder, tenant.Id.Value) ?? string.Empty,
             InvoiceFolder = store.ResolveFolder(tenant.Storage.InvoicesFolder, tenant.Id.Value) ?? string.Empty,
-            ArchiveFolder = store.ResolveFolder(tenant.Storage.XmlArchiveFolder.Length > 0 ? tenant.Storage.XmlArchiveFolder : tenant.Storage.InvoicesFolder, tenant.Id.Value) ?? string.Empty,
+            ArchiveFolder = store.ResolveFolder(ArchiveFolder(tenant), tenant.Id.Value) ?? string.Empty,
             EmbeddedFonts = embeddedFonts,
             RateDay = rates.Count == 0 ? null : converter.ReferenceDay,
             Rates = rates,
@@ -778,7 +779,7 @@ public sealed class DeclarationExportService(
             files.Add(new NewFile(tenant.Storage.InvoicesFolder, tenant.Id.Value, invoiceName, invoice.Content, MakeNameUnique: true));
         }
 
-        var archiveFolder = tenant.Storage.XmlArchiveFolder.Length > 0 ? tenant.Storage.XmlArchiveFolder : tenant.Storage.InvoicesFolder;
+        var archiveFolder = ArchiveFolder(tenant);
         // The Application layer does not use System.IO: the name ends with .pdf by construction (InvoiceFileName).
         var stem = invoiceName[..^".pdf".Length];
         var several = preparation.Files.Count > 1;
@@ -792,9 +793,25 @@ public sealed class DeclarationExportService(
                 : new NewFile(archiveFolder, tenant.Id.Value, stem + suffix + ".xml", preparation.Files[index].Content, MakeNameUnique: true));
         }
 
-        files.AddRange(preparation.Files.Select(file => new NewFile(tenant.Storage.DeclarationsFolder, tenant.Id.Value, file.FileName, file.Content)));
+        files.AddRange(preparation.Files.Select(file => new NewFile(tenant.Storage.DeclarationsFolder, tenant.Id.Value, file.FileName, file.Content, PickedUp: true)));
 
         return await store.SaveAllNewAsync(files, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Without a folder of their own the archive copies lie beside the corrected invoices.
+    private static string ArchiveFolder(Tenant tenant) =>
+        tenant.Storage.XmlArchiveFolder.Length > 0 ? tenant.Storage.XmlArchiveFolder : tenant.Storage.InvoicesFolder;
+
+    // A copy in the folder the customs software reads would be imported as a second declaration. Other paths to the same folder (a drive
+    // letter and the share behind it) are found when the files are written, see IDeclarationFileStore.SaveAllNewAsync.
+    private void CheckArchiveFolder(Tenant tenant, List<ValidationIssue> issues)
+    {
+        var archive = store.ResolveFolder(ArchiveFolder(tenant), tenant.Id.Value)?.TrimEnd('/', '\\');
+        var output = store.ResolveFolder(tenant.Storage.DeclarationsFolder, tenant.Id.Value)?.TrimEnd('/', '\\');
+        if (archive is not null && string.Equals(archive, output, StringComparison.OrdinalIgnoreCase))
+        {
+            issues.Add(ExportLogIssues.ArchiveInOutputFolder.For("tenant.storage.xmlArchive", archive));
+        }
     }
 
     internal static string LastSegment(string path) => path[(path.LastIndexOfAny(['/', '\\']) + 1)..];

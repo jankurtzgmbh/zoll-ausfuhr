@@ -24,6 +24,45 @@ public sealed class DeclarationFileStoreTests : IDisposable
         Directory.GetFiles(Target).Length.ShouldBe(1);
     }
 
+    // A drive letter and the share behind it are two paths to one folder; a link is the same for a test.
+    [Fact]
+    public async Task ACopyThatWouldLandInTheOutputFolderByAnotherPathIsRefused()
+    {
+        Directory.CreateDirectory(Target);
+        var link = Path.Combine(_folder.Path, "archive");
+        await LinkFolderAsync(link, Target);
+
+        var result = await _store.SaveAllNewAsync(
+            [new NewFile(link, "MUSTER", "R-1.xml", [1]), new NewFile(Target, "MUSTER", "E_EXP_DAT_1.xml", [1], PickedUp: true)], TestContext.Current.CancellationToken);
+
+        result.Error!.MessageKey.ShouldBe(ExportMessageKeys.FolderShared);
+        Directory.GetFiles(Target).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task AFolderOnADiskOfThisComputerIsLocal()
+    {
+        await _store.SaveNewAsync(Target, "MUSTER", "a.xml", [1], TestContext.Current.CancellationToken);
+
+        _store.IsOnLocalDrive(Target, "MUSTER").ShouldBeTrue();
+        _store.IsOnLocalDrive("not a full path", "MUSTER").ShouldBeFalse();
+        _store.IsOnLocalDrive(@"\\server\share\in", "MUSTER").ShouldBeFalse();
+    }
+
+    // A junction needs no rights on Windows, a symbolic link does.
+    private static async Task LinkFolderAsync(string link, string target)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Directory.CreateSymbolicLink(link, target);
+            return;
+        }
+
+        using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"") { CreateNoWindow = true })!;
+        await process.WaitForExitAsync(TestContext.Current.CancellationToken);
+        process.ExitCode.ShouldBe(0);
+    }
+
     [Fact]
     public async Task ExistingFileIsNotReplaced()
     {

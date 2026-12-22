@@ -1,5 +1,6 @@
 using Shouldly;
 using Xunit;
+using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Domain.Declarations;
 using ZollAusfuhr.Domain.ValueObjects;
 
@@ -17,10 +18,27 @@ public sealed class JsonExportLogTests : IDisposable
     [Fact]
     public async Task MissingLogIsEmpty()
     {
+        Directory.CreateDirectory(System.IO.Path.Combine(_folder.Path, "tenants", "MUSTER"));
+
         var entries = await Log().ReadAsync(Muster, CancellationToken.None);
 
         entries.IsSuccess.ShouldBeTrue();
         entries.Value.Entries.ShouldBeEmpty();
+    }
+
+    // A share that is offline must not look like a tenant without exports: an invoice declared before would pass.
+    [Fact]
+    public async Task ALogWhoseFolderCannotBeReachedIsAnErrorNotAnEmptyLog()
+    {
+        var log = Log();
+        (await log.AppendAsync(Muster, Entry("R-1", "Müller"), CancellationToken.None)).IsSuccess.ShouldBeTrue();
+        var tenants = System.IO.Path.Combine(_folder.Path, "tenants");
+        Directory.Move(tenants, tenants + "_offline");
+
+        (await log.ReadAsync(Muster, CancellationToken.None)).Error!.MessageKey.ShouldBe(StorageMessageKeys.Failure);
+
+        Directory.Move(tenants + "_offline", tenants);
+        (await log.ReadAsync(Muster, CancellationToken.None)).Value.Entries.Count.ShouldBe(1);
     }
 
     [Fact]
@@ -118,12 +136,37 @@ public sealed class JsonExportLogTests : IDisposable
     }
 
     [Fact]
-    public async Task LineWithAnUnknownPropertyIsRefused()
+    public async Task AFieldOfANewerVersionIsLeftOutAndTheLineStays()
     {
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(LogPath)!);
-        await File.WriteAllTextAsync(LogPath, "{\"surprise\":1}\n{\"surprise\":2}\n", TestContext.Current.CancellationToken);
+        var log = Log();
+        await log.AppendAsync(Muster, Entry("R-1", "Müller"), CancellationToken.None);
+        var line = File.ReadAllLines(LogPath)[0].Replace("{\"timestamp\"", "{\"surprise\":1,\"timestamp\"", StringComparison.Ordinal);
+        await File.WriteAllTextAsync(LogPath, line + "\n", TestContext.Current.CancellationToken);
 
-        (await Log().ReadAsync(Muster, CancellationToken.None)).IsSuccess.ShouldBeFalse();
+        await log.AppendAsync(Muster, Entry("R-2", "Schmidt"), CancellationToken.None);
+
+        var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value;
+        read.Problems.ShouldBeEmpty();
+        read.Entries.Select(entry => entry.InvoiceNumbers.Single()).ShouldBe(["R-1", "R-2"]);
+        File.ReadAllLines(LogPath)[0].ShouldBe(line);
+    }
+
+    // The last line may be one of a newer version with a state this version does not know: it is no interrupted write.
+    [Fact]
+    public async Task ACompleteLineThatIsNotUnderstoodIsAnErrorAndNeverCutOff()
+    {
+        var log = Log();
+        await log.AppendAsync(Muster, Entry("R-1", "Müller"), CancellationToken.None);
+        var line = File.ReadAllLines(LogPath)[0].Replace("\"status\":\"published\"", "\"status\":\"maybe\"", StringComparison.Ordinal);
+        await File.WriteAllTextAsync(LogPath, line + "\n", TestContext.Current.CancellationToken);
+
+        var read = await log.ReadAsync(Muster, CancellationToken.None);
+        read.Error!.MessageKey.ShouldBe(StorageMessageKeys.LineNotUnderstood);
+        read.Error.Arguments.ShouldContain(1);
+
+        await log.AppendAsync(Muster, Entry("R-2", "Schmidt"), CancellationToken.None);
+        File.ReadAllLines(LogPath)[0].ShouldBe(line);
+        Directory.GetFiles(System.IO.Path.GetDirectoryName(LogPath)!, "export-log.damaged-*").ShouldBeEmpty();
     }
 
     [Fact]
@@ -206,16 +249,32 @@ public sealed class JsonExportLogTests : IDisposable
     }
 
     [Fact]
-    public async Task LogAboveTheSizeLimitIsLeftOutAndNamedNotAnError()
+    public async Task LogAboveTheSizeLimitIsAnErrorNotAShorterLog()
     {
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(LogPath)!);
         await File.WriteAllTextAsync(LogPath, new string('x', 200) + "\n", TestContext.Current.CancellationToken);
         var log = new JsonExportLog(Stores.Options(_folder) with { MaxFileBytes = 1 });
 
-        var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value;
+        (await log.ReadAsync(Muster, CancellationToken.None)).Error!.MessageKey.ShouldBe(StorageMessageKeys.TooLarge);
+    }
 
-        read.Entries.ShouldBeEmpty();
-        read.Problems.Count.ShouldBe(1);
+    // Nothing is written to an archive any more: a damaged last line in it would be reported with every export from then on.
+    [Fact]
+    public async Task ADamagedLastLineIsRepairedBeforeTheLogIsMovedAside()
+    {
+        var log = new JsonExportLog(Stores.Options(_folder) with { MaxFileBytes = 40 });
+        await log.AppendAsync(Muster, Entry("R-1", "Müller"), CancellationToken.None);
+        await log.AppendAsync(Muster, Entry("R-2", "Müller"), CancellationToken.None);
+        await File.AppendAllTextAsync(LogPath, "{\"timestamp\":\"2026", TestContext.Current.CancellationToken);
+
+        (await log.AppendAsync(Muster, Entry("R-3", "Schmidt"), CancellationToken.None)).IsSuccess.ShouldBeTrue();
+
+        var folder = System.IO.Path.GetDirectoryName(LogPath)!;
+        Directory.GetFiles(folder, "export-log.*.jsonl").ShouldNotBeEmpty();
+        Directory.GetFiles(folder, "export-log.damaged-*.txt").ShouldHaveSingleItem();
+        var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value;
+        read.Problems.ShouldBeEmpty();
+        read.Entries.Select(entry => entry.InvoiceNumbers.Single()).ShouldBe(["R-1", "R-2", "R-3"]);
     }
 
     [Fact]

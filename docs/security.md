@@ -17,13 +17,14 @@
 | T4 | XXE / DTD attacks when reading XML (XSD, responses from customs software) | `DtdProcessing.Prohibit`, `XmlResolver = null` |
 | T5 | ReDoS through regular expressions in layout profiles | Every regex with timeout; profile validation rejects patterns that time out on test input |
 | T6 | Tampered shared configuration (wrong customs office, foreign EORI) | Shared folder with ACL (write only for admin group); settings changes audited; checksum/revision check on load; plausibility checks on EORI and customs office formats |
-| T7 | Unsafe deserialisation | `System.Text.Json` with explicit types only, no polymorphic type names from input, size limit |
+| T7 | Unsafe deserialisation | `System.Text.Json` with explicit types only, no polymorphic type names from input, size limit; unknown fields are refused, except in the export log, which workplaces of different versions share |
 | T8 | Tenant mix-up (declaration under wrong company) | Explicit tenant selection, tenant always visible, tenant ID in every log entry and output file name, marker-text warning |
 | T9 | Supply chain (malicious or vulnerable packages) | Central package management, lock files, NuGet audit, Dependabot, licence check, minimal dependencies |
 | T10 | Tampered update or installer | Authenticode signing with timestamp, Velopack feed over HTTPS, signature check before applying updates |
 | T11 | Secrets in repository | No secrets needed in code; GitHub secret scanning + push protection; signing certificate only in CI secrets or on a hardware token |
 | T12 | Personal data in logs or crash reports | Logging rules (coding guidelines §5), no telemetry, retention limits |
 | T13 | Real company, partner or customer data in the public repository | Workflow `Real-data check` on every PR: general patterns plus private blocklist as secret, blocks the merge (docs/real-data-check.md) |
+| T14 | Tampered export log (every user who exports can write it): a line names a folder on a foreign server, and every computer that shows the history or the open exports signs in there | Folders of the log are only looked at on local drives and on servers that the tenant settings name today; only `.pdf` files are opened from the history |
 
 ## 3. Security gates
 
