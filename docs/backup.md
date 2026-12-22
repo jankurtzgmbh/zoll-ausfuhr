@@ -17,6 +17,7 @@ The same applies to the folders under `storage` of a tenant (output folder of th
 |---|---|---|
 | `tenants/<ID>/data/export-log.jsonl` (and the rotated `export-log.<UTC time>.jsonl`, and `export-log.damaged-<UTC time>.txt`) | Which invoices were declared, when and by whom, and which exports are open | **The most important file.** The warning about a second declaration of an invoice (`EXP013`) and the stop for open exports (`EXP020`–`EXP022`) work from it. Without it an invoice that was declared can be exported again without a warning. |
 | `tenants/<ID>/tenant.json`, `tenants/<ID>/layouts/*.layout.json`, `global.json` | Settings of the tenant, invoice layouts, customs offices, countries, texts | Has to be entered again. Slow, but nothing is wrongly declared. |
+| `tenants/<ID>/data/settings-audit.jsonl` | Who changed which setting of the tenant, when, old and new value | Nothing stops working, but earlier changes can no longer be looked up. |
 | `tenants/<ID>/data/item-customs-data.json` | Commodity codes and origins learned per item | Items are asked for again on the next invoice. |
 | Corrected invoices and archive copies of the declaration files (`storage.invoices`, `storage.xmlArchive`) | The proof of what was sent | The proof is missing; `declaration compare` and `declaration replay` have nothing to compare with. |
 | Output folder of the declarations (`storage.declarations`) | Declaration files that Z-ATLAS has not picked up yet | Short-lived by design: Z-ATLAS takes the files away. Not worth a backup of its own. |

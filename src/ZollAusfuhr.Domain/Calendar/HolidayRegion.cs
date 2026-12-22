@@ -16,6 +16,9 @@ public sealed record HolidayRegion
 
     private HolidayRegion(string code) => Code = code;
 
+    /// <summary>Gets the codes of all German federal states, ordered by code.</summary>
+    public static IReadOnlyList<string> Codes { get; } = [.. KnownCodes.Order(StringComparer.Ordinal)];
+
     /// <summary>Gets the ISO 3166-2 code in upper case.</summary>
     public string Code { get; }
 

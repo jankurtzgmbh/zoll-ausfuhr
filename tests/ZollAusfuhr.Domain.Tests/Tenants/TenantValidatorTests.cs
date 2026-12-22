@@ -49,6 +49,7 @@ public sealed class TenantValidatorTests
         { "TEN015", "goodsLocations[0]", t => t with { GoodsLocations = [TenantSamples.Location() with { City = "" }] } },
         { "TEN016", "goodsLocations[0].exportCustomsOffice", t => t with { GoodsLocations = [TenantSamples.Location() with { ExportCustomsOffice = "DE0000" }] } },
         { "TEN017", "goodsLocations[0].holidayRegion", t => t with { GoodsLocations = [TenantSamples.Location() with { HolidayRegion = "BW" }] } },
+        { "TEN040", "goodsLocations[1].name", t => t with { GoodsLocations = [TenantSamples.Location(), TenantSamples.Location() with { Name = TenantSamples.Location().Name.ToUpperInvariant() + " ", IsDefault = false }] } },
         { "TEN018", "destinationCountries[0].country", t => WithFirstDestination(t, d => d with { Country = "Schweiz" }) },
         { "TEN019", "destinationCountries[0].country", t => WithFirstDestination(t, d => d with { Country = "fr" }) },
         { "TEN020", "destinationCountries[1].country", t => t with { DestinationCountries = [t.DestinationCountries[0], t.DestinationCountries[0]] } },

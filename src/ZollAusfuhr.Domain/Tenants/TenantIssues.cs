@@ -121,4 +121,7 @@ public static class TenantIssues
 
     /// <summary>TEN039: a text contains control characters such as line breaks.</summary>
     public static readonly IssueDefinition TextContainsControlCharacters = new("TEN039", Severity.Error, "Validation_TenantTextContainsControlCharacters");
+
+    /// <summary>TEN040: two goods locations have the same name; only the first could ever be chosen.</summary>
+    public static readonly IssueDefinition GoodsLocationNameDuplicate = new("TEN040", Severity.Error, "Validation_TenantGoodsLocationNameDuplicate");
 }

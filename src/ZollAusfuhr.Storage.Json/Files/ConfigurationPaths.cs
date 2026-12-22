@@ -14,6 +14,7 @@ internal sealed class ConfigurationPaths
     public const string DataFolderName = "data";
     public const string ItemMemoryFileName = "item-customs-data.json";
     public const string ExportLogFileName = "export-log.jsonl";
+    public const string SettingsAuditFileName = "settings-audit.jsonl";
 
     public ConfigurationPaths(string configRoot)
     {
@@ -37,6 +38,8 @@ internal sealed class ConfigurationPaths
     public string ItemMemoryFile(TenantId tenant) => Path.Combine(TenantFolder(tenant), DataFolderName, ItemMemoryFileName);
 
     public string ExportLogFile(TenantId tenant) => Path.Combine(TenantFolder(tenant), DataFolderName, ExportLogFileName);
+
+    public string SettingsAuditFile(TenantId tenant) => Path.Combine(TenantFolder(tenant), DataFolderName, SettingsAuditFileName);
 
     public string LayoutFile(TenantId tenant, LayoutProfileId id) =>
         Contained(LayoutsFolder(tenant), id.Value + LayoutFileSuffix);

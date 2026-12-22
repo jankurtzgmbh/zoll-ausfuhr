@@ -33,13 +33,13 @@ The user interface is German. These guidelines describe layout, behaviour and wo
 | Missing data dialog | One issue at a time, pick lists, "In Einstellungen merken", next/previous |
 | Export dialog | Presentation date (proposed, with hint "Vorschlag: nächster Werktag, Anmeldung bis 11:30 Uhr"), time window, packages, repacked, load carriers, summary, export button |
 | Open exports („Offene Exporte klären …“) | Banner under the toolbar while exports are open; list of the open exports (invoices, time and user, file name, whether the file waits in the output folder), answers „In Z-ATLAS vorhanden“ and „Nicht in Z-ATLAS“ with a confirmation; „Nicht in Z-ATLAS“ only when the file is gone |
-| Settings | Tabs: Mandant, Warenorte, Länder, Präferenz, Texte, Rechnungslayouts, Allgemein (admin only) |
+| Settings („Einstellungen …“) | Tabs „Warenorte“ and „Länder“ (to follow: Präferenz und Texte, Allgemein, Mandant): list of the entries on the left, values of the chosen entry on the right with hint and finding below each, „Prüfung“ at the bottom (double click goes to the value). „Speichern“ only without errors, after a question that names every change. Everybody can open it in the pilot; every change is in the audit |
 | Layout editor | Page view with overlays, field list, table editor, test run (admin only) |
 | Export log | Filterable list per tenant, open files |
 
 ## 4. Interaction
 
-- Keyboard first: every action has a shortcut (`Strg+O` laden, `F5` neu prüfen, `Strg+E` exportieren, `F2` bearbeiten, `Strg+K` Korrekturvorschau, `Entf` entfernen, `Strg+M` Mandant wechseln, `Strg+H` Verlauf, `Strg+Umschalt+E` offene Exporte klären, `Strg+Umschalt+A` alle bereiten exportieren). Logical tab order. Enter confirms, Esc cancels.
+- Keyboard first: every action has a shortcut (`Strg+O` laden, `F5` neu prüfen, `Strg+E` exportieren, `F2` bearbeiten, `Strg+K` Korrekturvorschau, `Entf` entfernen, `Strg+M` Mandant wechseln, `Strg+H` Verlauf, `Strg+Komma` Einstellungen (there `Strg+S` speichern), `Strg+Umschalt+E` offene Exporte klären, `Strg+Umschalt+A` alle bereiten exportieren). Logical tab order. Enter confirms, Esc cancels.
 - In the invoice view: `Bild auf`/`Bild ab` previous/next page, `Strg+Plus`/`Strg+Minus` (or `Strg` and the mouse wheel) larger/smaller, `Strg+0` page width, arrow keys scroll. Selecting an invoice line of a PDF with several invoices goes to its invoice number; a click on a mark selects its value.
 - Drag & drop of PDFs onto the main window; "Senden an" and command line arguments open files directly.
 - Long operations (loading many PDFs) run in the background with progress and cancel; the UI never freezes.
