@@ -15,9 +15,14 @@ internal static class GoodsLocationRules
         }
 
         issues.AddIf(locations.Count(l => l.IsDefault) != 1, TenantIssues.DefaultGoodsLocationNotUnique, "goodsLocations");
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var index = 0; index < locations.Count; index++)
         {
             ValidateLocation(locations[index], $"goodsLocations[{index}]", global, issues);
+
+            // A location is chosen by its name: with two of the same name the address and customs office of the first would be declared.
+            var name = locations[index].Name.Trim();
+            issues.AddIf(name.Length > 0 && !names.Add(name), TenantIssues.GoodsLocationNameDuplicate, $"goodsLocations[{index}].name", name);
         }
     }
 
