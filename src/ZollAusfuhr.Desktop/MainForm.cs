@@ -8,6 +8,7 @@ using ZollAusfuhr.Desktop.Presentation.Export;
 using ZollAusfuhr.Desktop.Presentation.History;
 using ZollAusfuhr.Desktop.Presentation.OpenExports;
 using ZollAusfuhr.Desktop.Presentation.Resources;
+using ZollAusfuhr.Desktop.Presentation.SettingsDialog;
 using ZollAusfuhr.Desktop.Presentation.Shell;
 using ZollAusfuhr.Desktop.Presentation.Theming;
 
@@ -32,6 +33,7 @@ internal sealed class MainForm : Form
     private readonly IDocumentExporter? exporter;
     private readonly IOpenExports? openExports;
     private readonly IExportHistory? history;
+    private readonly Func<SettingsPresenter>? settings;
     private readonly IPresentationDates? dates;
     private readonly System.Windows.Forms.Timer proposalTimer = new() { Interval = 60_000 };
     private ToolStripButton? exportButton;
@@ -90,8 +92,10 @@ internal sealed class MainForm : Form
     /// <param name="dates">Proposes and checks the presentation date shown in the toolbar; without it the date is not shown and the export follows the proposal.</param>
     /// <param name="openExports">Lists and clears the open exports for „Offene Exporte klären“ and the banner; without it neither is offered.</param>
     /// <param name="history">Reads the export log for „Verlauf“; without it the command is not offered.</param>
+    /// <param name="settings">Opens the settings of the tenant for „Einstellungen“; without it the command is not offered.</param>
     public MainForm(MainWindowState state, DocumentList? documents = null, IPdfRenderer? renderer = null, ICorrectionPreviewer? previewer = null,
-        IDocumentExporter? exporter = null, IPresentationDates? dates = null, IOpenExports? openExports = null, IExportHistory? history = null)
+        IDocumentExporter? exporter = null, IPresentationDates? dates = null, IOpenExports? openExports = null, IExportHistory? history = null,
+        Func<SettingsPresenter>? settings = null)
     {
         ArgumentNullException.ThrowIfNull(state);
 
@@ -103,6 +107,7 @@ internal sealed class MainForm : Form
         this.dates = documents is null || state.Tenant is null ? null : dates;
         this.openExports = documents is null || state.Tenant is null ? null : openExports;
         this.history = documents is null || state.Tenant is null ? null : history;
+        this.settings = documents is null || state.Tenant is null ? null : settings;
         canSwitchTenant = state.Tenant is not null;
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96f, 96f);
@@ -325,6 +330,12 @@ internal sealed class MainForm : Form
             return true;
         }
 
+        if (keyData == (Keys.Control | Keys.Oemcomma) && settings is not null)
+        {
+            ShowSettings();
+            return true;
+        }
+
         if (keyData == (Keys.Control | Keys.O) && documents is not null)
         {
             ChooseFiles();
@@ -444,6 +455,11 @@ internal sealed class MainForm : Form
             if (history is not null)
             {
                 file.DropDownItems.Add(MenuItem("menuHistory", "Menu_History", "Menu_HistoryKeys", () => ShowHistory(string.Empty)));
+            }
+
+            if (settings is not null)
+            {
+                file.DropDownItems.Add(MenuItem("menuSettings", "Menu_Settings", "Menu_SettingsKeys", ShowSettings));
             }
 
             file.DropDownItems.Add(new ToolStripSeparator());
@@ -1411,6 +1427,40 @@ internal sealed class MainForm : Form
         else
         {
             _ = RefreshOpenExportsAsync();
+        }
+    }
+
+    // „Einstellungen …“ (Strg+Komma, plan D11): after a save the loaded documents are checked again with the new settings, and the date of the
+    // presentation follows them (the default goods location decides which public holidays count).
+    private void ShowSettings()
+    {
+        if (settings is null || documents is null)
+        {
+            return;
+        }
+
+        var presenter = settings();
+        using (var form = new SettingsForm(presenter))
+        {
+            form.ShowDialog(this);
+        }
+
+        if (!presenter.WasSaved)
+        {
+            return;
+        }
+
+        documents.RecheckAll();
+        StartChecks();
+        _ = RefreshDateAsync();
+    }
+
+    private async Task RefreshDateAsync()
+    {
+        await RefreshProposalAsync().ConfigureAwait(true);
+        if (chosenDate is not null)
+        {
+            await OnDateChosenAsync().ConfigureAwait(true);
         }
     }
 

@@ -176,6 +176,20 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId, IFil
     }
 
     /// <summary>
+    /// Queues every checked document for a new check, after the settings of the tenant changed. Documents that are exported (or whose export is
+    /// open) keep their state, so that they are not offered for export again. The caller starts the check with <see cref="CheckPendingAsync"/>.
+    /// </summary>
+    public void RecheckAll()
+    {
+        foreach (var entry in entries.Where(entry => entry.Status is not (DocumentStatus.Exported or DocumentStatus.ExportOpen or DocumentStatus.NotChecked)))
+        {
+            Requeue(entry);
+        }
+
+        OnChanged();
+    }
+
+    /// <summary>
     /// Marks a document after its export: „erzeugt“ or „Export offen“. Neither is checked again by itself; a new check (F5) or new entries
     /// bring the document back to the state of its check.
     /// </summary>

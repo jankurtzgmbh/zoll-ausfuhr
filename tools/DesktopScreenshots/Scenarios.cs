@@ -8,6 +8,7 @@ using ZollAusfuhr.Desktop.Presentation.Export;
 using ZollAusfuhr.Desktop.Presentation.History;
 using ZollAusfuhr.Desktop.Presentation.OpenExports;
 using ZollAusfuhr.Desktop.Presentation.Resources;
+using ZollAusfuhr.Desktop.Presentation.SettingsDialog;
 using ZollAusfuhr.Desktop.Presentation.Shell;
 using ZollAusfuhr.Desktop.Presentation.Startup;
 using ZollAusfuhr.Desktop.Presentation.Tenants;
@@ -87,6 +88,18 @@ internal static class Scenarios
         HistoryDialog("history-several-1100x720.png", new Size(1100, 720), CannedHistory.Several(), choose: 0),
         HistoryDialog("history-none-1100x720.png", new Size(1100, 720), CannedHistory.None(), choose: null),
         HistoryDialog("history-problem-1100x720.png", new Size(1100, 720), CannedHistory.Unreadable(), choose: null),
+        Settings("settings-locations-1040x720.png", new Size(1040, 720), CannedSettings.Normal(), tab: 0),
+        Settings("settings-countries-1040x720.png", new Size(1040, 720), CannedSettings.Normal(), tab: 1),
+        Settings("settings-countries-errors-1040x720.png", new Size(1040, 720), CannedSettings.Normal(), tab: 1, edit: tab =>
+        {
+            tab.Add();
+            tab.SetValue("country", "FR");
+            tab.SetValue("exitCustomsOffice", "DE0040");
+            tab.SetValue("transit", "DK, Schweden");
+            tab.SetValue("preference.mode", "ApprovedExporter");
+        }),
+        Settings("settings-many-880x520.png", new Size(880, 520), CannedSettings.Many(), tab: 0),
+        Settings("settings-problem-1040x720.png", new Size(1040, 720), CannedSettings.Unreadable(), tab: null),
         Documents("main-documents-checked-1600x900.png", new Size(1600, 900), Checked(), run: false),
         Documents("main-documents-checking-1280x720.png", MinimumSize, Checked(), run: true),
         Documents("main-documents-long-names-and-problems-1280x720.png", MinimumSize, LongNames(), run: false),
@@ -319,6 +332,30 @@ internal static class Scenarios
                     list.Items[index].Selected = true;
                     var details = (TextBox)form.Controls.Find("historyDetails", searchAllChildren: true)[0];
                     PumpUntil(() => details.Text.Contains("Archivkopie", StringComparison.Ordinal));
+                }
+            });
+
+    // The settings are loaded when the dialog is shown; an edit is made in the presenter and shown by choosing the tab's page again.
+    private static Scenario Settings(string fileName, Size size, SettingsPresenter presenter, int? tab, Action<SettingsTab>? edit = null) =>
+        new(
+            fileName,
+            size,
+            () => new SettingsForm(presenter, (_, _) => true),
+            form =>
+            {
+                var status = (Label)form.Controls.Find("settingsStatus", searchAllChildren: true)[0];
+                PumpUntil(() => !status.Text.StartsWith("Einstellungen werden", StringComparison.Ordinal));
+                if (tab is not { } index)
+                {
+                    return;
+                }
+
+                var tabs = (TabControl)form.Controls.Find("settingsTabs", searchAllChildren: true)[0];
+                tabs.SelectedIndex = index;
+                if (edit is not null)
+                {
+                    edit(presenter.Tabs[index]);
+                    ((SettingsForm)form).ShowDraft();
                 }
             });
 

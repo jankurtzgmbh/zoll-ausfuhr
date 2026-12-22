@@ -159,6 +159,7 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | TEN037 | Warning | No layout profile is assigned. |
 | TEN038 | Warning | A customs office is not in the global catalogue. |
 | TEN039 | Error | A text contains control characters such as line breaks or escape sequences. |
+| TEN040 | Error | Two goods locations have the same name (upper and lower case do not count). A location is chosen by its name, so only the first could be used. |
 
 Notes:
 

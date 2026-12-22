@@ -40,6 +40,8 @@ public static class ServiceRegistration
         services.AddSingleton<IItemMemoryRepository>(p => new JsonItemMemoryRepository(p.GetRequiredService<JsonStorageOptions>(), p.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IDocumentTextReader>(p => new PdfTextReader(new PdfReaderOptions(), p.GetRequiredService<TimeProvider>()));
         services.AddSingleton<TenantService>();
+        services.AddSingleton<ISettingsAuditLog>(p => new JsonSettingsAuditLog(p.GetRequiredService<JsonStorageOptions>()));
+        services.AddSingleton<TenantSettingsService>();
         services.AddSingleton<InvoiceReadService>();
         // The customs exchange rates are fetched online at every check and export of an invoice in a foreign currency (nothing is stored).
         services.AddSingleton<IExchangeRateProvider>(_ => new ZollExchangeRateProvider(CreateRatesClient()));

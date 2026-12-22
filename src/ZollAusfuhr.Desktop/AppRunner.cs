@@ -4,6 +4,7 @@ using ZollAusfuhr.Application.Declarations;
 using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Application.Presentation;
+using ZollAusfuhr.Application.Tenants;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Desktop.Presentation.Corrections;
 using ZollAusfuhr.Desktop.Presentation.Documents;
@@ -11,6 +12,7 @@ using ZollAusfuhr.Desktop.Presentation.Export;
 using ZollAusfuhr.Desktop.Presentation.History;
 using ZollAusfuhr.Desktop.Presentation.OpenExports;
 using ZollAusfuhr.Desktop.Presentation.Settings;
+using ZollAusfuhr.Desktop.Presentation.SettingsDialog;
 using ZollAusfuhr.Desktop.Presentation.Shell;
 using ZollAusfuhr.Desktop.Presentation.Startup;
 using ZollAusfuhr.Desktop.Presentation.Tenants;
@@ -81,7 +83,8 @@ internal sealed class AppRunner(StartupOptions options, IHost? host, IDesktopSet
         var openExports = new OpenExportsAdapter(host.Services.GetRequiredService<OpenExportService>(), messages);
         var history = new ExportHistoryAdapter(host.Services.GetRequiredService<ExportHistoryService>(), messages);
         using var main = new MainForm(
-            MainWindowPresenter.Initial(options, version, tenant), documents, previewer: previewer, exporter: exporter, dates: dates, openExports: openExports, history: history);
+            MainWindowPresenter.Initial(options, version, tenant), documents, previewer: previewer, exporter: exporter, dates: dates, openExports: openExports, history: history,
+            settings: () => new SettingsPresenter(host.Services.GetRequiredService<TenantSettingsService>(), messages, tenant.Id));
         ActiveTenant? next = null;
         if (openFiles)
         {

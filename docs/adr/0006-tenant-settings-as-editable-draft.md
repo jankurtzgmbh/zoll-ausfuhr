@@ -10,7 +10,7 @@ The coding guidelines ask for value objects instead of primitive strings in the 
 - Codes are compared case-insensitively where the validator accepts them; saving from the settings dialog writes the canonical form (upper-case country, region and office codes).
 
 ## Consequences
-An incomplete tenant can be loaded, shown with all its issues and fixed. The domain rules for values exist once, in the value objects, and are reused by validation and processing. Consumers must not use raw strings from settings without going through the value objects; code review checks this. Canonical normalisation on save is implemented with the settings dialog (Phase 4); until then, files edited by hand may contain lower-case codes that the validator accepts.
+An incomplete tenant can be loaded, shown with all its issues and fixed. The domain rules for values exist once, in the value objects, and are reused by validation and processing. Consumers must not use raw strings from settings without going through the value objects; code review checks this. Canonical normalisation on save (`TenantCanonicalForm`) covers the parts the settings dialog edits; files edited by hand may contain lower-case codes that the validator accepts.
 
 ## Status
 Accepted
