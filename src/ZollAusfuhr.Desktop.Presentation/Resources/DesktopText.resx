@@ -399,10 +399,11 @@
   <data name="OpenExports_Started" xml:space="preserve"><value>{0} von {1}</value></data>
   <data name="OpenExports_FileGone" xml:space="preserve"><value>nicht mehr im Importordner – in Z-ATLAS prüfen</value></data>
   <data name="OpenExports_FileWaiting" xml:space="preserve"><value>liegt noch im Importordner – wartet auf Z-ATLAS</value></data>
-  <data name="OpenExports_FileUnknown" xml:space="preserve"><value>Importordner nicht erreichbar – unbekannt</value></data>
+  <data name="OpenExports_FileUnknown" xml:space="preserve"><value>Importordner von hier nicht erreichbar – unbekannt</value></data>
   <data name="OpenExports_HintGone" xml:space="preserve"><value>Die Importdatei liegt nicht mehr im Importordner. Schauen Sie in Z-ATLAS nach, ob die Anmeldung vorhanden ist, und wählen Sie die passende Antwort.</value></data>
   <data name="OpenExports_HintWaiting" xml:space="preserve"><value>Die Importdatei liegt noch im Importordner und wartet auf Z-ATLAS. Bitte nicht erneut exportieren. „In Z-ATLAS vorhanden“ passt, sobald Z-ATLAS die Anmeldung hat. „Nicht in Z-ATLAS“ ist erst möglich, wenn die Datei nicht mehr im Importordner liegt (von Z-ATLAS übernommen oder bewusst entfernt).</value></data>
-  <data name="OpenExports_HintUnknown" xml:space="preserve"><value>Der Importordner ist nicht erreichbar (Netzfreigabe, Berechtigung): Es ist nicht bekannt, ob die Datei noch dort liegt und von Z-ATLAS übernommen wird. „Nicht in Z-ATLAS“ ist deshalb nicht möglich. Prüfen Sie den Zugriff und wählen Sie „Aktualisieren“, oder schauen Sie in Z-ATLAS nach und wählen Sie „In Z-ATLAS vorhanden“.</value></data>
+  <data name="OpenExports_LogNotice" xml:space="preserve"><value>Der letzte Eintrag des Exportprotokolls ist beschädigt und fehlt hier ({0}).</value></data>
+  <data name="OpenExports_HintUnknown" xml:space="preserve"><value>Der Importordner ist nicht erreichbar (Netzfreigabe, Berechtigung) oder liegt auf der Festplatte eines anderen Arbeitsplatzes: Es ist nicht bekannt, ob die Datei noch dort liegt und von Z-ATLAS übernommen wird. „Nicht in Z-ATLAS“ ist deshalb nicht möglich. Prüfen Sie den Zugriff und wählen Sie „Aktualisieren“, oder schauen Sie in Z-ATLAS nach und wählen Sie „In Z-ATLAS vorhanden“.</value></data>
   <data name="OpenExports_Imported" xml:space="preserve"><value>In Z-ATLAS vorhanden</value></data>
   <data name="OpenExports_NotImported" xml:space="preserve"><value>Nicht in Z-ATLAS</value></data>
   <data name="OpenExports_Refresh" xml:space="preserve"><value>Aktualisieren</value></data>
@@ -461,9 +462,12 @@
   <data name="History_DetailValue" xml:space="preserve"><value>Wert</value></data>
   <data name="History_DetailMass" xml:space="preserve"><value>Rohmasse</value></data>
   <data name="History_DetailBy" xml:space="preserve"><value>Exportiert von</value></data>
-  <data name="History_ByOn" xml:space="preserve"><value>{0} auf {1} (Version {2})</value></data>
+  <data name="History_ByOn" xml:space="preserve"><value>{0} am {3} auf {1} (Version {2})</value></data>
+  <data name="History_DetailClearedBy" xml:space="preserve"><value>Geklärt von</value></data>
   <data name="History_DetailRates" xml:space="preserve"><value>Zollkurs</value></data>
   <data name="History_Rate" xml:space="preserve"><value>{0}: {1} je Euro, gültig {2} bis {3}</value></data>
+  <data name="History_DetailWarning" xml:space="preserve"><value>Bestätigte Warnung</value></data>
+  <data name="History_Warning" xml:space="preserve"><value>{0} (Rechnung {1}): {2}</value></data>
   <data name="History_DetailWarnings" xml:space="preserve"><value>Bestätigte Warnungen</value></data>
   <data name="History_DetailFonts" xml:space="preserve"><value>Schrift der eingefügten Texte</value></data>
   <data name="History_FileDeclaration" xml:space="preserve"><value>Anmeldung</value></data>

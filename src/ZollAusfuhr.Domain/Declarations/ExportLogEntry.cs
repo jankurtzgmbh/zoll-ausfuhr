@@ -72,6 +72,9 @@ public sealed record ExportLogEntry
     /// <summary>Gets the codes of the warnings that the user accepted on purpose.</summary>
     public IReadOnlyList<string> AcceptedWarnings { get; init; } = [];
 
+    /// <summary>Gets the accepted warnings with their text and the invoices they are about; empty in entries made before the texts were logged.</summary>
+    public IReadOnlyList<ExportLogWarning> AcceptedWarningDetails { get; init; } = [];
+
     /// <summary>Gets what the line says about the declaration; lines written before the state was logged are <see cref="ExportLogStatus.Published"/>.</summary>
     public ExportLogStatus Status { get; init; } = ExportLogStatus.Published;
 

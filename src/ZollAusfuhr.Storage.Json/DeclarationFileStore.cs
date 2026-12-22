@@ -81,6 +81,11 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
                 stream.Flush(flushToDisk: true);
             }
 
+            if (SharedFolder(files, temps, targets) is { } shared)
+            {
+                return shared;
+            }
+
             // Every file is complete on disk; now the names. Without overwrite: a file that appeared in the meantime is not replaced.
             for (var index = 0; index < targets.Count; index++)
             {
@@ -125,6 +130,27 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
         {
             temps.ForEach(temp => TryDelete(temp));
         }
+    }
+
+    // The same folder can have several paths (a drive letter and the share behind it, a link): comparing the paths does not tell, but the
+    // temporary file of a copy that is also seen in the folder the customs software reads does.
+    private static OperationError? SharedFolder(IReadOnlyList<NewFile> files, List<string> temps, List<(string Folder, string Root, string Target, byte[] Content)> targets)
+    {
+        for (var copy = 0; copy < files.Count; copy++)
+        {
+            for (var picked = 0; picked < files.Count; picked++)
+            {
+                if (!files[copy].PickedUp
+                    && files[picked].PickedUp
+                    && string.Equals(Path.GetExtension(targets[copy].Target), Path.GetExtension(targets[picked].Target), StringComparison.OrdinalIgnoreCase)
+                    && File.Exists(Path.Combine(targets[picked].Root, Path.GetFileName(temps[copy]))))
+                {
+                    return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.FolderShared, targets[copy].Folder, targets[picked].Folder);
+                }
+            }
+        }
+
+        return null;
     }
 
     // Takes back the files that were already given their names, last first; returns those that could not be removed (they would be
@@ -292,6 +318,15 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
         {
             return FilePresence.Unknown;
         }
+    }
+
+    /// <inheritdoc/>
+    public bool IsOnLocalDrive(string folderPattern, string tenantId)
+    {
+        var root = ResolveFolder(folderPattern, tenantId) is { } folder ? Path.GetPathRoot(folder) : null;
+
+        // DriveInfo takes a drive only; the root of a share (\\server\share) is none.
+        return !string.IsNullOrEmpty(root) && !root.StartsWith(@"\\", StringComparison.Ordinal) && new DriveInfo(root).DriveType != DriveType.Network;
     }
 
     /// <inheritdoc/>
