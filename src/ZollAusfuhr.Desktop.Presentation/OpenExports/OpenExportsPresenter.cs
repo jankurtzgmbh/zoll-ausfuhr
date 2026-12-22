@@ -43,10 +43,13 @@ public sealed class OpenExportsPresenter(IOpenExports openExports, string tenant
     /// <summary>Gets the chosen open export; <see langword="null"/> if none is chosen.</summary>
     public OpenExportRow? Selected => selected;
 
-    /// <summary>Gets the line above the list: how many exports are open, or that none is.</summary>
+    /// <summary>Gets the line above the list: how many exports are open, or that none is, and what could not be read of the log.</summary>
     public string Summary => Phase == OpenExportsPhase.Loading
         ? DesktopText.Get("OpenExports_Loading")
-        : Problem is not null ? string.Empty : BannerText(Rows.Count, noneText: DesktopText.Get("OpenExports_None"));
+        : Problem is not null ? string.Empty : (BannerText(Rows.Count, noneText: DesktopText.Get("OpenExports_None")) + " " + LogNotice).TrimEnd();
+
+    /// <summary>Gets the sentence about what could not be read of the log (the list may lack it); empty if everything was read.</summary>
+    public string LogNotice { get; private set; } = string.Empty;
 
     /// <summary>Gets a value indicating whether „In Z-ATLAS vorhanden“ is possible: an export is chosen. It is allowed while the file still waits.</summary>
     public bool CanClearImported => Phase == OpenExportsPhase.Ready && selected is not null;
@@ -82,6 +85,7 @@ public sealed class OpenExportsPresenter(IOpenExports openExports, string tenant
         var view = await openExports.ListAsync(tenantId, cancellationToken).ConfigureAwait(true);
         Problem = view.Problem;
         Rows = view.Rows;
+        LogNotice = view.LogNotice;
         selected = selected is null ? null : Rows.FirstOrDefault(row => Same(row, selected));
         Phase = OpenExportsPhase.Ready;
     }

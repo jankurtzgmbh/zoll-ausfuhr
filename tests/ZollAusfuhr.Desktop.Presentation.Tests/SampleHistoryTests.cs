@@ -123,6 +123,25 @@ public sealed class SampleHistoryTests : IDisposable
         presenter.Files.Single(file => file.Label == "Korrigierte Rechnung").Folder.ShouldBe(Path.Combine(root, "invoices"));
     }
 
+    // Everybody who exports can write the log: a line that names a foreign server must not make this computer sign in there.
+    [Fact]
+    public async Task AFolderOnAServerThatTheSettingsDoNotNameIsNotLookedAt()
+    {
+        await ExportAsync("standard-single-invoice");
+        var lines = File.ReadAllLines(LogFile);
+        File.WriteAllLines(LogFile, lines.Select(line => System.Text.RegularExpressions.Regex.Replace(line, "\"(declaration|invoice|archive)Folder\":\"(?:[^\"\\\\]|\\\\.)*\"", "\"$1Folder\":\"//fremd/ablage\"")));
+        var presenter = new HistoryPresenter(Adapter(), "MUSTER");
+        await presenter.LoadAsync(TestContext.Current.CancellationToken);
+        presenter.Select(0);
+
+        await presenter.LookUpFilesAsync(TestContext.Current.CancellationToken);
+
+        presenter.Files.Count.ShouldBe(3);
+        presenter.Files.ShouldAllBe(file => file.Presence == HistoryFilePresence.Unknown && file.Folder == null);
+        presenter.InvoiceFile.ShouldBeNull();
+        presenter.FolderFile.ShouldBeNull();
+    }
+
     [Fact]
     public async Task ALogLineFromBeforeTheFoldersWereLoggedLooksInTheFoldersConfiguredToday()
     {

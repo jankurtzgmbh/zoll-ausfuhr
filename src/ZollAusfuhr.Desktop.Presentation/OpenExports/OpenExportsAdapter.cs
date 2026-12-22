@@ -21,7 +21,11 @@ public sealed class OpenExportsAdapter(OpenExportService service, MessageCatalog
 
         var listed = await Task.Run(() => service.ListAsync(id.Value, cancellationToken), cancellationToken).ConfigureAwait(false);
         return listed.IsSuccess
-            ? new OpenExportsView { Rows = [.. listed.Value.Select(Row)] }
+            ? new OpenExportsView
+            {
+                Rows = [.. listed.Value.Exports.Select(Row)],
+                LogNotice = listed.Value.Problems.Count == 0 ? string.Empty : DesktopText.Format("OpenExports_LogNotice", string.Join(" ", listed.Value.Problems)),
+            }
             : new OpenExportsView { Problem = messages.Format(listed.Error!) };
     }
 

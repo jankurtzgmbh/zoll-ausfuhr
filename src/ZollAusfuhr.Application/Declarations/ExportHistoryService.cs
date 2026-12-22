@@ -1,6 +1,7 @@
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.Declarations;
+using ZollAusfuhr.Domain.Tenants;
 using ZollAusfuhr.Domain.ValueObjects;
 
 namespace ZollAusfuhr.Application.Declarations;
@@ -33,7 +34,8 @@ public sealed class ExportHistoryService(IExportLog log, IDeclarationFileStore s
     /// <summary>
     /// Says where the files of one declaration are and whether they are still there: the declaration file (in the folder it was written to),
     /// the corrected invoice and the archive copy of the declaration (in the folders the line names; lines written before the folders were
-    /// logged fall back to the folders configured today). A file that the line does not name is left out.
+    /// logged fall back to the folders configured today). A file that the line does not name is left out. A folder on a server that the settings
+    /// do not name is not looked at (its files are <see cref="FilePresence.Unknown"/>), because everybody who exports can write the log.
     /// </summary>
     /// <param name="tenantId">The tenant.</param>
     /// <param name="entry">The line of the declaration.</param>
@@ -56,20 +58,22 @@ public sealed class ExportHistoryService(IExportLog log, IDeclarationFileStore s
             ? entry.ArchiveFolder
             : storage.XmlArchiveFolder.Length > 0 ? storage.XmlArchiveFolder : storage.InvoicesFolder;
         var files = new List<HistoryFile>();
-        Add(files, HistoryFileKind.Declaration, declarations, entry.FileName, tenantId);
-        Add(files, HistoryFileKind.CorrectedInvoice, invoices, entry.InvoiceFileName, tenantId);
-        Add(files, HistoryFileKind.Archive, archive, entry.ArchiveFileName, tenantId);
+        Add(files, HistoryFileKind.Declaration, declarations, entry.FileName, loaded.Value.Value);
+        Add(files, HistoryFileKind.CorrectedInvoice, invoices, entry.InvoiceFileName, loaded.Value.Value);
+        Add(files, HistoryFileKind.Archive, archive, entry.ArchiveFileName, loaded.Value.Value);
         return files;
     }
 
-    private void Add(List<HistoryFile> files, HistoryFileKind kind, string folderPattern, string name, TenantId tenantId)
+    private void Add(List<HistoryFile> files, HistoryFileKind kind, string folderPattern, string name, Tenant tenant)
     {
         if (name.Length == 0)
         {
             return;
         }
 
-        files.Add(new HistoryFile(kind, name, store.ResolveFolder(folderPattern, tenantId.Value), store.Probe(folderPattern, tenantId.Value, name)));
+        files.Add(LoggedFolders.MayLookIn(folderPattern, tenant.Storage)
+            ? new HistoryFile(kind, name, store.ResolveFolder(folderPattern, tenant.Id.Value), store.Probe(folderPattern, tenant.Id.Value, name))
+            : new HistoryFile(kind, name, null, FilePresence.Unknown));
     }
 }
 
@@ -94,6 +98,6 @@ public enum HistoryFileKind
 /// <summary>One file that an export wrote.</summary>
 /// <param name="Kind">Which file it is.</param>
 /// <param name="Name">The file name without folder.</param>
-/// <param name="Folder">The folder as a full path; <see langword="null"/> if the folder cannot be used.</param>
+/// <param name="Folder">The folder as a full path; <see langword="null"/> if the folder cannot be used or must not be looked at.</param>
 /// <param name="Presence">Whether the file is still in the folder.</param>
 public sealed record HistoryFile(HistoryFileKind Kind, string Name, string? Folder, FilePresence Presence);

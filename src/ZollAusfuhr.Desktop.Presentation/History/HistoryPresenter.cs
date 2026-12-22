@@ -135,7 +135,15 @@ public sealed class HistoryPresenter(IExportHistory history, string tenantId, st
                 lines.Add(new SummaryLine(DesktopText.Get("History_DetailRates"), string.Join("; ", rates)));
             }
 
-            if (entry.AcceptedWarnings.Count > 0)
+            foreach (var warning in entry.AcceptedWarningDetails)
+            {
+                lines.Add(new SummaryLine(
+                    DesktopText.Get("History_DetailWarning"),
+                    DesktopText.Format("History_Warning", warning.Code, string.Join(", ", warning.InvoiceNumbers), warning.Text)));
+            }
+
+            // Lines written before the texts were logged name the codes only.
+            if (entry.AcceptedWarningDetails.Count == 0 && entry.AcceptedWarnings.Count > 0)
             {
                 lines.Add(new SummaryLine(DesktopText.Get("History_DetailWarnings"), string.Join(", ", entry.AcceptedWarnings)));
             }
