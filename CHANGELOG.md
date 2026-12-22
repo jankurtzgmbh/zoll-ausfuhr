@@ -19,6 +19,7 @@ All notable changes to this project are documented in this file. The format foll
 - The preference statement of an invoice can be chosen by hand (`ExportInput.PreferenceStatements`, `declaration export --preference-text` and `invoice correct --preference-text`): it replaces the destination country's default text below the value limit
 
 ### Changed
+- The export log line also names the folder of the corrected invoice (`invoiceFolder`) and of the archive copy (`archiveFolder`), as it already did for the declaration file. The history finds the files there, so a later change of a folder of the tenant no longer makes them look gone; older lines without the fields stay readable and fall back to the folders configured today
 - The wiring of ports to adapters moved from the command line into the new project `ZollAusfuhr.Composition`, which the command line and the desktop application share; the command line behaves as before
 - Release workflow: a new job `gate` requires successful CI, CodeQL and Real-data check runs for exactly the tagged commit before anything is built, signed or released
 

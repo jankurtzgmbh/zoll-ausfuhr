@@ -32,8 +32,8 @@ public sealed class ExportHistoryService(IExportLog log, IDeclarationFileStore s
 
     /// <summary>
     /// Says where the files of one declaration are and whether they are still there: the declaration file (in the folder it was written to),
-    /// the corrected invoice and the archive copy of the declaration (in the folders configured for the tenant today, because the log does
-    /// not name them). A file that the line does not name is left out.
+    /// the corrected invoice and the archive copy of the declaration (in the folders the line names; lines written before the folders were
+    /// logged fall back to the folders configured today). A file that the line does not name is left out.
     /// </summary>
     /// <param name="tenantId">The tenant.</param>
     /// <param name="entry">The line of the declaration.</param>
@@ -51,10 +51,13 @@ public sealed class ExportHistoryService(IExportLog log, IDeclarationFileStore s
 
         var storage = loaded.Value.Value.Storage;
         var declarations = entry.DeclarationFolder.Length > 0 ? entry.DeclarationFolder : storage.DeclarationsFolder;
-        var archive = storage.XmlArchiveFolder.Length > 0 ? storage.XmlArchiveFolder : storage.InvoicesFolder;
+        var invoices = entry.InvoiceFolder.Length > 0 ? entry.InvoiceFolder : storage.InvoicesFolder;
+        var archive = entry.ArchiveFolder.Length > 0
+            ? entry.ArchiveFolder
+            : storage.XmlArchiveFolder.Length > 0 ? storage.XmlArchiveFolder : storage.InvoicesFolder;
         var files = new List<HistoryFile>();
         Add(files, HistoryFileKind.Declaration, declarations, entry.FileName, tenantId);
-        Add(files, HistoryFileKind.CorrectedInvoice, storage.InvoicesFolder, entry.InvoiceFileName, tenantId);
+        Add(files, HistoryFileKind.CorrectedInvoice, invoices, entry.InvoiceFileName, tenantId);
         Add(files, HistoryFileKind.Archive, archive, entry.ArchiveFileName, tenantId);
         return files;
     }

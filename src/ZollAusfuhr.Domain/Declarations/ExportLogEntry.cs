@@ -57,6 +57,12 @@ public sealed record ExportLogEntry
     /// </summary>
     public string DeclarationFolder { get; init; } = string.Empty;
 
+    /// <summary>Gets the full path of the folder the corrected invoice was written to; empty in entries made before the folder was logged (the history then looks in the folder configured today).</summary>
+    public string InvoiceFolder { get; init; } = string.Empty;
+
+    /// <summary>Gets the full path of the folder the archive copy of the declaration file was written to; empty in entries made before the folder was logged (the history then looks in the folder configured today).</summary>
+    public string ArchiveFolder { get; init; } = string.Empty;
+
     /// <summary>Gets the day whose customs exchange rate was used; <see langword="null"/> if no foreign currency was converted (and in entries made before the rate was logged).</summary>
     public DateOnly? RateDay { get; init; }
 

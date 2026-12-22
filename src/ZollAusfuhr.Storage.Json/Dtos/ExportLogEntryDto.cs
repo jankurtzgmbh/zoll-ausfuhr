@@ -35,6 +35,10 @@ internal sealed record ExportLogEntryDto
 
     public string? DeclarationFolder { get; init; }
 
+    public string? InvoiceFolder { get; init; }
+
+    public string? ArchiveFolder { get; init; }
+
     public string? RateDay { get; init; }
 
     public List<ExportLogRateDto>? Rates { get; init; }
