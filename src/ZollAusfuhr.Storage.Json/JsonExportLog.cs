@@ -240,7 +240,8 @@ public sealed class JsonExportLog : IExportLog
                 }
 
                 return OperationError.Create(
-                    ErrorKind.Invalid, complete ? StorageMessageKeys.LineNotUnderstood : StorageMessageKeys.InvalidContentAtLine, itemName, index + 1) with { Detail = exception.Message };
+                    ErrorKind.Invalid, complete ? StorageMessageKeys.LineNotUnderstood : StorageMessageKeys.InvalidContentAtLine, itemName, index + 1) with
+                { Detail = exception.Message };
             }
         }
 
