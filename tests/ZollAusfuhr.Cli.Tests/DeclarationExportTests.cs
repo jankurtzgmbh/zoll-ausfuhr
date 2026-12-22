@@ -355,6 +355,24 @@ public sealed class DeclarationExportTests : IDisposable
     }
 
     [Fact]
+    public async Task AnExportLogThatIsTooLargeStopsTheExportAndTheClearing()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(LogFile)!);
+        await using (var archive = File.Create(Path.Combine(Path.GetDirectoryName(LogFile)!, "export-log.20260101000000.jsonl")))
+        {
+            archive.SetLength((32L * 1024 * 1024) + 1);
+        }
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.ValidationErrors);
+        _error.ToString().ShouldContain("ist zu groß");
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+
+        _error.GetStringBuilder().Clear();
+        (await Resolve("--invoice", "900101-11012027", "--not-imported")).ShouldBe(ExitCodes.ValidationErrors);
+        _error.ToString().ShouldContain("ist zu groß");
+    }
+
+    [Fact]
     public async Task DamagedLastLineOfTheExportLogIsAWarningNotAStop()
     {
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
@@ -539,6 +557,23 @@ public sealed class DeclarationExportTests : IDisposable
     }
 
     [Fact]
+    public async Task ArchiveCopiesInTheOutputFolderStopTheExport()
+    {
+        var tenantFile = Path.Combine(_config, "tenants", "MUSTER", "tenant.json");
+        var json = await File.ReadAllTextAsync(tenantFile, TestContext.Current.CancellationToken);
+        const string Name = "\"invoiceFileName\": \"{InvoiceNo}_HR\"";
+        var same = OutputFolder + Path.DirectorySeparatorChar;
+        await File.WriteAllTextAsync(tenantFile, json.Replace(Name, Name + ", \"xmlArchive\": \"" + same.Replace("\\", "\\\\", StringComparison.Ordinal) + "\"", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.ValidationErrors);
+
+        // Z-ATLAS would import the copy as a second declaration.
+        _out.ToString().ShouldContain("[Fehler] EXP023");
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+        File.Exists(LogFile).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task ABlockedExportArchivesNothing()
     {
         (await Run(Pdf("eu-destination"), "--date", "2026-03-10")).ShouldBe(ExitCodes.ValidationErrors);
@@ -682,6 +717,24 @@ public sealed class DeclarationExportTests : IDisposable
         (await Resolve("--invoice", "900101-11012027", "--not-imported")).ShouldBe(ExitCodes.ValidationErrors);
 
         _error.ToString().ShouldContain("liegt noch im Importordner");
+    }
+
+    [Fact]
+    public async Task NotImportedIsRefusedForALocalFolderOfAnotherComputer()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+        SimulateCrashAfterPublishing();
+        _now = _now.AddMinutes(5);
+        Directory.GetFiles(OutputFolder).ToList().ForEach(File.Delete);
+        var lines = File.ReadAllLines(LogFile);
+        File.WriteAllLines(LogFile, lines.Select(line => System.Text.RegularExpressions.Regex.Replace(line, "\"machine\":\"[^\"]*\"", "\"machine\":\"PC-ANDERS\"")));
+
+        // The same path on another computer is another folder: the file may wait there.
+        (await Resolve("--invoice", "900101-11012027", "--not-imported")).ShouldBe(ExitCodes.ValidationErrors);
+        _error.ToString().ShouldContain("anderen Arbeitsplatzes");
+
+        File.WriteAllLines(LogFile, lines);
+        (await Resolve("--invoice", "900101-11012027", "--not-imported")).ShouldBe(ExitCodes.Ok);
     }
 
     [Fact]

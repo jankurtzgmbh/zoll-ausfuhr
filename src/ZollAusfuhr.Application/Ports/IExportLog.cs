@@ -8,8 +8,9 @@ namespace ZollAusfuhr.Application.Ports;
 public interface IExportLog
 {
     /// <summary>
-    /// Reads all entries of a tenant. A damaged last line (what a crash while writing leaves) and a file that is too large do not
-    /// make the log unreadable: they are left out and named in the problems. A damaged line in the middle is an error.
+    /// Reads all entries of a tenant. A damaged last line (what a crash while writing leaves) does not make the log unreadable: it is
+    /// left out and named in the problems. Everything else that hides entries is an error, never an empty log: a damaged line in the
+    /// middle, a line that this version does not understand, a file that is too large, a folder that cannot be reached.
     /// </summary>
     /// <param name="tenant">The tenant.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>

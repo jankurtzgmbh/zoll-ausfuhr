@@ -1,6 +1,7 @@
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.Declarations;
+using ZollAusfuhr.Domain.Tenants;
 using ZollAusfuhr.Domain.ValueObjects;
 
 namespace ZollAusfuhr.Application.Declarations;
@@ -18,22 +19,37 @@ namespace ZollAusfuhr.Application.Declarations;
 public sealed class OpenExportService(IExportLog log, IDeclarationFileStore store, ITenantRepository tenants, ExportLogContext logContext, TimeProvider time)
 {
     // The folder the file was written to, as the log has it; older lines have none, then the folder configured today is all there is.
-    private static string FolderOf(ExportLogEntry entry, string configuredFolder) => entry.DeclarationFolder.Length > 0 ? entry.DeclarationFolder : configuredFolder;
+    private static string FolderOf(ExportLogEntry entry, Tenant tenant) =>
+        entry.DeclarationFolder.Length > 0 ? entry.DeclarationFolder : tenant.Storage.DeclarationsFolder;
 
     /// <summary>Looks for the declaration file of an open export in the folder it was written to (the configured folder for older log lines).</summary>
     /// <param name="store">The file store.</param>
     /// <param name="entry">The open export.</param>
-    /// <param name="configuredFolder">The output folder configured for the tenant today.</param>
-    /// <param name="tenantId">The tenant code.</param>
-    /// <returns>Whether the file is there, is not, or cannot be told.</returns>
-    internal static FilePresence Presence(IDeclarationFileStore store, ExportLogEntry entry, string configuredFolder, string tenantId)
-        => store.Probe(FolderOf(entry, configuredFolder), tenantId, entry.FileName);
+    /// <param name="tenant">The tenant.</param>
+    /// <param name="machine">The name of this computer.</param>
+    /// <returns>Whether the file is there, is not, or cannot be told (also for a local folder of another computer, or a server the settings do not name).</returns>
+    internal static FilePresence Presence(IDeclarationFileStore store, ExportLogEntry entry, Tenant tenant, string machine)
+    {
+        var folder = FolderOf(entry, tenant);
+        if (!LoggedFolders.MayLookIn(folder, tenant.Storage))
+        {
+            return FilePresence.Unknown;
+        }
+
+        // C:\... of another computer is another folder: that the file is not in the one here proves nothing.
+        var presence = store.Probe(folder, tenant.Id.Value, entry.FileName);
+        return presence == FilePresence.Absent
+            && !string.Equals(entry.Machine, machine, StringComparison.OrdinalIgnoreCase)
+            && store.IsOnLocalDrive(folder, tenant.Id.Value)
+                ? FilePresence.Unknown
+                : presence;
+    }
 
     /// <summary>Lists the open exports of a tenant.</summary>
     /// <param name="tenantId">The tenant.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    /// <returns>The open exports, oldest first, or an error if the tenant or the log cannot be read.</returns>
-    public async Task<Result<IReadOnlyList<OpenExport>>> ListAsync(TenantId tenantId, CancellationToken cancellationToken)
+    /// <returns>The open exports, oldest first, and what was left out of the log, or an error if the tenant or the log cannot be read.</returns>
+    public async Task<Result<OpenExportList>> ListAsync(TenantId tenantId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(tenantId);
         var loaded = await tenants.LoadAsync(tenantId, cancellationToken).ConfigureAwait(false);
@@ -45,14 +61,14 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
         var read = await log.ReadAsync(tenantId, cancellationToken).ConfigureAwait(false);
         if (!read.IsSuccess)
         {
-            return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.LogUnreadable, tenantId.Value) with { Detail = read.Error!.MessageKey };
+            return ExportLogErrors.Unreadable(tenantId, read.Error!);
         }
 
-        var folder = loaded.Value.Value.Storage.DeclarationsFolder;
-        return ExportLogStates.Current(read.Value.Entries)
+        var exports = ExportLogStates.Current(read.Value.Entries)
             .Where(entry => entry.Status == ExportLogStatus.Started)
-            .Select(entry => new OpenExport(entry, Presence(store, entry, folder, tenantId.Value)))
+            .Select(entry => new OpenExport(entry, Presence(store, entry, loaded.Value.Value, logContext.Machine)))
             .ToList();
+        return new OpenExportList(exports, read.Value.Problems);
     }
 
     /// <summary>
@@ -111,7 +127,7 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
         var read = await log.ReadAsync(tenantId, cancellationToken).ConfigureAwait(false);
         if (!read.IsSuccess)
         {
-            return OperationError.Create(ErrorKind.Invalid, ExportMessageKeys.LogUnreadable, tenantId.Value) with { Detail = read.Error!.MessageKey };
+            return ExportLogErrors.Unreadable(tenantId, read.Error!);
         }
 
         var open = ExportLogStates.Current(read.Value.Entries)
@@ -132,8 +148,8 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
                 return loaded.Error!;
             }
 
-            var folder = loaded.Value.Value.Storage.DeclarationsFolder;
-            var presences = open.Select(entry => (Entry: entry, Presence: Presence(store, entry, folder, tenantId.Value))).ToList();
+            var tenant = loaded.Value.Value;
+            var presences = open.Select(entry => (Entry: entry, Presence: Presence(store, entry, tenant, logContext.Machine))).ToList();
             var waiting = presences.FirstOrDefault(known => known.Presence == FilePresence.Present);
             if (waiting.Entry is not null)
             {
@@ -144,7 +160,7 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
             var unknown = presences.FirstOrDefault(known => known.Presence == FilePresence.Unknown);
             if (unknown.Entry is not null)
             {
-                return OperationError.Create(ErrorKind.Conflict, ExportMessageKeys.ResolveFolderUnknown, label, unknown.Entry.FileName, FolderOf(unknown.Entry, folder));
+                return OperationError.Create(ErrorKind.Conflict, ExportMessageKeys.ResolveFolderUnknown, label, unknown.Entry.FileName, FolderOf(unknown.Entry, tenant));
             }
         }
 
@@ -172,6 +188,11 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
         return cleared;
     }
 }
+
+/// <summary>The open exports of a tenant.</summary>
+/// <param name="Exports">The open exports, oldest first.</param>
+/// <param name="Problems">What could not be read of the log and was left out (a damaged last line), for the user; empty if everything was read.</param>
+public sealed record OpenExportList(IReadOnlyList<OpenExport> Exports, IReadOnlyList<string> Problems);
 
 /// <summary>An export that began and never ended.</summary>
 /// <param name="Entry">The line that began it (time, user, invoices, name of the declaration file).</param>
