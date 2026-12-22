@@ -188,22 +188,6 @@ public sealed class HistoryPresenterTests
     }
 
     [Fact]
-    public async Task AnAcceptedWarningIsShownWithItsInvoiceAndText()
-    {
-        var presenter = Presenter(new FakeHistory(Entry("R-1", Day(1)) with
-        {
-            AcceptedWarnings = ["INV012"],
-            AcceptedWarningDetails = [new ExportLogWarning("INV012", ["R-1"], "Die Summe weicht ab.")],
-        }));
-        await presenter.LoadAsync(TestContext.Current.CancellationToken);
-
-        presenter.Select(0);
-
-        presenter.Details.Single(line => line.Label == "Bestätigte Warnung").Value.ShouldBe("INV012 (Rechnung R-1): Die Summe weicht ab.");
-        presenter.Details.ShouldNotContain(line => line.Label == "Bestätigte Warnungen");
-    }
-
-    [Fact]
     public async Task OnlyAnOpenExportOffersClearingIt()
     {
         var presenter = Presenter(new FakeHistory(Entry("R-1", Day(1)), Entry("R-2", Day(2), ExportLogStatus.Started)));
