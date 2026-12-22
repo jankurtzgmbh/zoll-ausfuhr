@@ -168,7 +168,7 @@ public sealed class HistoryPresenterTests
         details["Zollkurs"].ShouldBe("USD: 1,085 je Euro, gültig 01.12.2026 bis 31.12.2026");
         details["Bestätigte Warnungen"].ShouldBe("INV012, EXT003");
         details["Schrift der eingefügten Texte"].ShouldBe("Arial-BoldMT (installed)");
-        presenter.StateHint.ShouldContain("Ob Z-ATLAS die Anmeldung übernommen hat, steht nicht im Exportprotokoll");
+        presenter.StateHint.ShouldContain("Ob Z-ATLAS sie übernommen hat, ist nicht bekannt");
     }
 
     [Fact]

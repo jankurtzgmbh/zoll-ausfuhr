@@ -17,7 +17,7 @@ internal sealed class ExportForm : Form
     private const int PreferredHeight = 85 * Spacing.Unit;
 
     private readonly ExportDialogPresenter presenter;
-    private readonly Action? showPreview;
+    private readonly Action<DateOnly?>? showPreview;
     private readonly CancellationTokenSource closing = new();
     private readonly List<Label> wrapping = [];
     private readonly Label status;
@@ -34,8 +34,8 @@ internal sealed class ExportForm : Form
 
     /// <param name="fileName">The name of the document, for the title.</param>
     /// <param name="presenter">The logic of the dialog.</param>
-    /// <param name="showPreview">Opens the preview of the corrected invoice; without it there is no button.</param>
-    public ExportForm(string fileName, ExportDialogPresenter presenter, Action? showPreview)
+    /// <param name="showPreview">Opens the preview of the corrected invoice for the presentation date of the review; without it there is no button.</param>
+    public ExportForm(string fileName, ExportDialogPresenter presenter, Action<DateOnly?>? showPreview)
     {
         ArgumentNullException.ThrowIfNull(presenter);
         this.presenter = presenter;
@@ -84,7 +84,7 @@ internal sealed class ExportForm : Form
         release.Click += async (_, _) => await ReleaseAsync().ConfigureAwait(true);
         preview = new Button { Name = "exportPreview", Text = DesktopText.Get("Export_Preview"), AccessibleName = DesktopText.Get("Export_Preview"), Visible = showPreview is not null, Enabled = false };
         Theme.StyleSecondary(preview);
-        preview.Click += (_, _) => this.showPreview?.Invoke();
+        preview.Click += (_, _) => this.showPreview?.Invoke(presenter.Review?.PresentationDate);
         cancel = new Button { Name = "cancelExport", Text = DesktopText.Get("Export_Cancel"), AccessibleName = DesktopText.Get("Export_Cancel"), DialogResult = DialogResult.Cancel };
         Theme.StyleSecondary(cancel);
         openFolder = new Button { Name = "openExportFolder", Text = DesktopText.Get("Export_OpenFolder"), AccessibleName = DesktopText.Get("Export_OpenFolder"), Visible = false };
@@ -129,6 +129,9 @@ internal sealed class ExportForm : Form
 
     /// <summary>Gets the result of the export; <see langword="null"/> if the dialog ended without one.</summary>
     public ExportResultView? Result => presenter.Result;
+
+    /// <summary>Gets a value indicating whether the export ended with an unexpected failure, so that nobody knows whether files were written.</summary>
+    public bool OutcomeUnknown => presenter.OutcomeUnknown;
 
     /// <summary>Gets a value indicating whether the user chose „Offene Exporte klären …“: the export is stopped by an open export, or ended open.</summary>
     public bool OpenExportsRequested { get; private set; }
@@ -401,6 +404,7 @@ internal sealed class ExportForm : Form
         hint.Text = string.Empty;
         release.Visible = false;
         preview.Visible = false;
+        clearOpen.Visible = true;
         cancel.Enabled = true;
         cancel.Text = DesktopText.Get("Export_Close");
     }

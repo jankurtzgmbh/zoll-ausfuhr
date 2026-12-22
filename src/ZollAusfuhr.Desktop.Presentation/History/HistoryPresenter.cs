@@ -31,6 +31,7 @@ public sealed class HistoryPresenter(IExportHistory history, string tenantId, st
     private DateOnly? periodFrom;
     private DateOnly? periodUntil;
     private int filesRun;
+    private int loadRun;
 
     /// <summary>Gets where the window stands.</summary>
     public HistoryPhase Phase { get; private set; } = HistoryPhase.Loading;
@@ -172,8 +173,8 @@ public sealed class HistoryPresenter(IExportHistory history, string tenantId, st
     /// <summary>Gets a value indicating whether „Offene Exporte klären …“ is offered: the chosen declaration is an open export.</summary>
     public bool CanClearOpen => selected is { State: HistoryState.Open };
 
-    /// <summary>Gets the file that „Ordner öffnen“ shows: the declaration file if its folder is known, otherwise another file; <see langword="null"/> if none is.</summary>
-    public HistoryFileRow? FolderFile => Files.FirstOrDefault(file => file.Folder is not null);
+    /// <summary>Gets the file that „Ordner öffnen“ shows: the declaration file if its folder can be reached, otherwise another file; <see langword="null"/> if none can.</summary>
+    public HistoryFileRow? FolderFile => Files.FirstOrDefault(file => file.Folder is not null && file.Presence != HistoryFilePresence.Unknown);
 
     /// <summary>Gets the corrected invoice if it is still there (what „Korrigierte Rechnung öffnen“ opens); otherwise <see langword="null"/>.</summary>
     public HistoryFileRow? InvoiceFile => Files.FirstOrDefault(file => file.Presence == HistoryFilePresence.Present && file.Path is not null
@@ -183,8 +184,15 @@ public sealed class HistoryPresenter(IExportHistory history, string tenantId, st
     /// <param name="cancellationToken">Cancels the reading.</param>
     public async Task LoadAsync(CancellationToken cancellationToken)
     {
+        var run = ++loadRun;
         Phase = HistoryPhase.Loading;
         var view = await history.ListAsync(tenantId, cancellationToken).ConfigureAwait(true);
+        if (run != loadRun)
+        {
+            // Read again in the meantime: the later reading knows more.
+            return;
+        }
+
         Problem = view.Problem;
         LogProblems = view.Problems;
         all = view.Rows;
