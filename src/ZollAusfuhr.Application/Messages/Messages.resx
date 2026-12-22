@@ -222,4 +222,6 @@
   <data name="Validation_CorrectionStatementTextMissing" xml:space="preserve"><value>Für das Bestimmungsland {0} ist kein Text für die Präferenzerklärung hinterlegt. Die Erklärung auf der Rechnung bleibt unverändert.</value></data>
   <data name="Validation_CorrectionStatementBoundaryUnclear" xml:space="preserve"><value>Das Ende der Präferenzerklärung auf der Rechnung ist nicht eindeutig zu erkennen (kein Satzende und kein Endmuster im Layoutprofil). Sie wird nicht automatisch entfernt oder ersetzt; bitte die Rechnung von Hand prüfen und korrigieren.</value></data>
   <data name="Validation_CorrectionTextWouldCollide" xml:space="preserve"><value>Der neue Text „{0}“ würde auf vorhandenen Text oder über den Seitenrand der Rechnung ragen. Er wird nicht eingetragen; bitte von Hand ergänzen.</value></data>
+  <data name="Settings_NotValid" xml:space="preserve"><value>Die Einstellungen enthalten noch Fehler ({0}) und wurden nicht gespeichert.</value></data>
+  <data name="Validation_TenantGoodsLocationNameDuplicate" xml:space="preserve"><value>Es gibt schon einen Warenort „{0}“. Bitte vergeben Sie eine andere Bezeichnung.</value></data>
 </root>

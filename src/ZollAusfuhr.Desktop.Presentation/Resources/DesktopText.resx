@@ -531,4 +531,113 @@
   <data name="Export_PreferenceWithout" xml:space="preserve"><value>Ausführererklärung (ohne Nummer, bis zur Wertgrenze)</value></data>
   <data name="Export_PreferenceCertificate" xml:space="preserve"><value>Warenverkehrsbescheinigung EUR.1</value></data>
   <data name="Batch_ColPreference" xml:space="preserve"><value>Präferenz</value></data>
+  <data name="Menu_Settings" xml:space="preserve"><value>&amp;Einstellungen …</value></data>
+  <data name="Menu_SettingsKeys" xml:space="preserve"><value>Strg+Komma</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>Einstellungen</value></data>
+  <data name="Settings_Loading" xml:space="preserve"><value>Einstellungen werden gelesen …</value></data>
+  <data name="Settings_Save" xml:space="preserve"><value>Speichern</value></data>
+  <data name="Settings_Close" xml:space="preserve"><value>Schließen</value></data>
+  <data name="Settings_Add" xml:space="preserve"><value>Neu</value></data>
+  <data name="Settings_Remove" xml:space="preserve"><value>Entfernen</value></data>
+  <data name="Settings_FindingsGroup" xml:space="preserve"><value>Prüfung</value></data>
+  <data name="Settings_NoFindings" xml:space="preserve"><value>Keine Befunde.</value></data>
+  <data name="Settings_ColPlace" xml:space="preserve"><value>Stelle</value></data>
+  <data name="Settings_ColFinding" xml:space="preserve"><value>Befund</value></data>
+  <data name="Settings_Problem" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="Settings_Place" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="Settings_PlaceOther" xml:space="preserve"><value>Übrige Einstellungen</value></data>
+  <data name="Settings_CodeAndName" xml:space="preserve"><value>{0} – {1}</value></data>
+  <data name="Settings_Value" xml:space="preserve"><value>„{0}“</value></data>
+  <data name="Settings_Empty" xml:space="preserve"><value>leer</value></data>
+  <data name="Settings_Yes" xml:space="preserve"><value>ja</value></data>
+  <data name="Settings_No" xml:space="preserve"><value>nein</value></data>
+  <data name="Settings_StatusUnchanged" xml:space="preserve"><value>Keine Änderungen.</value></data>
+  <data name="Settings_StatusChanged" xml:space="preserve"><value>Es gibt Änderungen, die noch nicht gespeichert sind.</value></data>
+  <data name="Settings_StatusErrorOne" xml:space="preserve"><value>Speichern ist erst möglich, wenn der Fehler behoben ist.</value></data>
+  <data name="Settings_StatusErrorMany" xml:space="preserve"><value>Speichern ist erst möglich, wenn die {0} Fehler behoben sind.</value></data>
+  <data name="Settings_Saved" xml:space="preserve"><value>Gespeichert. Die geladenen Rechnungen werden beim Schließen neu geprüft.</value></data>
+  <data name="Settings_SavedWithoutAudit" xml:space="preserve"><value>Gespeichert, aber das Änderungsprotokoll konnte nicht geschrieben werden. Bitte melden Sie das der IT.</value></data>
+  <data name="Settings_SaveHeading" xml:space="preserve"><value>Diese Änderungen speichern?</value></data>
+  <data name="Settings_SaveText" xml:space="preserve"><value>Die Änderungen gelten sofort für alle Benutzer dieses Mandanten und werden im Änderungsprotokoll festgehalten.</value></data>
+  <data name="Settings_MoreChanges" xml:space="preserve"><value>… und {0} weitere Änderungen</value></data>
+  <data name="Settings_DiscardHeading" xml:space="preserve"><value>Änderungen verwerfen?</value></data>
+  <data name="Settings_DiscardText" xml:space="preserve"><value>Es gibt Änderungen, die noch nicht gespeichert sind.</value></data>
+  <data name="Settings_DiscardButton" xml:space="preserve"><value>Verwerfen</value></data>
+  <data name="Settings_KeepEditing" xml:space="preserve"><value>Weiter bearbeiten</value></data>
+  <data name="Settings_ConflictHeading" xml:space="preserve"><value>Die Einstellungen wurden inzwischen geändert. Neu laden?</value></data>
+  <data name="Settings_ConflictText" xml:space="preserve"><value>Jemand anderes hat die Einstellungen dieses Mandanten gespeichert, während Sie sie bearbeitet haben. Ihre Änderungen wurden nicht gespeichert. Beim Neuladen gehen sie verloren.</value></data>
+  <data name="Settings_Reload" xml:space="preserve"><value>Neu laden</value></data>
+  <data name="Settings_SaveFailed" xml:space="preserve"><value>Die Einstellungen konnten nicht gespeichert werden.</value></data>
+  <data name="Settings_LoadFailed" xml:space="preserve"><value>Die Einstellungen konnten nicht gelesen werden.</value></data>
+  <data name="Settings_CustomsOfficeHint" xml:space="preserve"><value>Zwei Buchstaben und sechs Ziffern, z. B. DE004055</value></data>
+  <data name="Settings_TenantDefault" xml:space="preserve"><value>Vorgabe des Mandanten</value></data>
+  <data name="Settings_TenantDefaultIs" xml:space="preserve"><value>Vorgabe des Mandanten: {0}</value></data>
+  <data name="Settings_StatementDefault" xml:space="preserve"><value>Leer lassen, dann gilt der Text des Mandanten: „{0}“</value></data>
+  <data name="Settings_StatementNone" xml:space="preserve"><value>Für diese Präferenz und Sprache hat der Mandant keinen Text. Bitte hier eintragen.</value></data>
+  <data name="Settings_Locations_Title" xml:space="preserve"><value>Warenorte</value></data>
+  <data name="Settings_Locations_Intro" xml:space="preserve"><value>Orte, an denen die Ware gestellt wird, mit der zuständigen Ausfuhrzollstelle. Der Standard-Warenort wird für neue Rechnungen vorgeschlagen.</value></data>
+  <data name="Settings_Locations_ColTitle" xml:space="preserve"><value>Bezeichnung</value></data>
+  <data name="Settings_Locations_ColDetails" xml:space="preserve"><value>Ort</value></data>
+  <data name="Settings_Locations_New" xml:space="preserve"><value>(neuer Warenort)</value></data>
+  <data name="Settings_Locations_Default" xml:space="preserve"><value>{0}, Standard</value></data>
+  <data name="Settings_Locations_Changed" xml:space="preserve"><value>Warenort „{0}“, {1}: {2} → {3}</value></data>
+  <data name="Settings_Locations_Added" xml:space="preserve"><value>Neuer Warenort „{0}“</value></data>
+  <data name="Settings_Locations_Removed" xml:space="preserve"><value>Warenort „{0}“ entfernt</value></data>
+  <data name="Settings_Location_name" xml:space="preserve"><value>Bezeichnung</value></data>
+  <data name="Settings_Location_nameHint" xml:space="preserve"><value>Name in der Auswahl und in der Anmeldung</value></data>
+  <data name="Settings_Location_addition" xml:space="preserve"><value>Zusatz</value></data>
+  <data name="Settings_Location_additionHint" xml:space="preserve"><value>z. B. Halle oder Zufahrt</value></data>
+  <data name="Settings_Location_street" xml:space="preserve"><value>Straße und Nr.</value></data>
+  <data name="Settings_Location_postalCode" xml:space="preserve"><value>PLZ</value></data>
+  <data name="Settings_Location_city" xml:space="preserve"><value>Ort</value></data>
+  <data name="Settings_Location_exportCustomsOffice" xml:space="preserve"><value>Ausfuhrzollstelle</value></data>
+  <data name="Settings_Location_holidayRegion" xml:space="preserve"><value>Feiertage</value></data>
+  <data name="Settings_Location_holidayRegionHint" xml:space="preserve"><value>Feiertage dieses Bundeslands zählen nicht als Arbeitstage für die Gestellung.</value></data>
+  <data name="Settings_Location_isDefault" xml:space="preserve"><value>Standard-Warenort</value></data>
+  <data name="Settings_Location_isDefaultHint" xml:space="preserve"><value>Genau ein Warenort ist Standard.</value></data>
+  <data name="Settings_Countries_Title" xml:space="preserve"><value>Länder</value></data>
+  <data name="Settings_Countries_Intro" xml:space="preserve"><value>Je Bestimmungsland: Ausgangszollstelle, Transitländer der Route, Verkehrszweig an der Grenze und Präferenz.</value></data>
+  <data name="Settings_Countries_ColTitle" xml:space="preserve"><value>Bestimmungsland</value></data>
+  <data name="Settings_Countries_ColDetails" xml:space="preserve"><value>Ausgangszollstelle</value></data>
+  <data name="Settings_Countries_New" xml:space="preserve"><value>(neues Land)</value></data>
+  <data name="Settings_Countries_Changed" xml:space="preserve"><value>Land „{0}“, {1}: {2} → {3}</value></data>
+  <data name="Settings_Countries_Added" xml:space="preserve"><value>Neues Land „{0}“</value></data>
+  <data name="Settings_Countries_Removed" xml:space="preserve"><value>Land „{0}“ entfernt</value></data>
+  <data name="Settings_Country_country" xml:space="preserve"><value>Bestimmungsland</value></data>
+  <data name="Settings_Country_countryHint" xml:space="preserve"><value>Ländercode mit zwei Buchstaben, z. B. CH</value></data>
+  <data name="Settings_Country_exitCustomsOffice" xml:space="preserve"><value>Ausgangszollstelle</value></data>
+  <data name="Settings_Country_transit" xml:space="preserve"><value>Transitländer</value></data>
+  <data name="Settings_Country_transitHint" xml:space="preserve"><value>Ländercodes in der Reihenfolge der Route, z. B. DK, SE</value></data>
+  <data name="Settings_Country_transportMode" xml:space="preserve"><value>Verkehrszweig</value></data>
+  <data name="Settings_Country_preferenceMode" xml:space="preserve"><value>Präferenz</value></data>
+  <data name="Settings_Country_preferenceLanguage" xml:space="preserve"><value>Sprache der Erklärung</value></data>
+  <data name="Settings_Country_preferenceStatement" xml:space="preserve"><value>Eigener Text der Erklärung</value></data>
+  <data name="Settings_Country_aboveThreshold" xml:space="preserve"><value>Oberhalb der Wertgrenze</value></data>
+  <data name="Settings_Country_remark" xml:space="preserve"><value>Bemerkung</value></data>
+  <data name="Language_de" xml:space="preserve"><value>Deutsch</value></data>
+  <data name="Language_en" xml:space="preserve"><value>Englisch</value></data>
+  <data name="TransportMode_1" xml:space="preserve"><value>1 Seeverkehr</value></data>
+  <data name="TransportMode_2" xml:space="preserve"><value>2 Eisenbahnverkehr</value></data>
+  <data name="TransportMode_3" xml:space="preserve"><value>3 Straßenverkehr</value></data>
+  <data name="TransportMode_4" xml:space="preserve"><value>4 Luftverkehr</value></data>
+  <data name="TransportMode_5" xml:space="preserve"><value>5 Postsendung</value></data>
+  <data name="TransportMode_7" xml:space="preserve"><value>7 Rohrleitungen</value></data>
+  <data name="TransportMode_8" xml:space="preserve"><value>8 Binnenschifffahrt</value></data>
+  <data name="TransportMode_9" xml:space="preserve"><value>9 Eigener Antrieb</value></data>
+  <data name="Region_BB" xml:space="preserve"><value>Brandenburg</value></data>
+  <data name="Region_BE" xml:space="preserve"><value>Berlin</value></data>
+  <data name="Region_BW" xml:space="preserve"><value>Baden-Württemberg</value></data>
+  <data name="Region_BY" xml:space="preserve"><value>Bayern</value></data>
+  <data name="Region_HB" xml:space="preserve"><value>Bremen</value></data>
+  <data name="Region_HE" xml:space="preserve"><value>Hessen</value></data>
+  <data name="Region_HH" xml:space="preserve"><value>Hamburg</value></data>
+  <data name="Region_MV" xml:space="preserve"><value>Mecklenburg-Vorpommern</value></data>
+  <data name="Region_NI" xml:space="preserve"><value>Niedersachsen</value></data>
+  <data name="Region_NW" xml:space="preserve"><value>Nordrhein-Westfalen</value></data>
+  <data name="Region_RP" xml:space="preserve"><value>Rheinland-Pfalz</value></data>
+  <data name="Region_SH" xml:space="preserve"><value>Schleswig-Holstein</value></data>
+  <data name="Region_SL" xml:space="preserve"><value>Saarland</value></data>
+  <data name="Region_SN" xml:space="preserve"><value>Sachsen</value></data>
+  <data name="Region_ST" xml:space="preserve"><value>Sachsen-Anhalt</value></data>
+  <data name="Region_TH" xml:space="preserve"><value>Thüringen</value></data>
 </root>

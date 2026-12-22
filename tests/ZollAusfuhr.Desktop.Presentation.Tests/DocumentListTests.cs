@@ -54,6 +54,20 @@ public sealed class DocumentListTests
     }
 
     [Fact]
+    public async Task AfterAChangeOfTheSettingsEverythingButTheExportedDocumentsIsCheckedAgain()
+    {
+        var list = Create();
+        list.Add([@"C:\in\a.pdf", @"C:\in\b.pdf", @"C:\in\c.pdf"]);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        list.MarkExported(list.Entries[1].Id, DocumentStatus.Exported);
+        list.MarkExported(list.Entries[2].Id, DocumentStatus.ExportOpen);
+
+        list.RecheckAll();
+
+        list.Entries.Select(entry => entry.Status).ShouldBe([DocumentStatus.Queued, DocumentStatus.Exported, DocumentStatus.ExportOpen]);
+    }
+
+    [Fact]
     public async Task TheSummaryNamesOnlyTheStatesThatOccur()
     {
         var list = Create();
