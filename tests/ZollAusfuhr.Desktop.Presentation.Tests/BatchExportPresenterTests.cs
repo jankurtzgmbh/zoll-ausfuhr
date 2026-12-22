@@ -27,7 +27,7 @@ public sealed class BatchExportPresenterTests
                     new SummaryLine("Colli", "3"),
                     new SummaryLine("Ladungsträger", "0"),
                     new SummaryLine("Rohmasse", "12,00 kg"),
-                    new SummaryLine("Präferenz", "Ausführererklärung (REX)"),
+                    new SummaryLine("Präferenznachweis", "Ausführererklärung (REX)"),
                 ]),
         ],
         Stamp = "stamp-" + name,
@@ -82,6 +82,45 @@ public sealed class BatchExportPresenterTests
         row.GrossMass.ShouldBe("12,00 kg");
         row.Preference.ShouldBe("Ausführererklärung (REX)");
         row.Outcome.ShouldContain("wird exportiert");
+    }
+
+    // Two declarations with the same country and different values: the values stay in the order of the invoices, also where two are equal.
+    [Fact]
+    public async Task OfSeveralDeclarationsTheValuesStayInTheOrderOfTheInvoices()
+    {
+        var exporter = new FakeBatchExporter();
+        exporter.Reviews["a"] = Review("a") with
+        {
+            Declarations = [Lines("R-1", "AT", "100,00 EUR", "3"), Lines("R-2", "AT", "200,00 EUR", "3"), Lines("R-3", "AT", "100,00 EUR", "5")],
+        };
+        var row = (await LoadedAsync(exporter, Document("a", 1))).Rows.Single();
+
+        row.Invoices.ShouldBe("R-1 / R-2 / R-3");
+        row.Destination.ShouldBe("AT");
+        row.Value.ShouldBe("100,00 EUR / 200,00 EUR / 100,00 EUR");
+        row.Packages.ShouldBe("3 / 3 / 5");
+    }
+
+    private static DeclarationSummary Lines(string invoice, string country, string value, string packages) => new(
+        invoice,
+        [new SummaryLine("Rechnung(en)", invoice), new SummaryLine("Bestimmungsland", country), new SummaryLine("Warenwert", value), new SummaryLine("Colli", packages)]);
+
+    [Fact]
+    public async Task ADocumentWithTheInvoiceOfAnEarlierOneSaysWithWhichDocumentItWasExported()
+    {
+        var exporter = new FakeBatchExporter();
+        exporter.Reviews["a"] = Review("a");
+        exporter.Reviews["b"] = Review("a") with { Stamp = "stamp-b" };
+        exporter.Reviews["c"] = Review("c");
+        var changed = new ExportResultView { Kind = ExportResultKind.Changed, Title = "Nichts erzeugt" };
+        exporter.Results["b"] = changed;
+        exporter.Results["c"] = changed;
+        var presenter = await LoadedAsync(exporter, Document("a", 1), Document("b", 2), Document("c", 3));
+
+        await presenter.ReleaseAsync(null, TestContext.Current.CancellationToken);
+
+        presenter.Rows[1].Reason.ShouldContain("R-a wurde in diesem Sammelexport schon mit „a.pdf“ exportiert");
+        presenter.Rows[2].Reason.ShouldContain("seit der Prüfung geändert");
     }
 
     [Fact]

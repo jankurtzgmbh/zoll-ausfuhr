@@ -21,6 +21,9 @@ public static class StorageMessageKeys
     /// <summary>The file is not valid JSON at a known line. Arguments: item name, line number (1-based).</summary>
     public const string InvalidContentAtLine = "Storage_InvalidContentAtLine";
 
+    /// <summary>A line of the export log is complete but means nothing to this version (written by a newer one). Arguments: item name, line number (1-based).</summary>
+    public const string LineNotUnderstood = "Storage_LineNotUnderstood";
+
     /// <summary>The schema version is not supported. Arguments: item name, version.</summary>
     public const string UnsupportedSchema = "Storage_UnsupportedSchema";
 

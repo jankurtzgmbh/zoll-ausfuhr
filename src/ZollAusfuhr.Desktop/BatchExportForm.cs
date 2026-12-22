@@ -298,12 +298,12 @@ internal sealed class BatchExportForm : Form
 
                 if (item.Warnings.Count > 0)
                 {
-                    inner.Controls.Add(Tick("seen" + item.Document.EntryId, "Batch_WarningsSeen", item.WarningsSeen, value => presenter.SetWarningsSeen(item.Document.EntryId, value)));
+                    inner.Controls.Add(Tick("seen" + item.Document.EntryId, "Batch_WarningsSeen", item.Document.FileName, item.WarningsSeen, value => presenter.SetWarningsSeen(item.Document.EntryId, value)));
                 }
 
                 if (item.Duplicates.Count > 0)
                 {
-                    inner.Controls.Add(Tick("again" + item.Document.EntryId, "Batch_DuplicateSeen", item.DuplicateSeen, value => presenter.SetDuplicateSeen(item.Document.EntryId, value)));
+                    inner.Controls.Add(Tick("again" + item.Document.EntryId, "Batch_DuplicateSeen", item.Document.FileName, item.DuplicateSeen, value => presenter.SetDuplicateSeen(item.Document.EntryId, value)));
                 }
             }
 
@@ -328,13 +328,14 @@ internal sealed class BatchExportForm : Form
         clearOpen.Visible = presenter.OpenExportsToClear;
     }
 
-    private CheckBox Tick(string name, string key, bool value, Action<bool> changed)
+    private CheckBox Tick(string name, string key, string document, bool value, Action<bool> changed)
     {
         var box = new CheckBox
         {
             Name = name,
             Text = DesktopText.Get(key),
-            AccessibleName = DesktopText.Get(key),
+            // The same sentence stands under every document: read aloud it has to say which one.
+            AccessibleName = document + ": " + DesktopText.Get(key),
             AutoSize = true,
             Checked = value,
             Margin = new Padding(Spacing.Medium, Spacing.Half, 0, Spacing.Half),

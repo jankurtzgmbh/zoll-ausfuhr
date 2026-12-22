@@ -28,7 +28,7 @@ public sealed class ExportFormTests
         done().ShouldBeTrue();
     }
 
-    private static ExportForm Show(FakeExporter exporter, Action? preview = null) => ControlTree.ShowInvisibly(
+    private static ExportForm Show(IDocumentExporter exporter, Action<DateOnly?>? preview = null) => ControlTree.ShowInvisibly(
         new ExportForm("a.pdf", new ExportDialogPresenter(exporter, "MUSTER", @"C:\in\a.pdf", ManualInput.None, null), preview));
 
     [Fact]
@@ -117,6 +117,49 @@ public sealed class ExportFormTests
             ControlTree.Find<Button>(form, "cancelExport").Text.ShouldBe("Schließen");
             ControlTree.Find<Label>(form, "exportStatus").Text.ShouldContain("Export erzeugt");
         });
+    }
+
+    [Fact]
+    public void AnUnexpectedFailureOffersTheOpenExportsAndIsKnownToTheMainWindow()
+    {
+        Sta.Run(() =>
+        {
+            using var form = Show(new FailingExporter());
+            var release = ControlTree.Find<Button>(form, "releaseExport");
+            PumpUntil(() => release.Enabled);
+
+            release.PerformClick();
+            PumpUntil(() => form.OutcomeUnknown);
+
+            form.Result.ShouldBeNull();
+            PumpUntil(() => ControlTree.Find<Button>(form, "clearOpenExports").Visible);
+        });
+    }
+
+    [Fact]
+    public void ThePreviewIsMadeForThePresentationDateOfTheReview()
+    {
+        Sta.Run(() =>
+        {
+            DateOnly? shown = null;
+            using var form = Show(new FakeExporter(Review() with { PresentationDate = new DateOnly(2027, 1, 13) }), date => shown = date);
+            var preview = ControlTree.Find<Button>(form, "exportPreview");
+            PumpUntil(() => preview.Enabled);
+
+            preview.PerformClick();
+
+            shown.ShouldBe(new DateOnly(2027, 1, 13));
+        });
+    }
+
+    private sealed class FailingExporter : IDocumentExporter
+    {
+        public Task<ExportReviewView> ReviewAsync(string tenantId, string path, ManualInput manual, DateOnly? presentationDate, CancellationToken cancellationToken) =>
+            Task.FromResult(Review());
+
+        public Task<ExportResultView> ExportAsync(
+            string tenantId, string path, ManualInput manual, DateOnly? presentationDate, string? reviewStamp, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("unerwartet");
     }
 
     [Fact]

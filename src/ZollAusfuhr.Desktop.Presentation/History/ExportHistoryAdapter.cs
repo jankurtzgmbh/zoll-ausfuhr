@@ -42,22 +42,31 @@ public sealed class ExportHistoryAdapter(ExportHistoryService service, MessageCa
         return files.IsSuccess ? [.. files.Value.Select(FileRow)] : [];
     }
 
-    /// <summary>Turns a declaration of the export log into a row of the history.</summary>
+    /// <summary>Turns a declaration of the export log that was never cleared into a row of the history.</summary>
     /// <param name="entry">The last line of the declaration.</param>
-    public static HistoryRow Row(ExportLogEntry entry)
+    public static HistoryRow Row(ExportLogEntry entry) => Row(new LoggedDeclaration(entry, entry));
+
+    /// <summary>Turns a declaration of the export log into a row of the history. Time and user are those of the export, not of a later clearing.</summary>
+    /// <param name="declaration">The declaration.</param>
+    public static HistoryRow Row(LoggedDeclaration declaration)
     {
-        ArgumentNullException.ThrowIfNull(entry);
+        ArgumentNullException.ThrowIfNull(declaration);
+        var entry = declaration.Current;
+        var export = declaration.Export;
         var state = StateOf(entry.Status);
         return new HistoryRow(
-            entry.Timestamp,
-            entry.Timestamp.DateTime.ToString("g", German),
-            entry.User,
+            export.Timestamp,
+            export.Timestamp.DateTime.ToString("g", German),
+            export.User,
             string.Join(", ", entry.InvoiceNumbers),
             entry.Destination,
             string.Create(German, $"{entry.Value:N2} {entry.Currency}"),
             state,
             StateText(state),
-            entry);
+            entry)
+        {
+            Export = export,
+        };
     }
 
     /// <summary>Gets the state of the window for the state of a line of the export log.</summary>

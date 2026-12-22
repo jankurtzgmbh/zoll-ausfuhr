@@ -7,6 +7,21 @@ namespace ZollAusfuhr.Domain.Tests.Declarations;
 public sealed class ExportLogStatesTests
 {
     [Fact]
+    public void AClearedExportKeepsTheLineThatSaysWhoExportedIt()
+    {
+        var started = Entry("R-1", "A", "x.xml", ExportLogStatus.Started);
+        var cleared = Entry("R-1", "A", "x.xml", ExportLogStatus.ResolvedImported) with { User = "klaerung" };
+        var published = Entry("R-2", "B", "y.xml", ExportLogStatus.Published);
+
+        var declarations = ExportLogStates.Declarations([started, cleared, published]);
+
+        declarations.Select(declaration => declaration.Cleared).ShouldBe([true, false]);
+        declarations[0].Current.ShouldBe(cleared);
+        declarations[0].Export.ShouldBe(started);
+        declarations[1].Export.ShouldBe(published);
+    }
+
+    [Fact]
     public void TheLastLineOfADeclarationIsItsState()
     {
         ExportLogEntry[] lines =

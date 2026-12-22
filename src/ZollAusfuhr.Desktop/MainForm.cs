@@ -1270,11 +1270,12 @@ internal sealed class MainForm : Form
     {
         if (SelectedEntry() is { Check.Hints: not null } entry)
         {
-            ShowPreviewOf(entry);
+            ShowPreviewOf(entry, chosenDate);
         }
     }
 
-    private void ShowPreviewOf(DocumentEntry entry)
+    // From the export dialog the date is the one of its review: without a chosen day a new proposal could be another day by now.
+    private void ShowPreviewOf(DocumentEntry entry, DateOnly? date)
     {
         if (previewer is null || renderer is null || windowState.Tenant is not { } tenant)
         {
@@ -1282,7 +1283,7 @@ internal sealed class MainForm : Form
         }
 
         using var form = new CorrectionPreviewForm(
-            entry.FileName, entry.Path, token => previewer.PreviewAsync(tenant.Id, entry.Path, entry.Manual, chosenDate, token), renderer);
+            entry.FileName, entry.Path, token => previewer.PreviewAsync(tenant.Id, entry.Path, entry.Manual, date, token), renderer);
         form.ShowDialog(this);
     }
 
@@ -1326,7 +1327,7 @@ internal sealed class MainForm : Form
         }
 
         var dialog = new ExportDialogPresenter(exporter, tenant.Id, entry.Path, entry.Manual, chosenDate);
-        using var form = new ExportForm(entry.FileName, dialog, previewer is null || renderer is null ? null : () => ShowPreviewOf(entry));
+        using var form = new ExportForm(entry.FileName, dialog, previewer is null || renderer is null ? null : date => ShowPreviewOf(entry, date));
         form.ShowDialog(this);
         switch (form.Result?.Kind)
         {
@@ -1334,6 +1335,7 @@ internal sealed class MainForm : Form
                 documents.MarkExported(entry.Id, DocumentStatus.Exported);
                 break;
             case ExportResultKind.Open:
+            case null when form.OutcomeUnknown:
                 documents.MarkExported(entry.Id, DocumentStatus.ExportOpen);
                 break;
             default:
@@ -1356,7 +1358,6 @@ internal sealed class MainForm : Form
         }
     }
 
-    // Why „Alle bereiten exportieren“ is not possible now; empty if it is. Only documents that are ready or have warnings are exported.
     // The documents of the selected lines, each once (a PDF with several invoices has several lines), in the order of the list.
     private List<DocumentEntry> SelectedDocuments()
     {
@@ -1364,6 +1365,7 @@ internal sealed class MainForm : Form
         return documents?.Entries.Where(entry => ids.Contains(entry.Id)).ToList() ?? [];
     }
 
+    // Why „Alle bereiten exportieren“ is not possible now; empty if it is. Only documents that are ready or have warnings are exported.
     private string BatchBlockReason(IReadOnlyList<DocumentEntry>? among)
     {
         if (exporter is null || among is null)
@@ -1374,6 +1376,12 @@ internal sealed class MainForm : Form
         if (dateBlocks)
         {
             return DesktopText.Get("Export_DateBlocked");
+        }
+
+        // Without a day every document would get its own proposal, and a cut-off time in the middle of the batch another day.
+        if (dates is not null && chosenDate is null && proposal?.Date is null)
+        {
+            return DesktopText.Get("Batch_NoDate");
         }
 
         return among.Any(entry => entry.Status is DocumentStatus.Ready or DocumentStatus.Review) ? string.Empty
@@ -1490,8 +1498,15 @@ internal sealed class MainForm : Form
             return;
         }
 
-        using var form = new OpenExportsForm(new OpenExportsPresenter(openExports, tenant.Id));
+        var clearing = new OpenExportsPresenter(openExports, tenant.Id);
+        using var form = new OpenExportsForm(clearing);
         form.ShowDialog(this);
+        if (clearing.Cleared.Count > 0 && documents is not null)
+        {
+            documents.ApplyClearing(clearing.Cleared, clearing.StillOpen);
+            StartChecks();
+        }
+
         _ = RefreshOpenExportsAsync();
     }
 

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.Declarations;
@@ -26,7 +27,13 @@ public sealed class JsonExportLog : IExportLog
     private const int ReserveAttempts = 300;
     private const string ReservationFileName = "export.lock";
 
-    private static readonly JsonSerializerOptions LineOptions = new(JsonOptions.Strict) { WriteIndented = false };
+    // Unlike the settings, a line may have fields this version does not know: the workplaces share the log, and one of them may already
+    // run a newer version. Such a line is read without the unknown fields; it is never taken for damage.
+    private static readonly JsonSerializerOptions LineOptions = new(JsonOptions.Strict)
+    {
+        WriteIndented = false,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip,
+    };
 
     // The states as they stand in the file; a line without a state was written before states were logged and means "published".
     private static readonly (ExportLogStatus Status, string Text)[] StatusTexts =
@@ -97,7 +104,7 @@ public sealed class JsonExportLog : IExportLog
                 try
                 {
                     // Another process may append at the same moment: it holds the file for a short time only.
-                    RotateIfLarge(path);
+                    await RotateIfLargeAsync(path, cancellationToken).ConfigureAwait(false);
                     await using var stream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read, 4096, FileOptions.Asynchronous);
                     // A crash can leave a damaged last line: it is saved aside and cut off, so it never ends up in the middle of the log.
                     // A last line that is valid but lacks its line break only gets the break: the new entry must not grow into it.
@@ -150,25 +157,32 @@ public sealed class JsonExportLog : IExportLog
         }
     }
 
-    // The log and its archives: older archive files first, the current file last.
-    private static IEnumerable<string> LogFiles(string current)
+    // The log and its archives: older archive files first, the current file last. Everything comes from listing the folder, because
+    // File.Exists and Directory.Exists also answer "no" for a share that is offline or access that is denied: the log would look empty and
+    // an invoice declared before would pass. Listing throws in these cases, and the caller reports the log as unreadable.
+    private static List<string> LogFiles(string current)
     {
         var folder = Path.GetDirectoryName(current)!;
-        if (Directory.Exists(folder))
+        var stem = Path.GetFileNameWithoutExtension(current);
+        List<string> files;
+        try
         {
-            var stem = Path.GetFileNameWithoutExtension(current);
-            var extension = Path.GetExtension(current);
-            // Archives of the same second are numbered (-2, -3, ...) after the first one; a plain ordinal order would put "-2" before it.
-            foreach (var archive in Directory.EnumerateFiles(folder, $"{stem}.*{extension}").OrderBy(file => ArchiveKey(file).Stamp, StringComparer.Ordinal).ThenBy(file => ArchiveKey(file).Number))
-            {
-                yield return archive;
-            }
+            files = [.. Directory.EnumerateFiles(folder, $"{stem}*{Path.GetExtension(current)}")];
+        }
+        catch (DirectoryNotFoundException)
+        {
+            // Nothing was exported yet, if the folder of the tenant is there and only the data folder in it is missing. Otherwise this throws.
+            _ = File.GetAttributes(Path.GetDirectoryName(folder)!);
+            return [];
         }
 
-        if (File.Exists(current))
-        {
-            yield return current;
-        }
+        var currentName = Path.GetFileName(current);
+        return [.. files
+            .Where(file => Path.GetFileName(file).StartsWith(stem + ".", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(file => string.Equals(Path.GetFileName(file), currentName, StringComparison.OrdinalIgnoreCase))
+            // Archives of the same second are numbered (-2, -3, ...) after the first one; a plain ordinal order would put "-2" before it.
+            .ThenBy(file => ArchiveKey(file).Stamp, StringComparer.Ordinal)
+            .ThenBy(file => ArchiveKey(file).Number)];
     }
 
     // "export-log.<stamp>.jsonl" or "export-log.<stamp>-<number>.jsonl": the stamp orders, the number (1 for none) breaks the tie.
@@ -187,9 +201,8 @@ public sealed class JsonExportLog : IExportLog
     {
         if (new FileInfo(path).Length > _maxBytes)
         {
-            // Not reading is safer than reading without a limit; the user is told that the check for earlier exports is incomplete.
-            problems.Add(FormattableString.Invariant($"{itemName} (> {_maxBytes:N0} Byte)"));
-            return Result.Success;
+            // Reading without a limit is not safe, and leaving out a whole file would let every invoice in it be declared again: an error.
+            return OperationError.Create(ErrorKind.Invalid, StorageMessageKeys.TooLarge, itemName, _maxBytes);
         }
 
         var lines = new List<string>();
@@ -216,24 +229,54 @@ public sealed class JsonExportLog : IExportLog
             }
             catch (Exception exception) when (exception is JsonException or MappingException)
             {
+                // A complete JSON object that cannot be used is no interrupted write: another version of the application wrote it.
+                var complete = IsCompleteObject(lines[index]);
+
                 // The last line is what an interrupted write leaves behind; a damaged line in the middle is real damage.
-                if (index == last)
+                if (index == last && !complete)
                 {
                     problems.Add(FormattableString.Invariant($"{itemName}, Zeile {index + 1}"));
                     continue;
                 }
 
-                return OperationError.Create(ErrorKind.Invalid, StorageMessageKeys.InvalidContentAtLine, itemName, index + 1) with { Detail = exception.Message };
+                return OperationError.Create(
+                    ErrorKind.Invalid, complete ? StorageMessageKeys.LineNotUnderstood : StorageMessageKeys.InvalidContentAtLine, itemName, index + 1) with
+                { Detail = exception.Message };
             }
         }
 
         return Result.Success;
     }
 
-    // A log that reached half the size limit is moved aside and a new one is started; the archives are read with it.
-    private void RotateIfLarge(string path)
+    // An interrupted write never leaves a complete object: the closing brace is the last character of a line.
+    private static bool IsCompleteObject(string line)
     {
-        if (!File.Exists(path) || new FileInfo(path).Length < _maxBytes / 2)
+        try
+        {
+            using var document = JsonDocument.Parse(line);
+            return document.RootElement.ValueKind == JsonValueKind.Object;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    // A log that reached half the size limit is moved aside and a new one is started; the archives are read with it.
+    private async Task RotateIfLargeAsync(string path, CancellationToken cancellationToken)
+    {
+        if (!IsLarge(path))
+        {
+            return;
+        }
+
+        // The last line is repaired before the move: nothing is written to an archive any more, so damage in it would be reported forever.
+        await using (var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read, 4096, FileOptions.Asynchronous))
+        {
+            await RepairTailAsync(stream, path, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (!IsLarge(path))
         {
             return;
         }
@@ -250,6 +293,8 @@ public sealed class JsonExportLog : IExportLog
 
         File.Move(path, archive);
     }
+
+    private bool IsLarge(string path) => File.Exists(path) && new FileInfo(path).Length >= _maxBytes / 2;
 
     // Looks at the last line before an entry is appended. A damaged one is copied to "export-log.damaged-<time>.txt" next to the log
     // and removed from it (the copy is written first, so nothing is lost). Returns whether a line break must be written first.
@@ -283,6 +328,11 @@ public sealed class JsonExportLog : IExportLog
         try
         {
             ToDomain(JsonSerializer.Deserialize<ExportLogEntryDto>(line, LineOptions));
+            return !endsWithLineBreak;
+        }
+        catch (Exception exception) when ((exception is JsonException or MappingException) && IsCompleteObject(line))
+        {
+            // Written by another version of the application: not damage, so it stays.
             return !endsWithLineBreak;
         }
         catch (Exception exception) when (exception is JsonException or MappingException)
@@ -347,6 +397,14 @@ public sealed class JsonExportLog : IExportLog
                 ValidTo = rate.ValidTo.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             })],
         AcceptedWarnings = [.. entry.AcceptedWarnings],
+        AcceptedWarningDetails = entry.AcceptedWarningDetails.Count == 0
+            ? null
+            : [.. entry.AcceptedWarningDetails.Select(warning => new ExportLogWarningDto
+            {
+                Code = warning.Code,
+                InvoiceNumbers = [.. warning.InvoiceNumbers],
+                Text = warning.Text,
+            })],
         Status = StatusText(entry.Status),
         OperationId = entry.OperationId.Length == 0 ? null : entry.OperationId,
     };
@@ -410,6 +468,10 @@ public sealed class JsonExportLog : IExportLog
                 ParseDay(rate.ValidFrom, "rates.validFrom"),
                 ParseDay(rate.ValidTo, "rates.validTo")))],
             AcceptedWarnings = dto.AcceptedWarnings ?? [],
+            AcceptedWarningDetails = [.. (dto.AcceptedWarningDetails ?? []).Select(warning => new ExportLogWarning(
+                warning.Code ?? throw new MappingException("acceptedWarningDetails.code"),
+                warning.InvoiceNumbers ?? [],
+                warning.Text ?? string.Empty))],
             Status = ParseStatus(dto.Status),
             OperationId = dto.OperationId ?? string.Empty,
         };

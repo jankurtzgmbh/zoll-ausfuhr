@@ -1,6 +1,7 @@
 using System.Globalization;
 using ZollAusfuhr.Desktop.Presentation.Export;
 using ZollAusfuhr.Desktop.Presentation.Resources;
+using ZollAusfuhr.Domain.Declarations;
 
 namespace ZollAusfuhr.Desktop.Presentation.History;
 
@@ -30,6 +31,7 @@ public sealed class HistoryPresenter(IExportHistory history, string tenantId, st
     private DateOnly? periodFrom;
     private DateOnly? periodUntil;
     private int filesRun;
+    private int loadRun;
 
     /// <summary>Gets where the window stands.</summary>
     public HistoryPhase Phase { get; private set; } = HistoryPhase.Loading;
@@ -117,7 +119,12 @@ public sealed class HistoryPresenter(IExportHistory history, string tenantId, st
             lines.Add(new SummaryLine(DesktopText.Get("History_DetailDestination"), entry.Destination));
             lines.Add(new SummaryLine(DesktopText.Get("History_DetailValue"), selected.ValueText));
             lines.Add(new SummaryLine(DesktopText.Get("History_DetailMass"), string.Create(German, $"{entry.GrossMassKilograms:N3} kg")));
-            lines.Add(new SummaryLine(DesktopText.Get("History_DetailBy"), DesktopText.Format("History_ByOn", entry.User, entry.Machine, entry.ApplicationVersion)));
+            lines.Add(new SummaryLine(DesktopText.Get("History_DetailBy"), ByOn(selected.Export)));
+            if (!ReferenceEquals(entry, selected.Export))
+            {
+                lines.Add(new SummaryLine(DesktopText.Get("History_DetailClearedBy"), ByOn(entry)));
+            }
+
             if (entry.Rates.Count > 0)
             {
                 var rates = entry.Rates.Select(rate => DesktopText.Format(
@@ -129,7 +136,15 @@ public sealed class HistoryPresenter(IExportHistory history, string tenantId, st
                 lines.Add(new SummaryLine(DesktopText.Get("History_DetailRates"), string.Join("; ", rates)));
             }
 
-            if (entry.AcceptedWarnings.Count > 0)
+            foreach (var warning in entry.AcceptedWarningDetails)
+            {
+                lines.Add(new SummaryLine(
+                    DesktopText.Get("History_DetailWarning"),
+                    DesktopText.Format("History_Warning", warning.Code, string.Join(", ", warning.InvoiceNumbers), warning.Text)));
+            }
+
+            // Lines written before the texts were logged name the codes only.
+            if (entry.AcceptedWarningDetails.Count == 0 && entry.AcceptedWarnings.Count > 0)
             {
                 lines.Add(new SummaryLine(DesktopText.Get("History_DetailWarnings"), string.Join(", ", entry.AcceptedWarnings)));
             }
@@ -158,8 +173,8 @@ public sealed class HistoryPresenter(IExportHistory history, string tenantId, st
     /// <summary>Gets a value indicating whether „Offene Exporte klären …“ is offered: the chosen declaration is an open export.</summary>
     public bool CanClearOpen => selected is { State: HistoryState.Open };
 
-    /// <summary>Gets the file that „Ordner öffnen“ shows: the declaration file if its folder is known, otherwise another file; <see langword="null"/> if none is.</summary>
-    public HistoryFileRow? FolderFile => Files.FirstOrDefault(file => file.Folder is not null);
+    /// <summary>Gets the file that „Ordner öffnen“ shows: the declaration file if its folder can be reached, otherwise another file; <see langword="null"/> if none can.</summary>
+    public HistoryFileRow? FolderFile => Files.FirstOrDefault(file => file.Folder is not null && file.Presence != HistoryFilePresence.Unknown);
 
     /// <summary>Gets the corrected invoice if it is still there (what „Korrigierte Rechnung öffnen“ opens); otherwise <see langword="null"/>.</summary>
     public HistoryFileRow? InvoiceFile => Files.FirstOrDefault(file => file.Presence == HistoryFilePresence.Present && file.Path is not null
@@ -169,8 +184,15 @@ public sealed class HistoryPresenter(IExportHistory history, string tenantId, st
     /// <param name="cancellationToken">Cancels the reading.</param>
     public async Task LoadAsync(CancellationToken cancellationToken)
     {
+        var run = ++loadRun;
         Phase = HistoryPhase.Loading;
         var view = await history.ListAsync(tenantId, cancellationToken).ConfigureAwait(true);
+        if (run != loadRun)
+        {
+            // Read again in the meantime: the later reading knows more.
+            return;
+        }
+
         Problem = view.Problem;
         LogProblems = view.Problems;
         all = view.Rows;
@@ -280,12 +302,15 @@ public sealed class HistoryPresenter(IExportHistory history, string tenantId, st
         }
     }
 
+    private static string ByOn(ExportLogEntry line) =>
+        DesktopText.Format("History_ByOn", line.User, line.Machine, line.ApplicationVersion, line.Timestamp.DateTime.ToString("g", German));
+
     private static bool Matches(HistoryRow row, string[] words)
     {
         var entry = row.Source;
         var haystack = string.Join(
             '\n',
-            [.. entry.InvoiceNumbers, entry.DeliveryNoteReference, entry.Destination, entry.User, entry.FileName, entry.InvoiceFileName, entry.ArchiveFileName, row.StateText]);
+            [.. entry.InvoiceNumbers, entry.DeliveryNoteReference, entry.Destination, entry.User, row.User, entry.FileName, entry.InvoiceFileName, entry.ArchiveFileName, row.StateText]);
         return words.All(word => haystack.Contains(word, StringComparison.OrdinalIgnoreCase));
     }
 

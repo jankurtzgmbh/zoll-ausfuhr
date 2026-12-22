@@ -15,6 +15,9 @@ public static class ExportMessageKeys
     /// <summary>The file name would leave the output folder. Argument: file name.</summary>
     public const string OutsideFolder = "Export_OutsideFolder";
 
+    /// <summary>A copy would land in the folder the customs software reads, reached by another path. Arguments: folder of the copy, folder of the declaration files.</summary>
+    public const string FolderShared = "Export_FolderShared";
+
     /// <summary>The file could not be written. Argument: folder.</summary>
     public const string WriteFailed = "Export_WriteFailed";
 
@@ -41,6 +44,12 @@ public static class ExportMessageKeys
 
     /// <summary>The export log of the tenant cannot be read; it could hide an invoice that was exported before. Argument: tenant.</summary>
     public const string LogUnreadable = "Export_LogUnreadable";
+
+    /// <summary>A file of the export log is larger than what is read, so the check for earlier exports would be incomplete. Arguments: tenant, file.</summary>
+    public const string LogTooLarge = "Export_LogTooLarge";
+
+    /// <summary>The export log has a line of a newer version of the application. Arguments: tenant, file, line number.</summary>
+    public const string LogFromNewerVersion = "Export_LogFromNewerVersion";
 
     /// <summary>Another export of the tenant is running. Argument: tenant.</summary>
     public const string TenantBusy = "Export_TenantBusy";
