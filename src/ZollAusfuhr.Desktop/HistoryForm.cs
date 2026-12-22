@@ -21,6 +21,7 @@ internal sealed class HistoryForm : Form
     private readonly Label overview;
     private readonly Label matching;
     private readonly Label logNotice;
+    private readonly Label notice;
     private readonly TextBox search;
     private readonly ComboBox state;
     private readonly DateTimePicker fromDay;
@@ -31,6 +32,7 @@ internal sealed class HistoryForm : Form
     private readonly Button openFolder;
     private readonly Button openInvoice;
     private readonly Button clearOpen;
+    private readonly Button notImported;
     private readonly Button refresh;
     private readonly Button close;
     private bool rebuilding;
@@ -178,6 +180,7 @@ internal sealed class HistoryForm : Form
             BorderStyle = BorderStyle.FixedSingle,
         };
         logNotice = new Label { Name = "historyLogNotice", AccessibleName = title, AutoSize = true, Dock = DockStyle.Bottom, Padding = new Padding(Spacing.Small, Spacing.Half, Spacing.Small, 0) };
+        notice = new Label { Name = "historyNotice", AccessibleName = title, AutoSize = true, Dock = DockStyle.Bottom, Font = Theme.BodyStrong, Padding = new Padding(Spacing.Small, Spacing.Half, Spacing.Small, 0) };
 
         openFolder = Button("openHistoryFolder", "History_OpenFolder");
         openFolder.Click += (_, _) => OpenFolder();
@@ -190,6 +193,9 @@ internal sealed class HistoryForm : Form
             OpenExportsRequested = true;
             Close();
         };
+        notImported = Button("markNotImported", "OpenExports_NotImported");
+        notImported.Visible = false;
+        notImported.Click += async (_, _) => await MarkNotImportedAsync().ConfigureAwait(true);
         refresh = Button("refreshHistory", "History_Refresh");
         refresh.Enabled = true;
         refresh.Click += async (_, _) => await LoadAsync().ConfigureAwait(true);
@@ -206,23 +212,25 @@ internal sealed class HistoryForm : Form
             Dock = DockStyle.Bottom,
             Padding = new Padding(Spacing.Small),
         };
-        buttons.Controls.AddRange([close, refresh, clearOpen, openInvoice, openFolder]);
+        buttons.Controls.AddRange([close, refresh, notImported, clearOpen, openInvoice, openFolder]);
         // The buttons are laid out from the right, but Tab goes through them in reading order.
         openFolder.TabIndex = 0;
         openInvoice.TabIndex = 1;
         clearOpen.TabIndex = 2;
-        refresh.TabIndex = 3;
-        close.TabIndex = 4;
+        notImported.TabIndex = 3;
+        refresh.TabIndex = 4;
+        close.TabIndex = 5;
         var listArea = new Panel { Name = "historyListArea", AccessibleName = title, Dock = DockStyle.Fill, Padding = new Padding(Spacing.Small, 0, Spacing.Small, 0) };
         listArea.Controls.Add(list);
 
-        // The first docked control is the last one added: top to bottom the window reads intro, overview, filters, matching, list, details, notice, buttons.
+        // The first docked control is the last one added: top to bottom the window reads intro, overview, filters, matching, list, details, notices, buttons.
         Controls.Add(listArea);
         Controls.Add(matching);
         Controls.Add(filters);
         Controls.Add(overview);
         Controls.Add(intro);
         Controls.Add(details);
+        Controls.Add(notice);
         Controls.Add(logNotice);
         Controls.Add(buttons);
         listArea.BringToFront();
@@ -236,7 +244,7 @@ internal sealed class HistoryForm : Form
             Wrap();
             await LoadAsync().ConfigureAwait(true);
         };
-        FormClosing += (_, _) => closing.Cancel();
+        FormClosing += OnFormClosing;
         UpdateDetails();
         ResumeLayout(performLayout: true);
     }
@@ -249,7 +257,11 @@ internal sealed class HistoryForm : Form
     {
         if (keyData == Keys.F5)
         {
-            refresh.PerformClick();
+            if (refresh.Enabled)
+            {
+                refresh.PerformClick();
+            }
+
             return true;
         }
 
@@ -328,6 +340,52 @@ internal sealed class HistoryForm : Form
         {
             rebuilding = false;
         }
+    }
+
+    private void OnFormClosing(object? sender, FormClosingEventArgs e)
+    {
+        // An entry in the export log is being written: closing now would leave the user without the answer.
+        if (presenter.IsMarking)
+        {
+            e.Cancel = true;
+            return;
+        }
+
+        closing.Cancel();
+    }
+
+    private async Task MarkNotImportedAsync()
+    {
+        if (presenter.NotImportedConfirmation() is not { } confirmation || !ConfirmDialog.Ask(this, confirmation))
+        {
+            return;
+        }
+
+        // Nothing else can be chosen until the answer is there.
+        list.Enabled = false;
+        refresh.Enabled = false;
+        close.Enabled = false;
+        notImported.Enabled = false;
+        try
+        {
+            _ = await presenter.MarkNotImportedAsync(closing.Token).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        finally
+        {
+            if (!IsDisposed)
+            {
+                list.Enabled = true;
+                refresh.Enabled = true;
+                close.Enabled = true;
+            }
+        }
+
+        // The log decides what holds now, also if nothing was entered (somebody else may have been faster).
+        await LoadAsync().ConfigureAwait(true);
     }
 
     private async Task LoadAsync()
@@ -445,6 +503,10 @@ internal sealed class HistoryForm : Form
         details.AccessibleName = presenter.Selected is null ? DesktopText.Get("History_ListName") : details.Text;
         logNotice.Text = presenter.LogNotice;
         logNotice.AccessibleName = presenter.LogNotice.Length > 0 ? presenter.LogNotice : Text;
+        notice.Text = presenter.Notice;
+        notice.AccessibleName = presenter.Notice.Length > 0 ? presenter.Notice : Text;
+        notImported.Visible = presenter.OffersNotImported;
+        notImported.Enabled = presenter.CanMarkNotImported;
         openFolder.Enabled = presenter.FolderFile is not null;
         openInvoice.Enabled = presenter.InvoiceFile is not null;
         clearOpen.Visible = presenter.CanClearOpen;
@@ -515,7 +577,7 @@ internal sealed class HistoryForm : Form
     private void Wrap()
     {
         var width = Math.Max(ClientSize.Width - LogicalToDeviceUnits(2 * Spacing.Small), LogicalToDeviceUnits(20 * Spacing.Unit));
-        foreach (var label in new[] { intro, overview, matching, logNotice })
+        foreach (var label in new[] { intro, overview, matching, notice, logNotice })
         {
             label.MaximumSize = new Size(width, 0);
         }

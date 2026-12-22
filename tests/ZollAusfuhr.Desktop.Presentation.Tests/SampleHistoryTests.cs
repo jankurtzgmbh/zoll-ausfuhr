@@ -47,7 +47,8 @@ public sealed class SampleHistoryTests : IDisposable
 
     private static string Pdf(string sample) => Path.Combine(AppContext.BaseDirectory, "samples", "invoices", sample + ".pdf");
 
-    private ExportHistoryAdapter Adapter() => new(services.GetRequiredService<ExportHistoryService>(), services.GetRequiredService<MessageCatalog>());
+    private ExportHistoryAdapter Adapter() => new(
+        services.GetRequiredService<ExportHistoryService>(), services.GetRequiredService<OpenExportService>(), services.GetRequiredService<MessageCatalog>());
 
     private DocumentExporter Exporter() => new(services.GetRequiredService<DeclarationExportService>(), services.GetRequiredService<MessageCatalog>());
 
@@ -210,6 +211,40 @@ public sealed class SampleHistoryTests : IDisposable
         var history = new HistoryPresenter(Adapter(), "MUSTER", dialog.EarlierExportInvoice);
         await history.LoadAsync(TestContext.Current.CancellationToken);
         history.Rows.ShouldHaveSingleItem().Invoices.ShouldBe("900101-11012027");
+    }
+
+    // Z-ATLAS takes a file it refuses out of the folder, too: the export is „erzeugt“, the file is gone, and Z-ATLAS has nothing.
+    [Fact]
+    public async Task ADeclarationThatZAtlasRefusedIsEnteredAndTheInvoiceIsExportedAgainWithoutAWarning()
+    {
+        await ExportAsync("standard-single-invoice");
+        var adapter = Adapter();
+        var row = (await adapter.ListAsync("MUSTER", TestContext.Current.CancellationToken)).Rows.ShouldHaveSingleItem();
+
+        // While the file waits, Z-ATLAS can still take it: nothing is entered.
+        var waiting = await adapter.MarkNotImportedAsync("MUSTER", row, TestContext.Current.CancellationToken);
+        waiting.Marked.ShouldBeFalse();
+        waiting.Message.ShouldContain("liegt noch im Importordner");
+
+        File.Delete(Directory.GetFiles(OutputFolder, "*.xml").ShouldHaveSingleItem());
+        var presenter = new HistoryPresenter(adapter, "MUSTER");
+        await presenter.LoadAsync(TestContext.Current.CancellationToken);
+        presenter.Select(0);
+        await presenter.LookUpFilesAsync(TestContext.Current.CancellationToken);
+        (await presenter.MarkNotImportedAsync(TestContext.Current.CancellationToken)).ShouldBeTrue(presenter.Notice);
+        await presenter.LoadAsync(TestContext.Current.CancellationToken);
+
+        presenter.Selected.ShouldNotBeNull().StateText.ShouldBe("nicht in Z-ATLAS");
+        presenter.Details.ShouldContain(line => line.Label == "Geklärt von");
+        presenter.NotImported.ShouldBe(["900101-11012027"]);
+
+        // A window that still shows the old state enters nothing a second time.
+        var late = await adapter.MarkNotImportedAsync("MUSTER", row, TestContext.Current.CancellationToken);
+        late.Marked.ShouldBeFalse();
+        late.Message.ShouldContain("nicht mehr den Status „erzeugt“");
+
+        var review = await Exporter().ReviewAsync("MUSTER", Pdf("standard-single-invoice"), ManualInput.None, null, TestContext.Current.CancellationToken);
+        review.Findings.ShouldNotContain(finding => finding.Code.StartsWith("EXP0", StringComparison.Ordinal));
     }
 
     [Fact]

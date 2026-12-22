@@ -1426,8 +1426,15 @@ internal sealed class MainForm : Form
             return;
         }
 
-        using var form = new HistoryForm(new HistoryPresenter(history, tenant.Id, search));
+        var presenter = new HistoryPresenter(history, tenant.Id, search);
+        using var form = new HistoryForm(presenter);
         form.ShowDialog(this);
+        if (presenter.NotImported.Count > 0 && documents is not null)
+        {
+            documents.ApplyNotImported(presenter.NotImported);
+            StartChecks();
+        }
+
         if (form.OpenExportsRequested)
         {
             ShowOpenExports();

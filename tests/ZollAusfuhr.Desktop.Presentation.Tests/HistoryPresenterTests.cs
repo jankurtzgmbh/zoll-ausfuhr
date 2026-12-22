@@ -168,7 +168,7 @@ public sealed class HistoryPresenterTests
         details["Zollkurs"].ShouldBe("USD: 1,085 je Euro, gültig 01.12.2026 bis 31.12.2026");
         details["Bestätigte Warnungen"].ShouldBe("INV012, EXT003");
         details["Schrift der eingefügten Texte"].ShouldBe("Arial-BoldMT (installed)");
-        presenter.StateHint.ShouldContain("Ob Z-ATLAS sie übernommen hat, ist nicht bekannt");
+        presenter.StateHint.ShouldContain("Ob Z-ATLAS sie übernommen oder abgewiesen hat, ist nicht bekannt");
     }
 
     [Fact]
@@ -268,6 +268,72 @@ public sealed class HistoryPresenterTests
         presenter.CanClearOpen.ShouldBeFalse();
     }
 
+    private static HistoryFileRow Declaration(HistoryFilePresence presence) => new("Anmeldung", "E_EXP_DAT_R-1.xml", @"C:\Import", presence, "…");
+
+    [Theory]
+    [InlineData(HistoryFilePresence.Absent, true, "abgewiesen")]
+    [InlineData(HistoryFilePresence.Present, false, "liegt noch im Importordner")]
+    [InlineData(HistoryFilePresence.Unknown, false, "nicht möglich")]
+    public async Task ACreatedDeclarationCanBeEnteredAsNotInZAtlasOnlyWhenItsFileIsGone(HistoryFilePresence presence, bool possible, string hint)
+    {
+        var presenter = Presenter(new FakeHistory(Entry("R-1", Day(1))) { Files = [Declaration(presence)] });
+        await presenter.LoadAsync(TestContext.Current.CancellationToken);
+        presenter.Select(0);
+        // Until the file was looked up nothing is known about it.
+        presenter.CanMarkNotImported.ShouldBeFalse();
+
+        await presenter.LookUpFilesAsync(TestContext.Current.CancellationToken);
+
+        presenter.OffersNotImported.ShouldBeTrue();
+        presenter.CanMarkNotImported.ShouldBe(possible);
+        (presenter.NotImportedConfirmation() is not null).ShouldBe(possible);
+        presenter.StateHint.ShouldContain(hint);
+        (await presenter.MarkNotImportedAsync(TestContext.Current.CancellationToken)).ShouldBe(possible);
+        presenter.NotImported.ShouldBe(possible ? ["R-1"] : []);
+    }
+
+    [Theory]
+    [InlineData(ExportLogStatus.Started)]
+    [InlineData(ExportLogStatus.ResolvedImported)]
+    [InlineData(ExportLogStatus.ResolvedNotImported)]
+    [InlineData(ExportLogStatus.RolledBack)]
+    public async Task NoOtherStateOffersNotInZAtlas(ExportLogStatus status)
+    {
+        var presenter = Presenter(new FakeHistory(Entry("R-1", Day(1), status)) { Files = [Declaration(HistoryFilePresence.Absent)] });
+        await presenter.LoadAsync(TestContext.Current.CancellationToken);
+        presenter.Select(0);
+        await presenter.LookUpFilesAsync(TestContext.Current.CancellationToken);
+
+        presenter.OffersNotImported.ShouldBeFalse();
+        presenter.CanMarkNotImported.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task ALineWithoutAnIdentifierCannotBeEnteredAsNotInZAtlas()
+    {
+        var presenter = Presenter(new FakeHistory(Entry("R-1", Day(1)) with { OperationId = string.Empty }) { Files = [Declaration(HistoryFilePresence.Absent)] });
+        await presenter.LoadAsync(TestContext.Current.CancellationToken);
+        presenter.Select(0);
+        await presenter.LookUpFilesAsync(TestContext.Current.CancellationToken);
+
+        presenter.OffersNotImported.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task AFailedEntryIsSaidAndNothingCountsAsEntered()
+    {
+        var presenter = Presenter(new FakeHistory(Entry("R-1", Day(1))) { Files = [Declaration(HistoryFilePresence.Absent)], MarkFailure = new IOException("weg") });
+        await presenter.LoadAsync(TestContext.Current.CancellationToken);
+        presenter.Select(0);
+        await presenter.LookUpFilesAsync(TestContext.Current.CancellationToken);
+
+        (await presenter.MarkNotImportedAsync(TestContext.Current.CancellationToken)).ShouldBeFalse();
+
+        presenter.IsMarking.ShouldBeFalse();
+        presenter.NotImported.ShouldBeEmpty();
+        presenter.Notice.ShouldContain("nicht sicher");
+    }
+
     private sealed class FakeHistory(params ExportLogEntry[] entries) : IExportHistory
     {
         public IReadOnlyList<ExportLogEntry> Rows { get; set; } = entries;
@@ -279,6 +345,11 @@ public sealed class HistoryPresenterTests
         public IReadOnlyList<HistoryFileRow>? Files { get; init; }
 
         public TaskCompletionSource<IReadOnlyList<HistoryFileRow>>? FilesGate { get; set; }
+
+        public Exception? MarkFailure { get; init; }
+
+        public Task<HistoryMarking> MarkNotImportedAsync(string tenantId, HistoryRow row, CancellationToken cancellationToken) =>
+            MarkFailure is null ? Task.FromResult(new HistoryMarking(true, "eingetragen")) : Task.FromException<HistoryMarking>(MarkFailure);
 
         public Task<HistoryView> ListAsync(string tenantId, CancellationToken cancellationToken) =>
             Task.FromResult(new HistoryView { Problem = Problem, Rows = [.. Rows.Select(ExportHistoryAdapter.Row)], Problems = LogProblems });

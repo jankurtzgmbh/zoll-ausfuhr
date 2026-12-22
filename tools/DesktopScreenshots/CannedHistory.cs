@@ -55,4 +55,7 @@ internal sealed class CannedHistory(IReadOnlyList<ExportLogEntry> entries, strin
         OperationId = "op-" + day + "-" + minute,
         Status = status,
     };
+
+    public Task<HistoryMarking> MarkNotImportedAsync(string tenantId, HistoryRow row, CancellationToken cancellationToken) =>
+        Task.FromResult(new HistoryMarking(false, string.Empty));
 }
