@@ -34,6 +34,9 @@ public sealed class SettingsFormTests
         done().ShouldBeTrue();
     }
 
+    // Only inside the message loop does WinForms bring the end of the asynchronous work back to this thread, as in the running application.
+    private static void ClickSave(SettingsForm form) => form.BeginInvoke(ControlTree.Find<Button>(form, "saveSettings").PerformClick);
+
     private SettingsPresenter Presenter() => new(
         new TenantSettingsService(store, store, store, new ExportLogContext("a", "b", "c"), TimeProvider.System), new MessageCatalog(), "MUSTER");
 
@@ -90,11 +93,12 @@ public sealed class SettingsFormTests
         var save = ControlTree.Find<Button>(form, "saveSettings");
 
         answer = false;
-        save.PerformClick();
+        ClickSave(form);
+        PumpUntil(() => questions.Count == 1);
         store.Tenant.GoodsLocations[0].Street.ShouldBe("Musterstraße 1");
 
         answer = true;
-        save.PerformClick();
+        ClickSave(form);
         PumpUntil(() => ControlTree.Find<Label>(form, "settingsStatus").Text.StartsWith("Gespeichert.", StringComparison.Ordinal));
 
         store.Tenant.GoodsLocations[0].Street.ShouldBe("Weg 2");
@@ -110,7 +114,7 @@ public sealed class SettingsFormTests
         store.Revision++;
         store.Tenant = store.Tenant with { GoodsLocations = [store.Tenant.GoodsLocations[0] with { Street = "Ihr Weg" }] };
 
-        ControlTree.Find<Button>(form, "saveSettings").PerformClick();
+        ClickSave(form);
         PumpUntil(() => Input<TextBox>(form, 0, "street").Text == "Ihr Weg");
 
         questions[^1].ShouldBe("Die Einstellungen wurden inzwischen geändert. Neu laden?");

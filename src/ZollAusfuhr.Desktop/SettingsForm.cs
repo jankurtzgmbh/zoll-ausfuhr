@@ -108,7 +108,7 @@ internal sealed class SettingsForm : Form
         };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 14 * Spacing.Unit));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 20 * Spacing.Unit));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.Controls.Add(tabs, 0, 0);
         root.Controls.Add(findingsGroup, 0, 1);
@@ -195,19 +195,20 @@ internal sealed class SettingsForm : Form
         view.Columns.Add(new ColumnHeader { Name = "colFindingSymbol", Text = string.Empty });
         view.Columns.Add(new ColumnHeader { Name = "colFindingPlace", Text = DesktopText.Get("Settings_ColPlace") });
         view.Columns.Add(new ColumnHeader { Name = "colFindingText", Text = DesktopText.Get("Settings_ColFinding") });
-        void Fit()
-        {
-            var symbol = LogicalToDeviceUnits(3 * Spacing.Unit);
-            var rest = Math.Max(0, view.ClientSize.Width - symbol);
-            view.Columns[0].Width = symbol;
-            view.Columns[1].Width = rest * 30 / 100;
-            view.Columns[2].Width = rest - view.Columns[1].Width;
-        }
-
-        view.SizeChanged += (_, _) => Fit();
-        view.HandleCreated += (_, _) => Fit();
+        view.SizeChanged += (_, _) => FitColumns(view);
+        view.HandleCreated += (_, _) => FitColumns(view);
         view.ItemActivate += (_, _) => GoToFinding();
         return view;
+    }
+
+    // Also after the findings changed: a vertical scroll bar takes some of the width.
+    private void FitColumns(ListView view)
+    {
+        var symbol = LogicalToDeviceUnits(3 * Spacing.Unit);
+        var rest = Math.Max(0, view.ClientSize.Width - symbol);
+        view.Columns[0].Width = symbol;
+        view.Columns[1].Width = rest * 30 / 100;
+        view.Columns[2].Width = rest - view.Columns[1].Width;
     }
 
     // Double click or Enter on a finding goes to its value.
@@ -316,5 +317,6 @@ internal sealed class SettingsForm : Form
         }
 
         findings.EndUpdate();
+        FitColumns(findings);
     }
 }

@@ -160,7 +160,8 @@ public sealed class SettingsPresenter(TenantSettingsService service, MessageCata
             tab.ShowIssues(review.Issues);
         }
 
-        Findings = [.. review.Issues.OrderBy(issue => issue.Severity == Severity.Error ? 0 : 1).Select(Finding).OfType<SettingsFindingView>()];
+        // Errors first, and those that can be corrected here before the ones of other settings.
+        Findings = [.. review.Issues.Select(Finding).OfType<SettingsFindingView>().OrderBy(finding => finding.Severity == Severity.Error ? 0 : 1).ThenBy(finding => finding.Tab < 0 ? 1 : 0)];
     }
 
     // Of the settings outside this window only errors are named: they stop the use of the tenant, whatever is saved here.

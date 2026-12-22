@@ -11,8 +11,7 @@ namespace ZollAusfuhr.Desktop;
 internal sealed class SettingsPage : TabPage
 {
     private const int CaptionWidth = 22 * Spacing.Unit;
-    private const int InputWidth = 40 * Spacing.Unit;
-    private const int HintWidth = 60 * Spacing.Unit;
+    private const int InputWidth = 48 * Spacing.Unit;
 
     private readonly Dictionary<string, FieldControls> fields = new(StringComparer.Ordinal);
     private readonly ListView list;
@@ -208,8 +207,8 @@ internal sealed class SettingsPage : TabPage
                     Text = caption,
                     AccessibleName = field.Label,
                     AutoSize = true,
-                    MaximumSize = new Size(CaptionWidth, 0),
-                    MinimumSize = new Size(CaptionWidth, 0),
+                    MaximumSize = new Size(LogicalToDeviceUnits(CaptionWidth), 0),
+                    MinimumSize = new Size(LogicalToDeviceUnits(CaptionWidth), 0),
                     Margin = new Padding(0, Spacing.Small, Spacing.Small, 0),
                 },
                 0,
@@ -222,11 +221,12 @@ internal sealed class SettingsPage : TabPage
         return panel;
     }
 
-    private static Label Note(string name, Color color) => new()
+    // The page is built after the window was scaled, so its fixed sizes have to follow the resolution of the screen here.
+    private Label Note(string name, Color color) => new()
     {
         Name = name,
         AutoSize = true,
-        MaximumSize = new Size(HintWidth, 0),
+        MaximumSize = new Size(LogicalToDeviceUnits(InputWidth), 0),
         ForeColor = color,
         Visible = false,
         Margin = Padding.Empty,
@@ -234,13 +234,14 @@ internal sealed class SettingsPage : TabPage
 
     private Control Input(SettingsFieldView field)
     {
+        var width = LogicalToDeviceUnits(InputWidth);
         Control input = field.Kind switch
         {
             SettingsInputKind.Check => new CheckBox { Text = field.Label, AutoSize = true },
-            SettingsInputKind.Choice => new QuietComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = InputWidth },
-            SettingsInputKind.Code => new QuietComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = InputWidth },
-            SettingsInputKind.LongText => new TextBox { Multiline = true, AcceptsReturn = false, WordWrap = true, ScrollBars = ScrollBars.Vertical, Width = HintWidth, Height = 8 * Spacing.Unit },
-            _ => new TextBox { Width = InputWidth },
+            SettingsInputKind.Choice => new QuietComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = width },
+            SettingsInputKind.Code => new QuietComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = width },
+            SettingsInputKind.LongText => new TextBox { Multiline = true, AcceptsReturn = false, WordWrap = true, ScrollBars = ScrollBars.Vertical, Width = width, Height = LogicalToDeviceUnits(8 * Spacing.Unit) },
+            _ => new TextBox { Width = width },
         };
         input.Name = "input_" + field.Name;
         input.AccessibleName = field.Label;
@@ -343,6 +344,7 @@ internal sealed class SettingsPage : TabPage
             }
 
             list.EndUpdate();
+            FitColumns();
             if (tab.Selected >= 0)
             {
                 list.EnsureVisible(tab.Selected);

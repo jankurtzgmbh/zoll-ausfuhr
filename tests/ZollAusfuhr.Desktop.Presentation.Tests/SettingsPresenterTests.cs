@@ -315,6 +315,10 @@ public sealed class SettingsPresenterTests : IDisposable
         var finding = presenter.Findings.ShouldHaveSingleItem();
         (finding.Place, finding.Tab).ShouldBe(("Übrige Einstellungen", -1));
         presenter.CanSave.ShouldBeTrue();
+
+        presenter.Tabs[0].SetValue("street", string.Empty);
+        presenter.Findings.Select(f => f.Tab).ShouldBe([0, -1]);
+        presenter.CanSave.ShouldBeFalse();
     }
 
     [Fact]
