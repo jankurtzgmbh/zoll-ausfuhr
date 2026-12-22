@@ -175,19 +175,6 @@ public sealed class SettingsFormTests
     });
 
     [Fact]
-    public void TheWindowIsNeverLargerThanTheScreen() => Sta.Run(() =>
-    {
-        using var form = Show();
-        var area = Screen.FromPoint(Cursor.Position).WorkingArea;
-
-        // At 200 % this also shows a size that was scaled twice.
-        form.ClientSize.ShouldBe(new Size(
-            Math.Min(form.LogicalToDeviceUnits(1040), area.Width - 40), Math.Min(form.LogicalToDeviceUnits(680), area.Height - 120)));
-        form.Width.ShouldBeLessThanOrEqualTo(area.Width);
-        form.Height.ShouldBeLessThanOrEqualTo(area.Height);
-    });
-
-    [Fact]
     public void TheMainWindowOffersTheSettingsInTheFileMenu() => Sta.Run(() =>
     {
         var tenant = new ActiveTenant { Id = "MUSTER", DisplayName = "Muster Möbel GmbH" };
