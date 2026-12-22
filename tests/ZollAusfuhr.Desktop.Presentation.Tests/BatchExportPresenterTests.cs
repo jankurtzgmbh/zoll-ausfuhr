@@ -27,7 +27,7 @@ public sealed class BatchExportPresenterTests
                     new SummaryLine("Colli", "3"),
                     new SummaryLine("Ladungsträger", "0"),
                     new SummaryLine("Rohmasse", "12,00 kg"),
-                    new SummaryLine("Präferenz", "Ausführererklärung (REX)"),
+                    new SummaryLine("Präferenznachweis", "Ausführererklärung (REX)"),
                 ]),
         ],
         Stamp = "stamp-" + name,

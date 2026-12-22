@@ -9,11 +9,11 @@ namespace ZollAusfuhr.Application.Declarations;
 
 /// <summary>
 /// The stamp of what an export writes (Prüfstand): a SHA-256 over the content of the declaration files, the corrected invoice file, the
-/// customs exchange rates and every warning. <see cref="DeclarationExportService.ReviewAsync"/> gives it with the review; an export that is
+/// customs exchange rates, every warning, and the folders and the invoice file name the files are written to. <see cref="DeclarationExportService.ReviewAsync"/> gives it with the review; an export that is
 /// released with it (<see cref="ExportInput.ReviewStamp"/>) works it out again under the reservation of the export log and writes nothing if
 /// it differs. So a changed PDF, changed settings, another presentation date or rate, or a warning that the user has not seen (an export of
 /// the same invoice by someone else in between, <c>EXP013</c>) stops the export instead of being released with the warnings of the review.
-/// The file names (which carry the time of the export) are not part of it.
+/// The names of the declaration files (which carry the time of the export) are not part of it.
 /// </summary>
 internal static class ExportStamp
 {
@@ -22,9 +22,10 @@ internal static class ExportStamp
     /// <param name="invoice">The content of the corrected invoice file; <see langword="null"/> if the export writes none.</param>
     /// <param name="converter">The customs exchange rates the values were converted with.</param>
     /// <param name="issues">All findings; only the warnings count (errors block the export, notes need no decision).</param>
+    /// <param name="targets">The folders the files are written to and the name pattern applied to the invoice file.</param>
     /// <returns>The stamp as lower-case hexadecimal digits.</returns>
     public static string Of(
-        IReadOnlyList<SerializedDeclaration> files, byte[]? invoice, EuroConverter converter, IEnumerable<ValidationIssue> issues)
+        IReadOnlyList<SerializedDeclaration> files, byte[]? invoice, EuroConverter converter, IEnumerable<ValidationIssue> issues, IReadOnlyList<string> targets)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         Add(hash, "declarations", files.Count);
@@ -58,6 +59,12 @@ internal static class ExportStamp
         foreach (var warning in warnings)
         {
             Add(hash, warning);
+        }
+
+        Add(hash, "targets", targets.Count);
+        foreach (var target in targets)
+        {
+            Add(hash, target);
         }
 
         return Convert.ToHexStringLower(hash.GetHashAndReset());

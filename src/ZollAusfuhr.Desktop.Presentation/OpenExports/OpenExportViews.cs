@@ -32,6 +32,9 @@ public sealed record OpenExportsView
 
     /// <summary>Gets the open exports, oldest first.</summary>
     public IReadOnlyList<OpenExportRow> Rows { get; init; } = [];
+
+    /// <summary>Gets the sentence about what could not be read of the log and was left out; empty if everything was read.</summary>
+    public string LogNotice { get; init; } = string.Empty;
 }
 
 /// <summary>What happened when an open export was cleared.</summary>

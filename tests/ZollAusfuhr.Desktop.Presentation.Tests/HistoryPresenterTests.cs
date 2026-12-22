@@ -164,11 +164,27 @@ public sealed class HistoryPresenterTests
         details["Bestimmungsland"].ShouldBe("CH");
         details["Wert"].ShouldBe("1.234,50 EUR");
         details["Rohmasse"].ShouldBe("12,500 kg");
-        details["Exportiert von"].ShouldBe("a.mustermann auf PC-1 (Version 0.3.0)");
+        details["Exportiert von"].ShouldBe("a.mustermann am 01.12.2026 10:00 auf PC-1 (Version 0.3.0)");
         details["Zollkurs"].ShouldBe("USD: 1,085 je Euro, gültig 01.12.2026 bis 31.12.2026");
         details["Bestätigte Warnungen"].ShouldBe("INV012, EXT003");
         details["Schrift der eingefügten Texte"].ShouldBe("Arial-BoldMT (installed)");
         presenter.StateHint.ShouldContain("Ob Z-ATLAS sie übernommen hat, ist nicht bekannt");
+    }
+
+    [Fact]
+    public async Task AnAcceptedWarningIsShownWithItsInvoiceAndText()
+    {
+        var presenter = Presenter(new FakeHistory(Entry("R-1", Day(1)) with
+        {
+            AcceptedWarnings = ["INV012"],
+            AcceptedWarningDetails = [new ExportLogWarning("INV012", ["R-1"], "Die Summe weicht ab.")],
+        }));
+        await presenter.LoadAsync(TestContext.Current.CancellationToken);
+
+        presenter.Select(0);
+
+        presenter.Details.Single(line => line.Label == "Bestätigte Warnung").Value.ShouldBe("INV012 (Rechnung R-1): Die Summe weicht ab.");
+        presenter.Details.ShouldNotContain(line => line.Label == "Bestätigte Warnungen");
     }
 
     [Fact]

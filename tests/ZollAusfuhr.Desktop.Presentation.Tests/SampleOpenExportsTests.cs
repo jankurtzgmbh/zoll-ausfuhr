@@ -109,6 +109,20 @@ public sealed class SampleOpenExportsTests : IDisposable
     }
 
     [Fact]
+    public async Task ADamagedLastLineOfTheLogIsNamedAboveTheList()
+    {
+        await ExportAndCrashAsync();
+        await File.AppendAllTextAsync(LogFile, "{\"timestamp\":\"20", TestContext.Current.CancellationToken);
+        var presenter = new OpenExportsPresenter(Adapter(), "MUSTER");
+
+        await presenter.LoadAsync(TestContext.Current.CancellationToken);
+
+        presenter.Rows.ShouldHaveSingleItem();
+        presenter.Summary.ShouldContain("Der letzte Eintrag des Exportprotokolls ist beschädigt");
+        presenter.Summary.ShouldContain("Zeile 2");
+    }
+
+    [Fact]
     public async Task AnExportWithoutAFinishedLogLineNoLongerOffersExportingTheInvoiceAgainAndTheWindowSaysHowToClearIt()
     {
         await ExportAndCrashAsync();

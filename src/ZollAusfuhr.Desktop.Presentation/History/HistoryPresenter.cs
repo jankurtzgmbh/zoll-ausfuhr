@@ -1,6 +1,7 @@
 using System.Globalization;
 using ZollAusfuhr.Desktop.Presentation.Export;
 using ZollAusfuhr.Desktop.Presentation.Resources;
+using ZollAusfuhr.Domain.Declarations;
 
 namespace ZollAusfuhr.Desktop.Presentation.History;
 
@@ -118,7 +119,12 @@ public sealed class HistoryPresenter(IExportHistory history, string tenantId, st
             lines.Add(new SummaryLine(DesktopText.Get("History_DetailDestination"), entry.Destination));
             lines.Add(new SummaryLine(DesktopText.Get("History_DetailValue"), selected.ValueText));
             lines.Add(new SummaryLine(DesktopText.Get("History_DetailMass"), string.Create(German, $"{entry.GrossMassKilograms:N3} kg")));
-            lines.Add(new SummaryLine(DesktopText.Get("History_DetailBy"), DesktopText.Format("History_ByOn", entry.User, entry.Machine, entry.ApplicationVersion)));
+            lines.Add(new SummaryLine(DesktopText.Get("History_DetailBy"), ByOn(selected.Export)));
+            if (!ReferenceEquals(entry, selected.Export))
+            {
+                lines.Add(new SummaryLine(DesktopText.Get("History_DetailClearedBy"), ByOn(entry)));
+            }
+
             if (entry.Rates.Count > 0)
             {
                 var rates = entry.Rates.Select(rate => DesktopText.Format(
@@ -130,7 +136,15 @@ public sealed class HistoryPresenter(IExportHistory history, string tenantId, st
                 lines.Add(new SummaryLine(DesktopText.Get("History_DetailRates"), string.Join("; ", rates)));
             }
 
-            if (entry.AcceptedWarnings.Count > 0)
+            foreach (var warning in entry.AcceptedWarningDetails)
+            {
+                lines.Add(new SummaryLine(
+                    DesktopText.Get("History_DetailWarning"),
+                    DesktopText.Format("History_Warning", warning.Code, string.Join(", ", warning.InvoiceNumbers), warning.Text)));
+            }
+
+            // Lines written before the texts were logged name the codes only.
+            if (entry.AcceptedWarningDetails.Count == 0 && entry.AcceptedWarnings.Count > 0)
             {
                 lines.Add(new SummaryLine(DesktopText.Get("History_DetailWarnings"), string.Join(", ", entry.AcceptedWarnings)));
             }
@@ -288,12 +302,15 @@ public sealed class HistoryPresenter(IExportHistory history, string tenantId, st
         }
     }
 
+    private static string ByOn(ExportLogEntry line) =>
+        DesktopText.Format("History_ByOn", line.User, line.Machine, line.ApplicationVersion, line.Timestamp.DateTime.ToString("g", German));
+
     private static bool Matches(HistoryRow row, string[] words)
     {
         var entry = row.Source;
         var haystack = string.Join(
             '\n',
-            [.. entry.InvoiceNumbers, entry.DeliveryNoteReference, entry.Destination, entry.User, entry.FileName, entry.InvoiceFileName, entry.ArchiveFileName, row.StateText]);
+            [.. entry.InvoiceNumbers, entry.DeliveryNoteReference, entry.Destination, entry.User, row.User, entry.FileName, entry.InvoiceFileName, entry.ArchiveFileName, row.StateText]);
         return words.All(word => haystack.Contains(word, StringComparison.OrdinalIgnoreCase));
     }
 

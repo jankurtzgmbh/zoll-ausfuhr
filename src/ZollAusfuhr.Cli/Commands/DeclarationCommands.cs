@@ -4,6 +4,7 @@ using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Cli.Resources;
+using ZollAusfuhr.Domain.Declarations;
 using ZollAusfuhr.Domain.ValueObjects;
 
 namespace ZollAusfuhr.Cli.Commands;
@@ -128,12 +129,17 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Open
                 return ExitCodes.ValidationErrors;
             }
 
-            if (listed.Value.Count == 0)
+            foreach (var problem in listed.Value.Problems)
+            {
+                await ErrorAsync(messages.Format(ExportLogIssues.LogIncomplete.For("declaration.invoiceNumbers", problem))).ConfigureAwait(false);
+            }
+
+            if (listed.Value.Exports.Count == 0)
             {
                 await OutAsync(CliText.Get("Output_NoOpenExports")).ConfigureAwait(false);
             }
 
-            foreach (var open in listed.Value)
+            foreach (var open in listed.Value.Exports)
             {
                 var entry = open.Entry;
                 await OutAsync(CliText.Format(
