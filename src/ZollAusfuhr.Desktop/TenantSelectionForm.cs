@@ -168,6 +168,13 @@ internal sealed class TenantSelectionForm : Form
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public ActiveTenant? Chosen { get; private set; }
 
+    /// <summary>
+    /// Gets or sets what happens with the choice while the selection is still on the screen. At the start the main window is opened here,
+    /// so that the application does not disappear between the two windows.
+    /// </summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public Action<ActiveTenant>? BeforeClose { get; set; }
+
     /// <summary>Shows a new state: the loading state first, then the tiles.</summary>
     public void SetState(TenantSelectionState state)
     {
@@ -259,6 +266,7 @@ internal sealed class TenantSelectionForm : Form
         if (sender is TenantTile { Tenant: { } tenant })
         {
             Chosen = tenant;
+            BeforeClose?.Invoke(tenant);
             DialogResult = DialogResult.OK;
             Close();
         }

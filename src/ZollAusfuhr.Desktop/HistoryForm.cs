@@ -57,11 +57,7 @@ internal sealed class HistoryForm : Form
         KeyPreview = true;
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.Sizable;
-        MinimumSize = new Size(LogicalToDeviceUnits(90 * Spacing.Unit), LogicalToDeviceUnits(55 * Spacing.Unit));
-        var area = Screen.FromPoint(Cursor.Position).WorkingArea;
-        ClientSize = new Size(
-            Math.Min(LogicalToDeviceUnits(PreferredWidth), area.Width - 40),
-            Math.Min(LogicalToDeviceUnits(PreferredHeight), area.Height - 80));
+        this.FitToScreen(new Size(PreferredWidth, PreferredHeight), new Size(90 * Spacing.Unit, 55 * Spacing.Unit));
 
         intro = new Label
         {
@@ -75,7 +71,7 @@ internal sealed class HistoryForm : Form
         overview = new Label { Name = "historyOverview", AccessibleName = title, AutoSize = true, Dock = DockStyle.Top, Font = Theme.BodyStrong, Padding = new Padding(Spacing.Small, 0, Spacing.Small, Spacing.Half) };
         matching = new Label { Name = "historyMatching", AccessibleName = title, AutoSize = true, Dock = DockStyle.Top, ForeColor = Theme.TextMuted, Padding = new Padding(Spacing.Small, Spacing.Half, Spacing.Small, Spacing.Half) };
 
-        search = new TextBox { Name = "historySearch", AccessibleName = DesktopText.Get("History_Search"), Width = LogicalToDeviceUnits(20 * Spacing.Unit), Text = presenter.Search };
+        search = new TextBox { Name = "historySearch", AccessibleName = DesktopText.Get("History_Search"), Width = 20 * Spacing.Unit, Text = presenter.Search };
         search.TextChanged += (_, _) =>
         {
             if (!rebuilding)
@@ -84,7 +80,7 @@ internal sealed class HistoryForm : Form
                 ShowList();
             }
         };
-        state = new ComboBox { Name = "historyState", AccessibleName = DesktopText.Get("History_StateFilter"), DropDownStyle = ComboBoxStyle.DropDownList, Width = LogicalToDeviceUnits(13 * Spacing.Unit) };
+        state = new ComboBox { Name = "historyState", AccessibleName = DesktopText.Get("History_StateFilter"), DropDownStyle = ComboBoxStyle.DropDownList, Width = 13 * Spacing.Unit };
         state.Items.Add(DesktopText.Get("History_StateAll"));
         foreach (var value in Enum.GetValues<HistoryState>())
         {
@@ -150,8 +146,7 @@ internal sealed class HistoryForm : Form
         list.Columns.Add(new ColumnHeader { Name = "colDestination", Text = DesktopText.Get("History_ColDestination") });
         list.Columns.Add(new ColumnHeader { Name = "colValue", Text = DesktopText.Get("History_ColValue"), TextAlign = HorizontalAlignment.Right });
         list.Columns.Add(new ColumnHeader { Name = "colState", Text = DesktopText.Get("History_ColState") });
-        list.SizeChanged += (_, _) => FitColumns();
-        list.HandleCreated += (_, _) => FitColumns();
+        list.KeepColumnsFitted(FitColumns);
         list.SelectedIndexChanged += async (_, _) =>
         {
             if (rebuilding)
@@ -172,7 +167,7 @@ internal sealed class HistoryForm : Form
             ReadOnly = true,
             ScrollBars = ScrollBars.Vertical,
             Dock = DockStyle.Bottom,
-            Height = LogicalToDeviceUnits(20 * Spacing.Unit),
+            Height = 20 * Spacing.Unit,
             BackColor = Theme.ReadOnlyField,
             ForeColor = Theme.Text,
             BorderStyle = BorderStyle.FixedSingle,
@@ -276,13 +271,13 @@ internal sealed class HistoryForm : Form
         return button;
     }
 
-    private Label FilterLabel(string name, string textKey) => new()
+    private static Label FilterLabel(string name, string textKey) => new()
     {
         Name = name,
         Text = DesktopText.Get(textKey),
         AccessibleName = DesktopText.Get(textKey),
         AutoSize = true,
-        Margin = new Padding(Spacing.Small, LogicalToDeviceUnits(6), Spacing.Half, 0),
+        Margin = new Padding(Spacing.Small, 6, Spacing.Half, 0),
     };
 
     private DateTimePicker Day(string name, string textKey)
@@ -294,7 +289,7 @@ internal sealed class HistoryForm : Form
             Format = DateTimePickerFormat.Short,
             ShowCheckBox = true,
             Checked = false,
-            Width = LogicalToDeviceUnits(13 * Spacing.Unit),
+            Width = 13 * Spacing.Unit,
         };
         picker.ValueChanged += (_, _) => ApplyPeriod();
         return picker;

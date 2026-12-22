@@ -81,6 +81,7 @@ internal static class Scenarios
         Documents("main-documents-checked-1280x720.png", MinimumSize, Checked(), run: false),
         DocumentsWithOpenExports("main-open-exports-banner-1280x720.png", MinimumSize, CannedOpenExports.Three()),
         BatchDialog("batch-review-1280x720.png", MinimumSize, release: false),
+        ExportDialog("export-warnings-720x680.png", new Size(720, 680)),
         OpenExportsDialog("open-exports-three-900x520.png", new Size(900, 520), CannedOpenExports.Three(), choose: 1),
         OpenExportsDialog("open-exports-one-900x520.png", new Size(900, 520), CannedOpenExports.One(), choose: null),
         OpenExportsDialog("open-exports-none-900x520.png", new Size(900, 520), CannedOpenExports.None(), choose: null),
@@ -308,6 +309,16 @@ internal static class Scenarios
             Thread.Sleep(10);
         }
     }
+
+    private static Scenario ExportDialog(string fileName, Size size) =>
+        new(
+            fileName,
+            size,
+            () => new ExportForm(
+                CannedBatchExporter.Names[2],
+                new ExportDialogPresenter(new CannedBatchExporter(), "MUSTER", @"C:\Zoll\in\" + CannedBatchExporter.Names[2], ManualInput.None, null),
+                showPreview: null),
+            form => PumpUntil(() => form.Controls.Find("accept0", searchAllChildren: true).Length > 0));
 
     private static Scenario OpenExportsDialog(string fileName, Size size, IOpenExports openExports, int? choose) =>
         new(
