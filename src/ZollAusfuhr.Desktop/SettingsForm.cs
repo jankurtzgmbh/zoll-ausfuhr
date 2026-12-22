@@ -46,15 +46,6 @@ internal sealed class SettingsForm : Form
         ShowInTaskbar = false;
         KeyPreview = true;
         StartPosition = FormStartPosition.CenterParent;
-        var area = Screen.FromPoint(Cursor.Position).WorkingArea;
-
-        // Never larger than the screen: at 200 % the smallest size would not fit on a small one.
-        MinimumSize = new Size(
-            Math.Min(LogicalToDeviceUnits(110 * Spacing.Unit), area.Width), Math.Min(LogicalToDeviceUnits(65 * Spacing.Unit), area.Height));
-        ClientSize = new Size(
-            Math.Min(LogicalToDeviceUnits(PreferredWidth), area.Width - 40),
-            Math.Min(LogicalToDeviceUnits(PreferredHeight), area.Height - 80));
-
         tabs = new TabControl { Name = "settingsTabs", AccessibleName = title, Dock = DockStyle.Fill, Margin = Padding.Empty };
         // Another tab may have changed what a tab shows, e.g. the text of the tenant that a country uses.
         tabs.SelectedIndexChanged += async (_, _) => await ShowPageAsync().ConfigureAwait(true);
@@ -121,6 +112,15 @@ internal sealed class SettingsForm : Form
         Controls.Add(root);
         Shown += async (_, _) => await LoadAsync().ConfigureAwait(true);
         ResumeLayout(performLayout: true);
+
+        // Set after the scaling of the layout: sizes in device pixels that are set before it are scaled a second time, and at 200 % the
+        // window then gets larger than the screen. Never larger than the screen, also not the smallest size.
+        var area = Screen.FromPoint(Cursor.Position).WorkingArea;
+        MinimumSize = new Size(
+            Math.Min(LogicalToDeviceUnits(110 * Spacing.Unit), area.Width), Math.Min(LogicalToDeviceUnits(65 * Spacing.Unit), area.Height));
+        ClientSize = new Size(
+            Math.Min(LogicalToDeviceUnits(PreferredWidth), area.Width - 40),
+            Math.Min(LogicalToDeviceUnits(PreferredHeight), area.Height - 120));
     }
 
     /// <summary>Shows what the presenter has, after its draft was changed from outside the window (screenshots).</summary>
@@ -312,7 +312,12 @@ internal sealed class SettingsForm : Form
             return;
         }
 
-        if (!IsDisposed)
+        // Without a running message loop (tests, screenshot tool) the reading ends on another thread; the controls belong to this one.
+        if (InvokeRequired)
+        {
+            BeginInvoke(() => pages[index].ShowTab(tab));
+        }
+        else if (!IsDisposed)
         {
             pages[index].ShowTab(tab);
         }
