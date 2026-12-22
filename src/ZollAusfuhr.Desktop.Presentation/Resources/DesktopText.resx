@@ -485,6 +485,9 @@
   <data name="Batch_ToolTip" xml:space="preserve"><value>Alle bereiten Dokumente nacheinander exportieren (Strg+Umschalt+A)</value></data>
   <data name="Batch_NoCandidates" xml:space="preserve"><value>Es gibt kein Dokument, das „bereit“ ist oder „prüfen“ zeigt. Exportiert werden nur diese.</value></data>
   <data name="Batch_Title" xml:space="preserve"><value>Alle bereiten exportieren</value></data>
+  <data name="Batch_TitleSelected" xml:space="preserve"><value>Ausgewählte exportieren</value></data>
+  <data name="Batch_NoCandidatesSelected" xml:space="preserve"><value>Keines der ausgewählten Dokumente ist „bereit“ oder zeigt „prüfen“. Exportiert werden nur diese.</value></data>
+  <data name="Export_SelectedToolTip" xml:space="preserve"><value>Die ausgewählten Dokumente nacheinander exportieren (Strg+E)</value></data>
   <data name="Batch_Intro" xml:space="preserve"><value>Jedes Dokument wird einzeln geprüft und nacheinander exportiert. Gestellung für alle: {0}. Ein Dokument mit Warnungen wird nur exportiert, wenn sein Kästchen „Warnungen gesehen“ gesetzt ist.</value></data>
   <data name="Batch_Reviewing" xml:space="preserve"><value>Die Dokumente werden geprüft …</value></data>
   <data name="Batch_ReviewingProgress" xml:space="preserve"><value>Die Dokumente werden geprüft … {0} von {1}</value></data>

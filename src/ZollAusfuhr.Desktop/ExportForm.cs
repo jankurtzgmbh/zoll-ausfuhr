@@ -55,11 +55,7 @@ internal sealed class ExportForm : Form
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.Sizable;
-        MinimumSize = new Size(LogicalToDeviceUnits(60 * Spacing.Unit), LogicalToDeviceUnits(40 * Spacing.Unit));
-        var area = Screen.FromPoint(Cursor.Position).WorkingArea;
-        ClientSize = new Size(
-            Math.Min(LogicalToDeviceUnits(PreferredWidth), area.Width - 40),
-            Math.Min(LogicalToDeviceUnits(PreferredHeight), area.Height - 80));
+        this.FitToScreen(new Size(PreferredWidth, PreferredHeight), new Size(60 * Spacing.Unit, 40 * Spacing.Unit));
 
         status = new Label
         {

@@ -81,6 +81,12 @@ public sealed class BatchExportPresenter(IDocumentExporter exporter, string tena
     private readonly List<BatchItem> items = [.. documents.Select(document => new BatchItem(document))];
     private volatile bool stopRequested;
 
+    /// <summary>Gets a value indicating whether the batch holds the documents the user selected, not every one that is „bereit“.</summary>
+    public bool SelectedOnly { get; init; }
+
+    /// <summary>Gets the title of the dialog.</summary>
+    public string Title => DesktopText.Get(SelectedOnly ? "Batch_TitleSelected" : "Batch_Title");
+
     /// <summary>Gets where the dialog stands.</summary>
     public BatchPhase Phase { get; private set; } = BatchPhase.Loading;
 
