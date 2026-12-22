@@ -57,11 +57,7 @@ internal sealed class CorrectionPreviewForm : Form
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.CenterParent;
         KeyPreview = true;
-        MinimumSize = new Size(LogicalToDeviceUnits(90 * Spacing.Unit), LogicalToDeviceUnits(60 * Spacing.Unit));
-        var area = Screen.FromPoint(Cursor.Position).WorkingArea;
-        ClientSize = new Size(
-            Math.Min(LogicalToDeviceUnits(PreferredWidth), area.Width - 40),
-            Math.Min(LogicalToDeviceUnits(PreferredHeight), area.Height - 80));
+        this.FitToScreen(new Size(PreferredWidth, PreferredHeight), new Size(90 * Spacing.Unit, 60 * Spacing.Unit));
 
         var close = new Button
         {
@@ -160,8 +156,7 @@ internal sealed class CorrectionPreviewForm : Form
         changes.Columns.Add(new ColumnHeader { Name = "colPage", Text = DesktopText.Get("Preview_ColumnPage") });
         changes.Columns.Add(new ColumnHeader { Name = "colBefore", Text = DesktopText.Get("Preview_ColumnBefore") });
         changes.Columns.Add(new ColumnHeader { Name = "colAfter", Text = DesktopText.Get("Preview_ColumnAfter") });
-        changes.SizeChanged += (_, _) => FitColumns();
-        changes.HandleCreated += (_, _) => FitColumns();
+        changes.KeepColumnsFitted(FitColumns);
         changes.SelectedIndexChanged += (_, _) => GoToSelectedChange();
         changesGroup = new GroupBox
         {

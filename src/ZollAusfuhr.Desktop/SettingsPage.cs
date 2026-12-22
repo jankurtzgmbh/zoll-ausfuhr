@@ -182,8 +182,7 @@ internal sealed class SettingsPage : TabPage
         view.Columns.Add(new ColumnHeader { Name = "colSymbol", Text = string.Empty });
         view.Columns.Add(new ColumnHeader { Name = "colTitle", Text = tab.TitleColumn });
         view.Columns.Add(new ColumnHeader { Name = "colDetails", Text = tab.DetailsColumn });
-        view.SizeChanged += (_, _) => FitColumns();
-        view.HandleCreated += (_, _) => FitColumns();
+        view.KeepColumnsFitted(FitColumns);
         view.SelectedIndexChanged += (_, _) =>
         {
             // A click on another line first reports that nothing is selected; the values stay until the new line comes.

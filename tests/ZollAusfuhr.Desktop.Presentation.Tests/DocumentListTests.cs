@@ -2,6 +2,7 @@ using Shouldly;
 using Xunit;
 using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Entries;
+using ZollAusfuhr.Desktop.Presentation.OpenExports;
 
 namespace ZollAusfuhr.Desktop.Presentation.Tests;
 
@@ -450,6 +451,28 @@ public sealed class DocumentListTests
         await list.CheckPendingAsync(TestContext.Current.CancellationToken);
 
         list.Entries[0].Status.ShouldBe(DocumentStatus.Ready);
+    }
+
+    [Fact]
+    public async Task ClearingAnOpenExportBringsItsDocumentUpToDateAndLeavesTheOthersOpen()
+    {
+        var list = Create();
+        string[] names = ["imported", "missing", "half", "other"];
+        checker.Answers["imported.pdf"] = FakeDocumentChecker.WithWarning("R-1");
+        checker.Answers["missing.pdf"] = FakeDocumentChecker.WithWarning("R-2");
+        checker.Answers["half.pdf"] = FakeDocumentChecker.WithWarning("R-3");
+        checker.Answers["other.pdf"] = FakeDocumentChecker.WithWarning("R-4");
+        list.Add([.. names.Select(name => @"C:\in\" + name + ".pdf")]);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        list.Entries.ToList().ForEach(entry => list.MarkExported(entry.Id, DocumentStatus.ExportOpen));
+
+        list.ApplyClearing(
+            [new ClearedExport(["R-1"], Imported: true), new ClearedExport(["r-2"], Imported: false), new ClearedExport(["R-3"], Imported: false)],
+            ["R-3"]);
+        list.Entries.Select(entry => entry.Status).ShouldBe([DocumentStatus.Exported, DocumentStatus.Queued, DocumentStatus.ExportOpen, DocumentStatus.ExportOpen]);
+
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        list.Entries[1].Status.ShouldBe(DocumentStatus.Review);
     }
 
     [Fact]

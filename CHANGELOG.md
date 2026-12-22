@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed
+- Desktop dialogs (export, batch export, preview, open exports, history, settings) were larger than the screen at display scaling above 100 %: their size was scaled twice. They now lie inside the working area, also on a small screen
+- Desktop „Verlauf“ could hang when the list got very low: fitting the column widths resized the list again without end
+- Desktop: at the start and when switching the tenant the application no longer disappears from the screen until the main window is there; the new window takes the place of the old one
+- Desktop „Exportieren …“ (Strg+E) with several documents selected exported only one of them; it now opens the batch export for the selected documents, with the same rules as „Alle bereiten exportieren …“
 ### Added
 - Desktop application: „Einstellungen …“ now has the tabs „Präferenz und Texte“ (preference defaults, value limit, statement texts in German and English, Colli texts), „Allgemein“ (names, logo file, marker texts, identifiers for Z-ATLAS, contact, folders and file name, presentation date rules, rules for invoices and declarations) and „Mandant“ (code and logo preview, shown only). Every value of `tenant.json` can be edited there except the schema, the revision and the layout profiles. Numbers use a decimal comma; a text that cannot be read blocks saving and stays in its box. Every change is in the settings audit. Because every value with a rule can now be corrected in the window, every error blocks „Speichern“, also one that was there before
 - Desktop application: „Einstellungen …“ („Datei“, Strg+Komma) with the tabs „Warenorte“ and „Länder“: goods locations and destination countries of the tenant are added, changed and removed in the program instead of in `tenant.json`. Every change is checked at once with the rules of `tenants validate` and shown at its value; „Speichern“ is possible only without errors in these parts and asks first, naming every change with its old and new value. If somebody else saved meanwhile, nothing is overwritten and the window offers to load again. After a save the loaded documents are checked again (exported ones keep their state) and the proposed presentation date follows. Codes are stored in upper case (ADR 0006)
@@ -28,6 +33,13 @@ All notable changes to this project are documented in this file. The format foll
 - Release workflow: a new job `gate` requires successful CI, CodeQL and Real-data check runs for exactly the tagged commit before anything is built, signed or released
 
 ### Fixed
+- An export whose files and log are complete no longer counts as open when only the item memory or an exit customs office could not be saved: it is „erzeugt“ with a note, „Alle bereiten exportieren …“ goes on, and `declaration export` ends with exit code 0
+- After „Offene Exporte klären“ the document list follows the answer: „erzeugt“ if Z-ATLAS has the declaration, otherwise the document is checked again and can be exported. Before, it stayed „Export offen“ until F5
+- An unexpected failure of a single export marks the document „Export offen“ and offers „Offene Exporte klären …“; the text no longer names a command line command
+- „Alle bereiten exportieren …“: several declarations of a document keep one value per declaration in every column; an invoice that an earlier document of the same batch exported is named with that document; without a presentation date the batch does not start; the boxes read aloud name their document
+- The line and column „Präferenz“ of the export windows are now called „Präferenznachweis“
+- „Vorschau …“ in the export dialog uses the presentation date of the review; before, a cut-off time in between could give another date
+- „Offene Exporte klären“ and „Verlauf“: a slow older reading no longer replaces a newer one; „Ordner öffnen“ is not offered for a folder that cannot be reached
 - The stamp that binds an export to its review also covers the folders and the name of the invoice file, and a second export of the same invoice on the same day by the same user: `EXP013` now carries the time of the earlier export. Before, both went unnoticed between the review and the release
 - `EXP013` names only the invoices of a consolidated shipment that were exported before, one warning per earlier export; „Im Verlauf zeigen“ then opens that export instead of the first invoice of the shipment
 - The export log keeps every accepted warning with its text and the invoices it is about (`acceptedWarningDetails`), and „Verlauf“ shows them; before, only the codes were kept

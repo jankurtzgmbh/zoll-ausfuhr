@@ -77,6 +77,37 @@ public sealed class SampleOpenExportsTests : IDisposable
         row.FileText.ShouldContain("liegt noch im Importordner");
     }
 
+    // F5 twice, or a reading that is slower than the answer: the older list must not replace the newer one.
+    [Fact]
+    public async Task OfTwoReadingsOnlyTheLastOneCounts()
+    {
+        await ExportAndCrashAsync();
+        var slow = new SlowFirstReading(Adapter());
+        var presenter = new OpenExportsPresenter(slow, "MUSTER");
+        var first = presenter.LoadAsync(TestContext.Current.CancellationToken);
+
+        await presenter.LoadAsync(TestContext.Current.CancellationToken);
+        presenter.Rows.ShouldHaveSingleItem();
+        slow.First.SetResult(new OpenExportsView());
+        await first;
+
+        presenter.Rows.ShouldHaveSingleItem();
+        presenter.Phase.ShouldBe(OpenExportsPhase.Ready);
+    }
+
+    private sealed class SlowFirstReading(IOpenExports inner) : IOpenExports
+    {
+        private int readings;
+
+        public TaskCompletionSource<OpenExportsView> First { get; } = new();
+
+        public Task<OpenExportsView> ListAsync(string tenantId, CancellationToken cancellationToken) =>
+            readings++ == 0 ? First.Task : inner.ListAsync(tenantId, cancellationToken);
+
+        public Task<OpenExportClearing> ClearAsync(string tenantId, OpenExportRow row, bool imported, CancellationToken cancellationToken) =>
+            inner.ClearAsync(tenantId, row, imported, cancellationToken);
+    }
+
     [Fact]
     public async Task ADamagedLastLineOfTheLogIsNamedAboveTheList()
     {
@@ -130,6 +161,8 @@ public sealed class SampleOpenExportsTests : IDisposable
         Statuses(File.ReadAllLines(LogFile)).ShouldBe(["started", "resolvedNotImported"]);
         presenter.Rows.ShouldBeEmpty();
         presenter.ClearedCount.ShouldBe(1);
+        presenter.Cleared.ShouldHaveSingleItem().Imported.ShouldBeFalse();
+        presenter.StillOpen.ShouldBeEmpty();
         presenter.Notice.ShouldContain("nicht in Z-ATLAS");
         presenter.Summary.ShouldBe("Es gibt keine offenen Exporte.");
     }

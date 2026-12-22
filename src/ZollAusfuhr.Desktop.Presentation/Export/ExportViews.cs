@@ -43,6 +43,9 @@ public sealed record ExportReviewView
     /// <summary>Gets the stamp of what the export writes (Prüfstand); the release hands it back to the export, which writes only that.</summary>
     public string Stamp { get; init; } = string.Empty;
 
+    /// <summary>Gets the presentation date the review was made with (chosen, or proposed when it was made), for a preview of the same export; <see langword="null"/> if it is blocked.</summary>
+    public DateOnly? PresentationDate { get; init; }
+
     /// <summary>Gets a value indicating whether an error blocks the export.</summary>
     public bool IsBlocked => Problem is not null || Findings.Any(finding => finding.Level == FindingLevel.Error) || Declarations.Count == 0;
 }

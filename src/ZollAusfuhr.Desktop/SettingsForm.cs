@@ -46,11 +46,7 @@ internal sealed class SettingsForm : Form
         ShowInTaskbar = false;
         KeyPreview = true;
         StartPosition = FormStartPosition.CenterParent;
-        MinimumSize = new Size(LogicalToDeviceUnits(110 * Spacing.Unit), LogicalToDeviceUnits(65 * Spacing.Unit));
-        var area = Screen.FromPoint(Cursor.Position).WorkingArea;
-        ClientSize = new Size(
-            Math.Min(LogicalToDeviceUnits(PreferredWidth), area.Width - 40),
-            Math.Min(LogicalToDeviceUnits(PreferredHeight), area.Height - 80));
+        this.FitToScreen(new Size(PreferredWidth, PreferredHeight), new Size(110 * Spacing.Unit, 65 * Spacing.Unit));
 
         tabs = new TabControl { Name = "settingsTabs", AccessibleName = title, Dock = DockStyle.Fill, Margin = Padding.Empty };
         // Another tab may have changed what a tab shows, e.g. the text of the tenant that a country uses.
@@ -197,8 +193,7 @@ internal sealed class SettingsForm : Form
         view.Columns.Add(new ColumnHeader { Name = "colFindingSymbol", Text = string.Empty });
         view.Columns.Add(new ColumnHeader { Name = "colFindingPlace", Text = DesktopText.Get("Settings_ColPlace") });
         view.Columns.Add(new ColumnHeader { Name = "colFindingText", Text = DesktopText.Get("Settings_ColFinding") });
-        view.SizeChanged += (_, _) => FitColumns(view);
-        view.HandleCreated += (_, _) => FitColumns(view);
+        view.KeepColumnsFitted(() => FitColumns(view));
         view.ItemActivate += (_, _) => GoToFinding();
         return view;
     }

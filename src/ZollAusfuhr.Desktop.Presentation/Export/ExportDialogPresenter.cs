@@ -41,6 +41,12 @@ public sealed class ExportDialogPresenter(IDocumentExporter exporter, string ten
     /// <summary>Gets the result; <see langword="null"/> until the export is over.</summary>
     public ExportResultView? Result { get; private set; }
 
+    /// <summary>
+    /// Gets a value indicating whether the export ended with an unexpected failure: whether files were written is not known, so the document
+    /// counts as open until somebody has looked.
+    /// </summary>
+    public bool OutcomeUnknown { get; private set; }
+
     /// <summary>Gets the line above the review that says why it is shown again; empty for the first review.</summary>
     public string Notice { get; private set; } = string.Empty;
 
@@ -104,6 +110,11 @@ public sealed class ExportDialogPresenter(IDocumentExporter exporter, string ten
         try
         {
             result = await exporter.ExportAsync(tenantId, path, manual, presentationDate, Review!.Stamp, cancellationToken).ConfigureAwait(true);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            OutcomeUnknown = true;
+            throw;
         }
         finally
         {

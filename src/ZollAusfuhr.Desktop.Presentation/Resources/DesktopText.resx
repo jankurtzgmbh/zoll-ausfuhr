@@ -373,7 +373,7 @@
   <data name="Export_ProblemLine" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="Export_OkLine" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="Export_FindingLine" xml:space="preserve"><value>{0} {1} {2}: {3}</value></data>
-  <data name="Export_Unknown" xml:space="preserve"><value>Beim Export ist ein unerwarteter Fehler aufgetreten. Ob Dateien erzeugt wurden, ist nicht bekannt: im Verlauf oder mit „declaration resolve“ nachsehen, bevor erneut exportiert wird.</value></data>
+  <data name="Export_Unknown" xml:space="preserve"><value>Beim Export ist ein unerwarteter Fehler aufgetreten. Ob Dateien erzeugt wurden, ist nicht bekannt: im Verlauf und unter „Offene Exporte klären …“ (Menü „Datei“) nachsehen, bevor erneut exportiert wird.</value></data>
   <data name="Export_FolderFailed" xml:space="preserve"><value>Der Ordner konnte nicht geöffnet werden.</value></data>
   <data name="Export_DateFollows" xml:space="preserve"><value>folgt dem Vorschlag, {0}</value></data>
   <data name="Export_DateChosen" xml:space="preserve"><value>selbst gewählt, {0}</value></data>
@@ -450,7 +450,7 @@
   <data name="History_StateCompleted" xml:space="preserve"><value>abgeschlossen</value></data>
   <data name="History_StateNotImported" xml:space="preserve"><value>nicht in Z-ATLAS</value></data>
   <data name="History_StateRolledBack" xml:space="preserve"><value>zurückgenommen</value></data>
-  <data name="History_HintCreated" xml:space="preserve"><value>Die Dateien sind geschrieben und die Importdatei liegt für Z-ATLAS bereit. Ob Z-ATLAS die Anmeldung übernommen hat, steht nicht im Exportprotokoll.</value></data>
+  <data name="History_HintCreated" xml:space="preserve"><value>Die Importdatei wurde für Z-ATLAS bereitgestellt. Ob Z-ATLAS sie übernommen hat, ist nicht bekannt.</value></data>
   <data name="History_HintOpen" xml:space="preserve"><value>Der Export wurde begonnen und nicht beendet. Die Rechnung lässt sich nicht noch einmal exportieren, bis geklärt ist, ob Z-ATLAS die Anmeldung hat: „Offene Exporte klären …“.</value></data>
   <data name="History_HintCompleted" xml:space="preserve"><value>Jemand hat in Z-ATLAS nachgesehen und eingetragen, dass die Anmeldung dort vorhanden ist. Ein neuer Export dieser Rechnung wird als Doppelexport gewarnt.</value></data>
   <data name="History_HintNotImported" xml:space="preserve"><value>Jemand hat in Z-ATLAS nachgesehen und eingetragen, dass die Anmeldung dort nicht vorhanden ist. Die Rechnung kann neu exportiert werden.</value></data>
@@ -489,6 +489,9 @@
   <data name="Batch_ToolTip" xml:space="preserve"><value>Alle bereiten Dokumente nacheinander exportieren (Strg+Umschalt+A)</value></data>
   <data name="Batch_NoCandidates" xml:space="preserve"><value>Es gibt kein Dokument, das „bereit“ ist oder „prüfen“ zeigt. Exportiert werden nur diese.</value></data>
   <data name="Batch_Title" xml:space="preserve"><value>Alle bereiten exportieren</value></data>
+  <data name="Batch_TitleSelected" xml:space="preserve"><value>Ausgewählte exportieren</value></data>
+  <data name="Batch_NoCandidatesSelected" xml:space="preserve"><value>Keines der ausgewählten Dokumente ist „bereit“ oder zeigt „prüfen“. Exportiert werden nur diese.</value></data>
+  <data name="Export_SelectedToolTip" xml:space="preserve"><value>Die ausgewählten Dokumente nacheinander exportieren (Strg+E)</value></data>
   <data name="Batch_Intro" xml:space="preserve"><value>Jedes Dokument wird einzeln geprüft und nacheinander exportiert. Gestellung für alle: {0}. Ein Dokument mit Warnungen wird nur exportiert, wenn sein Kästchen „Warnungen gesehen“ gesetzt ist.</value></data>
   <data name="Batch_Reviewing" xml:space="preserve"><value>Die Dokumente werden geprüft …</value></data>
   <data name="Batch_ReviewingProgress" xml:space="preserve"><value>Die Dokumente werden geprüft … {0} von {1}</value></data>
@@ -518,6 +521,8 @@
   <data name="Batch_Unknown" xml:space="preserve"><value>unklar</value></data>
   <data name="Batch_UnknownReason" xml:space="preserve"><value>Ob Dateien erzeugt wurden, ist nicht bekannt – nicht erneut exportieren, erst klären.</value></data>
   <data name="Batch_ChangedReason" xml:space="preserve"><value>Die Exportdaten haben sich seit der Prüfung geändert. Es wurde nichts erzeugt.</value></data>
+  <data name="Batch_SameInvoiceReason" xml:space="preserve"><value>Die Rechnung {0} wurde in diesem Sammelexport schon mit „{1}“ exportiert. Es wurde nichts noch einmal erzeugt.</value></data>
+  <data name="Batch_NoDate" xml:space="preserve"><value>Es gibt keinen Vorschlag für die Gestellung. Bitte erst oben ein Gestellungsdatum wählen.</value></data>
   <data name="Batch_StoppedReason" xml:space="preserve"><value>Angehalten, nichts erzeugt.</value></data>
   <data name="Batch_NotCheckedYet" xml:space="preserve"><value>wird noch geprüft</value></data>
   <data name="Batch_OpenExportBlocks" xml:space="preserve"><value>Ein früherer Export ist noch offen (EXP020). Erst klären.</value></data>
@@ -528,13 +533,13 @@
   <data name="Batch_SummaryOpen" xml:space="preserve"><value>{0} mit offenem Export.</value></data>
   <data name="Batch_SummaryStopped" xml:space="preserve"><value>{0} unberührt, weil der Sammelexport angehalten hat.</value></data>
   <data name="Batch_StoppedExplanation" xml:space="preserve"><value>Der Sammelexport hat angehalten: Bei einem Dokument ist nicht sicher, ob die Anmeldung vollständig bereitgestellt ist. Die Dokumente danach sind unberührt. Erst klären („Offene Exporte klären …“), dann die übrigen Dokumente erneut exportieren.</value></data>
-  <data name="Export_Preference" xml:space="preserve"><value>Präferenz</value></data>
+  <data name="Export_Preference" xml:space="preserve"><value>Präferenznachweis</value></data>
   <data name="Export_PreferenceNone" xml:space="preserve"><value>keine Präferenz</value></data>
   <data name="Export_PreferenceApproved" xml:space="preserve"><value>Ausführererklärung (Bewilligung)</value></data>
   <data name="Export_PreferenceRegistered" xml:space="preserve"><value>Ausführererklärung (REX)</value></data>
   <data name="Export_PreferenceWithout" xml:space="preserve"><value>Ausführererklärung (ohne Nummer, bis zur Wertgrenze)</value></data>
   <data name="Export_PreferenceCertificate" xml:space="preserve"><value>Warenverkehrsbescheinigung EUR.1</value></data>
-  <data name="Batch_ColPreference" xml:space="preserve"><value>Präferenz</value></data>
+  <data name="Batch_ColPreference" xml:space="preserve"><value>Präferenznachweis</value></data>
   <data name="Menu_Settings" xml:space="preserve"><value>&amp;Einstellungen …</value></data>
   <data name="Menu_SettingsKeys" xml:space="preserve"><value>Strg+Komma</value></data>
   <data name="Settings_Title" xml:space="preserve"><value>Einstellungen</value></data>

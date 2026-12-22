@@ -81,6 +81,12 @@ public sealed class BatchExportPresenter(IDocumentExporter exporter, string tena
     private readonly List<BatchItem> items = [.. documents.Select(document => new BatchItem(document))];
     private volatile bool stopRequested;
 
+    /// <summary>Gets a value indicating whether the batch holds the documents the user selected, not every one that is „bereit“.</summary>
+    public bool SelectedOnly { get; init; }
+
+    /// <summary>Gets the title of the dialog.</summary>
+    public string Title => DesktopText.Get(SelectedOnly ? "Batch_TitleSelected" : "Batch_Title");
+
     /// <summary>Gets where the dialog stands.</summary>
     public BatchPhase Phase { get; private set; } = BatchPhase.Loading;
 
@@ -284,10 +290,13 @@ public sealed class BatchExportPresenter(IDocumentExporter exporter, string tena
     private BatchRow RowOf(BatchItem item)
     {
         var declarations = item.Review?.Declarations ?? [];
-        string Value(string key) => string.Join(" / ", declarations
-            .Select(declaration => declaration.Lines.FirstOrDefault(line => line.Label == DesktopText.Get(key))?.Value ?? string.Empty)
-            .Where(value => value.Length > 0)
-            .Distinct());
+        string Value(string key)
+        {
+            // One value if all declarations agree; otherwise one per declaration, in their order, so that every column can be read across.
+            var values = declarations.Select(declaration => LineOf(declaration, key)).ToList();
+            return values.Distinct().Count() == 1 ? values[0] : string.Join(" / ", values.Select(value => value.Length > 0 ? value : "–"));
+        }
+
         var (outcome, reason) = Outcome(item);
         return new BatchRow(
             item.Document.EntryId,
@@ -304,6 +313,22 @@ public sealed class BatchExportPresenter(IDocumentExporter exporter, string tena
             reason);
     }
 
+    private static string LineOf(DeclarationSummary declaration, string key) =>
+        declaration.Lines.FirstOrDefault(line => line.Label == DesktopText.Get(key))?.Value ?? string.Empty;
+
+    private static IEnumerable<string> InvoicesOf(BatchItem item) =>
+        (item.Review?.Declarations ?? []).SelectMany(declaration => LineOf(declaration, "Export_Invoices").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
+
+    // The most likely change is the batch itself: the same invoice stood in an earlier document of it.
+    private string ChangedReason(BatchItem item)
+    {
+        var own = InvoicesOf(item).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var twin = items.TakeWhile(other => other != item).FirstOrDefault(other => other.End == BatchEnd.Created && InvoicesOf(other).Any(own.Contains));
+        return twin is null
+            ? DesktopText.Get("Batch_ChangedReason")
+            : DesktopText.Format("Batch_SameInvoiceReason", InvoicesOf(twin).First(own.Contains), twin.Document.FileName);
+    }
+
     // Symbol, word and reason: never colour alone. Before the run it says what will happen, afterwards what happened.
     private (string Outcome, string Reason) Outcome(BatchItem item)
     {
@@ -317,7 +342,7 @@ public sealed class BatchExportPresenter(IDocumentExporter exporter, string tena
                 BatchEnd.Open => (Line("Documents_SymbolExportOpen", "Batch_Open"), DesktopText.Get("Export_FollowUpFailed")),
                 BatchEnd.Unknown => (Line("Documents_SymbolExportOpen", "Batch_Unknown"), DesktopText.Get("Batch_UnknownReason")),
                 BatchEnd.NotCreated => (skipped, item.Result is { Details.Count: > 0 } failed ? failed.Details[0] : DesktopText.Get("Export_NotCreated")),
-                BatchEnd.Changed => (skipped, DesktopText.Get("Batch_ChangedReason")),
+                BatchEnd.Changed => (skipped, ChangedReason(item)),
                 BatchEnd.Stopped => (untouched, DesktopText.Get("Batch_StoppedReason")),
                 _ => (skipped, SkipReason(item)),
             }

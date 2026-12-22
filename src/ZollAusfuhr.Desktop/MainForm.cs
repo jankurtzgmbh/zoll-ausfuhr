@@ -314,7 +314,7 @@ internal sealed class MainForm : Form
 
         if (keyData == (Keys.Control | Keys.Shift | Keys.A) && exporter is not null)
         {
-            ExportBatch();
+            ExportAllReady();
             return true;
         }
 
@@ -442,7 +442,7 @@ internal sealed class MainForm : Form
                 exportMenu = MenuItem("menuExport", "Menu_Export", "Menu_ExportKeys", ExportSelected);
                 exportMenu.Enabled = false;
                 file.DropDownItems.Add(exportMenu);
-                batchMenu = MenuItem("menuBatchExport", "Menu_Batch", "Menu_BatchKeys", ExportBatch);
+                batchMenu = MenuItem("menuBatchExport", "Menu_Batch", "Menu_BatchKeys", ExportAllReady);
                 batchMenu.Enabled = false;
                 file.DropDownItems.Add(batchMenu);
             }
@@ -881,8 +881,7 @@ internal sealed class MainForm : Form
         view.Columns.Add(new ColumnHeader { Name = "colSymbol", Text = string.Empty });
         view.Columns.Add(new ColumnHeader { Name = "colStatus", Text = DesktopText.Get("Documents_ColumnStatus") });
         view.Columns.Add(new ColumnHeader { Name = "colDocument", Text = DesktopText.Get("Documents_ColumnDocument") });
-        view.SizeChanged += (_, _) => FitColumns();
-        view.HandleCreated += (_, _) => FitColumns();
+        view.KeepColumnsFitted(FitColumns);
         view.SelectedIndexChanged += (_, _) =>
         {
             UpdateCommands();
@@ -1214,11 +1213,13 @@ internal sealed class MainForm : Form
         var canPreview = canEdit && windowState.Tenant is not null;
         previewButton?.Enabled = canPreview;
         previewMenu?.Enabled = canPreview;
-        var exportReason = ExportBlockReason(SelectedEntry());
+        var several = SelectedDocuments() is { Count: > 1 } chosen ? chosen : null;
+        var exportReason = several is null ? ExportBlockReason(SelectedEntry()) : BatchBlockReason(several);
         exportButton?.Enabled = exportReason.Length == 0;
         exportMenu?.Enabled = exportReason.Length == 0;
-        exportButton?.ToolTipText = exportReason.Length == 0 ? DesktopText.Get("Export_ToolTip") : exportReason;
-        var batchReason = BatchBlockReason();
+        exportButton?.ToolTipText = exportReason.Length > 0 ? exportReason
+            : DesktopText.Get(several is null ? "Export_ToolTip" : "Export_SelectedToolTip");
+        var batchReason = BatchBlockReason(documents?.Entries);
         batchMenu?.Enabled = batchReason.Length == 0;
         batchMenu?.ToolTipText = batchReason.Length == 0 ? DesktopText.Get("Batch_ToolTip") : batchReason;
         var hasDocuments = list.Items.Count > 0;
@@ -1269,11 +1270,12 @@ internal sealed class MainForm : Form
     {
         if (SelectedEntry() is { Check.Hints: not null } entry)
         {
-            ShowPreviewOf(entry);
+            ShowPreviewOf(entry, chosenDate);
         }
     }
 
-    private void ShowPreviewOf(DocumentEntry entry)
+    // From the export dialog the date is the one of its review: without a chosen day a new proposal could be another day by now.
+    private void ShowPreviewOf(DocumentEntry entry, DateOnly? date)
     {
         if (previewer is null || renderer is null || windowState.Tenant is not { } tenant)
         {
@@ -1281,7 +1283,7 @@ internal sealed class MainForm : Form
         }
 
         using var form = new CorrectionPreviewForm(
-            entry.FileName, entry.Path, token => previewer.PreviewAsync(tenant.Id, entry.Path, entry.Manual, chosenDate, token), renderer);
+            entry.FileName, entry.Path, token => previewer.PreviewAsync(tenant.Id, entry.Path, entry.Manual, date, token), renderer);
         form.ShowDialog(this);
     }
 
@@ -1311,6 +1313,13 @@ internal sealed class MainForm : Form
     // „erzeugt“ (or „Export offen“, if the follow-up failed) and is no longer offered.
     private void ExportSelected()
     {
+        // With several documents selected, the command means all of them: the batch export, limited to the selection.
+        if (SelectedDocuments() is { Count: > 1 } several)
+        {
+            ExportBatch(several, selectedOnly: true);
+            return;
+        }
+
         if (exporter is null || documents is null || windowState.Tenant is not { } tenant
             || SelectedEntry() is not { } entry || ExportBlockReason(entry).Length > 0)
         {
@@ -1318,7 +1327,7 @@ internal sealed class MainForm : Form
         }
 
         var dialog = new ExportDialogPresenter(exporter, tenant.Id, entry.Path, entry.Manual, chosenDate);
-        using var form = new ExportForm(entry.FileName, dialog, previewer is null || renderer is null ? null : () => ShowPreviewOf(entry));
+        using var form = new ExportForm(entry.FileName, dialog, previewer is null || renderer is null ? null : date => ShowPreviewOf(entry, date));
         form.ShowDialog(this);
         switch (form.Result?.Kind)
         {
@@ -1326,6 +1335,7 @@ internal sealed class MainForm : Form
                 documents.MarkExported(entry.Id, DocumentStatus.Exported);
                 break;
             case ExportResultKind.Open:
+            case null when form.OutcomeUnknown:
                 documents.MarkExported(entry.Id, DocumentStatus.ExportOpen);
                 break;
             default:
@@ -1348,10 +1358,17 @@ internal sealed class MainForm : Form
         }
     }
 
-    // Why „Alle bereiten exportieren“ is not possible now; empty if it is. Only documents that are ready or have warnings are exported.
-    private string BatchBlockReason()
+    // The documents of the selected lines, each once (a PDF with several invoices has several lines), in the order of the list.
+    private List<DocumentEntry> SelectedDocuments()
     {
-        if (exporter is null || documents is null)
+        var ids = list.SelectedItems.Cast<ListViewItem>().Select(item => ((DocumentRow)item.Tag!).EntryId).ToHashSet();
+        return documents?.Entries.Where(entry => ids.Contains(entry.Id)).ToList() ?? [];
+    }
+
+    // Why „Alle bereiten exportieren“ is not possible now; empty if it is. Only documents that are ready or have warnings are exported.
+    private string BatchBlockReason(IReadOnlyList<DocumentEntry>? among)
+    {
+        if (exporter is null || among is null)
         {
             return string.Empty;
         }
@@ -1361,28 +1378,37 @@ internal sealed class MainForm : Form
             return DesktopText.Get("Export_DateBlocked");
         }
 
-        return documents.Entries.Any(entry => entry.Status is DocumentStatus.Ready or DocumentStatus.Review) ? string.Empty : DesktopText.Get("Batch_NoCandidates");
+        // Without a day every document would get its own proposal, and a cut-off time in the middle of the batch another day.
+        if (dates is not null && chosenDate is null && proposal?.Date is null)
+        {
+            return DesktopText.Get("Batch_NoDate");
+        }
+
+        return among.Any(entry => entry.Status is DocumentStatus.Ready or DocumentStatus.Review) ? string.Empty
+            : DesktopText.Get(among.Count == documents!.Entries.Count ? "Batch_NoCandidates" : "Batch_NoCandidatesSelected");
     }
 
     // „Alle bereiten exportieren …“ (Strg+Umschalt+A, plan D9): every document that is „bereit“ or „prüfen“ is reviewed and, with its box
     // „Warnungen gesehen“ where it has warnings, exported one after the other. Documents already exported are not offered at all. The date of
     // the presentation is fixed once for all documents, so that a cut-off time in the middle of the batch cannot give them different dates.
-    private void ExportBatch()
+    private void ExportAllReady() => ExportBatch(documents?.Entries, selectedOnly: false);
+
+    private void ExportBatch(IReadOnlyList<DocumentEntry>? among, bool selectedOnly)
     {
-        if (exporter is null || documents is null || windowState.Tenant is not { } tenant || BatchBlockReason().Length > 0)
+        if (exporter is null || documents is null || among is null || windowState.Tenant is not { } tenant || BatchBlockReason(among).Length > 0)
         {
             return;
         }
 
         var date = chosenDate ?? proposal?.Date;
-        var candidates = documents.Entries
+        var candidates = among
             .Where(entry => entry.Status is not (DocumentStatus.Exported or DocumentStatus.ExportOpen))
             .Select(entry => new BatchDocument(entry.Id, entry.FileName, entry.Path, entry.Manual, entry.Status))
             .ToList();
         var dateText = date is { } day
             ? day.ToString("dd.MM.yyyy", System.Globalization.CultureInfo.GetCultureInfo("de-DE")) + (chosenDate is null ? " (Vorschlag)" : " (selbst gewählt)")
             : DesktopText.Get("Export_DateName");
-        var batch = new BatchExportPresenter(exporter, tenant.Id, candidates, date);
+        var batch = new BatchExportPresenter(exporter, tenant.Id, candidates, date) { SelectedOnly = selectedOnly };
         using var form = new BatchExportForm(batch, dateText);
         form.ShowDialog(this);
         foreach (var item in batch.Items)
@@ -1472,8 +1498,15 @@ internal sealed class MainForm : Form
             return;
         }
 
-        using var form = new OpenExportsForm(new OpenExportsPresenter(openExports, tenant.Id));
+        var clearing = new OpenExportsPresenter(openExports, tenant.Id);
+        using var form = new OpenExportsForm(clearing);
         form.ShowDialog(this);
+        if (clearing.Cleared.Count > 0 && documents is not null)
+        {
+            documents.ApplyClearing(clearing.Cleared, clearing.StillOpen);
+            StartChecks();
+        }
+
         _ = RefreshOpenExportsAsync();
     }
 

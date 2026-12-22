@@ -49,11 +49,7 @@ internal sealed class OpenExportsForm : Form
         KeyPreview = true;
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.Sizable;
-        MinimumSize = new Size(LogicalToDeviceUnits(80 * Spacing.Unit), LogicalToDeviceUnits(45 * Spacing.Unit));
-        var area = Screen.FromPoint(Cursor.Position).WorkingArea;
-        ClientSize = new Size(
-            Math.Min(LogicalToDeviceUnits(PreferredWidth), area.Width - 40),
-            Math.Min(LogicalToDeviceUnits(PreferredHeight), area.Height - 80));
+        this.FitToScreen(new Size(PreferredWidth, PreferredHeight), new Size(80 * Spacing.Unit, 45 * Spacing.Unit));
 
         intro = new Label
         {
@@ -85,8 +81,7 @@ internal sealed class OpenExportsForm : Form
         list.Columns.Add(new ColumnHeader { Name = "colStarted", Text = DesktopText.Get("OpenExports_ColStarted") });
         list.Columns.Add(new ColumnHeader { Name = "colFile", Text = DesktopText.Get("OpenExports_ColFile") });
         list.Columns.Add(new ColumnHeader { Name = "colState", Text = DesktopText.Get("OpenExports_ColState") });
-        list.SizeChanged += (_, _) => FitColumns();
-        list.HandleCreated += (_, _) => FitColumns();
+        list.KeepColumnsFitted(FitColumns);
         list.SelectedIndexChanged += (_, _) =>
         {
             if (!rebuilding)

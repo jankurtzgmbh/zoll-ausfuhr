@@ -3,6 +3,7 @@ using Xunit;
 using ZollAusfuhr.Desktop.Presentation.Details;
 using ZollAusfuhr.Desktop.Presentation.Documents;
 using ZollAusfuhr.Desktop.Presentation.Entries;
+using ZollAusfuhr.Desktop.Presentation.Export;
 using ZollAusfuhr.Desktop.Presentation.Shell;
 using ZollAusfuhr.Desktop.Presentation.Startup;
 using ZollAusfuhr.Desktop.Presentation.Tenants;
@@ -167,6 +168,28 @@ public sealed class MainFormDocumentTests
     }
 
     [Fact]
+    public void WithSeveralDocumentsSelectedExportTakesAllOfThem()
+    {
+        Sta.Run(() =>
+        {
+            using var form = ControlTree.ShowInvisibly(new MainForm(
+                MainWindowPresenter.Initial(Found, "0.3.0", Tenant), new DocumentList(new Checker(), Tenant.Id), new FakePdfRenderer(),
+                exporter: new NoExporter()));
+            form.OpenFiles([@"C:\in\a.pdf", @"C:\in\b.pdf"]);
+            var export = ControlTree.FindItem(form, "exportDocument")!;
+            var list = Find<ListView>(form, "documentList");
+            PumpUntil(() => export.Enabled);
+            export.ToolTipText.ShouldBe("Rechnung und XML erzeugen (Strg+E)");
+
+            list.Items[0].Selected = true;
+            list.Items[1].Selected = true;
+
+            export.Enabled.ShouldBeTrue();
+            export.ToolTipText.ShouldBe("Die ausgewählten Dokumente nacheinander exportieren (Strg+E)");
+        });
+    }
+
+    [Fact]
     public void FilesCanBeDroppedOnTheWindowAndOnTheList()
     {
         Sta.Run(() =>
@@ -317,6 +340,16 @@ public sealed class MainFormDocumentTests
 
     private static T Find<T>(Control root, string name)
         where T : Control => ControlTree.Find<T>(root, name);
+
+    private sealed class NoExporter : IDocumentExporter
+    {
+        public Task<ExportReviewView> ReviewAsync(string tenantId, string path, ManualInput manual, DateOnly? presentationDate, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<ExportResultView> ExportAsync(
+            string tenantId, string path, ManualInput manual, DateOnly? presentationDate, string? reviewStamp, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+    }
 
     private sealed class Checker : IDocumentChecker
     {
