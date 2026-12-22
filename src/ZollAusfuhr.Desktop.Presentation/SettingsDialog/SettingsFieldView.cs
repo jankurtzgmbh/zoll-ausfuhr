@@ -12,6 +12,9 @@ public sealed record SettingsFieldView
     /// <summary>Gets the name of the value, as in the settings file.</summary>
     public required string Name { get; init; }
 
+    /// <summary>Gets the heading of the group of values this one belongs to, or an empty text.</summary>
+    public string Group { get; init; } = string.Empty;
+
     /// <summary>Gets the label.</summary>
     public required string Label { get; init; }
 

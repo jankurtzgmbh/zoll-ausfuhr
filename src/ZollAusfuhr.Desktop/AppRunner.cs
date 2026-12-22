@@ -84,7 +84,8 @@ internal sealed class AppRunner(StartupOptions options, IHost? host, IDesktopSet
         var history = new ExportHistoryAdapter(host.Services.GetRequiredService<ExportHistoryService>(), messages);
         using var main = new MainForm(
             MainWindowPresenter.Initial(options, version, tenant), documents, previewer: previewer, exporter: exporter, dates: dates, openExports: openExports, history: history,
-            settings: () => new SettingsPresenter(host.Services.GetRequiredService<TenantSettingsService>(), messages, tenant.Id));
+            settings: () => new SettingsPresenter(
+                host.Services.GetRequiredService<TenantSettingsService>(), messages, host.Services.GetRequiredService<ITenantLogoSource>(), tenant.Id));
         ActiveTenant? next = null;
         if (openFiles)
         {

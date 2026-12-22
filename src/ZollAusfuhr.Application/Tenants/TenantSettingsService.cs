@@ -44,14 +44,12 @@ public sealed class TenantSettingsService(
     {
         ArgumentNullException.ThrowIfNull(loaded);
         ArgumentNullException.ThrowIfNull(edit);
-        var tenant = TenantCanonicalForm.Of(
-            loaded.Tenant with { GoodsLocations = edit.GoodsLocations, DestinationCountries = edit.DestinationCountries });
+        var tenant = TenantCanonicalForm.Of(edit.ApplyTo(loaded.Tenant));
         var issues = TenantValidator.Validate(tenant, loaded.Global);
-        var known = TenantValidator.Validate(loaded.Tenant, loaded.Global).Select(Identity).ToHashSet(StringComparer.Ordinal);
         return new TenantSettingsReview(
             tenant,
             issues,
-            [.. issues.Where(issue => issue.Severity == Severity.Error && (IsEditable(issue) || !known.Contains(Identity(issue))))],
+            [.. issues.Where(issue => issue.Severity == Severity.Error)],
             SettingsComparer.Compare(loaded.Tenant, tenant),
             SettingsComparer.Compare(TenantCanonicalForm.Of(loaded.Tenant), tenant).Count > 0);
     }
@@ -99,10 +97,4 @@ public sealed class TenantSettingsService(
         var logged = await audit.AppendAsync(id, entries, CancellationToken.None).ConfigureAwait(false);
         return new SavedTenantSettings(loaded with { Tenant = review.Tenant, Revision = saved.Value }, logged.Error);
     }
-
-    private static bool IsEditable(ValidationIssue issue) =>
-        issue.Field.StartsWith(SettingsComparer.GoodsLocations, StringComparison.Ordinal)
-        || issue.Field.StartsWith(SettingsComparer.DestinationCountries, StringComparison.Ordinal);
-
-    private static string Identity(ValidationIssue issue) => $"{issue.Code}|{issue.Field}|{string.Join('|', issue.Arguments)}";
 }

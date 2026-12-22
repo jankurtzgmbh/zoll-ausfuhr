@@ -61,4 +61,34 @@ public sealed class SettingsComparerTests
         SettingsComparer.Compare(Before with { DestinationCountries = [Switzerland, norway] }, Before with { DestinationCountries = [norway] })
             .ShouldAllBe(c => c.Kind == SettingsChangeKind.Removed && c.Entry == "CH");
     }
+
+    [Fact]
+    public void SingleValuesAndStatementTextsAreNamed()
+    {
+        var after = Before with
+        {
+            Rules = Before.Rules with { ValueToleranceEur = 0.5m },
+            Preference = Before.Preference with { Statements = new Dictionary<string, string> { ["ApprovedExporter.de"] = "Neu" } },
+        };
+
+        var changes = SettingsComparer.Compare(Before, after);
+
+        changes.ShouldContain(new SettingsChange(
+            SettingsChangeKind.Changed, "rules", string.Empty, "valueToleranceEur", SettingsText.Number(Before.Rules.ValueToleranceEur), "0,5"));
+        changes.ShouldContain(c => c.Section == "preference" && c.Field == "statements[ApprovedExporter.de]" && c.New == "Neu");
+    }
+
+    [Theory]
+    [InlineData("0,05", true, "0,05")]
+    [InlineData("6.000", true, "6000")]
+    [InlineData("1.234.567,5", true, "1234567,5")]
+    [InlineData("0.05", false, "0")]
+    [InlineData("0.500", false, "0")]
+    [InlineData("12,", false, "0")]
+    [InlineData("zwölf", false, "0")]
+    public void ANumberWithAPointIsOnlyReadAsThousands(string text, bool readable, string expected)
+    {
+        SettingsText.TryNumber(text, out var value).ShouldBe(readable);
+        SettingsText.Number(value).ShouldBe(expected);
+    }
 }

@@ -38,7 +38,7 @@ public sealed class SettingsFormTests
     private static void ClickSave(SettingsForm form) => form.BeginInvoke(ControlTree.Find<Button>(form, "saveSettings").PerformClick);
 
     private SettingsPresenter Presenter() => new(
-        new TenantSettingsService(store, store, store, new ExportLogContext("a", "b", "c"), TimeProvider.System), new MessageCatalog(), "MUSTER");
+        new TenantSettingsService(store, store, store, new ExportLogContext("a", "b", "c"), TimeProvider.System), new MessageCatalog(), store, "MUSTER");
 
     private SettingsForm Show()
     {
@@ -47,7 +47,7 @@ public sealed class SettingsFormTests
             questions.Add(content.Heading);
             return answer;
         }));
-        PumpUntil(() => ControlTree.Find<TabControl>(form, "settingsTabs") is { Enabled: true, TabPages.Count: 2 });
+        PumpUntil(() => ControlTree.Find<TabControl>(form, "settingsTabs") is { Enabled: true, TabPages.Count: 5 });
         return form;
     }
 
@@ -159,6 +159,22 @@ public sealed class SettingsFormTests
     });
 
     [Fact]
+    public void TheTabsWithoutAListShowTheValuesAndTheGroups() => Sta.Run(() =>
+    {
+        using var form = Show();
+        var tabs = ControlTree.Find<TabControl>(form, "settingsTabs");
+        tabs.SelectedIndex = 3;
+
+        Input<TextBox>(form, 3, "displayName").Text.ShouldBe("Muster Möbel GmbH");
+        Input<TextBox>(form, 3, "presentation.closureDays").AcceptsReturn.ShouldBeTrue();
+        ControlTree.All(form).Where(c => string.IsNullOrWhiteSpace(c.AccessibleName)).Select(c => c.Name).ShouldBeEmpty();
+
+        tabs.SelectedIndex = 4;
+        Input<TextBox>(form, 4, "id").Enabled.ShouldBeFalse();
+        PumpUntil(() => ControlTree.All(form).Any(c => c.Name == "logoNote"));
+    });
+
+    [Fact]
     public void TheMainWindowOffersTheSettingsInTheFileMenu() => Sta.Run(() =>
     {
         var tenant = new ActiveTenant { Id = "MUSTER", DisplayName = "Muster Möbel GmbH" };
@@ -177,8 +193,10 @@ public sealed class SettingsFormTests
         public Task<DocumentCheck> CheckAsync(string tenantId, string path, ManualInput manual, CancellationToken cancellationToken) => Task.FromResult(new DocumentCheck());
     }
 
-    private sealed class Store : ITenantRepository, IGlobalSettingsRepository, ISettingsAuditLog
+    private sealed class Store : ITenantRepository, IGlobalSettingsRepository, ISettingsAuditLog, ITenantLogoSource
     {
+        public Task<Result<byte[]?>> ReadAsync(Tenant tenant, CancellationToken cancellationToken) => Task.FromResult(Result.Ok<byte[]?>(null));
+
         public Tenant Tenant { get; set; } = new(TenantId.TryCreate("MUSTER").Value)
         {
             GoodsLocations =
@@ -189,6 +207,13 @@ public sealed class SettingsFormTests
                 },
             ],
             DestinationCountries = [new DestinationCountry { Country = "CH", ExitCustomsOffice = "DE004055", TransportMode = "3" }],
+            DisplayName = "Muster Möbel GmbH",
+            MarkerTexts = ["Muster Möbel GmbH"],
+            CustomsSoftware = new CustomsSoftwareSettings { CompanyNumber = "999", PartnerNumber = "12345", CustomerNumber = "54321", Eori = "DE0000000", Branch = "0000" },
+            Contact = new ContactSettings { Name = "Max Mustermann", Phone = "0711000000", Email = "zoll@example.com" },
+            Storage = new StorageSettings { DeclarationsFolder = "XML", InvoicesFolder = "HR" },
+            Layouts = ["standard-invoice-v1"],
+            Rules = new TenantRules { PackagesText = "Colli: {0} Col.", PackagesTextRepacked = "Colli: umverpackt in {0} Col.", DefaultFederalStateOfOrigin = "08", IncotermFallback = "DAP" },
         };
 
         public long Revision { get; set; } = 1;

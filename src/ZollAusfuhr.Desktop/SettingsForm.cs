@@ -46,13 +46,18 @@ internal sealed class SettingsForm : Form
         ShowInTaskbar = false;
         KeyPreview = true;
         StartPosition = FormStartPosition.CenterParent;
-        MinimumSize = new Size(LogicalToDeviceUnits(110 * Spacing.Unit), LogicalToDeviceUnits(65 * Spacing.Unit));
         var area = Screen.FromPoint(Cursor.Position).WorkingArea;
+
+        // Never larger than the screen: at 200 % the smallest size would not fit on a small one.
+        MinimumSize = new Size(
+            Math.Min(LogicalToDeviceUnits(110 * Spacing.Unit), area.Width), Math.Min(LogicalToDeviceUnits(65 * Spacing.Unit), area.Height));
         ClientSize = new Size(
             Math.Min(LogicalToDeviceUnits(PreferredWidth), area.Width - 40),
             Math.Min(LogicalToDeviceUnits(PreferredHeight), area.Height - 80));
 
         tabs = new TabControl { Name = "settingsTabs", AccessibleName = title, Dock = DockStyle.Fill, Margin = Padding.Empty };
+        // Another tab may have changed what a tab shows, e.g. the text of the tenant that a country uses.
+        tabs.SelectedIndexChanged += async (_, _) => await ShowPageAsync().ConfigureAwait(true);
         findings = BuildFindings();
         var findingsGroup = new GroupBox
         {
@@ -273,6 +278,43 @@ internal sealed class SettingsForm : Form
         {
             ShowTabs();
             ShowState(failure);
+            await ShowPageAsync().ConfigureAwait(true);
+        }
+    }
+
+    private async Task ShowPageAsync()
+    {
+        var index = tabs.SelectedIndex;
+        if (busy || index < 0 || index >= pages.Count || index >= presenter.Tabs.Count)
+        {
+            return;
+        }
+
+        var tab = presenter.Tabs[index];
+        pages[index].ShowTab(tab);
+        if (tab is not TenantTab tenant)
+        {
+            return;
+        }
+
+        try
+        {
+            await tenant.ReadLogoAsync(closing.Token).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+#pragma warning disable CA1031 // The preview is only shown; an unexpected failure leaves it as it was.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            return;
+        }
+
+        if (!IsDisposed)
+        {
+            pages[index].ShowTab(tab);
         }
     }
 

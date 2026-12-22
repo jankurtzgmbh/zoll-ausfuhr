@@ -76,17 +76,30 @@ public sealed class TenantSettingsServiceTests
     }
 
     [Fact]
-    public async Task AnErrorElsewhereBlocksOnlyIfTheEditCausesIt()
+    public async Task AnErrorThatWasThereBeforeBlocksUntilItIsCorrected()
     {
         repository.Stored = repository.Stored with { Contact = new ContactSettings() };
         var loaded = await LoadAsync();
 
-        TenantSettingsService.Review(loaded, WithStreet(loaded, "Weg 2")).Blocking.ShouldBeEmpty();
+        TenantSettingsService.Review(loaded, WithStreet(loaded, "Weg 2")).Blocking.Select(i => i.Code).ShouldBe(["TEN008", "TEN009", "TEN010"]);
 
-        // A statement without authorisation needs the value limit, which is not one of the edited parts.
-        var preference = new DestinationPreference(PreferenceMode.WithoutAuthorisation, "de") { Statement = "Text" };
-        var edit = Unchanged(loaded) with { DestinationCountries = [new DestinationCountry { Country = "CH", ExitCustomsOffice = "DE004055", TransportMode = "3", Preference = preference }] };
-        TenantSettingsService.Review(loaded, edit).Blocking.Select(i => i.Code).ShouldBe(["TEN025"]);
+        var contact = new ContactSettings { Name = "Erika Muster", Phone = "0711", Email = "erika@example.com" };
+        var edit = WithStreet(loaded, "Weg 2") with { Values = loaded.Tenant with { Contact = contact } };
+        TenantSettingsService.Review(loaded, edit).Blocking.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task SingleValuesAreSavedAndNamedInTheAuditButTheLayoutsStay()
+    {
+        var loaded = await LoadAsync();
+        var values = loaded.Tenant with { DisplayName = " Muster AG ", Layouts = ["other"] };
+
+        (await service.SaveAsync(loaded, Unchanged(loaded) with { Values = values }, TestContext.Current.CancellationToken)).IsSuccess.ShouldBeTrue();
+
+        repository.Stored.DisplayName.ShouldBe("Muster AG");
+        repository.Stored.Layouts.ShouldBe(loaded.Tenant.Layouts);
+        audit.Entries.ShouldHaveSingleItem().Change.ShouldBe(
+            new SettingsChange(SettingsChangeKind.Changed, "tenant", string.Empty, "displayName", loaded.Tenant.DisplayName, "Muster AG"));
     }
 
     [Fact]

@@ -33,7 +33,7 @@ The user interface is German. These guidelines describe layout, behaviour and wo
 | Missing data dialog | One issue at a time, pick lists, "In Einstellungen merken", next/previous |
 | Export dialog | Presentation date (proposed, with hint "Vorschlag: nächster Werktag, Anmeldung bis 11:30 Uhr"), time window, packages, repacked, load carriers, summary, export button |
 | Open exports („Offene Exporte klären …“) | Banner under the toolbar while exports are open; list of the open exports (invoices, time and user, file name, whether the file waits in the output folder), answers „In Z-ATLAS vorhanden“ and „Nicht in Z-ATLAS“ with a confirmation; „Nicht in Z-ATLAS“ only when the file is gone |
-| Settings („Einstellungen …“) | Tabs „Warenorte“ and „Länder“ (to follow: Präferenz und Texte, Allgemein, Mandant): list of the entries on the left, values of the chosen entry on the right with hint and finding below each, „Prüfung“ at the bottom (double click goes to the value). „Speichern“ only without errors, after a question that names every change. Everybody can open it in the pilot; every change is in the audit |
+| Settings („Einstellungen …“) | Tabs „Warenorte“ and „Länder“ (list of the entries on the left, values of the chosen entry on the right) and „Präferenz und Texte“, „Allgemein“, „Mandant“ (values in groups; „Mandant“ only shows the code and the logo in its boxes), hint and finding below each value, „Prüfung“ at the bottom (double click goes to the value). „Speichern“ only without errors, after a question that names every change. Everybody can open it in the pilot; every change is in the audit |
 | Layout editor | Page view with overlays, field list, table editor, test run (admin only) |
 | Export log | Filterable list per tenant, open files |
 

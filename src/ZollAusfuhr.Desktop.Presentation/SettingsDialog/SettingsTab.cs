@@ -5,7 +5,7 @@ using ZollAusfuhr.Domain.Common;
 
 namespace ZollAusfuhr.Desktop.Presentation.SettingsDialog;
 
-/// <summary>A tab of the settings with a list of entries and the values of the chosen one.</summary>
+/// <summary>A tab of the settings: a list of entries and the values of the chosen one, or single values without a list.</summary>
 public abstract class SettingsTab
 {
     private protected SettingsTab(string section, string textPrefix, MessageCatalog messages)
@@ -29,6 +29,9 @@ public abstract class SettingsTab
 
     /// <summary>Gets the head of the column with the details.</summary>
     public string DetailsColumn => DesktopText.Get(TextPrefix + "_ColDetails");
+
+    /// <summary>Gets whether the tab has a list of entries to choose from.</summary>
+    public virtual bool HasList => true;
 
     /// <summary>Gets the chosen entry, or -1.</summary>
     public int Selected { get; private protected set; } = -1;
@@ -65,7 +68,10 @@ public abstract class SettingsTab
 
     internal void ShowIssues(IReadOnlyList<ValidationIssue> issues) => Issues = [.. issues.Where(Owns)];
 
-    internal bool Owns(ValidationIssue issue) => issue.Field.StartsWith(Section, StringComparison.Ordinal);
+    internal virtual bool Owns(ValidationIssue issue) => issue.Field.StartsWith(Section, StringComparison.Ordinal);
+
+    /// <summary>Gets the values that were typed in but cannot be taken into the draft, e.g. letters for a number, with the reason.</summary>
+    internal virtual IReadOnlyList<(string Field, string Message)> Unreadable => [];
 
     /// <summary>Finds the entry and the value a finding belongs to.</summary>
     /// <returns>The line (-1 for the whole list) and the name of the value (empty for the whole entry).</returns>

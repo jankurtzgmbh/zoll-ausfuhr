@@ -640,4 +640,94 @@
   <data name="Region_SN" xml:space="preserve"><value>Sachsen</value></data>
   <data name="Region_ST" xml:space="preserve"><value>Sachsen-Anhalt</value></data>
   <data name="Region_TH" xml:space="preserve"><value>Thüringen</value></data>
+  <data name="Settings_Preference_Title" xml:space="preserve"><value>Präferenz und Texte</value></data>
+  <data name="Settings_Preference_Intro" xml:space="preserve"><value>Vorgaben zur Präferenz, die Texte der Erklärungen auf der Rechnung und der Colli-Text.</value></data>
+  <data name="Settings_General_Title" xml:space="preserve"><value>Allgemein</value></data>
+  <data name="Settings_General_Intro" xml:space="preserve"><value>Daten der Firma, Kennnummern, Ansprechpartner, Ablage, Gestellung und Regeln.</value></data>
+  <data name="Settings_Tenant_Title" xml:space="preserve"><value>Mandant</value></data>
+  <data name="Settings_Tenant_Intro" xml:space="preserve"><value>Kennung und Logo dieses Mandanten. Hier wird nur angezeigt; Name und Logo-Datei stehen unter „Allgemein“.</value></data>
+  <data name="Settings_Value_Changed" xml:space="preserve"><value>{0}: {1} → {2}</value></data>
+  <data name="Settings_NotANumber" xml:space="preserve"><value>Bitte eine Zahl eingeben, mit Komma für Nachkommastellen, z. B. 0,05.</value></data>
+  <data name="Settings_NotAWholeNumber" xml:space="preserve"><value>Bitte eine ganze Zahl eingeben.</value></data>
+  <data name="Settings_NotATime" xml:space="preserve"><value>Bitte eine Uhrzeit wie 11:30 eingeben.</value></data>
+  <data name="Settings_NotADay" xml:space="preserve"><value>„{0}“ ist kein Datum. Bitte je Zeile ein Datum wie 24.12.2027.</value></data>
+  <data name="Settings_Group_defaults" xml:space="preserve"><value>Vorgabe für Länder ohne eigene Regel</value></data>
+  <data name="Settings_Group_statements" xml:space="preserve"><value>Texte der Erklärung auf der Rechnung</value></data>
+  <data name="Settings_Group_packages" xml:space="preserve"><value>Colli-Text auf der Rechnung</value></data>
+  <data name="Settings_Group_company" xml:space="preserve"><value>Firma</value></data>
+  <data name="Settings_Group_customsSoftware" xml:space="preserve"><value>Kennnummern für Z-ATLAS</value></data>
+  <data name="Settings_Group_contact" xml:space="preserve"><value>Ansprechpartner</value></data>
+  <data name="Settings_Group_storage" xml:space="preserve"><value>Ablage</value></data>
+  <data name="Settings_Group_presentation" xml:space="preserve"><value>Gestellung</value></data>
+  <data name="Settings_Group_rules" xml:space="preserve"><value>Regeln für Rechnungen und Anmeldungen</value></data>
+  <data name="Settings_ThresholdHint" xml:space="preserve"><value>Bis zu diesem Warenwert in Euro gilt die Erklärung ohne Nummer.</value></data>
+  <data name="Settings_NumberInTextHint" xml:space="preserve"><value>Die Bewilligungs- oder REX-Nummer gehört in den Text.</value></data>
+  <data name="Settings_PackagesHint" xml:space="preserve"><value>{0} steht für die Anzahl der Colli.</value></data>
+  <data name="Settings_DisplayNameHint" xml:space="preserve"><value>Name in der Kopfzeile und in der Mandantenauswahl; nach dem nächsten Mandantenwechsel oder Neustart sichtbar.</value></data>
+  <data name="Settings_LogoHint" xml:space="preserve"><value>Dateiname im Ordner des Mandanten (PNG oder JPEG, höchstens 1 MB). Vorschau unter „Mandant“.</value></data>
+  <data name="Settings_MarkerHint" xml:space="preserve"><value>Je Zeile ein Text, der auf den eigenen Rechnungen steht.</value></data>
+  <data name="Settings_FolderHint" xml:space="preserve"><value>%DOCUMENTS% steht für „Dokumente“ des Benutzers, %TENANT% für die Kennung.</value></data>
+  <data name="Settings_ArchiveHint" xml:space="preserve"><value>Kopie jeder Importdatei. Leer: Ordner der korrigierten Rechnungen.</value></data>
+  <data name="Settings_FileNameHint" xml:space="preserve"><value>{InvoiceNo} steht für die Rechnungsnummer und muss vorkommen.</value></data>
+  <data name="Settings_CutoffHint" xml:space="preserve"><value>Bis zu dieser Uhrzeit gilt die kürzere Frist.</value></data>
+  <data name="Settings_ClosureHint" xml:space="preserve"><value>Je Zeile ein Betriebsruhetag, z. B. 24.12.2027.</value></data>
+  <data name="Settings_AheadHint" xml:space="preserve"><value>Liegt die Gestellung weiter voraus, warnt das Programm.</value></data>
+  <data name="Settings_FreightHint" xml:space="preserve"><value>Regulärer Ausdruck, der Frachtzeilen erkennt. Leer: keine Frachtzeilen.</value></data>
+  <data name="Settings_IncotermHint" xml:space="preserve"><value>Gilt, wenn die Rechnung keinen Incoterm nennt, z. B. DAP.</value></data>
+  <data name="Settings_SpecialUnitHint" xml:space="preserve"><value>Je Zeile ein Anfang einer Warennummer, für den die besondere Maßeinheit nötig ist.</value></data>
+  <data name="Settings_Consignee_DeliveryAddress" xml:space="preserve"><value>Lieferanschrift</value></data>
+  <data name="Settings_Consignee_Importer" xml:space="preserve"><value>Importeur (Rechnungsanschrift)</value></data>
+  <data name="Settings_Shipment_OneDeclaration" xml:space="preserve"><value>Eine Anmeldung für alle Rechnungen der PDF</value></data>
+  <data name="Settings_Shipment_OneDeclarationPerInvoice" xml:space="preserve"><value>Eine Anmeldung je Rechnung</value></data>
+  <data name="Settings_IdHint" xml:space="preserve"><value>Ordnername des Mandanten; er kann nicht geändert werden.</value></data>
+  <data name="Settings_NoLogo" xml:space="preserve"><value>Kein Logo eingestellt; gezeigt wird nur der Name.</value></data>
+  <data name="Settings_LogoBoxHeader" xml:space="preserve"><value>Kopfzeile</value></data>
+  <data name="Settings_LogoBoxToolbar" xml:space="preserve"><value>Werkzeugleiste</value></data>
+  <data name="Settings_LogoBoxTile" xml:space="preserve"><value>Mandantenauswahl</value></data>
+  <data name="Settings_LogoBoxGroup" xml:space="preserve"><value>Logo-Vorschau</value></data>
+  <data name="Settings_Value_id" xml:space="preserve"><value>Kennung</value></data>
+  <data name="Settings_Value_preference_defaultMode" xml:space="preserve"><value>Präferenz</value></data>
+  <data name="Settings_Value_preference_defaultLanguage" xml:space="preserve"><value>Sprache der Erklärung</value></data>
+  <data name="Settings_Value_preference_valueThresholdEur" xml:space="preserve"><value>Wertgrenze (EUR)</value></data>
+  <data name="Settings_Value_preference_aboveThresholdMode" xml:space="preserve"><value>Oberhalb der Wertgrenze</value></data>
+  <data name="Settings_Value_preference_statements_ApprovedExporter_de" xml:space="preserve"><value>Ermächtigter Ausführer, Deutsch</value></data>
+  <data name="Settings_Value_preference_statements_ApprovedExporter_en" xml:space="preserve"><value>Ermächtigter Ausführer, Englisch</value></data>
+  <data name="Settings_Value_preference_statements_RegisteredExporter_de" xml:space="preserve"><value>REX, Deutsch</value></data>
+  <data name="Settings_Value_preference_statements_RegisteredExporter_en" xml:space="preserve"><value>REX, Englisch</value></data>
+  <data name="Settings_Value_preference_statements_WithoutAuthorisation_de" xml:space="preserve"><value>Ohne Nummer, Deutsch</value></data>
+  <data name="Settings_Value_preference_statements_WithoutAuthorisation_en" xml:space="preserve"><value>Ohne Nummer, Englisch</value></data>
+  <data name="Settings_Value_rules_packagesText" xml:space="preserve"><value>Colli-Text</value></data>
+  <data name="Settings_Value_rules_packagesTextRepacked" xml:space="preserve"><value>Colli-Text bei Umverpackung</value></data>
+  <data name="Settings_Value_displayName" xml:space="preserve"><value>Name</value></data>
+  <data name="Settings_Value_legalName" xml:space="preserve"><value>Vollständiger Firmenname</value></data>
+  <data name="Settings_Value_logo" xml:space="preserve"><value>Logo-Datei</value></data>
+  <data name="Settings_Value_markerTexts" xml:space="preserve"><value>Erkennungstexte</value></data>
+  <data name="Settings_Value_customsSoftware_companyNumber" xml:space="preserve"><value>Firmennummer</value></data>
+  <data name="Settings_Value_customsSoftware_partnerNumber" xml:space="preserve"><value>Partnernummer</value></data>
+  <data name="Settings_Value_customsSoftware_customerNumber" xml:space="preserve"><value>Kundennummer</value></data>
+  <data name="Settings_Value_customsSoftware_eori" xml:space="preserve"><value>EORI-Nummer</value></data>
+  <data name="Settings_Value_customsSoftware_branch" xml:space="preserve"><value>Niederlassungsnummer</value></data>
+  <data name="Settings_Value_contact_name" xml:space="preserve"><value>Name</value></data>
+  <data name="Settings_Value_contact_phone" xml:space="preserve"><value>Telefon</value></data>
+  <data name="Settings_Value_contact_email" xml:space="preserve"><value>E-Mail</value></data>
+  <data name="Settings_Value_storage_declarations" xml:space="preserve"><value>Ordner für Importdateien</value></data>
+  <data name="Settings_Value_storage_invoices" xml:space="preserve"><value>Ordner für korrigierte Rechnungen</value></data>
+  <data name="Settings_Value_storage_xmlArchive" xml:space="preserve"><value>Ordner für das XML-Archiv</value></data>
+  <data name="Settings_Value_storage_invoiceFileName" xml:space="preserve"><value>Dateiname der Rechnung</value></data>
+  <data name="Settings_Value_presentation_cutoffTime" xml:space="preserve"><value>Annahmeschluss</value></data>
+  <data name="Settings_Value_presentation_workingDaysBeforeCutoff" xml:space="preserve"><value>Arbeitstage bis zum Annahmeschluss</value></data>
+  <data name="Settings_Value_presentation_workingDaysAfterCutoff" xml:space="preserve"><value>Arbeitstage nach dem Annahmeschluss</value></data>
+  <data name="Settings_Value_presentation_timeWindow_from" xml:space="preserve"><value>Zeitfenster von</value></data>
+  <data name="Settings_Value_presentation_timeWindow_to" xml:space="preserve"><value>Zeitfenster bis</value></data>
+  <data name="Settings_Value_presentation_closureDays" xml:space="preserve"><value>Schließtage</value></data>
+  <data name="Settings_Value_presentation_maxWorkingDaysAhead" xml:space="preserve"><value>Höchstens Arbeitstage voraus</value></data>
+  <data name="Settings_Value_rules_freightItemPattern" xml:space="preserve"><value>Muster für Frachtzeilen</value></data>
+  <data name="Settings_Value_rules_loadCarrierWeightKg" xml:space="preserve"><value>Gewicht je Ladungsträger (kg)</value></data>
+  <data name="Settings_Value_rules_defaultFederalStateOfOrigin" xml:space="preserve"><value>Ursprungsbundesland</value></data>
+  <data name="Settings_Value_rules_incotermFallback" xml:space="preserve"><value>Incoterm ohne Angabe</value></data>
+  <data name="Settings_Value_rules_defaultConsignee" xml:space="preserve"><value>Empfänger</value></data>
+  <data name="Settings_Value_rules_shipmentDeclaration" xml:space="preserve"><value>Sammelsendung</value></data>
+  <data name="Settings_Value_rules_specialUnitHsPrefixes" xml:space="preserve"><value>Besondere Maßeinheit</value></data>
+  <data name="Settings_Value_rules_valueToleranceEur" xml:space="preserve"><value>Toleranz Werte (EUR)</value></data>
+  <data name="Settings_Value_rules_weightTolerancePercent" xml:space="preserve"><value>Toleranz Gewichte (%)</value></data>
 </root>

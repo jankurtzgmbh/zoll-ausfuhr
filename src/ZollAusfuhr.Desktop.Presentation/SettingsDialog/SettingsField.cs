@@ -2,7 +2,8 @@ namespace ZollAusfuhr.Desktop.Presentation.SettingsDialog;
 
 /// <summary>
 /// Describes one value of an entry: how it is read, written and entered. A new value of the settings needs one of these in its tab, its texts
-/// and its line in <see cref="Application.Tenants.SettingsComparer"/>; the window builds itself from it.
+/// and its line in <see cref="Application.Tenants.SettingsComparer"/> (a single value also one in <see cref="Domain.Tenants.TenantCanonicalForm"/>
+/// and <see cref="Application.Tenants.TenantSettingsEdit"/> if it is a new member of the tenant); the window builds itself from it.
 /// </summary>
 /// <typeparam name="T">The type of the entry.</typeparam>
 /// <param name="Name">The name of the value as in the settings file and in the findings, e.g. <c>preference.mode</c>.</param>
@@ -21,4 +22,10 @@ internal sealed record SettingsField<T>(
 
     /// <summary>Gets whether the value matters for an entry.</summary>
     public Func<T, bool> Enabled { get; init; } = _ => true;
+
+    /// <summary>Gets the heading of the group of values, or an empty text.</summary>
+    public string Group { get; init; } = string.Empty;
+
+    /// <summary>Gets why a text cannot be written, or <see langword="null"/> if it can.</summary>
+    public Func<string, string?> Problem { get; init; } = _ => null;
 }
