@@ -112,7 +112,7 @@ The folder `licenses` next to the programs holds the licence texts that PdfPig (
 
 ## Batch export in the desktop application
 
-„Datei“ › „Alle bereiten exportieren …“ (Strg+Umschalt+A) is the desktop way to export several documents (`BatchExportPresenter`, `BatchExportForm`). It adds no export logic of its own: every document goes through `IDocumentExporter`, that is `DeclarationExportService.ReviewAsync` and `ExportAsync`, the same calls as the single dialog „Exportieren …“, so a document gives the same files either way.
+„Datei“ › „Alle bereiten exportieren …“ (Strg+Umschalt+A) is the desktop way to export several documents (`BatchExportPresenter`, `BatchExportForm`). „Exportieren …“ (Strg+E) with several documents selected in the list opens the same dialog for exactly those („Ausgewählte exportieren“); every rule below holds for it too. It adds no export logic of its own: every document goes through `IDocumentExporter`, that is `DeclarationExportService.ReviewAsync` and `ExportAsync`, the same calls as the single dialog „Exportieren …“, so a document gives the same files either way.
 
 | Rule | How it works |
 |---|---|

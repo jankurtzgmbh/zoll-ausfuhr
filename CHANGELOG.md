@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed
+- Desktop dialogs (export, batch export, preview, open exports, history, settings) were larger than the screen at display scaling above 100 %: their size was scaled twice. They now lie inside the working area, also on a small screen
+- Desktop „Verlauf“ could hang when the list got very low: fitting the column widths resized the list again without end
+- Desktop: at the start and when switching the tenant the application no longer disappears from the screen until the main window is there; the new window takes the place of the old one
+- Desktop „Exportieren …“ (Strg+E) with several documents selected exported only one of them; it now opens the batch export for the selected documents, with the same rules as „Alle bereiten exportieren …“
 ### Added
 - Desktop application: „Einstellungen …“ („Datei“, Strg+Komma) with the tabs „Warenorte“ and „Länder“: goods locations and destination countries of the tenant are added, changed and removed in the program instead of in `tenant.json`. Every change is checked at once with the rules of `tenants validate` and shown at its value; „Speichern“ is possible only without errors in these parts and asks first, naming every change with its old and new value. If somebody else saved meanwhile, nothing is overwritten and the window offers to load again. After a save the loaded documents are checked again (exported ones keep their state) and the proposed presentation date follows. Codes are stored in upper case (ADR 0006)
 - Audit of settings changes: `tenants/<ID>/data/settings-audit.jsonl` gets one line per changed value (time, user, machine, version, revision, entry, field, old, new). If the file cannot be written, the settings are not saved

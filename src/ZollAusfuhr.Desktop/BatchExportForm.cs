@@ -37,7 +37,7 @@ internal sealed class BatchExportForm : Form
     {
         ArgumentNullException.ThrowIfNull(presenter);
         this.presenter = presenter;
-        var title = DesktopText.Get("Batch_Title");
+        var title = presenter.Title;
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96f, 96f);
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -52,11 +52,7 @@ internal sealed class BatchExportForm : Form
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.Sizable;
-        MinimumSize = new Size(LogicalToDeviceUnits(80 * Spacing.Unit), LogicalToDeviceUnits(50 * Spacing.Unit));
-        var area = Screen.FromPoint(Cursor.Position).WorkingArea;
-        ClientSize = new Size(
-            Math.Min(LogicalToDeviceUnits(PreferredWidth), area.Width - 40),
-            Math.Min(LogicalToDeviceUnits(PreferredHeight), area.Height - 80));
+        this.FitToScreen(new Size(PreferredWidth, PreferredHeight), new Size(80 * Spacing.Unit, 50 * Spacing.Unit));
 
         var introText = DesktopText.Format("Batch_Intro", presentationText);
         intro = new Label
@@ -105,8 +101,7 @@ internal sealed class BatchExportForm : Form
             list.Columns.Add(new ColumnHeader { Name = name, Text = DesktopText.Get(key) });
         }
 
-        list.SizeChanged += (_, _) => FitColumns();
-        list.HandleCreated += (_, _) => FitColumns();
+        list.KeepColumnsFitted(FitColumns);
         details = new Panel { Name = "batchDetails", AccessibleName = DesktopText.Get("Batch_DetailsName"), Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(Spacing.Small) };
 
         var body = new TableLayoutPanel { Name = "batchBody", AccessibleName = title, ColumnCount = 1, RowCount = 2, Dock = DockStyle.Fill, Padding = new Padding(Spacing.Small, 0, Spacing.Small, 0) };

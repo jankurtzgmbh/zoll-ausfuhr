@@ -42,13 +42,21 @@ internal sealed class AppRunner(StartupOptions options, IHost? host, IDesktopSet
             host.Services.GetRequiredService<ITenantLogoSource>(),
             host.Services.GetRequiredService<MessageCatalog>());
 
-        var tenant = OpenRequestedTenant(presenter, out var notice) ?? Select(presenter, owner: null, switching: false, notice);
-        var first = true;
-        while (tenant is not null)
+        using var windows = new WindowSwitcher();
+        if (OpenRequestedTenant(presenter, out var notice) is { } requested)
         {
-            settings.Save(settings.Load() with { LastTenant = tenant.Id });
-            tenant = RunMainWindow(presenter, tenant, openFiles: first);
-            first = false;
+            ShowMainWindow(windows, presenter, requested, openFiles: true);
+        }
+        else
+        {
+            // The main window opens behind the selection, which closes only then.
+            Select(presenter, owner: null, switching: false, notice, chosen => ShowMainWindow(windows, presenter, chosen, openFiles: true));
+        }
+
+        if (windows.MainForm is { } main)
+        {
+            main.Activate();
+            System.Windows.Forms.Application.Run(windows);
         }
 
         return 0;
@@ -68,9 +76,10 @@ internal sealed class AppRunner(StartupOptions options, IHost? host, IDesktopSet
         return opening.Tenant;
     }
 
-    // Runs the main window of one tenant. Returns the tenant to switch to, or null if the user ended the application.
-    private ActiveTenant? RunMainWindow(TenantSelectionPresenter presenter, ActiveTenant tenant, bool openFiles)
+    // Opens the main window of one tenant in place of the one before, if there is one.
+    private void ShowMainWindow(WindowSwitcher windows, TenantSelectionPresenter presenter, ActiveTenant tenant, bool openFiles)
     {
+        settings.Save(settings.Load() with { LastTenant = tenant.Id });
         var documents = new DocumentList(
             new InvoiceDocumentChecker(host!.Services.GetRequiredService<InvoiceCheckService>(), host.Services.GetRequiredService<MessageCatalog>()),
             tenant.Id,
@@ -83,10 +92,11 @@ internal sealed class AppRunner(StartupOptions options, IHost? host, IDesktopSet
         var openExports = new OpenExportsAdapter(host.Services.GetRequiredService<OpenExportService>(), messages);
         var history = new ExportHistoryAdapter(
             host.Services.GetRequiredService<ExportHistoryService>(), host.Services.GetRequiredService<OpenExportService>(), messages);
-        using var main = new MainForm(
+#pragma warning disable CA2000 // A window that is shown disposes itself when it is closed.
+        var main = new MainForm(
             MainWindowPresenter.Initial(options, version, tenant), documents, previewer: previewer, exporter: exporter, dates: dates, openExports: openExports, history: history,
             settings: () => new SettingsPresenter(host.Services.GetRequiredService<TenantSettingsService>(), messages, tenant.Id));
-        ActiveTenant? next = null;
+#pragma warning restore CA2000
         if (openFiles)
         {
             // Files from the command line or „Senden an“ are loaded once the window is open, for the first tenant only.
@@ -108,18 +118,17 @@ internal sealed class AppRunner(StartupOptions options, IHost? host, IDesktopSet
                 return;
             }
 
-            next = chosen;
-            main.Close();
+            ShowMainWindow(windows, presenter, chosen, openFiles: false);
         };
-        System.Windows.Forms.Application.Run(main);
-        return next;
+        windows.Show(main);
     }
 
     // Shows the selection; the tenants are read while it is open and shows „Mandanten werden gelesen …“.
-    private ActiveTenant? Select(TenantSelectionPresenter presenter, IWin32Window? owner, bool switching, string? notice)
+    private ActiveTenant? Select(
+        TenantSelectionPresenter presenter, IWin32Window? owner, bool switching, string? notice, Action<ActiveTenant>? beforeClose = null)
     {
         using var cancellation = new CancellationTokenSource();
-        using var form = new TenantSelectionForm(TenantSelectionPresenter.Loading(version, switching, notice));
+        using var form = new TenantSelectionForm(TenantSelectionPresenter.Loading(version, switching, notice)) { BeforeClose = beforeClose };
         if (owner is null)
         {
             form.StartPosition = FormStartPosition.CenterScreen;
