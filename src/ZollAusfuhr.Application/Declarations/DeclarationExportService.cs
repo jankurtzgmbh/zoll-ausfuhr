@@ -670,6 +670,8 @@ public sealed class DeclarationExportService(
             FileName = file.FileName,
             InvoiceFileName = invoiceFileName,
             DeclarationFolder = store.ResolveFolder(tenant.Storage.DeclarationsFolder, tenant.Id.Value) ?? string.Empty,
+            InvoiceFolder = store.ResolveFolder(tenant.Storage.InvoicesFolder, tenant.Id.Value) ?? string.Empty,
+            ArchiveFolder = store.ResolveFolder(tenant.Storage.XmlArchiveFolder.Length > 0 ? tenant.Storage.XmlArchiveFolder : tenant.Storage.InvoicesFolder, tenant.Id.Value) ?? string.Empty,
             EmbeddedFonts = embeddedFonts,
             RateDay = rates.Count == 0 ? null : converter.ReferenceDay,
             Rates = rates,

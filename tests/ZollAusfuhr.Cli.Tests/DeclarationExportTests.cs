@@ -496,6 +496,33 @@ public sealed class DeclarationExportTests : IDisposable
     }
 
     [Fact]
+    public async Task TheLogNamesTheFoldersOfTheCorrectedInvoiceAndTheArchiveCopy()
+    {
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+
+        using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllLines(LogFile)[0]);
+        document.RootElement.GetProperty("invoiceFolder").GetString().ShouldBe(InvoiceFolder);
+        // Without a folder of its own the archive copy goes to the invoice folder.
+        document.RootElement.GetProperty("archiveFolder").GetString().ShouldBe(InvoiceFolder);
+    }
+
+    [Fact]
+    public async Task TheLogNamesTheArchiveFolderOfTheTenantWhenThereIsOne()
+    {
+        var archive = Path.Combine(_root, "archive");
+        var tenantFile = Path.Combine(_config, "tenants", "MUSTER", "tenant.json");
+        var json = await File.ReadAllTextAsync(tenantFile, TestContext.Current.CancellationToken);
+        const string Name = "\"invoiceFileName\": \"{InvoiceNo}_HR\"";
+        await File.WriteAllTextAsync(tenantFile, json.Replace(Name, Name + ", \"xmlArchive\": \"" + archive.Replace("\\", "\\\\", StringComparison.Ordinal) + "\"", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+
+        using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllLines(LogFile)[0]);
+        document.RootElement.GetProperty("invoiceFolder").GetString().ShouldBe(InvoiceFolder);
+        document.RootElement.GetProperty("archiveFolder").GetString().ShouldBe(archive);
+    }
+
+    [Fact]
     public async Task AnArchiveFolderOfTheTenantTakesTheCopiesInsteadOfTheInvoiceFolder()
     {
         var archive = Path.Combine(_root, "archive");

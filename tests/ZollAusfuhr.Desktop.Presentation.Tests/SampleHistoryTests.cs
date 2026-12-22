@@ -106,6 +106,41 @@ public sealed class SampleHistoryTests : IDisposable
     }
 
     [Fact]
+    public async Task TheFilesAreFoundInTheFoldersTheLogNamesEvenAfterTheTenantMovedThem()
+    {
+        await ExportAsync("standard-single-invoice");
+        var moved = Path.Combine(root, "invoices-new");
+        var tenantFile = Path.Combine(root, "config", "tenants", "MUSTER", "tenant.json");
+        File.WriteAllText(
+            tenantFile,
+            File.ReadAllText(tenantFile).Replace(Path.Combine(root, "invoices").Replace("\\", "\\\\", StringComparison.Ordinal), moved.Replace("\\", "\\\\", StringComparison.Ordinal), StringComparison.Ordinal));
+        var presenter = new HistoryPresenter(Adapter(), "MUSTER");
+        await presenter.LoadAsync(TestContext.Current.CancellationToken);
+        presenter.Select(0);
+        await presenter.LookUpFilesAsync(TestContext.Current.CancellationToken);
+
+        presenter.Files.ShouldAllBe(file => file.Presence == HistoryFilePresence.Present);
+        presenter.Files.Single(file => file.Label == "Korrigierte Rechnung").Folder.ShouldBe(Path.Combine(root, "invoices"));
+    }
+
+    [Fact]
+    public async Task ALogLineFromBeforeTheFoldersWereLoggedLooksInTheFoldersConfiguredToday()
+    {
+        await ExportAsync("standard-single-invoice");
+        File.WriteAllLines(LogFile, File.ReadAllLines(LogFile).Select(line =>
+            System.Text.RegularExpressions.Regex.Replace(line, "\"(?:invoiceFolder|archiveFolder)\":\"(?:[^\"\\\\]|\\\\.)*\",?", string.Empty)));
+        File.ReadAllText(LogFile).ShouldNotContain("invoiceFolder");
+        var presenter = new HistoryPresenter(Adapter(), "MUSTER");
+        await presenter.LoadAsync(TestContext.Current.CancellationToken);
+        presenter.Select(0);
+        await presenter.LookUpFilesAsync(TestContext.Current.CancellationToken);
+
+        presenter.Rows.ShouldHaveSingleItem();
+        presenter.Files.Select(file => file.Label).ShouldBe(["Anmeldung", "Korrigierte Rechnung", "Archivkopie"]);
+        presenter.Files.ShouldAllBe(file => file.Presence == HistoryFilePresence.Present);
+    }
+
+    [Fact]
     public async Task AnExportThatNeverEndedIsShownAsOpenAndClearingItMakesItCompleted()
     {
         await ExportAsync("standard-single-invoice");
