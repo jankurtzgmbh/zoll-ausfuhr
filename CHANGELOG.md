@@ -27,6 +27,10 @@ All notable changes to this project are documented in this file. The format foll
 - Release workflow: a new job `gate` requires successful CI, CodeQL and Real-data check runs for exactly the tagged commit before anything is built, signed or released
 
 ### Fixed
+- The stamp that binds an export to its review also covers the folders and the name of the invoice file, and a second export of the same invoice on the same day by the same user: `EXP013` now carries the time of the earlier export. Before, both went unnoticed between the review and the release
+- `EXP013` names only the invoices of a consolidated shipment that were exported before, one warning per earlier export; „Im Verlauf zeigen“ then opens that export instead of the first invoice of the shipment
+- The export log keeps every accepted warning with its text and the invoices it is about (`acceptedWarningDetails`), and „Verlauf“ shows them; before, only the codes were kept
+- „Verlauf“ and `EXP013` keep who exported and when after an export was cleared by hand: „Exportiert von“ and „Geklärt von“ are separate lines, and the period filter uses the day of the export. Before, the clearing replaced both
 - The export log is never taken for empty or complete when it is not: a log whose folder cannot be reached (share offline, access denied) and a log file above the size limit stop exporting and clearing. Before, the first counted as "nothing exported yet" and the second was only a warning (`EXP018`), so an invoice declared before could have been declared again
 - A line of the export log written by a newer version is no longer taken for damage: unknown fields are ignored, and a complete line that is not understood stops the export with a message to update the application. Before, such a last line was cut off
 - A damaged last line is repaired before the log is moved to an archive file; before, `EXP018` came with every export from then on

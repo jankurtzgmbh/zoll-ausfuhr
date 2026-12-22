@@ -46,7 +46,7 @@ public sealed class JsonExportLogTests : IDisposable
     {
         var log = Log();
         var first = Entry("R-1", "Müller");
-        var second = Entry("R-2", "Schmidt") with { AcceptedWarnings = ["EXP013"] };
+        var second = Entry("R-2", "Schmidt") with { AcceptedWarnings = ["EXP013"], AcceptedWarningDetails = [new ExportLogWarning("EXP013", ["R-2"], "Rechnung R-2 wurde schon exportiert.")] };
 
         (await log.AppendAsync(Muster, first, CancellationToken.None)).IsSuccess.ShouldBeTrue();
         (await log.AppendAsync(Muster, second, CancellationToken.None)).IsSuccess.ShouldBeTrue();
@@ -57,6 +57,9 @@ public sealed class JsonExportLogTests : IDisposable
         var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value.Entries;
         read.Select(entry => entry.InvoiceNumbers.Single()).ShouldBe(["R-1", "R-2"]);
         read[1].AcceptedWarnings.ShouldBe(["EXP013"]);
+        read[0].AcceptedWarningDetails.ShouldBeEmpty();
+        var warning = read[1].AcceptedWarningDetails.ShouldHaveSingleItem();
+        (warning.Code, warning.InvoiceNumbers.Single(), warning.Text).ShouldBe(("EXP013", "R-2", "Rechnung R-2 wurde schon exportiert."));
         read[0].Timestamp.ShouldBe(first.Timestamp);
         read[0].Value.ShouldBe(first.Value);
     }

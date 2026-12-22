@@ -150,6 +150,67 @@ public sealed class SampleExportTests : IDisposable
         DeclarationFiles().ShouldHaveSingleItem();
     }
 
+    private string LogFile => Path.Combine(root, "config", "tenants", "MUSTER", "data", "export-log.jsonl");
+
+    // The invoice was exported before, so the dialog already shows EXP013. One more export on the same day by the same user is still news.
+    [Fact]
+    public async Task AnotherExportOnTheSameDayByTheSameUserAfterTheReviewWritesNothing()
+    {
+        (await Exporter().ExportAsync("MUSTER", Pdf("standard-single-invoice"), ManualInput.None, null, null, TestContext.Current.CancellationToken))
+            .Kind.ShouldBe(ExportResultKind.Created);
+        File.Delete(DeclarationFiles().Single());
+        var dialog = Dialog();
+        await dialog.LoadAsync(TestContext.Current.CancellationToken);
+        dialog.SetAccepted(dialog.Warnings.ShouldHaveSingleItem().Id, true);
+        await AppendSameExportOneMinuteLaterAsync();
+
+        var result = await dialog.ReleaseAsync(TestContext.Current.CancellationToken);
+
+        result.ShouldNotBeNull().Kind.ShouldBe(ExportResultKind.Changed);
+        DeclarationFiles().ShouldBeEmpty();
+    }
+
+    private async Task AppendSameExportOneMinuteLaterAsync()
+    {
+        var log = services.GetRequiredService<ZollAusfuhr.Application.Ports.IExportLog>();
+        var tenant = TenantId.TryCreate("MUSTER").Value;
+        var last = (await log.ReadAsync(tenant, TestContext.Current.CancellationToken)).Value.Entries[^1];
+        var again = last with { OperationId = "another", Timestamp = last.Timestamp.AddMinutes(1) };
+        (await log.AppendAsync(tenant, again, TestContext.Current.CancellationToken)).IsSuccess.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task AnotherOutputFolderThanInTheReviewWritesNothing()
+    {
+        var dialog = Dialog();
+        await dialog.LoadAsync(TestContext.Current.CancellationToken);
+        var tenantFile = Path.Combine(root, "config", "tenants", "MUSTER", "tenant.json");
+        var elsewhere = Path.Combine(root, "elsewhere");
+        File.WriteAllText(tenantFile, File.ReadAllText(tenantFile).Replace(OutputFolder.Replace("\\", "\\\\", StringComparison.Ordinal), elsewhere.Replace("\\", "\\\\", StringComparison.Ordinal), StringComparison.Ordinal));
+
+        (await dialog.ReleaseAsync(TestContext.Current.CancellationToken)).ShouldNotBeNull().Kind.ShouldBe(ExportResultKind.Changed);
+
+        Directory.Exists(elsewhere).ShouldBeFalse();
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+    }
+
+    // A shipment of two invoices of which one was exported before: the warning and its link to the history name that one, not the first.
+    [Fact]
+    public async Task OnlyTheInvoiceThatWasExportedBeforeIsNamed()
+    {
+        var manual = new ManualInput { Packages = 5, LoadCarriers = 2 };
+        (await Exporter().ExportAsync("MUSTER", Pdf("consolidated-two-invoices"), manual, null, null, TestContext.Current.CancellationToken))
+            .Kind.ShouldBe(ExportResultKind.Created);
+        File.WriteAllLines(LogFile, File.ReadAllLines(LogFile).Select(line => line.Replace("[\"900201-12012027\",\"900202-12012027\"]", "[\"900202-12012027\"]", StringComparison.Ordinal)));
+
+        var review = await Exporter().ReviewAsync("MUSTER", Pdf("consolidated-two-invoices"), manual, null, TestContext.Current.CancellationToken);
+
+        var finding = review.Findings.Single(item => item.Code == "EXP013");
+        finding.Subject.ShouldBe("900202-12012027");
+        finding.Text.ShouldNotContain("900201");
+        finding.Text.ShouldContain(" Uhr von ");
+    }
+
     [Fact]
     public async Task AnotherPresentationDateThanInTheReviewWritesNothing()
     {

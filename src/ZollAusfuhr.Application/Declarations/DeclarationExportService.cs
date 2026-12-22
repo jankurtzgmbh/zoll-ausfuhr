@@ -3,6 +3,7 @@ using ZollAusfuhr.Application.Corrections;
 using ZollAusfuhr.Application.Currency;
 using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Application.Items;
+using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Application.Presentation;
 using ZollAusfuhr.Application.Validation;
@@ -35,6 +36,7 @@ namespace ZollAusfuhr.Application.Declarations;
 /// <param name="logContext">Who exports, for the log entries.</param>
 /// <param name="memory">Remembers the items of the exported invoices.</param>
 /// <param name="tenants">Stores the exit customs offices that are remembered.</param>
+/// <param name="messages">Formats the accepted warnings for the export log.</param>
 /// <param name="correction">Makes the corrected invoice file; without it only the declarations are written.</param>
 public sealed class DeclarationExportService(
     InvoiceCheckService checker,
@@ -46,6 +48,7 @@ public sealed class DeclarationExportService(
     ExportLogContext logContext,
     ItemMemoryService memory,
     ITenantRepository tenants,
+    MessageCatalog messages,
     InvoiceCorrectionService? correction = null)
 {
     /// <summary>Exports the declaration(s) of a document.</summary>
@@ -326,8 +329,18 @@ public sealed class DeclarationExportService(
         })];
     }
 
-    private static string Stamp(DeclarationPreparation preparation, CorrectedInvoice? invoice, IEnumerable<ValidationIssue> issues) =>
-        ExportStamp.Of(preparation.Files, invoice?.Content, preparation.Check.Converter, issues);
+    private string Stamp(DeclarationPreparation preparation, CorrectedInvoice? invoice, IEnumerable<ValidationIssue> issues)
+    {
+        // Where the files go and how the invoice file is called: a tenant changed since the review must not redirect a released export.
+        var tenant = preparation.Check.Read.Tenant;
+        string[] targets =
+        [
+            .. new[] { tenant.Storage.DeclarationsFolder, tenant.Storage.InvoicesFolder, tenant.Storage.XmlArchiveFolder }
+                .Select(folder => store.ResolveFolder(folder, tenant.Id.Value) ?? folder),
+            InvoiceFileName(tenant, preparation.Check.Read.Document.Invoices[0].Invoice.Number.Value),
+        ];
+        return ExportStamp.Of(preparation.Files, invoice?.Content, preparation.Check.Converter, issues, targets);
+    }
 
     /// <summary>
     /// Checks a document and creates the files of its declaration(s) without writing them. The files are empty if an invoice lacks
@@ -491,7 +504,8 @@ public sealed class DeclarationExportService(
             return ExportLogErrors.Unreadable(tenant.Id, read.Error!);
         }
 
-        var current = ExportLogStates.Current(read.Value.Entries);
+        var known = ExportLogStates.Declarations(read.Value.Entries);
+        var current = known.Select(declaration => declaration.Current).ToList();
         if (read.Value.Problems.Count > 0)
         {
             issues.Add(ExportLogIssues.LogIncomplete.For("declaration.invoiceNumbers", string.Join("; ", read.Value.Problems)));
@@ -512,16 +526,26 @@ public sealed class DeclarationExportService(
                     "declaration.invoiceNumbers", string.Join(", ", open.InvoiceNumbers), open.Timestamp.DateTime, open.User, open.FileName));
             }
 
-            var earlier = current.LastOrDefault(entry => ExportLogStates.CountsAsExported(entry.Status) && ExportLogStates.Names(entry, declaration.InvoiceNumbers));
-            if (earlier is not null)
-            {
-                issues.Add(ExportLogIssues.AlreadyExported.For(
-                    "declaration.invoiceNumbers", string.Join(", ", declaration.InvoiceNumbers), DateOnly.FromDateTime(earlier.Timestamp.DateTime), earlier.User));
-            }
+            issues.AddRange(EarlierExports(declaration, known));
         }
 
         return Result.Success;
     }
+
+    // One warning per earlier export, with the invoices it is about: a shipment may hold invoices of different exports and new ones. The time
+    // of the export belongs to the identity of the warning (ExportStamp): another export since the review is another warning, also on the
+    // same day by the same user.
+    private static IEnumerable<ValidationIssue> EarlierExports(ExportDeclaration declaration, IReadOnlyList<LoggedDeclaration> known) =>
+        declaration.InvoiceNumbers
+            .Select(number => (Number: number, Earlier: known.LastOrDefault(entry =>
+                ExportLogStates.CountsAsExported(entry.Current.Status) && ExportLogStates.Names(entry.Current, [number]))))
+            .Where(found => found.Earlier is not null)
+            .GroupBy(found => found.Earlier!)
+            .Select(export => ExportLogIssues.AlreadyExported.For(
+                "declaration.invoiceNumbers",
+                string.Join(", ", export.Select(found => found.Number)),
+                export.Key.Export.Timestamp.DateTime,
+                export.Key.Export.User));
 
     // Enters every declaration of the export in the log with the state; returns the first error, or null if all lines were written.
     // If a line of "started" cannot be written the export stops before anything is published; the lines already written are entered
@@ -622,15 +646,34 @@ public sealed class DeclarationExportService(
 
     // A warning about an invoice belongs to the declaration of that invoice; a warning about the document or a declaration as a whole
     // (no invoice in its field) is entered for every declaration of the document.
-    private static List<string> AcceptedFor(ExportDeclaration declaration, IReadOnlyList<Extraction.ExtractedInvoice> invoices, List<ValidationIssue> warnings)
+    private List<ExportLogWarning> AcceptedFor(ExportDeclaration declaration, IReadOnlyList<Extraction.ExtractedInvoice> invoices, List<ValidationIssue> warnings)
     {
-        var own = Enumerable.Range(0, invoices.Count)
-            .Where(index => declaration.InvoiceNumbers.Contains(invoices[index].Invoice.Number.Value, StringComparer.OrdinalIgnoreCase))
-            .Select(index => FormattableString.Invariant($"invoices[{index}]."))
-            .ToList();
         return [.. warnings
-            .Where(issue => !issue.Field.StartsWith("invoices[", StringComparison.Ordinal) || own.Any(prefix => issue.Field.StartsWith(prefix, StringComparison.Ordinal)))
-            .Select(issue => issue.Code).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+            .Select(issue => new ExportLogWarning(issue.Code, InvoicesOf(issue, declaration, invoices), messages.Format(issue)))
+            .Where(warning => warning.InvoiceNumbers.Count > 0)
+            .DistinctBy(warning => (warning.Code, string.Join(',', warning.InvoiceNumbers), warning.Text))
+            .OrderBy(warning => warning.Code, StringComparer.Ordinal)];
+    }
+
+    // The invoices of the declaration that a warning is about; none if it belongs to another declaration of the document.
+    private static IReadOnlyList<string> InvoicesOf(ValidationIssue issue, ExportDeclaration declaration, IReadOnlyList<Extraction.ExtractedInvoice> invoices)
+    {
+        if (issue.Field.StartsWith("invoices[", StringComparison.Ordinal))
+        {
+            return [.. invoices
+                .Where((_, index) => issue.Field.StartsWith(FormattableString.Invariant($"invoices[{index}]."), StringComparison.Ordinal))
+                .Select(extracted => extracted.Invoice.Number.Value)
+                .Where(number => declaration.InvoiceNumbers.Contains(number, StringComparer.OrdinalIgnoreCase))];
+        }
+
+        // "Exported before" names its invoices itself: a part of the shipment, or invoices of another declaration of the document.
+        if (issue.Code == ExportLogIssues.AlreadyExported.Code && issue.Arguments is [string named, ..])
+        {
+            var numbers = named.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            return [.. declaration.InvoiceNumbers.Where(number => numbers.Contains(number, StringComparer.OrdinalIgnoreCase))];
+        }
+
+        return declaration.InvoiceNumbers;
     }
 
     private ExportLogEntry LogEntry(
@@ -640,7 +683,7 @@ public sealed class DeclarationExportService(
         Tenant tenant,
         GlobalSettings global,
         EuroConverter converter,
-        IReadOnlyList<string> accepted,
+        IReadOnlyList<ExportLogWarning> accepted,
         string invoiceFileName,
         IReadOnlyList<string> embeddedFonts)
     {
@@ -676,7 +719,8 @@ public sealed class DeclarationExportService(
             EmbeddedFonts = embeddedFonts,
             RateDay = rates.Count == 0 ? null : converter.ReferenceDay,
             Rates = rates,
-            AcceptedWarnings = accepted,
+            AcceptedWarnings = [.. accepted.Select(warning => warning.Code).Distinct(StringComparer.Ordinal)],
+            AcceptedWarningDetails = accepted,
         };
     }
 

@@ -397,6 +397,14 @@ public sealed class JsonExportLog : IExportLog
                 ValidTo = rate.ValidTo.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             })],
         AcceptedWarnings = [.. entry.AcceptedWarnings],
+        AcceptedWarningDetails = entry.AcceptedWarningDetails.Count == 0
+            ? null
+            : [.. entry.AcceptedWarningDetails.Select(warning => new ExportLogWarningDto
+            {
+                Code = warning.Code,
+                InvoiceNumbers = [.. warning.InvoiceNumbers],
+                Text = warning.Text,
+            })],
         Status = StatusText(entry.Status),
         OperationId = entry.OperationId.Length == 0 ? null : entry.OperationId,
     };
@@ -460,6 +468,10 @@ public sealed class JsonExportLog : IExportLog
                 ParseDay(rate.ValidFrom, "rates.validFrom"),
                 ParseDay(rate.ValidTo, "rates.validTo")))],
             AcceptedWarnings = dto.AcceptedWarnings ?? [],
+            AcceptedWarningDetails = [.. (dto.AcceptedWarningDetails ?? []).Select(warning => new ExportLogWarning(
+                warning.Code ?? throw new MappingException("acceptedWarningDetails.code"),
+                warning.InvoiceNumbers ?? [],
+                warning.Text ?? string.Empty))],
             Status = ParseStatus(dto.Status),
             OperationId = dto.OperationId ?? string.Empty,
         };

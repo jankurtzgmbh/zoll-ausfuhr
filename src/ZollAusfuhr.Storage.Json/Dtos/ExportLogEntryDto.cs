@@ -45,9 +45,21 @@ internal sealed record ExportLogEntryDto
 
     public List<string>? AcceptedWarnings { get; init; }
 
+    public List<ExportLogWarningDto>? AcceptedWarningDetails { get; init; }
+
     public string? Status { get; init; }
 
     public string? OperationId { get; init; }
+}
+
+/// <summary>An accepted warning in a line of the export log.</summary>
+internal sealed record ExportLogWarningDto
+{
+    public string? Code { get; init; }
+
+    public List<string>? InvoiceNumbers { get; init; }
+
+    public string? Text { get; init; }
 }
 
 /// <summary>A customs exchange rate in a line of the export log.</summary>

@@ -14,11 +14,13 @@ public sealed class ExportStampTests
     private static readonly byte[] Invoice = [9, 8, 7];
     private static readonly EuroConverter Rates = new([new ExchangeRate("CHF", 0.95m, new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31))], new DateOnly(2027, 1, 10));
 
+    private static readonly string[] Targets = [@"\\server\in", @"\\server\hr", string.Empty, "R-1_HR.pdf"];
+
     private static ValidationIssue Warning(string code, string field, params object[] arguments) => new(Severity.Warning, code, "Key_" + code, field, arguments);
 
     private static string Stamp(
         SerializedDeclaration? file = null, byte[]? invoice = null, EuroConverter? rates = null, params ValidationIssue[] issues) =>
-        ExportStamp.Of([file ?? File], invoice ?? Invoice, rates ?? Rates, issues);
+        ExportStamp.Of([file ?? File], invoice ?? Invoice, rates ?? Rates, issues, Targets);
 
     [Fact]
     public void TheSameExportGivesTheSameStampWhateverTheOrderOfTheWarningsAndTheTimeInTheFileName()
@@ -41,6 +43,19 @@ public sealed class ExportStampTests
     }
 
     [Fact]
+    public void AnotherFolderOrInvoiceFileNameChangesTheStamp()
+    {
+        var seen = Stamp();
+
+        for (var index = 0; index < Targets.Length; index++)
+        {
+            var changed = Targets.ToArray();
+            changed[index] = "anders";
+            ExportStamp.Of([File], Invoice, Rates, [], changed).ShouldNotBe(seen);
+        }
+    }
+
+    [Fact]
     public void ErrorsAndNotesDoNotCountOnlyWarningsNeedADecision()
     {
         var seen = Stamp();
@@ -55,7 +70,7 @@ public sealed class ExportStampTests
 
         Stamp(File with { Content = [1, 2, 4] }).ShouldNotBe(seen);
         Stamp(null, [9, 8, 6]).ShouldNotBe(seen);
-        ExportStamp.Of([File], null, Rates, []).ShouldNotBe(seen);
+        ExportStamp.Of([File], null, Rates, [], Targets).ShouldNotBe(seen);
         Stamp(null, null, new EuroConverter([new ExchangeRate("CHF", 0.96m, new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31))], new DateOnly(2027, 1, 10))).ShouldNotBe(seen);
         Stamp(null, null, new EuroConverter(Rates.Rates, new DateOnly(2027, 2, 1))).ShouldNotBe(seen);
     }

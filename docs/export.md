@@ -18,7 +18,7 @@
 
 ## Release after a review (desktop)
 
-The export dialog of the desktop application first calls `ReviewAsync`: the same steps 1 and 2, the same look at the export log, nothing written and no reservation. The review carries a **stamp** (`ExportReview.Stamp`, Prüfstand): a SHA-256 over the content of the declaration file(s), the corrected invoice, the customs exchange rates with their reference day, and every warning by code, field and arguments (`ExportStamp`; file names, which carry the time, are left out). The user ticks every warning and releases; the dialog hands the stamp back (`ExportInput.ReviewStamp`, together with `AcceptWarnings`).
+The export dialog of the desktop application first calls `ReviewAsync`: the same steps 1 and 2, the same look at the export log, nothing written and no reservation. The review carries a **stamp** (`ExportReview.Stamp`, Prüfstand): a SHA-256 over the content of the declaration file(s), the corrected invoice, the customs exchange rates with their reference day, every warning by code, field and arguments, and the folders and the name of the invoice file (`ExportStamp`; the names of the declaration files, which carry the time, are left out). The user ticks every warning and releases; the dialog hands the stamp back (`ExportInput.ReviewStamp`, together with `AcceptWarnings`).
 
 `ExportAsync` works the stamp out again after step 2, under the reservation of step 0, and writes nothing if it differs (`DeclarationExportOutcome.ReviewChanged`, also when an error is new since the review). So only what the user saw is written, and the warnings accepted are exactly those of the review. Typical causes: someone else exported the same invoice in between (`EXP013` is new), the presentation date followed the proposal and the cut-off time passed, the PDF, the settings, an entry or a rate changed. The dialog then shows the new review with every box cleared and the line „Die Exportdaten haben sich seit Ihrer Prüfung geändert …“. The command line exports without a review (no stamp) and decides on warnings with `--accept-warnings` in the same run.
 
@@ -55,7 +55,7 @@ Exit codes of `declaration export`: `0` exported and recorded; `1` nothing publi
 
 ## Export log
 
-`tenants/<ID>/data/export-log.jsonl`, one JSON line per declaration, only appended to. Besides who, when and what it holds the customs exchange rate used for foreign currencies: `rateDay` and, per currency, `rates` (`currency`, `unitsPerEuro`, `validFrom`, `validTo`).
+`tenants/<ID>/data/export-log.jsonl`, one JSON line per declaration, only appended to. The warnings the user accepted are `acceptedWarnings` (codes) and `acceptedWarningDetails` (per warning `code`, `invoiceNumbers` and the `text` the user saw; missing in lines written before). Besides who, when and what it holds the customs exchange rate used for foreign currencies: `rateDay` and, per currency, `rates` (`currency`, `unitsPerEuro`, `validFrom`, `validTo`).
 
 - A damaged **last** line (what a crash while writing leaves) does not stop exports: it is left out and `EXP018` (warning) names it. Before the next entry is written the damaged line is copied to `export-log.damaged-<UTC time>.txt` next to the log and cut off, so it never ends up in the middle of the log (which would block later exports); a last line that is valid but lacks its line break only gets the break. A damaged line in the middle still stops the export (`Export_LogUnreadable`): that is real damage. So does a line that is complete but not understood (a state of a newer version, `Export_LogFromNewerVersion`): it is never taken for damage and never cut off. Fields that a version does not know are ignored.
 - A log that **cannot be reached** (share offline, access denied) is never taken for an empty one: exporting, reviewing and clearing stop. „Nothing exported yet“ is only concluded when the folder of the tenant is there and has no `data` folder or no log in it.
@@ -90,7 +90,7 @@ The customs software (Z-ATLAS) deletes the import file after the import, and the
 
 ## History in the desktop application
 
-„Datei“ › „Verlauf …“ (Strg+H) shows every declaration of the export log of the tenant (`HistoryPresenter`, `HistoryForm`; `ExportHistoryService` reads the log and looks for the files, it writes nothing). One line per declaration, newest first, in the state its last log line gives it:
+„Datei“ › „Verlauf …“ (Strg+H) shows every declaration of the export log of the tenant (`HistoryPresenter`, `HistoryForm`; `ExportHistoryService` reads the log and looks for the files, it writes nothing). One line per declaration, newest first by the time of the export, in the state its last log line gives it (time and user are those of the export; who cleared an open export and when is a line of its own in the details, `LoggedDeclaration`):
 
 | State in the window | Log state | Meaning |
 |---|---|---|
@@ -102,7 +102,7 @@ The customs software (Z-ATLAS) deletes the import file after the import, and the
 
 The search takes several words that all must match (invoice number, delivery note, destination country, user, file names, state); the filters are the state and the period (day of the last line, both days included). The details of the chosen declaration name the user, machine and version, value, gross mass, customs exchange rate, accepted warnings and the font of inserted text, and the files with „vorhanden“ or „nicht mehr im Ordner“. „Ordner öffnen“ selects the declaration file in its folder (the folder the log names), „Korrigierte Rechnung öffnen“ opens the corrected invoice if it is still there. The files are looked for in the folders the log line names (`declarationFolder`, `invoiceFolder`, `archiveFolder`), so a folder that the tenant changed later does not hide them. Lines written before `invoiceFolder` and `archiveFolder` were logged fall back to the folders configured today. A file name from the log is only opened if it is a plain file name. A damaged last line of the log (what a crash while writing leaves) is left out and named in the window; a log that cannot be read at all is said so instead of a list.
 
-When the export dialog warns that an invoice was exported before (`EXP013`), „Im Verlauf zeigen“ opens the history with a search for that invoice.
+When the export dialog warns that an invoice was exported before (`EXP013`), „Im Verlauf zeigen“ opens the history with a search for that invoice (the one exported before, not simply the first of the shipment).
 
 ## Licences in the output
 

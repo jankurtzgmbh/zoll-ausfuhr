@@ -164,7 +164,10 @@ public sealed class SampleHistoryTests : IDisposable
     {
         await ExportAsync("standard-single-invoice");
         var lines = File.ReadAllLines(LogFile);
-        File.WriteAllLines(LogFile, lines[..^1]);
+        // Somebody else began the export on another day: clearing it now must not hide that.
+        File.WriteAllLines(LogFile, lines[..^1].Select(line => System.Text.RegularExpressions.Regex.Replace(
+            System.Text.RegularExpressions.Regex.Replace(line, "\"user\":\"[^\"]*\"", "\"user\":\"kollege\""),
+            "\"timestamp\":\"[^\"]*\"", "\"timestamp\":\"2026-03-09T10:15:00.0000000+01:00\"")));
         var presenter = new HistoryPresenter(Adapter(), "MUSTER");
         await presenter.LoadAsync(TestContext.Current.CancellationToken);
 
@@ -176,8 +179,19 @@ public sealed class SampleHistoryTests : IDisposable
         (await services.GetRequiredService<OpenExportService>().ResolveAsync(tenant, "900101-11012027", imported: true, TestContext.Current.CancellationToken)).IsSuccess.ShouldBeTrue();
         await presenter.LoadAsync(TestContext.Current.CancellationToken);
 
-        presenter.Selected.ShouldNotBeNull().StateText.ShouldBe("abgeschlossen");
+        var cleared = presenter.Selected.ShouldNotBeNull();
+        cleared.StateText.ShouldBe("abgeschlossen");
+        cleared.User.ShouldBe("kollege");
+        cleared.WhenText.ShouldBe("09.03.2026 10:15");
+        presenter.Details.Single(line => line.Label == "Exportiert von").Value.ShouldStartWith("kollege am 09.03.2026 10:15 auf ");
+        presenter.Details.Single(line => line.Label == "Geklärt von").Value.ShouldStartWith(Environment.UserName + " am ");
         presenter.CanClearOpen.ShouldBeFalse();
+        presenter.SetPeriod(new DateOnly(2026, 3, 9), new DateOnly(2026, 3, 9));
+        presenter.Rows.ShouldHaveSingleItem();
+
+        // The warning names the export, not the clearing.
+        var review = await Exporter().ReviewAsync("MUSTER", Pdf("standard-single-invoice"), ManualInput.None, null, TestContext.Current.CancellationToken);
+        review.Findings.Single(finding => finding.Code == "EXP013").Text.ShouldContain("am 09.03.2026 um 10:15 Uhr von kollege");
     }
 
     [Fact]

@@ -340,6 +340,12 @@ public sealed class DeclarationExportTests : IDisposable
         var lines = PublishedLines();
         lines.Length.ShouldBe(2);
         lines[1].ShouldContain("\"acceptedWarnings\":[\"EXP013\"]");
+        using var entry = System.Text.Json.JsonDocument.Parse(lines[1]);
+        var warning = entry.RootElement.GetProperty("acceptedWarningDetails").EnumerateArray().ShouldHaveSingleItem();
+        var number = entry.RootElement.GetProperty("invoiceNumbers")[0].GetString()!;
+        warning.GetProperty("invoiceNumbers").EnumerateArray().Select(item => item.GetString()).ShouldBe([number]);
+        warning.GetProperty("text").GetString()!.ShouldContain(number);
+        lines[0].ShouldNotContain("acceptedWarningDetails");
     }
 
     [Fact]

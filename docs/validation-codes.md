@@ -27,7 +27,7 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | EXP010 | Error | The invoices of one declaration use more than one currency. |
 | EXP011 | Error | Consignee, Incoterm or place of delivery are incomplete. |
 | EXP012 | Error | The invoices of one declaration name different consignees, Incoterms or places of delivery. |
-| EXP013 | Warning | An invoice of the declaration was exported before (its number is in the export log of the tenant). |
+| EXP013 | Warning | An invoice of the declaration was exported before (its number is in the export log of the tenant). One warning per earlier export, naming only the invoices it is about, with the time and user of the export (not of a later clearing). |
 | EXP014 | Error | The invoices are in a foreign currency for which the declaration has no customs exchange rate; the statistical value in euros is unknown. |
 | EXP015 | Error | A line has a negative value (discount, credit); it would drop out of the declaration although it counts in the invoice total. |
 | EXP016 | Error | The gross mass of the declaration is smaller than the sum of the net masses of its items. |
