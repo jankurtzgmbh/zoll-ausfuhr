@@ -54,7 +54,7 @@ public sealed class OpenExportsAdapter(OpenExportService service, MessageCatalog
         var file = open.Presence switch
         {
             FilePresence.Present => OpenExportFile.Waiting,
-            FilePresence.Unknown => OpenExportFile.Unknown,
+            FilePresence.Unknown => open.ForeignServer is null ? OpenExportFile.Unknown : OpenExportFile.ForeignServer,
             _ => OpenExportFile.Gone,
         };
         var started = DesktopText.Format("OpenExports_Started", entry.Timestamp.DateTime.ToString("g", CultureInfo.GetCultureInfo("de-DE")), entry.User);
@@ -62,6 +62,7 @@ public sealed class OpenExportsAdapter(OpenExportService service, MessageCatalog
         {
             OpenExportFile.Waiting => "OpenExports_FileWaiting",
             OpenExportFile.Unknown => "OpenExports_FileUnknown",
+            OpenExportFile.ForeignServer => "OpenExports_FileForeignServer",
             _ => "OpenExports_FileGone",
         });
         return new OpenExportRow(string.Join(", ", entry.InvoiceNumbers), started, entry.FileName, file, text, open);

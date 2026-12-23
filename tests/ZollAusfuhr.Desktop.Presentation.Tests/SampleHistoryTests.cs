@@ -139,6 +139,7 @@ public sealed class SampleHistoryTests : IDisposable
 
         presenter.Files.Count.ShouldBe(3);
         presenter.Files.ShouldAllBe(file => file.Presence == HistoryFilePresence.Unknown && file.Folder == null);
+        presenter.Files.ShouldAllBe(file => file.PresenceText.Contains("steht nicht in den Einstellungen", StringComparison.Ordinal));
         presenter.InvoiceFile.ShouldBeNull();
         presenter.FolderFile.ShouldBeNull();
     }

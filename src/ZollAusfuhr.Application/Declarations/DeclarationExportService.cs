@@ -57,8 +57,25 @@ public sealed class DeclarationExportService(
     /// <param name="input">What the user confirmed.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>The outcome (with no files if the export is blocked by findings), or an error.</returns>
+    /// <exception cref="ExportNotBegunException">An unexpected failure before anything was entered in the log or published.</exception>
     public async Task<Result<DeclarationExportOutcome>> ExportAsync(
         TenantId tenantId, string path, ExportInput input, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(tenantId);
+        ArgumentNullException.ThrowIfNull(input);
+        var begun = false;
+        try
+        {
+            return await ExportStepsAsync(tenantId, path, input, () => begun = true, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (!begun && exception is not OperationCanceledException)
+        {
+            throw new ExportNotBegunException(exception);
+        }
+    }
+
+    private async Task<Result<DeclarationExportOutcome>> ExportStepsAsync(
+        TenantId tenantId, string path, ExportInput input, Action begin, CancellationToken cancellationToken)
     {
         // From the check of the export log to the entry in it only one export of the tenant runs: two exports of the same invoice
         // cannot both find the log empty.
@@ -113,6 +130,7 @@ public sealed class DeclarationExportService(
         // Before any file is published, every declaration is entered as begun: if the program ends before the export is complete
         // (crash, power failure, the log cannot be written afterwards) the next export of the invoice finds it open and stops (EXP020).
         var operationId = Guid.NewGuid().ToString("N");
+        begin();
         var started = await AppendAsync(preparation, input, string.Empty, invoice?.Fonts ?? [], ExportLogStatus.Started, operationId, cancellationToken).ConfigureAwait(false);
         if (started is not null)
         {

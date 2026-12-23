@@ -71,9 +71,9 @@ public sealed class ExportHistoryService(IExportLog log, IDeclarationFileStore s
             return;
         }
 
-        files.Add(LoggedFolders.MayLookIn(folderPattern, tenant.Storage)
-            ? new HistoryFile(kind, name, store.ResolveFolder(folderPattern, tenant.Id.Value), store.Probe(folderPattern, tenant.Id.Value, name))
-            : new HistoryFile(kind, name, null, FilePresence.Unknown));
+        files.Add(LoggedFolders.ForeignServer(folderPattern, tenant.Storage) is { } server
+            ? new HistoryFile(kind, name, null, FilePresence.Unknown) { ForeignServer = server }
+            : new HistoryFile(kind, name, store.ResolveFolder(folderPattern, tenant.Id.Value), store.Probe(folderPattern, tenant.Id.Value, name)));
     }
 }
 
@@ -100,4 +100,8 @@ public enum HistoryFileKind
 /// <param name="Name">The file name without folder.</param>
 /// <param name="Folder">The folder as a full path; <see langword="null"/> if the folder cannot be used or must not be looked at.</param>
 /// <param name="Presence">Whether the file is still in the folder.</param>
-public sealed record HistoryFile(HistoryFileKind Kind, string Name, string? Folder, FilePresence Presence);
+public sealed record HistoryFile(HistoryFileKind Kind, string Name, string? Folder, FilePresence Presence)
+{
+    /// <summary>Gets the server of the folder if the settings do not name it (then the folder was not looked at), or <see langword="null"/>.</summary>
+    public string? ForeignServer { get; init; }
+}

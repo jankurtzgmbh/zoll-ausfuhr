@@ -144,7 +144,8 @@ public sealed class SettingsPresenterTests : IDisposable
         var after = await StoredAsync();
 
         after.Contact.ShouldBe(before.Contact);
-        after.Storage.ShouldBe(before.Storage);
+        (after.Storage with { FormerServers = before.Storage.FormerServers }).ShouldBe(before.Storage);
+        after.Storage.FormerServers.ShouldBeEmpty();
         after.CustomsSoftware.ShouldBe(before.CustomsSoftware);
         after.Preference.Statements.ShouldBe(before.Preference.Statements);
         after.Presentation.ClosureDays.ShouldBe(before.Presentation.ClosureDays);
@@ -325,14 +326,16 @@ public sealed class SettingsPresenterTests : IDisposable
     [Fact]
     public async Task EveryValueOfTheTenantFileIsReachableOrLeftOutOnPurpose()
     {
-        // Left out: the schema and the revision belong to the storage, the layout profiles to the layout editor (phase 5).
-        string[] leftOut = ["schemaVersion", "revision", "layouts[]"];
+        // Left out: the schema and the revision belong to the storage, the layout profiles to the layout editor (phase 5), and the former
+        // servers follow from the changes of the folders.
+        string[] leftOut = ["schemaVersion", "revision", "layouts[]", "storage.formerServers[]"];
         var file = Path.Combine(root, "tenants", "MUSTER", "tenant.json");
         var json = JsonNode.Parse(await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken))!.AsObject();
 
         // The optional values the sample does not have.
         json["logo"] = "logo.png";
         json["storage"]!["xmlArchive"] = "Archiv";
+        json["storage"]!["formerServers"] = new JsonArray("alt");
         var rule = json["destinationCountries"]![0]!["preference"]!;
         rule["statement"] = "Text";
         rule["aboveThresholdMode"] = "None";
@@ -434,6 +437,24 @@ public sealed class SettingsPresenterTests : IDisposable
         again.Tabs.Where(tab => !tab.HasList && tab.Section != "tenant").SelectMany(tab => tab.Fields)
             .ToDictionary(f => f.Name, f => f.Value).ShouldBe(values, ignoreOrder: true);
         (await File.ReadAllTextAsync(AuditFile, TestContext.Current.CancellationToken)).ShouldContain("\"customsSoftware.companyNumber\"");
+    }
+
+    // The export log names folders on the old server; without it their files could never be looked up again.
+    [Fact]
+    public async Task TheServerOfAFolderThatWasChangedIsKeptInTheTenantFile()
+    {
+        var file = Path.Combine(root, "tenants", "MUSTER", "tenant.json");
+        var presenter = await OpenAsync();
+        presenter.Tabs[3].SetValue("storage.invoices", @"\\alt\zoll\HR");
+        (await presenter.SaveAsync(TestContext.Current.CancellationToken)).ShouldBe(SettingsSaveEnd.Saved);
+        (await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken)).ShouldNotContain("formerServers");
+
+        presenter.Tabs[3].SetValue("storage.invoices", @"\\neu\zoll\HR");
+        presenter.SaveConfirmation().Text.ShouldNotContain("formerServers");
+        (await presenter.SaveAsync(TestContext.Current.CancellationToken)).ShouldBe(SettingsSaveEnd.Saved);
+
+        (await StoredAsync()).Storage.FormerServers.ShouldBe(["alt"]);
+        presenter.HasChanges.ShouldBeFalse();
     }
 
     [Fact]

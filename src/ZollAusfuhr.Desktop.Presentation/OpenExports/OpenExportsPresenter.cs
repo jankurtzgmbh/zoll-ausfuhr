@@ -72,6 +72,7 @@ public sealed class OpenExportsPresenter(IOpenExports openExports, string tenant
         {
             OpenExportFile.Waiting => "OpenExports_HintWaiting",
             OpenExportFile.Unknown => "OpenExports_HintUnknown",
+            OpenExportFile.ForeignServer => "OpenExports_HintForeignServer",
             _ => "OpenExports_HintGone",
         });
 

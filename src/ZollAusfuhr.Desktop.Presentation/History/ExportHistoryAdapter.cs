@@ -124,7 +124,7 @@ public sealed class ExportHistoryAdapter(ExportHistoryService service, OpenExpor
         var text = DesktopText.Get(presence switch
         {
             HistoryFilePresence.Present => "History_FilePresent",
-            HistoryFilePresence.Unknown => "History_FileUnknown",
+            HistoryFilePresence.Unknown => file.ForeignServer is null ? "History_FileUnknown" : "History_FileForeignServer",
             _ => file.Kind == HistoryFileKind.Declaration ? "History_FileAbsentDeclaration" : "History_FileAbsent",
         });
         return new HistoryFileRow(label, file.Name, file.Folder, presence, text);

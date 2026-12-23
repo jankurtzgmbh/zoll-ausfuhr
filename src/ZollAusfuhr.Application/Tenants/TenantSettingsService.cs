@@ -45,6 +45,9 @@ public sealed class TenantSettingsService(
         ArgumentNullException.ThrowIfNull(loaded);
         ArgumentNullException.ThrowIfNull(edit);
         var tenant = TenantCanonicalForm.Of(edit.ApplyTo(loaded.Tenant));
+
+        // Not a change of its own in the audit: it follows from the change of the folder, which is there.
+        tenant = tenant with { Storage = LoggedFolders.KeepServers(loaded.Tenant.Storage, tenant.Storage) };
         var issues = TenantValidator.Validate(tenant, loaded.Global);
         return new TenantSettingsReview(
             tenant,

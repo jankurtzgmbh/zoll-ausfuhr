@@ -47,8 +47,16 @@ public sealed class DocumentExporter(DeclarationExportService service, MessageCa
 
         // The warnings accepted are those of the released review: the core writes only if it would write what that review showed.
         var input = manual.ToExportInput() with { PresentationDate = presentationDate, AcceptWarnings = reviewStamp is not null, ReviewStamp = reviewStamp };
-        var result = await Task.Run(() => service.ExportAsync(id.Value, path, input, cancellationToken), cancellationToken).ConfigureAwait(false);
-        return result.IsSuccess ? From(result.Value, messages) : From(result.Error!, messages);
+        try
+        {
+            var result = await Task.Run(() => service.ExportAsync(id.Value, path, input, cancellationToken), cancellationToken).ConfigureAwait(false);
+            return result.IsSuccess ? From(result.Value, messages) : From(result.Error!, messages);
+        }
+        catch (ExportNotBegunException exception)
+        {
+            // Known to have written nothing: the document stays exportable. Every other unexpected failure goes on to the window.
+            return NotCreated(DesktopText.Format("Export_NotCreatedUnexpected", exception.InnerException!.Message));
+        }
     }
 
     /// <summary>Turns the review into what the dialog shows.</summary>

@@ -3,10 +3,12 @@ using Shouldly;
 using Xunit;
 using ZollAusfuhr.Application.Declarations;
 using ZollAusfuhr.Application.Messages;
+using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Composition;
 using ZollAusfuhr.Desktop.Presentation.Entries;
 using ZollAusfuhr.Desktop.Presentation.Export;
 using ZollAusfuhr.Desktop.Presentation.OpenExports;
+using ZollAusfuhr.Domain.ValueObjects;
 
 namespace ZollAusfuhr.Desktop.Presentation.Tests;
 
@@ -199,6 +201,27 @@ public sealed class SampleOpenExportsTests : IDisposable
         presenter.Hint.ShouldContain("nicht erreichbar");
         presenter.CanClearImported.ShouldBeTrue();
         Directory.Move(away, OutputFolder);
+    }
+
+    // The reason is the server, not the network: checking the connection would not help.
+    [Fact]
+    public async Task AFolderOnAServerThatTheSettingsDoNotNameIsNamedAsTheReason()
+    {
+        await ExportAndCrashAsync();
+        File.WriteAllLines(LogFile, File.ReadAllLines(LogFile).Select(line => System.Text.RegularExpressions.Regex.Replace(
+            line, "\"declarationFolder\":\"(?:[^\"\\\\]|\\\\.)*\"", "\"declarationFolder\":\"//fremd/ablage\"")));
+        var presenter = new OpenExportsPresenter(Adapter(), "MUSTER");
+        await presenter.LoadAsync(TestContext.Current.CancellationToken);
+        presenter.Select(0);
+
+        presenter.Selected.ShouldNotBeNull().File.ShouldBe(OpenExportFile.ForeignServer);
+        presenter.CanClearNotImported.ShouldBeFalse();
+        presenter.CanClearImported.ShouldBeTrue();
+        presenter.Hint.ShouldContain("Server");
+        var refused = await services.GetRequiredService<OpenExportService>().ResolveAsync(
+            TenantId.TryCreate("MUSTER").Value, presenter.Selected!.Source, imported: false, TestContext.Current.CancellationToken);
+        refused.Error!.MessageKey.ShouldBe(ExportMessageKeys.ResolveServerForeign);
+        services.GetRequiredService<MessageCatalog>().Format(refused.Error).ShouldContain("„fremd“");
     }
 
     [Fact]

@@ -190,6 +190,41 @@ public sealed class SampleExportTests : IDisposable
         result.Details[^1].ShouldContain("nicht wiederholen");
     }
 
+    // Only a failure after the entry as begun leaves open whether files exist; before it nothing can have been written.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnUnexpectedFailureIsOnlyUnknownOnceTheExportHasBegun(bool begun)
+    {
+        await using var failing = new ServiceCollection()
+            .AddZollAusfuhr(Path.Combine(root, "config"))
+            .AddSingleton<IExportLog>(new ThrowingLog(services.GetRequiredService<IExportLog>(), begun))
+            .BuildServiceProvider();
+        var exporter = new DocumentExporter(failing.GetRequiredService<DeclarationExportService>(), failing.GetRequiredService<MessageCatalog>());
+        var export = exporter.ExportAsync("MUSTER", Pdf("standard-single-invoice"), ManualInput.None, null, null, TestContext.Current.CancellationToken);
+
+        if (begun)
+        {
+            (await Should.ThrowAsync<InvalidOperationException>(export)).Message.ShouldBe("unerwartet");
+            return;
+        }
+
+        var result = await export;
+        result.Kind.ShouldBe(ExportResultKind.NotCreated);
+        result.Details.ShouldHaveSingleItem().ShouldContain("Es wurde nichts erzeugt");
+        DeclarationFiles().ShouldBeEmpty();
+    }
+
+    private sealed class ThrowingLog(IExportLog inner, bool atTheEntry) : IExportLog
+    {
+        public Task<Result<ExportLogRead>> ReadAsync(TenantId tenant, CancellationToken cancellationToken) =>
+            atTheEntry ? inner.ReadAsync(tenant, cancellationToken) : throw new InvalidOperationException("unerwartet");
+
+        public Task<Result> AppendAsync(TenantId tenant, ExportLogEntry entry, CancellationToken cancellationToken) => throw new InvalidOperationException("unerwartet");
+
+        public Task<Result<IAsyncDisposable>> ReserveAsync(TenantId tenant, CancellationToken cancellationToken) => inner.ReserveAsync(tenant, cancellationToken);
+    }
+
     private sealed class UnfinishableLog(IExportLog inner) : IExportLog
     {
         public Task<Result<ExportLogRead>> ReadAsync(TenantId tenant, CancellationToken cancellationToken) => inner.ReadAsync(tenant, cancellationToken);

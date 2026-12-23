@@ -84,6 +84,9 @@ public static class ExportMessageKeys
     /// <summary>Clearing as not imported is refused: it cannot be told whether the declaration file still waits in the output folder. Arguments: invoice number, file name, folder.</summary>
     public const string ResolveFolderUnknown = "Export_ResolveFolderUnknown";
 
+    /// <summary>As <see cref="ResolveFolderUnknown"/>, but the folder is on a server that the settings do not name. Arguments: invoices, file name, folder, server.</summary>
+    public const string ResolveServerForeign = "Export_ResolveServerForeign";
+
     /// <summary>The files were written, but the entry in the export log was not. Argument: file name.</summary>
     public const string LogNotWritten = "Export_LogNotWritten";
 
