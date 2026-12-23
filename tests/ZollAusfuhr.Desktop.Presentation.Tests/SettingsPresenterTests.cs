@@ -365,57 +365,109 @@ public sealed class SettingsPresenterTests : IDisposable
         _ => [path],
     };
 
+    // A value for every field of the tabs without a list, each different from the sample.
+    private static Dictionary<string, string> OtherValues() => new()
+    {
+        ["preference.defaultMode"] = "ApprovedExporter",
+        ["preference.defaultLanguage"] = "en",
+        ["preference.valueThresholdEur"] = "7.500,5",
+        ["preference.aboveThresholdMode"] = "None",
+        ["preference.statements[ApprovedExporter.de]"] = "A de",
+        ["preference.statements[ApprovedExporter.en]"] = "A en",
+        ["preference.statements[RegisteredExporter.de]"] = "R de",
+        ["preference.statements[RegisteredExporter.en]"] = "R en",
+        ["preference.statements[WithoutAuthorisation.de]"] = "W de",
+        ["preference.statements[WithoutAuthorisation.en]"] = "W en",
+        ["rules.packagesText"] = "Pakete: {0}",
+        ["rules.packagesTextRepacked"] = "Umgepackt: {0}",
+        ["displayName"] = "Muster AG",
+        ["legalName"] = "Muster Aktiengesellschaft",
+        ["logo"] = "logo.png",
+        ["markerTexts"] = "Muster AG" + Environment.NewLine + "Muster, Stuttgart",
+        ["customsSoftware.companyNumber"] = "7",
+        ["customsSoftware.partnerNumber"] = "222",
+        ["customsSoftware.customerNumber"] = "333",
+        ["customsSoftware.eori"] = "DE1234567",
+        ["customsSoftware.branch"] = "0001",
+        ["contact.name"] = "Erika Muster",
+        ["contact.phone"] = "0711111111",
+        ["contact.email"] = "erika@example.com",
+        ["storage.declarations"] = @"C:\A",
+        ["storage.invoices"] = @"C:\B",
+        ["storage.xmlArchive"] = @"C:\C",
+        ["storage.invoiceFileName"] = "HR_{InvoiceNo}",
+        ["presentation.cutoffTime"] = "10:15",
+        ["presentation.workingDaysBeforeCutoff"] = "2",
+        ["presentation.workingDaysAfterCutoff"] = "3",
+        ["presentation.timeWindow.from"] = "07:00",
+        ["presentation.timeWindow.to"] = "09:00",
+        ["presentation.closureDays"] = "24.12.2027" + Environment.NewLine + "31.12.2027" + Environment.NewLine + "03.01.2028",
+        ["presentation.maxWorkingDaysAhead"] = "8",
+        ["rules.freightItemPattern"] = "^FRT",
+        ["rules.loadCarrierWeightKg"] = "25,5",
+        ["rules.defaultFederalStateOfOrigin"] = "09",
+        ["rules.incotermFallback"] = "EXW",
+        ["rules.defaultConsignee"] = "Importer",
+        ["rules.shipmentDeclaration"] = "OneDeclarationPerInvoice",
+        ["rules.specialUnitHsPrefixes"] = "6302" + Environment.NewLine + "9401",
+        ["rules.valueToleranceEur"] = "0,1",
+        ["rules.weightTolerancePercent"] = "2",
+    };
+
+    // A field that SettingsComparer does not know could be edited, but „Speichern“ would stay off and the audit would not name it.
+    [Fact]
+    public async Task EveryFieldIsAChangeOfItsOwn()
+    {
+        var other = OtherValues();
+        var location = new Dictionary<string, string>
+        {
+            ["name"] = "Lager Nord",
+            ["addition"] = "Halle 2",
+            ["street"] = "Nordweg 5",
+            ["postalCode"] = "70001",
+            ["city"] = "Musterdorf",
+            ["exportCustomsOffice"] = "DE004055",
+            ["holidayRegion"] = "DE-BY",
+            ["isDefault"] = "false",
+        };
+        var country = new Dictionary<string, string>
+        {
+            ["country"] = "JP",
+            ["exitCustomsOffice"] = "SE060340",
+            ["transit"] = "DK, SE",
+            ["transportMode"] = "4",
+            ["preference.mode"] = "ApprovedExporter",
+            ["preference.language"] = "en",
+            ["preference.statement"] = "Eigener Text",
+            ["preference.aboveThresholdMode"] = "None",
+            ["remark"] = "Test",
+        };
+        var fields = (await OpenAsync()).Tabs
+            .SelectMany((tab, index) => tab.Section == "tenant" ? [] : tab.Fields.Select(field => (Tab: index, field.Name)))
+            .ToList();
+        foreach (var (tab, name) in fields)
+        {
+            var presenter = await OpenAsync();
+            var values = tab switch
+            {
+                0 => location,
+                1 => country,
+                _ => other,
+            };
+            presenter.Tabs[tab].SetValue(name, values[name]);
+
+            presenter.HasChanges.ShouldBeTrue($"{name} is missing in SettingsComparer");
+            var text = presenter.SaveConfirmation().Text;
+            text[..text.IndexOf(Environment.NewLine + Environment.NewLine, StringComparison.Ordinal)]
+                .Split(Environment.NewLine).ShouldHaveSingleItem(name);
+        }
+    }
+
     [Fact]
     public async Task EveryValueOfTheOtherTabsIsStoredAndReadBack()
     {
         var presenter = await OpenAsync();
-        var values = new Dictionary<string, string>
-        {
-            ["preference.defaultMode"] = "ApprovedExporter",
-            ["preference.defaultLanguage"] = "en",
-            ["preference.valueThresholdEur"] = "7.500,5",
-            ["preference.aboveThresholdMode"] = "None",
-            ["preference.statements[ApprovedExporter.de]"] = "A de",
-            ["preference.statements[ApprovedExporter.en]"] = "A en",
-            ["preference.statements[RegisteredExporter.de]"] = "R de",
-            ["preference.statements[RegisteredExporter.en]"] = "R en",
-            ["preference.statements[WithoutAuthorisation.de]"] = "W de",
-            ["preference.statements[WithoutAuthorisation.en]"] = "W en",
-            ["rules.packagesText"] = "Pakete: {0}",
-            ["rules.packagesTextRepacked"] = "Umgepackt: {0}",
-            ["displayName"] = "Muster AG",
-            ["legalName"] = "Muster Aktiengesellschaft",
-            ["logo"] = "logo.png",
-            ["markerTexts"] = "Muster AG" + Environment.NewLine + "Muster, Stuttgart",
-            ["customsSoftware.companyNumber"] = "7",
-            ["customsSoftware.partnerNumber"] = "222",
-            ["customsSoftware.customerNumber"] = "333",
-            ["customsSoftware.eori"] = "DE1234567",
-            ["customsSoftware.branch"] = "0001",
-            ["contact.name"] = "Erika Muster",
-            ["contact.phone"] = "0711111111",
-            ["contact.email"] = "erika@example.com",
-            ["storage.declarations"] = "A",
-            ["storage.invoices"] = "B",
-            ["storage.xmlArchive"] = "C",
-            ["storage.invoiceFileName"] = "HR_{InvoiceNo}",
-            ["presentation.cutoffTime"] = "10:15",
-            ["presentation.workingDaysBeforeCutoff"] = "2",
-            ["presentation.workingDaysAfterCutoff"] = "3",
-            ["presentation.timeWindow.from"] = "07:00",
-            ["presentation.timeWindow.to"] = "09:00",
-            ["presentation.closureDays"] = "24.12.2027" + Environment.NewLine + "31.12.2027" + Environment.NewLine + "03.01.2028",
-            ["presentation.maxWorkingDaysAhead"] = "8",
-            ["rules.freightItemPattern"] = "^FRT",
-            ["rules.loadCarrierWeightKg"] = "25,5",
-            ["rules.defaultFederalStateOfOrigin"] = "09",
-            ["rules.incotermFallback"] = "EXW",
-            ["rules.defaultConsignee"] = "Importer",
-            ["rules.shipmentDeclaration"] = "OneDeclarationPerInvoice",
-            ["rules.specialUnitHsPrefixes"] = "6302" + Environment.NewLine + "9401",
-            ["rules.valueToleranceEur"] = "0,1",
-            ["rules.weightTolerancePercent"] = "2",
-        };
+        var values = OtherValues();
         var tabs = presenter.Tabs.Where(tab => !tab.HasList && tab.Section != "tenant").ToList();
         tabs.SelectMany(tab => tab.Fields).Select(f => f.Name).ShouldBe(values.Keys, ignoreOrder: true);
         foreach (var tab in tabs)

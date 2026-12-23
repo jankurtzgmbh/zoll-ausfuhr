@@ -35,6 +35,7 @@ A run of the workflow by hand signs both programs too; the archives are then the
 
 - The computer needs Windows 10 (2004 or later) or Windows 11, x64, and the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64), which also runs the command line tool.
 - Before extracting a downloaded archive, open its properties and allow the file („Zulassen“), then extract it into a folder of its own. An update replaces the whole folder; configuration and data are not in it.
+- **Update all workplaces that share a configuration folder at the same time.** A newer version may write values into `tenant.json`, `global.json` or a layout profile that an older one does not know; reading is strict (ADR 0004), so the older version then refuses the file and the tenant cannot be used there. The CHANGELOG names such values.
 - The desktop application needs the configuration folder: a shortcut to `ZollAusfuhr.Desktop.exe --config "<folder>"`, or the environment variable `ZOLLAUSFUHR_CONFIG`.
 
 ## Not yet covered

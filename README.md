@@ -18,6 +18,7 @@ Windows desktop application that turns commercial invoices (PDF) into export dec
 - [Validation codes](docs/validation-codes.md)
 - [Coding guidelines](docs/coding-guidelines.md)
 - [UI guidelines](docs/ui-guidelines.md)
+- [Extending: checklists](docs/extending.md)
 - [Backup and restore](docs/backup.md)
 - [Security](docs/security.md) · [Security policy](SECURITY.md)
 - [Architecture decisions](docs/adr/)
@@ -29,7 +30,7 @@ AI tools are used in the development of this project. Every domain decision, suc
 
 ## Status
 
-Early development. The command line is complete enough for a parallel run next to the previous solution (1.0.3); the desktop application covers the daily work (check, complete, preview, export one or several documents, clear open exports, history, settings in part), and the declarations are still sent with the previous solution until the pilot. The application is signed in the release workflow (Artifact Signing), there is no installer yet. Versions follow Semantic Versioning and come from the Git tag; see [docs/release.md](docs/release.md).
+Early development. The command line is complete enough for a parallel run next to the previous solution (1.0.3); the desktop application covers the daily work (check, complete, preview, export one or several documents, clear open exports, history, settings), and the declarations are still sent with the previous solution until the pilot. The application is signed in the release workflow (Artifact Signing), there is no installer yet. Versions follow Semantic Versioning and come from the Git tag; see [docs/release.md](docs/release.md).
 
 ## What it does today
 
@@ -70,7 +71,7 @@ Exit codes: 0 success, 1 validation errors or unreadable configuration, 2 invali
 
 ## Desktop application
 
-The WinForms application is being built step by step (version 0.3.0). It checks invoice PDFs, takes missing values, previews the corrected invoice, exports, clears open exports and shows the history; it takes the configuration folder like the command line (`--config` or `ZOLLAUSFUHR_CONFIG`) and needs Windows.
+The WinForms application is being built step by step (version 0.3.0). It checks invoice PDFs, takes missing values, previews the corrected invoice, exports, clears open exports, shows the history and edits the settings of the tenant; it takes the configuration folder like the command line (`--config` or `ZOLLAUSFUHR_CONFIG`) and needs Windows.
 
 ```
 dotnet run --project src/ZollAusfuhr.Desktop -- --config samples/config
