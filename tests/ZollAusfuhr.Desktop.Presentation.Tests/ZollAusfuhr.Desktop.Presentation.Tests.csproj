@@ -3,6 +3,8 @@
     <ProjectReference Include="..\..\src\ZollAusfuhr.Desktop.Presentation\ZollAusfuhr.Desktop.Presentation.csproj" />
     <!-- The sample tests run the real check service, wired as the application wires it. -->
     <ProjectReference Include="..\..\src\ZollAusfuhr.Composition\ZollAusfuhr.Composition.csproj" />
+    <!-- Renders the made-up invoices of the batch tests. -->
+    <ProjectReference Include="..\..\tools\SampleInvoiceGenerator\SampleInvoiceGenerator.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\samples\config\**\*" LinkBase="samples\config" CopyToOutputDirectory="PreserveNewest" />

@@ -8,9 +8,9 @@ internal static class SampleFormat
     private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
 
     /// <summary>Amounts use German separators: 1.192,00 EUR.</summary>
-    public static string Money(decimal value) => value.ToString("N2", German) + " EUR";
+    public static string Money(decimal value, string currency) => value.ToString("N2", German) + " " + currency;
 
-    public static string Price(decimal value) => Money(value) + " Pro 1";
+    public static string Price(decimal value, string currency) => Money(value, currency) + " Pro 1";
 
     public static string Quantity(decimal value) => value.ToString("0.###", German) + " Stk";
 
