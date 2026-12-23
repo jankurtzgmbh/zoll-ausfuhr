@@ -38,7 +38,7 @@ public sealed class SettingsFormTests
     private static void ClickSave(SettingsForm form) => form.BeginInvoke(ControlTree.Find<Button>(form, "saveSettings").PerformClick);
 
     private SettingsPresenter Presenter() => new(
-        new TenantSettingsService(store, store, store, new ExportLogContext("a", "b", "c"), TimeProvider.System), new MessageCatalog(), store, "MUSTER");
+        new TenantSettingsService(store, store, store, new ExportLogContext("a", "b", "c"), TimeProvider.System, store), new MessageCatalog(), store, "MUSTER");
 
     private SettingsForm Show()
     {
@@ -193,8 +193,10 @@ public sealed class SettingsFormTests
         public Task<DocumentCheck> CheckAsync(string tenantId, string path, ManualInput manual, CancellationToken cancellationToken) => Task.FromResult(new DocumentCheck());
     }
 
-    private sealed class Store : ITenantRepository, IGlobalSettingsRepository, ISettingsAuditLog, ITenantLogoSource
+    private sealed class Store : ITenantRepository, IGlobalSettingsRepository, ISettingsAuditLog, ITenantLogoSource, IFolderProbe
     {
+        public bool FolderExists(string folderPattern, string tenantId) => true;
+
         public Task<Result<byte[]?>> ReadAsync(Tenant tenant, CancellationToken cancellationToken) => Task.FromResult(Result.Ok<byte[]?>(null));
 
         public Tenant Tenant { get; set; } = new(TenantId.TryCreate("MUSTER").Value)
@@ -211,7 +213,7 @@ public sealed class SettingsFormTests
             MarkerTexts = ["Muster Möbel GmbH"],
             CustomsSoftware = new CustomsSoftwareSettings { CompanyNumber = "999", PartnerNumber = "12345", CustomerNumber = "54321", Eori = "DE0000000", Branch = "0000" },
             Contact = new ContactSettings { Name = "Max Mustermann", Phone = "0711000000", Email = "zoll@example.com" },
-            Storage = new StorageSettings { DeclarationsFolder = "XML", InvoicesFolder = "HR" },
+            Storage = new StorageSettings { DeclarationsFolder = "%DOCUMENTS%\\XML", InvoicesFolder = "%DOCUMENTS%\\HR" },
             Layouts = ["standard-invoice-v1"],
             Rules = new TenantRules { PackagesText = "Colli: {0} Col.", PackagesTextRepacked = "Colli: umverpackt in {0} Col.", DefaultFederalStateOfOrigin = "08", IncotermFallback = "DAP" },
         };

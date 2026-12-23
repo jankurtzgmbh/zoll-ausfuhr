@@ -34,7 +34,7 @@ internal static class Samples
             Branch = "0000",
         },
         Contact = new ContactSettings { Name = "Max Mustermann", Phone = "0711000000", Email = "zoll@example.com" },
-        Storage = new StorageSettings { DeclarationsFolder = "XML", InvoicesFolder = "HR" },
+        Storage = new StorageSettings { DeclarationsFolder = "%DOCUMENTS%\\XML", InvoicesFolder = "%DOCUMENTS%\\HR" },
         GoodsLocations = [Location()],
         Layouts = ["standard-invoice-v1"],
         Rules = new TenantRules

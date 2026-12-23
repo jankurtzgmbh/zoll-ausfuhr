@@ -33,6 +33,7 @@ public sealed class SampleOpenExportsTests : IDisposable
             .Replace("%DOCUMENTS%\\\\Zoll\\\\%TENANT%\\\\HR", Path.Combine(root, "invoices").Replace("\\", "\\\\", StringComparison.Ordinal), StringComparison.Ordinal);
         File.WriteAllText(tenantFile, json);
         services = new ServiceCollection().AddZollAusfuhr(config).BuildServiceProvider();
+        Directory.CreateDirectory(OutputFolder);
     }
 
     private string OutputFolder => Path.Combine(root, "xml");

@@ -11,7 +11,7 @@ using ZollAusfuhr.Domain.ValueObjects;
 namespace ZollAusfuhr.Tools.DesktopScreenshots;
 
 /// <summary>Invented settings that are never saved. For the pictures of „Einstellungen“.</summary>
-internal sealed class CannedSettings(Tenant? tenant) : ITenantRepository, IGlobalSettingsRepository, ISettingsAuditLog, ITenantLogoSource
+internal sealed class CannedSettings(Tenant? tenant) : ITenantRepository, IGlobalSettingsRepository, ISettingsAuditLog, ITenantLogoSource, IFolderProbe
 {
     private static readonly GoodsLocation Main = new()
     {
@@ -33,6 +33,8 @@ internal sealed class CannedSettings(Tenant? tenant) : ITenantRepository, IGloba
     public static SettingsPresenter WithLogo() => Presenter(Tenant([Main]) with { Logo = "logo.png" });
 
     public static SettingsPresenter Unreadable() => Presenter(null);
+
+    public bool FolderExists(string folderPattern, string tenantId) => true;
 
     public Task<Result<IReadOnlyList<TenantId>>> ListAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
@@ -73,7 +75,7 @@ internal sealed class CannedSettings(Tenant? tenant) : ITenantRepository, IGloba
     {
         var store = new CannedSettings(tenant);
         return new SettingsPresenter(
-            new TenantSettingsService(store, store, store, new ExportLogContext("mustermann", "PC-VERSAND-1", "0.3.0-dev"), TimeProvider.System), new MessageCatalog(), store, "MUSTER");
+            new TenantSettingsService(store, store, store, new ExportLogContext("mustermann", "PC-VERSAND-1", "0.3.0-dev"), TimeProvider.System, store), new MessageCatalog(), store, "MUSTER");
     }
 
     private static Tenant Tenant(IReadOnlyList<GoodsLocation> locations) => new(TenantId.TryCreate("MUSTER").Value)
@@ -82,7 +84,7 @@ internal sealed class CannedSettings(Tenant? tenant) : ITenantRepository, IGloba
         MarkerTexts = ["Muster Möbel GmbH"],
         CustomsSoftware = new CustomsSoftwareSettings { CompanyNumber = "999", PartnerNumber = "12345", CustomerNumber = "54321", Eori = "DE0000000", Branch = "0000" },
         Contact = new ContactSettings { Name = "Max Mustermann", Phone = "0711000000", Email = "zoll@example.com" },
-        Storage = new StorageSettings { DeclarationsFolder = "XML", InvoicesFolder = "HR" },
+        Storage = new StorageSettings { DeclarationsFolder = @"%DOCUMENTS%\Zoll\XML", InvoicesFolder = @"%DOCUMENTS%\Zoll\HR" },
         GoodsLocations = locations,
         DestinationCountries =
         [

@@ -43,6 +43,11 @@ public sealed class TenantValidatorTests
         { "TEN009", "contact.phone", t => t with { Contact = t.Contact with { Phone = "" } } },
         { "TEN010", "contact.email", t => t with { Contact = t.Contact with { Email = "zoll.example.com" } } },
         { "TEN011", "storage.invoices", t => t with { Storage = t.Storage with { InvoicesFolder = "" } } },
+        { "TEN041", "storage.declarations", t => t with { Storage = t.Storage with { DeclarationsFolder = @"Zoll\XML" } } },
+        { "TEN041", "storage.invoices", t => t with { Storage = t.Storage with { InvoicesFolder = @"D:HR" } } },
+        { "TEN041", "storage.xmlArchive", t => t with { Storage = t.Storage with { XmlArchiveFolder = @"\Archiv" } } },
+        { "TEN042", "storage.xmlArchive", t => t with { Storage = t.Storage with { XmlArchiveFolder = t.Storage.DeclarationsFolder.ToUpperInvariant() + "/" } } },
+        { "TEN042", "storage.invoices", t => t with { Storage = t.Storage with { InvoicesFolder = t.Storage.DeclarationsFolder } } },
         { "TEN012", "storage.invoiceFileName", t => t with { Storage = t.Storage with { InvoiceFileNamePattern = "HR_{0}" } } },
         { "TEN013", "goodsLocations", t => t with { GoodsLocations = [] } },
         { "TEN014", "goodsLocations", t => t with { GoodsLocations = [TenantSamples.Location() with { IsDefault = false }] } },
@@ -80,6 +85,27 @@ public sealed class TenantValidatorTests
 
         issue.Code.ShouldBe(code);
         issue.Field.ShouldBe(field);
+    }
+
+    [Theory]
+    [InlineData(@"C:\Zoll\XML")]
+    [InlineData("z:/Zoll/XML")]
+    [InlineData(@"\\server\zoll\%TENANT%\XML")]
+    [InlineData(@"%documents%\Zoll")]
+    public void AFullPathIsAccepted(string folder)
+    {
+        var tenant = TenantSamples.Valid();
+
+        Validate(tenant with { Storage = tenant.Storage with { DeclarationsFolder = folder } }).ShouldBeEmpty();
+    }
+
+    // With a folder of its own for the copies only the corrected invoice lies in the import folder, and the customs software takes no PDF.
+    [Fact]
+    public void TheInvoicesMayLieInTheImportFolderIfTheCopiesDoNot()
+    {
+        var tenant = TenantSamples.Valid();
+
+        Validate(tenant with { Storage = tenant.Storage with { InvoicesFolder = tenant.Storage.DeclarationsFolder, XmlArchiveFolder = @"D:\Archiv" } }).ShouldBeEmpty();
     }
 
     [Fact]

@@ -3,7 +3,7 @@ using ZollAusfuhr.Domain.Common;
 namespace ZollAusfuhr.Application.Ports;
 
 /// <summary>Stores declaration files in the output folder of a tenant.</summary>
-public interface IDeclarationFileStore
+public interface IDeclarationFileStore : IFolderProbe
 {
     /// <summary>
     /// Writes a new file: first into a temporary file, then moved to its name. An existing file is never replaced, and the
@@ -23,7 +23,8 @@ public interface IDeclarationFileStore
     /// <c>Export_WriteFailed</c>. An existing file is never replaced. A file that cannot be removed gives <c>Export_RollbackFailed</c>;
     /// a file that is no longer there when it is taken back (picked up by another program) gives <c>Export_RollbackFileGone</c>, and
     /// the files written before it are kept. A copy that would lie next to a file with <see cref="NewFile.PickedUp"/> although its folder
-    /// has another path gives <c>Export_FolderShared</c> before any file has its name.
+    /// has another path gives <c>Export_FolderShared</c> before any file has its name. The folder of a file with
+    /// <see cref="NewFile.PickedUp"/> is never created: if it is missing the error is <c>Export_ImportFolderMissing</c> and nothing is written.
     /// </summary>
     /// <param name="files">The files; each into its own folder, with the same rules as <see cref="SaveNewAsync"/>.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
@@ -79,7 +80,7 @@ public interface IDeclarationFileStore
 /// <param name="MakeNameUnique">If the name is taken, <c>_2</c>, <c>_3</c>, … is put before the extension until a free name is found, instead of failing.</param>
 /// <param name="NameFollows">The index of an earlier file of the batch whose final name (after <paramref name="MakeNameUnique"/>) this file takes, with its own extension: a companion that always carries the name of its main file. Its own name is ignored apart from the extension.</param>
 /// <param name="NameSuffix">Put between the name of the main file and the extension of this file (only with <paramref name="NameFollows"/>).</param>
-/// <param name="PickedUp">The customs software reads the folder of this file: no other file of the batch with the same extension may end up there.</param>
+/// <param name="PickedUp">The customs software reads the folder of this file: no other file of the batch with the same extension may end up there, and the folder must exist.</param>
 public sealed record NewFile(string FolderPattern, string TenantId, string FileName, byte[] Content, bool MakeNameUnique = false, int? NameFollows = null, string NameSuffix = "", bool PickedUp = false);
 
 /// <summary>Whether a file is in a folder, as far as that can be told.</summary>

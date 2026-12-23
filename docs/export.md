@@ -66,6 +66,10 @@ Exit codes of `declaration export`: `0` exported and recorded; `1` nothing publi
 
 The archive copies must not go into the folder Z-ATLAS reads, or it would import every declaration twice. The same path is found by the review (`EXP023`). The same folder by another path (a drive letter and the share behind it, a link) is found when the files are written: before any file gets its name, the temporary file of the copy must not be visible in the output folder (`Export_FolderShared`, nothing is published).
 
+### Folder of the declaration files
+
+The folder Z-ATLAS reads (`storage.declarations`) is never created. A folder made for a typing error would look like a successful export that Z-ATLAS never sees. If it does not exist or cannot be reached the review and the export stop with `EXP024` before anything is entered in the log; if it goes away after that, nothing is written (`Export_ImportFolderMissing`) and the export is entered as `rolledBack`. The settings window names a missing folder after saving, but saves: the share may only be offline. The folders of the corrected invoices and of the archive copies are created when needed. In a new installation the import folder has to be made once, by hand or by Z-ATLAS.
+
 ## Customs exchange rate
 
 The rate of a foreign currency is the customs rate of the month of the **day the goods are presented** (the presentation date of the export), not of the day of the export (decision of the customs officer, 19 December). `--rate-day YYYY-MM-DD` (`ExportInput.RateDay`) names another day. If the month of that day differs from the month of the export, `EXP019` (information) says so. Rate and validity go into the export log. A replay takes the presentation date of the old file. The clock of the application is always German time (`BerlinTimeProvider`, Europe/Berlin), whatever zone the computer uses; the retrieval of the rates has a total deadline (30 seconds) that includes reading the answer.

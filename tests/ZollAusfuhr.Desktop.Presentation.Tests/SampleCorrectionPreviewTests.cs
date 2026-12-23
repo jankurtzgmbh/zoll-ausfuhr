@@ -35,6 +35,7 @@ public sealed class SampleCorrectionPreviewTests : IDisposable
             .Replace("%DOCUMENTS%\\\\Zoll\\\\%TENANT%\\\\HR", InvoiceFolder.Replace("\\", "\\\\", StringComparison.Ordinal), StringComparison.Ordinal);
         File.WriteAllText(tenantFile, json);
         services = new ServiceCollection().AddZollAusfuhr(config).BuildServiceProvider();
+        Directory.CreateDirectory(OutputFolder);
     }
 
     private string OutputFolder => Path.Combine(root, "xml");
@@ -89,7 +90,7 @@ public sealed class SampleCorrectionPreviewTests : IDisposable
         var preview = await Previewer().PreviewAsync("MUSTER", Pdf("consolidated-two-invoices"), manual, null, TestContext.Current.CancellationToken);
 
         preview.Content.ShouldNotBeNull();
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         Directory.Exists(InvoiceFolder).ShouldBeFalse();
         Directory.Exists(Path.Combine(root, "config", "tenants", "MUSTER", "data")).ShouldBeFalse();
     }

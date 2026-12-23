@@ -62,13 +62,27 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
             targets.Add((folder, root, target, file.Content));
         }
 
+        // A folder made here would be one the customs software does not know: the export would look complete and never be imported.
+        for (var index = 0; index < files.Count; index++)
+        {
+            if (files[index].PickedUp && !Directory.Exists(targets[index].Root))
+            {
+                return OperationError.Create(ErrorKind.NotFound, ExportMessageKeys.ImportFolderMissing, targets[index].Folder);
+            }
+        }
+
         var temps = new List<string>();
         var moved = new List<string>();
         try
         {
-            foreach (var (_, root, target, content) in targets)
+            for (var index = 0; index < targets.Count; index++)
             {
-                Directory.CreateDirectory(root);
+                var (_, root, target, content) = targets[index];
+                if (!files[index].PickedUp)
+                {
+                    Directory.CreateDirectory(root);
+                }
+
                 if (File.Exists(target))
                 {
                     return OperationError.Create(ErrorKind.Conflict, ExportMessageKeys.FileExists, Path.GetFileName(target));
@@ -319,6 +333,10 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
             return FilePresence.Unknown;
         }
     }
+
+    /// <inheritdoc/>
+    public bool FolderExists(string folderPattern, string tenantId) =>
+        ResolveFolder(folderPattern, tenantId) is { } folder && Directory.Exists(folder);
 
     /// <inheritdoc/>
     public bool IsOnLocalDrive(string folderPattern, string tenantId)

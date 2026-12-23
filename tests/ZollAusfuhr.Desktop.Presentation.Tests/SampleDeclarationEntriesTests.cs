@@ -38,6 +38,7 @@ public sealed class SampleDeclarationEntriesTests : IDisposable
         json.ShouldContain("OneDeclaration\"");
         File.WriteAllText(tenantFile, json.Replace("OneDeclaration\"", "OneDeclarationPerInvoice\"", StringComparison.Ordinal));
         services = new ServiceCollection().AddZollAusfuhr(config).BuildServiceProvider();
+        Directory.CreateDirectory(OutputFolder);
     }
 
     private string OutputFolder => Path.Combine(root, "xml");

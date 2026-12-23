@@ -124,4 +124,10 @@ public static class TenantIssues
 
     /// <summary>TEN040: two goods locations have the same name; only the first could ever be chosen.</summary>
     public static readonly IssueDefinition GoodsLocationNameDuplicate = new("TEN040", Severity.Error, "Validation_TenantGoodsLocationNameDuplicate");
+
+    /// <summary>TEN041: a storage folder is not a full path.</summary>
+    public static readonly IssueDefinition StorageFolderNotFull = new("TEN041", Severity.Error, "Validation_TenantStorageFolderNotFull");
+
+    /// <summary>TEN042: the copies of the declaration files would go into the folder the customs software reads.</summary>
+    public static readonly IssueDefinition ArchiveIsImportFolder = new("TEN042", Severity.Error, "Validation_TenantArchiveIsImportFolder");
 }

@@ -446,6 +446,7 @@ public sealed class DeclarationExportService(
         if (input.CheckExportLog)
         {
             CheckArchiveFolder(tenant, issues);
+            CheckImportFolder(tenant, issues);
             var known = await FindEarlierExportsAsync(tenant, declarations, issues, cancellationToken).ConfigureAwait(false);
             if (!known.IsSuccess)
             {
@@ -857,6 +858,16 @@ public sealed class DeclarationExportService(
         if (archive is not null && string.Equals(archive, output, StringComparison.OrdinalIgnoreCase))
         {
             issues.Add(ExportLogIssues.ArchiveInOutputFolder.For("tenant.storage.xmlArchive", archive));
+        }
+    }
+
+    // Found before anything is entered in the log. A folder that is no full path is left to the writing, which names it as such.
+    private void CheckImportFolder(Tenant tenant, List<ValidationIssue> issues)
+    {
+        if (store.ResolveFolder(tenant.Storage.DeclarationsFolder, tenant.Id.Value) is { } folder
+            && !store.FolderExists(tenant.Storage.DeclarationsFolder, tenant.Id.Value))
+        {
+            issues.Add(ExportLogIssues.ImportFolderMissing.For("tenant.storage.declarations", folder));
         }
     }
 

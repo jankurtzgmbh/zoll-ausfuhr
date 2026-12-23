@@ -17,6 +17,7 @@ public sealed class TenantSettingsServiceTests
 
     private readonly Repository repository = new(Samples.Tenant("MUSTER"));
     private readonly Audit audit = new();
+    private readonly Folders folders = new();
     private readonly TenantSettingsService service;
 
     public TenantSettingsServiceTests() => service = new TenantSettingsService(
@@ -24,7 +25,8 @@ public sealed class TenantSettingsServiceTests
         new InMemoryGlobalSettingsRepository(new StoredDocument<GlobalSettings>(Samples.Global(), 1, [])),
         audit,
         new ExportLogContext("mustermann", "PC-1", "0.3.0"),
-        new FixedTimeProvider(new DateTimeOffset(2027, 1, 5, 9, 0, 0, TimeSpan.Zero)));
+        new FixedTimeProvider(new DateTimeOffset(2027, 1, 5, 9, 0, 0, TimeSpan.Zero)),
+        folders);
 
     private static TenantSettingsEdit Unchanged(LoadedTenantSettings loaded) => new(loaded.Tenant.GoodsLocations, loaded.Tenant.DestinationCountries);
 
@@ -61,6 +63,20 @@ public sealed class TenantSettingsServiceTests
         var stored = repository.Stored.DestinationCountries[0];
         (stored.Country, stored.ExitCustomsOffice, stored.Transit[0]).ShouldBe(("CH", "DE004055", "LI"));
         audit.Entries.Select(e => e.Change.Field).ShouldBe(["street", "country", "exitCustomsOffice", "transit"]);
+    }
+
+    // The share may only be offline: the settings are saved, and the caller is told.
+    [Fact]
+    public async Task AMissingImportFolderIsReportedAndDoesNotStopSaving()
+    {
+        folders.Exists = false;
+        var loaded = await LoadAsync();
+
+        var saved = (await service.SaveAsync(loaded, WithStreet(loaded, "Weg 2"), TestContext.Current.CancellationToken)).Value;
+
+        saved.ImportFolderMissing.ShouldBeTrue();
+        folders.Asked.ShouldBe([loaded.Tenant.Storage.DeclarationsFolder]);
+        repository.Saves.ShouldBe(1);
     }
 
     [Fact]
@@ -145,6 +161,19 @@ public sealed class TenantSettingsServiceTests
         (await service.SaveAsync(loaded, Unchanged(loaded), TestContext.Current.CancellationToken)).Value.Settings.ShouldBe(loaded);
 
         repository.Saves.ShouldBe(0);
+    }
+
+    private sealed class Folders : IFolderProbe
+    {
+        public bool Exists { get; set; } = true;
+
+        public List<string> Asked { get; } = [];
+
+        public bool FolderExists(string folderPattern, string tenantId)
+        {
+            Asked.Add(folderPattern);
+            return Exists;
+        }
     }
 
     private sealed class Repository(Tenant tenant) : ITenantRepository

@@ -55,6 +55,7 @@ public static class ServiceRegistration
             AppVersion.Current));
         services.AddSingleton<IDeclarationSerializer, ExpDatSerializer>();
         services.AddSingleton<IDeclarationFileStore>(new DeclarationFileStore(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)));
+        services.AddSingleton<IFolderProbe>(p => p.GetRequiredService<IDeclarationFileStore>());
         services.AddSingleton<IPdfCorrectionEngine>(p => new PdfCorrectionEngine(new PdfReaderOptions(), p.GetRequiredService<TimeProvider>(), InstalledFontSource.ForCurrentUser()));
         services.AddSingleton<InvoiceCorrectionService>();
         services.AddSingleton<PresentationDateService>();

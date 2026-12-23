@@ -106,17 +106,55 @@ public static class TenantValidator
         }
     }
 
-    private static void ValidateStorage(StorageSettings storage, IssueCollector issues)
+    private static bool CheckFolder(string folder, string field, IssueCollector issues)
     {
-        issues.CheckText(storage.DeclarationsFolder, "storage.declarations");
-        issues.CheckText(storage.InvoicesFolder, "storage.invoices");
-        if (storage.XmlArchiveFolder.Length > 0)
+        if (string.IsNullOrWhiteSpace(folder))
         {
-            issues.CheckText(storage.XmlArchiveFolder, "storage.xmlArchive");
+            issues.Add(TenantIssues.StorageFolderMissing.For(field));
+            return false;
         }
 
-        issues.AddIf(string.IsNullOrWhiteSpace(storage.DeclarationsFolder), TenantIssues.StorageFolderMissing, "storage.declarations");
-        issues.AddIf(string.IsNullOrWhiteSpace(storage.InvoicesFolder), TenantIssues.StorageFolderMissing, "storage.invoices");
+        if (!issues.CheckText(folder, field))
+        {
+            return false;
+        }
+
+        var full = IsFullPath(folder);
+        issues.AddIf(!full, TenantIssues.StorageFolderNotFull, field, folder);
+        return full;
+    }
+
+    // A relative folder would depend on the working folder of the process. The domain does no I/O, so this looks at the text only: a drive with
+    // its root, a share, the documents folder, or a path from the root of a system without drives.
+    private static bool IsFullPath(string folder)
+    {
+        var path = folder.Trim();
+        return path.StartsWith("%DOCUMENTS%", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith(@"\\", StringComparison.Ordinal)
+            || path.StartsWith('/')
+            || (path.Length > 2 && char.IsAsciiLetter(path[0]) && path[1] == ':' && path[2] is '\\' or '/');
+    }
+
+    private static string Comparable(string folder) => folder.Trim().Replace('\\', '/').TrimEnd('/');
+
+    private static void ValidateStorage(StorageSettings storage, IssueCollector issues)
+    {
+        var usable = CheckFolder(storage.DeclarationsFolder, "storage.declarations", issues);
+        usable &= CheckFolder(storage.InvoicesFolder, "storage.invoices", issues);
+        if (storage.XmlArchiveFolder.Length > 0)
+        {
+            usable &= CheckFolder(storage.XmlArchiveFolder, "storage.xmlArchive", issues);
+        }
+
+        // Without a folder of their own the copies lie beside the corrected invoices. Only the same path is found here; the export also
+        // finds the same folder by another path.
+        var (copies, field) = storage.XmlArchiveFolder.Length > 0
+            ? (storage.XmlArchiveFolder, "storage.xmlArchive")
+            : (storage.InvoicesFolder, "storage.invoices");
+        issues.AddIf(
+            usable && string.Equals(Comparable(copies), Comparable(storage.DeclarationsFolder), StringComparison.OrdinalIgnoreCase),
+            TenantIssues.ArchiveIsImportFolder,
+            field);
 
         var pattern = storage.InvoiceFileNamePattern;
         var valid = pattern.Contains("{InvoiceNo}", StringComparison.Ordinal)

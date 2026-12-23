@@ -38,6 +38,7 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | EXP021 | Error | As `EXP020`, but the declaration file is still in the output folder: it is published and waits for the customs software. Do not export again; clear it in the desktop window „Offene Exporte klären …“ (or with `declaration resolve --imported`) once the customs software has it. „Nicht in Z-ATLAS“ (`--not-imported`) is refused while the file waits. |
 | EXP022 | Error | As `EXP020`, but it cannot be told whether the declaration file is still in the output folder (the folder is not reachable, for example a network share that is offline, access is denied, or the folder is on the disk of another computer). Do not export again; look at the output folder, then clear it in „Offene Exporte klären …“ (or with `declaration resolve`). `--not-imported` is refused until the folder can be reached. |
 | EXP023 | Error | The folder of the archive copies is the output folder of the declarations: the customs software would import every declaration twice. Give the tenant another `storage.xmlArchive` (without one the folder of the corrected invoices counts). |
+| EXP024 | Error | The output folder of the declarations (`storage.declarations`) does not exist or cannot be reached. It is never created: Z-ATLAS would not look into a new folder, and the export would seem complete without ever being imported. Correct the folder in the settings or connect the network drive. |
 | COR001 | Warning | The invoice shows no place next to which a missing entry (gross mass with load carriers, packages, statement) can be written; the entry is skipped. |
 | COR002 | Warning | The preference statement needs more lines than the invoice has room for, even in the smallest font size; the lines extend below the old text (only if nothing is printed there, otherwise `COR005`). |
 | COR003 | Warning | A preference statement applies but no text exists for it (destination country, tenant, invoice); the invoice stays as printed. |
@@ -160,6 +161,8 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | TEN038 | Warning | A customs office is not in the global catalogue. |
 | TEN039 | Error | A text contains control characters such as line breaks or escape sequences. |
 | TEN040 | Error | Two goods locations have the same name (upper and lower case do not count). A location is chosen by its name, so only the first could be used. |
+| TEN041 | Error | A storage folder is not a full path (drive, share or `%DOCUMENTS%`); the export would refuse it. |
+| TEN042 | Error | The copies of the declaration files would go into the output folder of the declarations (`storage.xmlArchive`, or `storage.invoices` without it), so the customs software would import every declaration twice. The same folder by another path is only found by the export (`EXP023`, `Export_FolderShared`). |
 
 Notes:
 

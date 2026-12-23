@@ -39,6 +39,25 @@ public sealed class DeclarationFileStoreTests : IDisposable
         Directory.GetFiles(Target).ShouldBeEmpty();
     }
 
+    // The folder can go away between the check of the export and the writing.
+    [Fact]
+    public async Task TheFolderTheCustomsSoftwareReadsIsNeverCreatedAndNothingIsWritten()
+    {
+        var invoices = Path.Combine(_folder.Path, "invoices");
+        NewFile[] files = [new NewFile(invoices, "MUSTER", "R-1.pdf", [1]), new NewFile(Target, "MUSTER", "E_EXP_DAT_1.xml", [1], PickedUp: true)];
+
+        var refused = await _store.SaveAllNewAsync(files, TestContext.Current.CancellationToken);
+
+        refused.Error!.MessageKey.ShouldBe(ExportMessageKeys.ImportFolderMissing);
+        _store.FolderExists(Target, "MUSTER").ShouldBeFalse();
+        Directory.Exists(invoices).ShouldBeFalse();
+
+        Directory.CreateDirectory(Target);
+        _store.FolderExists(Target, "MUSTER").ShouldBeTrue();
+        (await _store.SaveAllNewAsync(files, TestContext.Current.CancellationToken)).IsSuccess.ShouldBeTrue();
+        Directory.GetFiles(invoices).ShouldHaveSingleItem();
+    }
+
     [Fact]
     public async Task AFolderOnADiskOfThisComputerIsLocal()
     {
