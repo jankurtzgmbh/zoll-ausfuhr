@@ -5,6 +5,7 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Fixed
+- Desktop: buttons that appear later („Nicht in Z-ATLAS“ and „Offene Exporte klären …“ in „Verlauf“, buttons of the export windows) were lower than the others at display scaling above 100 %. „Verlauf“ shows what a state means and what to do above the details, so it can be read without scrolling
 - Desktop dialogs (export, batch export, preview, open exports, history, settings) were larger than the screen at display scaling above 100 %: their size was scaled twice. They now lie inside the working area, also on a small screen
 - Desktop „Verlauf“ could hang when the list got very low: fitting the column widths resized the list again without end
 - Desktop: at the start and when switching the tenant the application no longer disappears from the screen until the main window is there; the new window takes the place of the old one

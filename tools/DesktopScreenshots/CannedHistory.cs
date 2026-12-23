@@ -1,10 +1,11 @@
 using ZollAusfuhr.Desktop.Presentation.History;
+using ZollAusfuhr.Desktop.Presentation.Resources;
 using ZollAusfuhr.Domain.Declarations;
 
 namespace ZollAusfuhr.Tools.DesktopScreenshots;
 
 /// <summary>Lists an invented history; nothing is read from a log. For the pictures of „Verlauf“.</summary>
-internal sealed class CannedHistory(IReadOnlyList<ExportLogEntry> entries, string? problem = null, IReadOnlyList<string>? logProblems = null) : IExportHistory
+internal sealed class CannedHistory(IReadOnlyList<ExportLogEntry> entries, string? problem = null, IReadOnlyList<string>? logProblems = null, bool pickedUp = false) : IExportHistory
 {
     public static CannedHistory Several() => new(
     [
@@ -17,6 +18,9 @@ internal sealed class CannedHistory(IReadOnlyList<ExportLogEntry> entries, strin
     ],
     logProblems: ["export-log.jsonl, Zeile 7 (beschädigt, ausgelassen)"]);
 
+    /// <summary>One export „erzeugt“ whose declaration file is gone: „Nicht in Z-ATLAS“ is active.</summary>
+    public static CannedHistory PickedUp() => new([Entry("900107-12012027", 12, 8, ExportLogStatus.Published)], pickedUp: true);
+
     public static CannedHistory None() => new([]);
 
     public static CannedHistory Unreadable() => new([], "Das Exportprotokoll ist nicht lesbar. Das Exportprotokoll des Mandanten „MUSTER“ ist nicht lesbar.");
@@ -28,7 +32,9 @@ internal sealed class CannedHistory(IReadOnlyList<ExportLogEntry> entries, strin
     {
         IReadOnlyList<HistoryFileRow> files =
         [
-            new HistoryFileRow("Anmeldung", row.Source.FileName, @"C:\Zoll\MUSTER\XML", HistoryFilePresence.Present, "vorhanden"),
+            pickedUp
+                ? new HistoryFileRow("Anmeldung", row.Source.FileName, @"C:\Zoll\MUSTER\XML", HistoryFilePresence.Absent, DesktopText.Get("History_FileAbsentDeclaration"))
+                : new HistoryFileRow("Anmeldung", row.Source.FileName, @"C:\Zoll\MUSTER\XML", HistoryFilePresence.Present, "vorhanden"),
             new HistoryFileRow("Korrigierte Rechnung", row.Source.InvoiceFileName, @"C:\Zoll\MUSTER\HR", HistoryFilePresence.Present, "vorhanden"),
             new HistoryFileRow("Archivkopie", row.Source.ArchiveFileName, @"C:\Zoll\MUSTER\HR", HistoryFilePresence.Absent, "nicht mehr im Ordner"),
         ];

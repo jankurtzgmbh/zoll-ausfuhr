@@ -87,6 +87,7 @@ internal static class Scenarios
         OpenExportsDialog("open-exports-none-900x520.png", new Size(900, 520), CannedOpenExports.None(), choose: null),
         OpenExportsDialog("open-exports-problem-900x520.png", new Size(900, 520), CannedOpenExports.Unreadable(), choose: null),
         HistoryDialog("history-several-1100x720.png", new Size(1100, 720), CannedHistory.Several(), choose: 0),
+        HistoryDialog("history-picked-up-1100x720.png", new Size(1100, 720), CannedHistory.PickedUp(), choose: 0),
         HistoryDialog("history-none-1100x720.png", new Size(1100, 720), CannedHistory.None(), choose: null),
         HistoryDialog("history-problem-1100x720.png", new Size(1100, 720), CannedHistory.Unreadable(), choose: null),
         Settings("settings-locations-1040x720.png", new Size(1040, 720), CannedSettings.Normal(), tab: 0),

@@ -82,5 +82,19 @@ internal static class Theme
         button.AutoSize = true;
     }
 
+    /// <summary>
+    /// Makes buttons that are hidden at first as high as their button row. While hidden they take no part in the scaling to the display, so
+    /// above 100 % they would appear lower than the buttons next to them.
+    /// </summary>
+    /// <param name="buttons">The buttons, in a <see cref="FlowLayoutPanel"/> that has at least one other button.</param>
+    public static void FillRowHeight(params Button[] buttons)
+    {
+        ArgumentNullException.ThrowIfNull(buttons);
+        foreach (var button in buttons)
+        {
+            button.Anchor = AnchorStyles.Top | AnchorStyles.Bottom;
+        }
+    }
+
     public static Color ToColor(Rgb rgb) => Color.FromArgb(rgb.R, rgb.G, rgb.B);
 }

@@ -195,6 +195,9 @@ public sealed class HistoryFormTests
             PumpUntil(() => button.Enabled);
             button.Visible.ShouldBeTrue();
             button.Text.ShouldBe("Nicht in Z-ATLAS");
+            button.Height.ShouldBe(ControlTree.Find<Button>(form, "refreshHistory").Height);
+            // What to do is read without scrolling.
+            ControlTree.Find<TextBox>(form, "historyDetails").Text.ShouldStartWith("Die Importdatei wurde für Z-ATLAS bereitgestellt.");
 
             list.Items[0].Selected = true;
             PumpUntil(() => !button.Visible);
