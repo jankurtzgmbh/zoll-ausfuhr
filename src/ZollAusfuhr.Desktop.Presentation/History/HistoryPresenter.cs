@@ -1,4 +1,5 @@
 using System.Globalization;
+using ZollAusfuhr.Desktop.Presentation.Dialogs;
 using ZollAusfuhr.Desktop.Presentation.Export;
 using ZollAusfuhr.Desktop.Presentation.Resources;
 using ZollAusfuhr.Domain.Declarations;
@@ -18,12 +19,14 @@ public enum HistoryPhase
 /// <summary>
 /// The logic of the window „Verlauf“: every declaration of the export log of the tenant with its state (erzeugt, Export offen, abgeschlossen,
 /// nicht in Z-ATLAS, zurückgenommen), the search by invoice number, delivery note, country, user or file name, the filter by state and
-/// period, the details of the chosen declaration and where its files are. Nothing is written; the form only shows it.
+/// period, the details of the chosen declaration and where its files are. The one thing it enters is that a declaration „erzeugt“ is not in
+/// Z-ATLAS (refused there), after a confirmation. The form only shows it.
 /// </summary>
 public sealed class HistoryPresenter(IExportHistory history, string tenantId, string initialSearch = "")
 {
     private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
 
+    private readonly List<string> notImported = [];
     private IReadOnlyList<HistoryRow> all = [];
     private IReadOnlyList<HistoryRow> shown = [];
     private HistoryRow? selected;
@@ -168,7 +171,35 @@ public sealed class HistoryPresenter(IExportHistory history, string tenantId, st
             HistoryState.NotImported => "History_HintNotImported",
             HistoryState.RolledBack => "History_HintRolledBack",
             _ => "History_HintCreated",
+        }) + MarkHint;
+
+    // Says how to enter a refused declaration, or why it is not possible (yet); nothing until the file was looked up.
+    private string MarkHint => !OffersNotImported || DeclarationFile is not { } file
+        ? string.Empty
+        : " " + DesktopText.Get(file.Presence switch
+        {
+            HistoryFilePresence.Absent => "History_HintCreatedGone",
+            HistoryFilePresence.Present => "History_HintCreatedWaiting",
+            _ => "History_HintCreatedUnknown",
         });
+
+    private HistoryFileRow? DeclarationFile => Files.FirstOrDefault(file => file.Label == DesktopText.Get("History_FileDeclaration"));
+
+    /// <summary>Gets a value indicating whether an entry is being written to the export log.</summary>
+    public bool IsMarking { get; private set; }
+
+    /// <summary>Gets the sentence about the last entry (what was entered, or why nothing was); empty before the first.</summary>
+    public string Notice { get; private set; } = string.Empty;
+
+    /// <summary>Gets the invoice numbers entered as not in Z-ATLAS since the window was opened.</summary>
+    public IReadOnlyList<string> NotImported => notImported;
+
+    /// <summary>Gets a value indicating whether „Nicht in Z-ATLAS“ is shown: the chosen declaration is „erzeugt“ (a line from before the export had an identifier cannot be cleared).</summary>
+    public bool OffersNotImported => selected is { State: HistoryState.Created } && selected.Source.OperationId.Length > 0;
+
+    /// <summary>Gets a value indicating whether „Nicht in Z-ATLAS“ is possible: the declaration file is proven gone from the output folder.</summary>
+    public bool CanMarkNotImported => Phase == HistoryPhase.Ready && !IsMarking && OffersNotImported
+        && DeclarationFile is { Presence: HistoryFilePresence.Absent };
 
     /// <summary>Gets a value indicating whether „Offene Exporte klären …“ is offered: the chosen declaration is an open export.</summary>
     public bool CanClearOpen => selected is { State: HistoryState.Open };
@@ -281,6 +312,59 @@ public sealed class HistoryPresenter(IExportHistory history, string tenantId, st
         {
             Files = files;
         }
+    }
+
+    /// <summary>Gets the question asked before „Nicht in Z-ATLAS“ is entered.</summary>
+    /// <returns>The confirmation, or <see langword="null"/> if it is not possible now.</returns>
+    public ConfirmContent? NotImportedConfirmation() => !CanMarkNotImported
+        ? null
+        : new ConfirmContent
+        {
+            Caption = DesktopText.Get("App_Name"),
+            Heading = DesktopText.Format("OpenExports_ConfirmNotImported", selected!.Invoices),
+            Text = DesktopText.Get("OpenExports_ConfirmNotImportedText"),
+            ConfirmButton = DesktopText.Get("OpenExports_NotImported"),
+            CancelButton = DesktopText.Get("Common_Cancel"),
+        };
+
+    /// <summary>Enters that the chosen declaration is not in Z-ATLAS. The caller reads the log again afterwards: it decides which state holds.</summary>
+    /// <param name="cancellationToken">Cancels before anything is entered.</param>
+    /// <returns>Whether it was entered.</returns>
+    public async Task<bool> MarkNotImportedAsync(CancellationToken cancellationToken)
+    {
+        if (!CanMarkNotImported || selected is not { } row)
+        {
+            return false;
+        }
+
+        IsMarking = true;
+        HistoryMarking result;
+        try
+        {
+            result = await history.MarkNotImportedAsync(tenantId, row, cancellationToken).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+#pragma warning disable CA1031 // Whether the entry was written is not known: the list is read again and says.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            result = new HistoryMarking(false, DesktopText.Get("History_MarkFailed"));
+        }
+        finally
+        {
+            IsMarking = false;
+        }
+
+        Notice = result.Message;
+        if (result.Marked)
+        {
+            notImported.AddRange(row.Source.InvoiceNumbers);
+        }
+
+        return result.Marked;
     }
 
     private void Apply()

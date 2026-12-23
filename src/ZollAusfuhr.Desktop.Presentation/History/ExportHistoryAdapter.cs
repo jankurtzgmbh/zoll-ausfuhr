@@ -8,8 +8,8 @@ using ZollAusfuhr.Domain.ValueObjects;
 
 namespace ZollAusfuhr.Desktop.Presentation.History;
 
-/// <summary>Reads the history with <see cref="ExportHistoryService"/>.</summary>
-public sealed class ExportHistoryAdapter(ExportHistoryService service, MessageCatalog messages) : IExportHistory
+/// <summary>Reads the history with <see cref="ExportHistoryService"/> and enters refused declarations with <see cref="OpenExportService"/>.</summary>
+public sealed class ExportHistoryAdapter(ExportHistoryService service, OpenExportService clearing, MessageCatalog messages) : IExportHistory
 {
     private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
 
@@ -40,6 +40,22 @@ public sealed class ExportHistoryAdapter(ExportHistoryService service, MessageCa
 
         var files = await Task.Run(() => service.FilesOfAsync(id.Value, row.Source, cancellationToken), cancellationToken).ConfigureAwait(false);
         return files.IsSuccess ? [.. files.Value.Select(FileRow)] : [];
+    }
+
+    /// <inheritdoc/>
+    public async Task<HistoryMarking> MarkNotImportedAsync(string tenantId, HistoryRow row, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        var id = TenantId.TryCreate(tenantId);
+        if (!id.IsSuccess)
+        {
+            return new HistoryMarking(false, messages.Format(id.Error!));
+        }
+
+        var result = await Task.Run(() => clearing.MarkNotImportedAsync(id.Value, row.Source, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return result.IsSuccess
+            ? new HistoryMarking(true, DesktopText.Format("OpenExports_ClearedNotImported", row.Invoices))
+            : new HistoryMarking(false, messages.Format(result.Error!));
     }
 
     /// <summary>Turns a declaration of the export log that was never cleared into a row of the history.</summary>

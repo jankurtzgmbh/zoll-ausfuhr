@@ -240,6 +240,25 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId, IFil
         OnChanged();
     }
 
+    /// <summary>
+    /// Checks the documents „erzeugt“ again whose declaration was entered as not in the customs software: they can be exported again.
+    /// The caller starts the check with <see cref="CheckPendingAsync"/>.
+    /// </summary>
+    /// <param name="invoiceNumbers">The invoice numbers of the declarations.</param>
+    public void ApplyNotImported(IReadOnlyCollection<string> invoiceNumbers)
+    {
+        ArgumentNullException.ThrowIfNull(invoiceNumbers);
+        foreach (var entry in entries.Where(entry => entry.Status == DocumentStatus.Exported))
+        {
+            if (entry.Check?.Invoices.Any(invoice => invoiceNumbers.Contains(invoice.Number, StringComparer.OrdinalIgnoreCase)) == true)
+            {
+                Requeue(entry);
+            }
+        }
+
+        OnChanged();
+    }
+
     // A document that is being checked now is checked again as soon as that check is done: it used the old file or the old entries.
     private static void Requeue(DocumentEntry entry)
     {

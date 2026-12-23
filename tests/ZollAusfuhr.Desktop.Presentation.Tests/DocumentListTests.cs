@@ -476,6 +476,23 @@ public sealed class DocumentListTests
     }
 
     [Fact]
+    public async Task ADeclarationEnteredAsNotInZAtlasMakesItsCreatedDocumentExportableAgain()
+    {
+        var list = Create();
+        checker.Answers["refused.pdf"] = FakeDocumentChecker.WithWarning("R-1");
+        checker.Answers["other.pdf"] = FakeDocumentChecker.WithWarning("R-2");
+        list.Add([@"C:\in\refused.pdf", @"C:\in\other.pdf"]);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        list.Entries.ToList().ForEach(entry => list.MarkExported(entry.Id, DocumentStatus.Exported));
+
+        list.ApplyNotImported(["r-1"]);
+        list.Entries.Select(entry => entry.Status).ShouldBe([DocumentStatus.Queued, DocumentStatus.Exported]);
+
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        list.Entries[0].Status.ShouldBe(DocumentStatus.Review);
+    }
+
+    [Fact]
     public async Task AnOpenExportIsShownAsAProblemAndOnlyExportStatesCanBeMarked()
     {
         var list = Create();

@@ -90,7 +90,8 @@ internal sealed class AppRunner(StartupOptions options, IHost? host, IDesktopSet
         var dates = new PresentationDates(
             host.Services.GetRequiredService<ITenantRepository>(), host.Services.GetRequiredService<PresentationDateService>(), messages);
         var openExports = new OpenExportsAdapter(host.Services.GetRequiredService<OpenExportService>(), messages);
-        var history = new ExportHistoryAdapter(host.Services.GetRequiredService<ExportHistoryService>(), messages);
+        var history = new ExportHistoryAdapter(
+            host.Services.GetRequiredService<ExportHistoryService>(), host.Services.GetRequiredService<OpenExportService>(), messages);
 #pragma warning disable CA2000 // A window that is shown disposes itself when it is closed.
         var main = new MainForm(
             MainWindowPresenter.Initial(options, version, tenant), documents, previewer: previewer, exporter: exporter, dates: dates, openExports: openExports, history: history,

@@ -9,7 +9,8 @@ namespace ZollAusfuhr.Application.Declarations;
 /// <summary>
 /// Lists and clears the open exports of a tenant: exports entered in the log as begun that never ended (crash, power failure, the log
 /// could not be written after the files were published). Such an export stops every new export of its invoices (EXP020) until
-/// somebody has looked in the customs software and said whether it has the declaration.
+/// somebody has looked in the customs software and said whether it has the declaration. A finished export that the customs software
+/// refused is entered as not imported here, too.
 /// </summary>
 /// <param name="log">The export log of the tenants.</param>
 /// <param name="store">Tells whether a declaration file still waits in the output folder.</param>
@@ -88,7 +89,7 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
         ArgumentNullException.ThrowIfNull(tenantId);
         ArgumentException.ThrowIfNullOrWhiteSpace(invoiceNumber);
         var number = invoiceNumber.Trim();
-        return ResolveAsync(tenantId, number, entry => ExportLogStates.Names(entry, [number]), imported, cancellationToken);
+        return ResolveAsync(tenantId, number, ExportLogStatus.Started, entry => ExportLogStates.Names(entry, [number]), imported, cancellationToken);
     }
 
     /// <summary>
@@ -108,15 +109,42 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
         return ResolveAsync(
             tenantId,
             string.Join(", ", chosen.InvoiceNumbers),
-            entry => string.Equals(entry.OperationId, chosen.OperationId, StringComparison.Ordinal) && string.Equals(entry.FileName, chosen.FileName, StringComparison.Ordinal),
+            ExportLogStatus.Started,
+            entry => IsSameDeclaration(entry, chosen),
             imported,
             cancellationToken);
     }
 
-    private async Task<Result<IReadOnlyList<ExportLogEntry>>> ResolveAsync(
-        TenantId tenantId, string label, Func<ExportLogEntry, bool> selects, bool imported, CancellationToken cancellationToken)
+    /// <summary>
+    /// Enters that the customs software does not have a declaration whose export ended normally: it refused the file. The customs software
+    /// takes a refused file out of the output folder like an imported one, so only somebody who looked there can tell. Afterwards the
+    /// invoice can be exported again without the warning EXP013. As for an open export, the file has to be proven gone from the output folder.
+    /// </summary>
+    /// <param name="tenantId">The tenant.</param>
+    /// <param name="declaration">The last line of the declaration, as the history shows it.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The line that was entered, or an error (its state changed meanwhile, log unreadable, another export running, file waiting).</returns>
+    public Task<Result<IReadOnlyList<ExportLogEntry>>> MarkNotImportedAsync(TenantId tenantId, ExportLogEntry declaration, CancellationToken cancellationToken)
     {
-        // Like an export: nobody else writes the log between reading the open exports and clearing them.
+        ArgumentNullException.ThrowIfNull(tenantId);
+        ArgumentNullException.ThrowIfNull(declaration);
+        // A line without an identifier is a declaration of its own: a second line could not say that it belongs to it.
+        return ResolveAsync(
+            tenantId,
+            string.Join(", ", declaration.InvoiceNumbers),
+            ExportLogStatus.Published,
+            entry => declaration.OperationId.Length > 0 && IsSameDeclaration(entry, declaration),
+            imported: false,
+            cancellationToken);
+    }
+
+    private static bool IsSameDeclaration(ExportLogEntry a, ExportLogEntry b) =>
+        string.Equals(a.OperationId, b.OperationId, StringComparison.Ordinal) && string.Equals(a.FileName, b.FileName, StringComparison.Ordinal);
+
+    private async Task<Result<IReadOnlyList<ExportLogEntry>>> ResolveAsync(
+        TenantId tenantId, string label, ExportLogStatus state, Func<ExportLogEntry, bool> selects, bool imported, CancellationToken cancellationToken)
+    {
+        // Like an export: nobody else writes the log between reading the exports and clearing them.
         var reserved = await log.ReserveAsync(tenantId, cancellationToken).ConfigureAwait(false);
         if (!reserved.IsSuccess)
         {
@@ -130,12 +158,13 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
             return ExportLogErrors.Unreadable(tenantId, read.Error!);
         }
 
-        var open = ExportLogStates.Current(read.Value.Entries)
-            .Where(entry => entry.Status == ExportLogStatus.Started && selects(entry))
+        var found = ExportLogStates.Current(read.Value.Entries)
+            .Where(entry => entry.Status == state && selects(entry))
             .ToList();
-        if (open.Count == 0)
+        if (found.Count == 0)
         {
-            return OperationError.Create(ErrorKind.NotFound, ExportMessageKeys.NoOpenExport, label, tenantId.Value);
+            var missing = state == ExportLogStatus.Started ? ExportMessageKeys.NoOpenExport : ExportMessageKeys.NoPublishedExport;
+            return OperationError.Create(ErrorKind.NotFound, missing, label, tenantId.Value);
         }
 
         // Not imported while the file still waits in the output folder would let the invoice be exported again next to a file that the
@@ -149,7 +178,7 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
             }
 
             var tenant = loaded.Value.Value;
-            var presences = open.Select(entry => (Entry: entry, Presence: Presence(store, entry, tenant, logContext.Machine))).ToList();
+            var presences = found.Select(entry => (Entry: entry, Presence: Presence(store, entry, tenant, logContext.Machine))).ToList();
             var waiting = presences.FirstOrDefault(known => known.Presence == FilePresence.Present);
             if (waiting.Entry is not null)
             {
@@ -165,7 +194,7 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
         }
 
         var cleared = new List<ExportLogEntry>();
-        foreach (var entry in open)
+        foreach (var entry in found)
         {
             // The line keeps what the export entered and says who cleared it and when.
             var line = entry with

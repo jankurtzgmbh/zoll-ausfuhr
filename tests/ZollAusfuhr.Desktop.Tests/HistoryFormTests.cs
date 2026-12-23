@@ -180,6 +180,35 @@ public sealed class HistoryFormTests
         });
     }
 
+    [Fact]
+    public void NotInZAtlasIsShownForACreatedDeclarationAndActiveOnlyWhenItsFileIsGone()
+    {
+        Sta.Run(() =>
+        {
+            using var form = Show(new FakeHistory(Entry("R-1", 1), Entry("R-2", 2, ExportLogStatus.ResolvedImported)) { Declaration = HistoryFilePresence.Absent });
+            var list = ControlTree.Find<ListView>(form, "historyList");
+            PumpUntil(() => list.Items.Count == 2);
+            var button = ControlTree.Find<Button>(form, "markNotImported");
+            button.Visible.ShouldBeFalse();
+
+            list.Items[1].Selected = true;
+            PumpUntil(() => button.Enabled);
+            button.Visible.ShouldBeTrue();
+            button.Text.ShouldBe("Nicht in Z-ATLAS");
+
+            list.Items[0].Selected = true;
+            PumpUntil(() => !button.Visible);
+
+            using var waiting = Show(new FakeHistory(Entry("R-1", 1)));
+            var other = ControlTree.Find<ListView>(waiting, "historyList");
+            PumpUntil(() => other.Items.Count == 1);
+            other.Items[0].Selected = true;
+            PumpUntil(() => ControlTree.Find<TextBox>(waiting, "historyDetails").Text.Contains("liegt noch im Importordner", StringComparison.Ordinal));
+            ControlTree.Find<Button>(waiting, "markNotImported").Visible.ShouldBeTrue();
+            ControlTree.Find<Button>(waiting, "markNotImported").Enabled.ShouldBeFalse();
+        });
+    }
+
     private sealed class NoChecks : IDocumentChecker
     {
         public Task<DocumentCheck> CheckAsync(string tenantId, string path, ManualInput manual, CancellationToken cancellationToken) =>
@@ -192,6 +221,11 @@ public sealed class HistoryFormTests
 
         public IReadOnlyList<string> LogProblems { get; init; } = [];
 
+        public HistoryFilePresence Declaration { get; init; } = HistoryFilePresence.Present;
+
+        public Task<HistoryMarking> MarkNotImportedAsync(string tenantId, HistoryRow row, CancellationToken cancellationToken) =>
+            Task.FromResult(new HistoryMarking(true, "eingetragen"));
+
         public Task<HistoryView> ListAsync(string tenantId, CancellationToken cancellationToken) =>
             Task.FromResult(new HistoryView { Problem = Problem, Rows = [.. entries.Select(ExportHistoryAdapter.Row)], Problems = LogProblems });
 
@@ -199,7 +233,7 @@ public sealed class HistoryFormTests
         {
             IReadOnlyList<HistoryFileRow> files =
             [
-                new HistoryFileRow("Anmeldung", row.Source.FileName, @"C:\Import", HistoryFilePresence.Present, "vorhanden"),
+                new HistoryFileRow("Anmeldung", row.Source.FileName, @"C:\Import", Declaration, "…"),
                 new HistoryFileRow("Korrigierte Rechnung", row.Source.InvoiceFileName, @"C:\HR", HistoryFilePresence.Present, "vorhanden"),
             ];
             return Task.FromResult(files);

@@ -17,7 +17,7 @@ public enum HistoryState
     /// <summary>„abgeschlossen“: somebody looked in the customs software and entered that it has the declaration.</summary>
     Completed = 2,
 
-    /// <summary>„nicht in Z-ATLAS“: somebody entered that the customs software does not have the declaration; the invoice can be exported again.</summary>
+    /// <summary>„nicht in Z-ATLAS“: somebody entered that the customs software does not have the declaration (it never arrived or was refused); the invoice can be exported again.</summary>
     NotImported = 3,
 
     /// <summary>„zurückgenommen“: writing failed and every file was removed again; nothing was published.</summary>
@@ -54,13 +54,18 @@ public sealed record HistoryView
     public IReadOnlyList<string> Problems { get; init; } = [];
 }
 
+/// <summary>What happened when a declaration was to be entered as not in the customs software.</summary>
+/// <param name="Marked">Whether it was entered.</param>
+/// <param name="Message">The sentence for the user: what was entered, or why nothing was.</param>
+public sealed record HistoryMarking(bool Marked, string Message);
+
 /// <summary>Whether a file of a declaration is still where it was written.</summary>
 public enum HistoryFilePresence
 {
     /// <summary>The file is in its folder.</summary>
     Present = 0,
 
-    /// <summary>The folder is reachable and the file is not in it (moved, deleted or picked up by the customs software).</summary>
+    /// <summary>The folder is reachable and the file is not in it (moved, deleted, or imported or refused by the customs software).</summary>
     Absent = 1,
 
     /// <summary>The folder cannot be reached: it is not known.</summary>
