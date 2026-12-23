@@ -153,6 +153,7 @@ internal sealed class BatchExportForm : Form
             Dock = DockStyle.Bottom,
             Padding = new Padding(Spacing.Small),
         };
+        Theme.FillRowHeight(stop, openFolder, clearOpen);
         buttons.Controls.AddRange([release, stop, cancel, openFolder, clearOpen]);
 
         Controls.Add(body);

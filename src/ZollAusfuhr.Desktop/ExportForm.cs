@@ -111,6 +111,7 @@ internal sealed class ExportForm : Form
             Dock = DockStyle.Bottom,
             Padding = new Padding(Spacing.Small),
         };
+        Theme.FillRowHeight(openFolder, clearOpen, showHistory);
         buttons.Controls.AddRange([release, cancel, openFolder, clearOpen, showHistory, preview]);
 
         Controls.Add(body);

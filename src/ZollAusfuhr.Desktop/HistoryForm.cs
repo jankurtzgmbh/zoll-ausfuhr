@@ -207,6 +207,7 @@ internal sealed class HistoryForm : Form
             Dock = DockStyle.Bottom,
             Padding = new Padding(Spacing.Small),
         };
+        Theme.FillRowHeight(clearOpen, notImported);
         buttons.Controls.AddRange([close, refresh, notImported, clearOpen, openInvoice, openFolder]);
         // The buttons are laid out from the right, but Tab goes through them in reading order.
         openFolder.TabIndex = 0;
@@ -486,8 +487,9 @@ internal sealed class HistoryForm : Form
         var lines = presenter.Details.Select(line => line.Label + ": " + line.Value).ToList();
         if (presenter.Selected is not null)
         {
+            // What to do comes first: the box shows only its first lines without scrolling.
+            lines.InsertRange(0, [presenter.StateHint, string.Empty]);
             lines.Add(string.Empty);
-            lines.Add(presenter.StateHint);
             foreach (var file in presenter.Files)
             {
                 lines.Add(DesktopText.Format("History_FileLine", file.Label, file.Name, file.PresenceText));
