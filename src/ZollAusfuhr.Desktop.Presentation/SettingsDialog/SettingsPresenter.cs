@@ -1,4 +1,5 @@
 using ZollAusfuhr.Application.Messages;
+using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Application.Tenants;
 using ZollAusfuhr.Desktop.Presentation.Dialogs;
 using ZollAusfuhr.Desktop.Presentation.Resources;
@@ -8,13 +9,14 @@ using ZollAusfuhr.Domain.ValueObjects;
 namespace ZollAusfuhr.Desktop.Presentation.SettingsDialog;
 
 /// <summary>
-/// The window „Einstellungen“ (plan D11): the settings of the tenant as a draft in tabs, checked with every change, saved only without errors
+/// The window „Einstellungen“ (plan D11, D12): the settings of the tenant as a draft in tabs, checked with every change, saved only without errors
 /// and only if nobody else saved meanwhile.
 /// </summary>
 /// <param name="service">Loads, checks and saves the settings.</param>
 /// <param name="messages">Gives the German texts of findings and errors.</param>
+/// <param name="logos">Reads the logo for the preview.</param>
 /// <param name="tenantId">The code of the tenant.</param>
-public sealed class SettingsPresenter(TenantSettingsService service, MessageCatalog messages, string tenantId)
+public sealed class SettingsPresenter(TenantSettingsService service, MessageCatalog messages, ITenantLogoSource logos, string tenantId)
 {
     private const int MostChangesShown = 12;
 
@@ -22,6 +24,7 @@ public sealed class SettingsPresenter(TenantSettingsService service, MessageCata
     private TenantSettingsReview? review;
     private GoodsLocationsTab? locations;
     private DestinationCountriesTab? countries;
+    private TenantDraft? draft;
 
     /// <summary>Gets the tabs; empty until the settings are loaded.</summary>
     public IReadOnlyList<SettingsTab> Tabs { get; private set; } = [];
@@ -36,23 +39,25 @@ public sealed class SettingsPresenter(TenantSettingsService service, MessageCata
     public string Notice { get; private set; } = string.Empty;
 
     /// <summary>Gets whether something was changed and not saved yet.</summary>
-    public bool HasChanges => review?.IsEdited == true;
+    public bool HasChanges => review?.IsEdited == true || UnreadableCount > 0;
 
     /// <summary>Gets whether „Speichern“ is possible: something was changed and nothing blocks it.</summary>
-    public bool CanSave => review is { IsEdited: true, Blocking.Count: 0 };
+    public bool CanSave => review is { IsEdited: true, Blocking.Count: 0 } && UnreadableCount == 0;
 
     /// <summary>Gets whether settings were stored since the window opened, so that the open documents have to be checked again.</summary>
     public bool WasSaved { get; private set; }
 
     /// <summary>Gets the sentence about the state of the draft.</summary>
-    public string Status => review switch
+    public string Status => (review, (review?.Blocking.Count ?? 0) + UnreadableCount) switch
     {
-        null => string.Empty,
-        { Blocking.Count: 1 } => DesktopText.Get("Settings_StatusErrorOne"),
-        { Blocking.Count: > 1 } => DesktopText.Format("Settings_StatusErrorMany", review.Blocking.Count),
-        { IsEdited: true } => DesktopText.Get("Settings_StatusChanged"),
+        (null, _) => string.Empty,
+        (_, 1) => DesktopText.Get("Settings_StatusErrorOne"),
+        (_, > 1) and var (_, errors) => DesktopText.Format("Settings_StatusErrorMany", errors),
+        ({ IsEdited: true }, _) => DesktopText.Get("Settings_StatusChanged"),
         _ => DesktopText.Get("Settings_StatusUnchanged"),
     };
+
+    private int UnreadableCount => Tabs.Sum(tab => tab.Unreadable.Count);
 
     /// <summary>Loads the settings, also again after a conflict; changes that were not saved are lost.</summary>
     /// <param name="cancellationToken">Cancels the reading.</param>
@@ -135,9 +140,11 @@ public sealed class SettingsPresenter(TenantSettingsService service, MessageCata
     private void Open(LoadedTenantSettings settings)
     {
         loaded = settings;
+        var values = new TenantDraft(settings.Tenant);
+        draft = values;
         locations = new GoodsLocationsTab(settings, messages);
-        countries = new DestinationCountriesTab(settings, messages);
-        Tabs = [locations, countries];
+        countries = new DestinationCountriesTab(settings, messages, () => values.Value.Preference);
+        Tabs = [locations, countries, new PreferenceTextsTab(messages, values), new GeneralTab(messages, values), new TenantTab(messages, values, logos)];
         foreach (var tab in Tabs)
         {
             tab.Edited += (_, _) =>
@@ -150,7 +157,7 @@ public sealed class SettingsPresenter(TenantSettingsService service, MessageCata
         Check();
     }
 
-    private TenantSettingsEdit Edit() => new([.. locations!.Entries], [.. countries!.Entries]);
+    private TenantSettingsEdit Edit() => new([.. locations!.Entries], [.. countries!.Entries]) { Values = draft!.Value };
 
     private void Check()
     {
@@ -161,7 +168,12 @@ public sealed class SettingsPresenter(TenantSettingsService service, MessageCata
         }
 
         // Errors first, and those that can be corrected here before the ones of other settings.
-        Findings = [.. review.Issues.Select(Finding).OfType<SettingsFindingView>().OrderBy(finding => finding.Severity == Severity.Error ? 0 : 1).ThenBy(finding => finding.Tab < 0 ? 1 : 0)];
+        var typed =
+            from tab in Tabs.Select((value, index) => (Value: value, Index: index))
+            from entry in tab.Value.Unreadable
+            select new SettingsFindingView(
+                DesktopText.Get("Documents_SymbolMissing"), tab.Value.Place(-1, entry.Field), entry.Message, Severity.Error, tab.Index, -1, entry.Field);
+        Findings = [.. review.Issues.Select(Finding).OfType<SettingsFindingView>().Concat(typed).OrderBy(finding => finding.Severity == Severity.Error ? 0 : 1).ThenBy(finding => finding.Tab < 0 ? 1 : 0)];
     }
 
     // Of the settings outside this window only errors are named: they stop the use of the tenant, whatever is saved here.

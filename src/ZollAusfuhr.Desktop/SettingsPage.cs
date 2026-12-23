@@ -1,12 +1,13 @@
 using ZollAusfuhr.Desktop.Presentation.Resources;
 using ZollAusfuhr.Desktop.Presentation.SettingsDialog;
+using ZollAusfuhr.Desktop.Presentation.Tenants;
 using ZollAusfuhr.Desktop.Presentation.Theming;
 
 namespace ZollAusfuhr.Desktop;
 
 /// <summary>
-/// A tab of the settings: the list of entries on the left, the values of the chosen entry on the right. It builds its rows from
-/// <see cref="SettingsTab.Fields"/>, so a new value needs no change here.
+/// A tab of the settings: the list of entries on the left, the values of the chosen entry on the right, or only the values for a tab without a
+/// list. It builds its rows from <see cref="SettingsTab.Fields"/>, so a new value needs no change here. The tab „Mandant“ also shows the logo.
 /// </summary>
 internal sealed class SettingsPage : TabPage
 {
@@ -14,10 +15,12 @@ internal sealed class SettingsPage : TabPage
     private const int InputWidth = 48 * Spacing.Unit;
 
     private readonly Dictionary<string, FieldControls> fields = new(StringComparer.Ordinal);
-    private readonly ListView list;
-    private readonly Button remove;
+    private readonly ListView? list;
+    private readonly Button? remove;
     private readonly TableLayoutPanel grid;
     private SettingsTab tab;
+    private FlowLayoutPanel? preview;
+    private (LogoView? Logo, string Note, string Name) previewed;
     private bool filling;
 
     public SettingsPage(SettingsTab tab)
@@ -40,6 +43,44 @@ internal sealed class SettingsPage : TabPage
             Dock = DockStyle.Fill,
             Margin = new Padding(0, 0, 0, Spacing.Small),
         };
+        grid = BuildGrid();
+        var scroll = new Panel
+        {
+            Name = "values_" + tab.Section,
+            AccessibleName = tab.Title,
+            AutoScroll = true,
+            Dock = DockStyle.Fill,
+            Margin = tab.HasList ? new Padding(Spacing.Medium, 0, 0, 0) : Padding.Empty,
+        };
+        if (tab is TenantTab)
+        {
+            preview = BuildPreview();
+            scroll.Controls.Add(preview);
+        }
+
+        // Added last, so that it is docked above the logo preview.
+        scroll.Controls.Add(grid);
+        if (!tab.HasList)
+        {
+            var single = new TableLayoutPanel
+            {
+                Name = "layout_" + tab.Section,
+                AccessibleName = tab.Title,
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 2,
+                Margin = Padding.Empty,
+            };
+            single.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            single.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            single.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+            single.Controls.Add(intro, 0, 0);
+            single.Controls.Add(scroll, 0, 1);
+            Controls.Add(single);
+            ShowTab(tab);
+            return;
+        }
+
         list = BuildList();
         var add = Button("add_" + tab.Section, "Settings_Add");
         add.Click += (_, _) => AddEntry();
@@ -54,16 +95,6 @@ internal sealed class SettingsPage : TabPage
             Margin = new Padding(0, Spacing.Half, 0, 0),
         };
         buttons.Controls.AddRange([add, remove]);
-        grid = BuildGrid();
-        var scroll = new Panel
-        {
-            Name = "values_" + tab.Section,
-            AccessibleName = tab.Title,
-            AutoScroll = true,
-            Dock = DockStyle.Fill,
-            Margin = new Padding(Spacing.Medium, 0, 0, 0),
-        };
-        scroll.Controls.Add(grid);
 
         var layout = new TableLayoutPanel
         {
@@ -99,6 +130,7 @@ internal sealed class SettingsPage : TabPage
         tab = current;
         ShowRows();
         ShowFields(typing: null);
+        ShowPreview();
     }
 
     /// <summary>Goes to an entry and a value, for a finding.</summary>
@@ -117,7 +149,7 @@ internal sealed class SettingsPage : TabPage
         }
         else
         {
-            list.Select();
+            list?.Select();
         }
     }
 
@@ -173,6 +205,11 @@ internal sealed class SettingsPage : TabPage
 
     private void FitColumns()
     {
+        if (list is null)
+        {
+            return;
+        }
+
         var symbol = LogicalToDeviceUnits(3 * Spacing.Unit);
         var rest = Math.Max(0, list.ClientSize.Width - symbol);
         list.Columns[0].Width = symbol;
@@ -194,8 +231,25 @@ internal sealed class SettingsPage : TabPage
         };
         panel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         panel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        var group = string.Empty;
         foreach (var field in tab.Fields)
         {
+            if (field.Group != group)
+            {
+                group = field.Group;
+                var heading = new Label
+                {
+                    Name = "group_" + field.Name,
+                    Text = group,
+                    AccessibleName = group,
+                    AutoSize = true,
+                    Font = Theme.BodyStrong,
+                    Margin = new Padding(0, Spacing.Medium, 0, 0),
+                };
+                panel.Controls.Add(heading, 0, panel.RowCount++);
+                panel.SetColumnSpan(heading, 2);
+            }
+
             var controls = new FieldControls(Input(field), Note("hint_" + field.Name, Theme.TextMuted), Note("problem_" + field.Name, Theme.Text));
             fields.Add(field.Name, controls);
             var caption = field.Kind == SettingsInputKind.Check ? string.Empty : field.Label;
@@ -239,6 +293,7 @@ internal sealed class SettingsPage : TabPage
             SettingsInputKind.Check => new CheckBox { Text = field.Label, AutoSize = true },
             SettingsInputKind.Choice => new QuietComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = width },
             SettingsInputKind.Code => new QuietComboBox { DropDownStyle = ComboBoxStyle.DropDown, Width = width },
+            SettingsInputKind.Lines => new TextBox { Multiline = true, AcceptsReturn = true, WordWrap = true, ScrollBars = ScrollBars.Vertical, Width = width, Height = LogicalToDeviceUnits(10 * Spacing.Unit) },
             SettingsInputKind.LongText => new TextBox { Multiline = true, AcceptsReturn = false, WordWrap = true, ScrollBars = ScrollBars.Vertical, Width = width, Height = LogicalToDeviceUnits(8 * Spacing.Unit) },
             _ => new TextBox { Width = width },
         };
@@ -314,8 +369,84 @@ internal sealed class SettingsPage : TabPage
         Edited?.Invoke(this, EventArgs.Empty);
     }
 
+    // The logo in its three boxes of the application, on a light background (ui-guidelines 2.1).
+    private static FlowLayoutPanel BuildPreview() => new()
+    {
+        Name = "logoPreview",
+        AccessibleName = DesktopText.Get("Settings_LogoBoxGroup"),
+        AutoSize = true,
+        AutoSizeMode = AutoSizeMode.GrowAndShrink,
+        Dock = DockStyle.Top,
+        FlowDirection = FlowDirection.TopDown,
+        WrapContents = false,
+        Margin = Padding.Empty,
+    };
+
+    private void ShowPreview()
+    {
+        // Nothing to show before the logo was read.
+        if (preview is null || tab is not TenantTab tenant || (tenant.Logo is null && tenant.LogoNote.Length == 0) || previewed == (tenant.Logo, tenant.LogoNote, tenant.DisplayName))
+        {
+            return;
+        }
+
+        previewed = (tenant.Logo, tenant.LogoNote, tenant.DisplayName);
+        preview.SuspendLayout();
+        while (preview.Controls.Count > 0)
+        {
+            preview.Controls[0].Dispose();
+        }
+
+        preview.Controls.Add(Caption("logoCaption", DesktopText.Get("Settings_LogoBoxGroup"), Theme.BodyStrong));
+        if (tenant.Logo is { } logo)
+        {
+            AddBox("Header", logo, Spacing.HeaderLogoHeight, Spacing.HeaderLogoMaxWidth, tenant.DisplayName);
+            AddBox("Toolbar", logo, Spacing.ToolbarLogoHeight, Spacing.HeaderLogoMaxWidth, tenant.DisplayName);
+            AddBox("Tile", logo, Spacing.TileLogoSize, Spacing.TileLogoSize, tenant.DisplayName);
+        }
+
+        if (tenant.LogoNote.Length > 0)
+        {
+            preview.Controls.Add(Caption("logoNote", tenant.LogoNote, Theme.Body));
+        }
+
+        preview.ResumeLayout(performLayout: true);
+    }
+
+    private void AddBox(string place, LogoView logo, int logicalHeight, int logicalMaxWidth, string tenantName)
+    {
+        var caption = DesktopText.Get("Settings_LogoBox" + place);
+        preview!.Controls.Add(Caption("logoCaption" + place, caption, Theme.Body));
+        var box = new LogoBox(logo, DesktopText.Format("Tenant_LogoAccessible", tenantName), logicalHeight, logicalMaxWidth)
+        {
+            Name = "logo" + place,
+            BackColor = Theme.Window,
+        };
+        preview.Controls.Add(box);
+        if (!box.IsDecoded)
+        {
+            preview.Controls.Add(Caption("logoBroken" + place, DesktopText.Get("Logo_Invalid"), Theme.Body));
+        }
+    }
+
+    private Label Caption(string name, string text, Font font) => new()
+    {
+        Name = name,
+        Text = text,
+        AccessibleName = text,
+        AutoSize = true,
+        Font = font,
+        MaximumSize = new Size(LogicalToDeviceUnits(CaptionWidth + InputWidth), 0),
+        Margin = new Padding(0, Spacing.Small, 0, Spacing.Half),
+    };
+
     private void ShowRows()
     {
+        if (list is null)
+        {
+            return;
+        }
+
         filling = true;
         try
         {
@@ -349,7 +480,7 @@ internal sealed class SettingsPage : TabPage
                 list.EnsureVisible(tab.Selected);
             }
 
-            remove.Enabled = tab.Selected >= 0;
+            remove!.Enabled = tab.Selected >= 0;
         }
         finally
         {

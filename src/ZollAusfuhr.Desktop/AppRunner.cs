@@ -95,7 +95,8 @@ internal sealed class AppRunner(StartupOptions options, IHost? host, IDesktopSet
 #pragma warning disable CA2000 // A window that is shown disposes itself when it is closed.
         var main = new MainForm(
             MainWindowPresenter.Initial(options, version, tenant), documents, previewer: previewer, exporter: exporter, dates: dates, openExports: openExports, history: history,
-            settings: () => new SettingsPresenter(host.Services.GetRequiredService<TenantSettingsService>(), messages, tenant.Id));
+            settings: () => new SettingsPresenter(
+                host.Services.GetRequiredService<TenantSettingsService>(), messages, host.Services.GetRequiredService<ITenantLogoSource>(), tenant.Id));
 #pragma warning restore CA2000
         if (openFiles)
         {

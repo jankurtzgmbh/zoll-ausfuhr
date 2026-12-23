@@ -49,6 +49,8 @@ internal sealed class SettingsForm : Form
         this.FitToScreen(new Size(PreferredWidth, PreferredHeight), new Size(110 * Spacing.Unit, 65 * Spacing.Unit));
 
         tabs = new TabControl { Name = "settingsTabs", AccessibleName = title, Dock = DockStyle.Fill, Margin = Padding.Empty };
+        // Another tab may have changed what a tab shows, e.g. the text of the tenant that a country uses.
+        tabs.SelectedIndexChanged += async (_, _) => await ShowPageAsync().ConfigureAwait(true);
         findings = BuildFindings();
         var findingsGroup = new GroupBox
         {
@@ -268,6 +270,48 @@ internal sealed class SettingsForm : Form
         {
             ShowTabs();
             ShowState(failure);
+            await ShowPageAsync().ConfigureAwait(true);
+        }
+    }
+
+    private async Task ShowPageAsync()
+    {
+        var index = tabs.SelectedIndex;
+        if (busy || index < 0 || index >= pages.Count || index >= presenter.Tabs.Count)
+        {
+            return;
+        }
+
+        var tab = presenter.Tabs[index];
+        pages[index].ShowTab(tab);
+        if (tab is not TenantTab tenant)
+        {
+            return;
+        }
+
+        try
+        {
+            await tenant.ReadLogoAsync(closing.Token).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+#pragma warning disable CA1031 // The preview is only shown; an unexpected failure leaves it as it was.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            return;
+        }
+
+        // Without a running message loop (tests, screenshot tool) the reading ends on another thread; the controls belong to this one.
+        if (InvokeRequired)
+        {
+            BeginInvoke(() => pages[index].ShowTab(tab));
+        }
+        else if (!IsDisposed)
+        {
+            pages[index].ShowTab(tab);
         }
     }
 

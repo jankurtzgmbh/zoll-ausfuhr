@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -6,6 +7,7 @@ using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Application.Tenants;
 using ZollAusfuhr.Composition;
 using ZollAusfuhr.Desktop.Presentation.SettingsDialog;
+using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.Tenants;
 using ZollAusfuhr.Domain.ValueObjects;
 
@@ -40,7 +42,7 @@ public sealed class SettingsPresenterTests : IDisposable
 
     private async Task<SettingsPresenter> OpenAsync(string tenant = "MUSTER")
     {
-        var presenter = new SettingsPresenter(services.GetRequiredService<TenantSettingsService>(), services.GetRequiredService<MessageCatalog>(), tenant);
+        var presenter = new SettingsPresenter(services.GetRequiredService<TenantSettingsService>(), services.GetRequiredService<MessageCatalog>(), services.GetRequiredService<ITenantLogoSource>(), tenant);
         await presenter.LoadAsync(TestContext.Current.CancellationToken);
         return presenter;
     }
@@ -63,7 +65,7 @@ public sealed class SettingsPresenterTests : IDisposable
     {
         var presenter = await OpenAsync();
 
-        presenter.Tabs.Select(tab => tab.Title).ShouldBe(["Warenorte", "Länder"]);
+        presenter.Tabs.Select(tab => tab.Title).ShouldBe(["Warenorte", "Länder", "Präferenz und Texte", "Allgemein", "Mandant"]);
         presenter.Tabs[0].Rows.ShouldBe([new SettingsRowView("", "Hauptlager", "Musterstadt, Standard")]);
         presenter.Tabs[1].Rows.Select(row => row.Title).ShouldBe(["CH – Schweiz", "NO – Norwegen"]);
         presenter.Findings.ShouldBeEmpty();
@@ -305,7 +307,7 @@ public sealed class SettingsPresenterTests : IDisposable
     }
 
     [Fact]
-    public async Task ErrorsOfOtherSettingsAreNamedButDoNotBlock()
+    public async Task AnErrorThatWasThereBeforeIsShownInItsTabAndBlocksSaving()
     {
         var file = Path.Combine(root, "tenants", "MUSTER", "tenant.json");
         await File.WriteAllTextAsync(file, (await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken)).Replace("Max Mustermann", "TODO", StringComparison.Ordinal), TestContext.Current.CancellationToken);
@@ -313,12 +315,188 @@ public sealed class SettingsPresenterTests : IDisposable
         presenter.Tabs[0].SetValue("street", "Weg 2");
 
         var finding = presenter.Findings.ShouldHaveSingleItem();
-        (finding.Place, finding.Tab).ShouldBe(("Übrige Einstellungen", -1));
-        presenter.CanSave.ShouldBeTrue();
-
-        presenter.Tabs[0].SetValue("street", string.Empty);
-        presenter.Findings.Select(f => f.Tab).ShouldBe([0, -1]);
+        (finding.Place, finding.Tab, finding.Field).ShouldBe(("Allgemein, Name", 3, "contact.name"));
         presenter.CanSave.ShouldBeFalse();
+
+        presenter.Tabs[3].SetValue("contact.name", "Erika Muster");
+        presenter.CanSave.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task EveryValueOfTheTenantFileIsReachableOrLeftOutOnPurpose()
+    {
+        // Left out: the schema and the revision belong to the storage, the layout profiles to the layout editor (phase 5).
+        string[] leftOut = ["schemaVersion", "revision", "layouts[]"];
+        var file = Path.Combine(root, "tenants", "MUSTER", "tenant.json");
+        var json = JsonNode.Parse(await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken))!.AsObject();
+
+        // The optional values the sample does not have.
+        json["logo"] = "logo.png";
+        json["storage"]!["xmlArchive"] = "Archiv";
+        var rule = json["destinationCountries"]![0]!["preference"]!;
+        rule["statement"] = "Text";
+        rule["aboveThresholdMode"] = "None";
+        foreach (var key in new[] { "ApprovedExporter.de", "ApprovedExporter.en", "RegisteredExporter.de", "RegisteredExporter.en" })
+        {
+            json["preference"]!["statements"]![key] = "Text";
+        }
+
+        await File.WriteAllTextAsync(file, json.ToJsonString(), TestContext.Current.CancellationToken);
+        var presenter = await OpenAsync();
+
+        var reachable = new HashSet<string>(leftOut, StringComparer.Ordinal);
+        foreach (var tab in presenter.Tabs)
+        {
+            reachable.UnionWith(tab.Fields.Select(field => tab.HasList ? $"{tab.Section}[].{field.Name}" : field.Name));
+        }
+
+        var missing = Paths(json, string.Empty).Where(path => !reachable.Contains(path) && !reachable.Contains(path.TrimEnd('[', ']'))).ToList();
+        missing.ShouldBeEmpty();
+    }
+
+    // „a.b“ for a value, „a[].b“ for a value of the entries of a list, „preference.statements[key]“ for a statement text.
+    private static IEnumerable<string> Paths(JsonNode node, string path) => node switch
+    {
+        JsonObject parent => parent.SelectMany(child => path == "preference.statements"
+            ? [$"{path}[{child.Key}]"]
+            : Paths(child.Value!, path.Length == 0 ? child.Key : $"{path}.{child.Key}")),
+        JsonArray entries when entries.FirstOrDefault() is JsonObject => entries.SelectMany(entry => Paths(entry!, path + "[]")).Distinct(),
+        JsonArray => [path + "[]"],
+        _ => [path],
+    };
+
+    [Fact]
+    public async Task EveryValueOfTheOtherTabsIsStoredAndReadBack()
+    {
+        var presenter = await OpenAsync();
+        var values = new Dictionary<string, string>
+        {
+            ["preference.defaultMode"] = "ApprovedExporter",
+            ["preference.defaultLanguage"] = "en",
+            ["preference.valueThresholdEur"] = "7.500,5",
+            ["preference.aboveThresholdMode"] = "None",
+            ["preference.statements[ApprovedExporter.de]"] = "A de",
+            ["preference.statements[ApprovedExporter.en]"] = "A en",
+            ["preference.statements[RegisteredExporter.de]"] = "R de",
+            ["preference.statements[RegisteredExporter.en]"] = "R en",
+            ["preference.statements[WithoutAuthorisation.de]"] = "W de",
+            ["preference.statements[WithoutAuthorisation.en]"] = "W en",
+            ["rules.packagesText"] = "Pakete: {0}",
+            ["rules.packagesTextRepacked"] = "Umgepackt: {0}",
+            ["displayName"] = "Muster AG",
+            ["legalName"] = "Muster Aktiengesellschaft",
+            ["logo"] = "logo.png",
+            ["markerTexts"] = "Muster AG" + Environment.NewLine + "Muster, Stuttgart",
+            ["customsSoftware.companyNumber"] = "7",
+            ["customsSoftware.partnerNumber"] = "222",
+            ["customsSoftware.customerNumber"] = "333",
+            ["customsSoftware.eori"] = "DE1234567",
+            ["customsSoftware.branch"] = "0001",
+            ["contact.name"] = "Erika Muster",
+            ["contact.phone"] = "0711111111",
+            ["contact.email"] = "erika@example.com",
+            ["storage.declarations"] = "A",
+            ["storage.invoices"] = "B",
+            ["storage.xmlArchive"] = "C",
+            ["storage.invoiceFileName"] = "HR_{InvoiceNo}",
+            ["presentation.cutoffTime"] = "10:15",
+            ["presentation.workingDaysBeforeCutoff"] = "2",
+            ["presentation.workingDaysAfterCutoff"] = "3",
+            ["presentation.timeWindow.from"] = "07:00",
+            ["presentation.timeWindow.to"] = "09:00",
+            ["presentation.closureDays"] = "24.12.2027" + Environment.NewLine + "31.12.2027" + Environment.NewLine + "03.01.2028",
+            ["presentation.maxWorkingDaysAhead"] = "8",
+            ["rules.freightItemPattern"] = "^FRT",
+            ["rules.loadCarrierWeightKg"] = "25,5",
+            ["rules.defaultFederalStateOfOrigin"] = "09",
+            ["rules.incotermFallback"] = "EXW",
+            ["rules.defaultConsignee"] = "Importer",
+            ["rules.shipmentDeclaration"] = "OneDeclarationPerInvoice",
+            ["rules.specialUnitHsPrefixes"] = "6302" + Environment.NewLine + "9401",
+            ["rules.valueToleranceEur"] = "0,1",
+            ["rules.weightTolerancePercent"] = "2",
+        };
+        var tabs = presenter.Tabs.Where(tab => !tab.HasList && tab.Section != "tenant").ToList();
+        tabs.SelectMany(tab => tab.Fields).Select(f => f.Name).ShouldBe(values.Keys, ignoreOrder: true);
+        foreach (var tab in tabs)
+        {
+            foreach (var field in tab.Fields)
+            {
+                tab.SetValue(field.Name, values[field.Name]);
+            }
+        }
+
+        presenter.Findings.Where(f => f.Severity == Severity.Error).ShouldBeEmpty();
+        (await presenter.SaveAsync(TestContext.Current.CancellationToken)).ShouldBe(SettingsSaveEnd.Saved);
+
+        var again = await OpenAsync();
+        values["preference.valueThresholdEur"] = "7500,5";
+        again.Tabs.Where(tab => !tab.HasList && tab.Section != "tenant").SelectMany(tab => tab.Fields)
+            .ToDictionary(f => f.Name, f => f.Value).ShouldBe(values, ignoreOrder: true);
+        (await File.ReadAllTextAsync(AuditFile, TestContext.Current.CancellationToken)).ShouldContain("\"customsSoftware.companyNumber\"");
+    }
+
+    [Fact]
+    public async Task ATextThatIsNoNumberBlocksSavingAndStaysInItsBox()
+    {
+        var presenter = await OpenAsync();
+        var general = presenter.Tabs[3];
+
+        general.SetValue("rules.loadCarrierWeightKg", "0.5");
+
+        Field(general, "rules.loadCarrierWeightKg").Value.ShouldBe("0.5");
+        Field(general, "rules.loadCarrierWeightKg").Problem.ShouldStartWith("✖ Bitte eine Zahl");
+        presenter.HasChanges.ShouldBeTrue();
+        presenter.CanSave.ShouldBeFalse();
+        presenter.Findings.ShouldHaveSingleItem().Place.ShouldBe("Allgemein, Gewicht je Ladungsträger (kg)");
+        presenter.Status.ShouldBe("Speichern ist erst möglich, wenn der Fehler behoben ist.");
+
+        general.SetValue("rules.loadCarrierWeightKg", "20");
+        presenter.HasChanges.ShouldBeFalse();
+        presenter.Findings.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ARemovedTextThatIsUsedIsShownAtItsBox()
+    {
+        var presenter = await OpenAsync();
+        var texts = presenter.Tabs[2];
+
+        texts.SetValue("preference.statements[WithoutAuthorisation.de]", string.Empty);
+
+        Field(texts, "preference.statements[WithoutAuthorisation.de]").Problem.ShouldNotBeEmpty();
+        presenter.CanSave.ShouldBeFalse();
+        Field(presenter.Tabs[1], "preference.statement").Hint.ShouldContain("keinen Text");
+    }
+
+    [Fact]
+    public async Task TheQuestionBeforeSavingNamesSingleValues()
+    {
+        var presenter = await OpenAsync();
+        presenter.Tabs[3].SetValue("presentation.cutoffTime", "10:00");
+        presenter.Tabs[2].SetValue("preference.aboveThresholdMode", "None");
+
+        presenter.SaveConfirmation().Text.Split(Environment.NewLine).Take(2).ShouldBe(
+        [
+            "Oberhalb der Wertgrenze: „Warenverkehrsbescheinigung EUR.1“ → „keine Präferenz“",
+            "Annahmeschluss: „11:30“ → „10:00“",
+        ], ignoreOrder: false);
+    }
+
+    [Fact]
+    public async Task TheLogoOfTheDraftIsRead()
+    {
+        var presenter = await OpenAsync();
+        var tenant = presenter.Tabs.OfType<TenantTab>().Single();
+        await tenant.ReadLogoAsync(TestContext.Current.CancellationToken);
+        tenant.LogoNote.ShouldStartWith("Kein Logo");
+
+        presenter.Tabs[3].SetValue("logo", "fehlt.png");
+        await tenant.ReadLogoAsync(TestContext.Current.CancellationToken);
+
+        tenant.Logo.ShouldBeNull();
+        tenant.LogoNote.ShouldContain("fehlt.png");
+        presenter.CanSave.ShouldBeTrue();
     }
 
     [Fact]

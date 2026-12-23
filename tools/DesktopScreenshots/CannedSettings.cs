@@ -11,7 +11,7 @@ using ZollAusfuhr.Domain.ValueObjects;
 namespace ZollAusfuhr.Tools.DesktopScreenshots;
 
 /// <summary>Invented settings that are never saved. For the pictures of „Einstellungen“.</summary>
-internal sealed class CannedSettings(Tenant? tenant) : ITenantRepository, IGlobalSettingsRepository, ISettingsAuditLog
+internal sealed class CannedSettings(Tenant? tenant) : ITenantRepository, IGlobalSettingsRepository, ISettingsAuditLog, ITenantLogoSource
 {
     private static readonly GoodsLocation Main = new()
     {
@@ -30,6 +30,8 @@ internal sealed class CannedSettings(Tenant? tenant) : ITenantRepository, IGloba
     public static SettingsPresenter Many() => Presenter(Tenant(
         [Main, .. Enumerable.Range(2, 24).Select(number => Main with { Name = $"Lieferant {number} mit einem langen Namen und Zusatz", IsDefault = false })]));
 
+    public static SettingsPresenter WithLogo() => Presenter(Tenant([Main]) with { Logo = "logo.png" });
+
     public static SettingsPresenter Unreadable() => Presenter(null);
 
     public Task<Result<IReadOnlyList<TenantId>>> ListAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -40,6 +42,9 @@ internal sealed class CannedSettings(Tenant? tenant) : ITenantRepository, IGloba
             : new StoredDocument<Tenant>(tenant, 1, []));
 
     public Task<Result<long>> SaveAsync(Tenant tenant, long expectedRevision, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<Result<byte[]?>> ReadAsync(Tenant tenant, CancellationToken cancellationToken) =>
+        Task.FromResult(Result.Ok<byte[]?>(tenant.Logo is null ? null : SampleLogos.Wide().Content.ToArray()));
 
     Task<Result<StoredDocument<GlobalSettings>>> IGlobalSettingsRepository.LoadAsync(CancellationToken cancellationToken) =>
         Task.FromResult<Result<StoredDocument<GlobalSettings>>>(new StoredDocument<GlobalSettings>(
@@ -68,7 +73,7 @@ internal sealed class CannedSettings(Tenant? tenant) : ITenantRepository, IGloba
     {
         var store = new CannedSettings(tenant);
         return new SettingsPresenter(
-            new TenantSettingsService(store, store, store, new ExportLogContext("mustermann", "PC-VERSAND-1", "0.3.0-dev"), TimeProvider.System), new MessageCatalog(), "MUSTER");
+            new TenantSettingsService(store, store, store, new ExportLogContext("mustermann", "PC-VERSAND-1", "0.3.0-dev"), TimeProvider.System), new MessageCatalog(), store, "MUSTER");
     }
 
     private static Tenant Tenant(IReadOnlyList<GoodsLocation> locations) => new(TenantId.TryCreate("MUSTER").Value)

@@ -20,13 +20,14 @@ public sealed class DestinationCountriesTab : SettingsListTab<DestinationCountry
     private static readonly char[] TransitSeparators = [' ', ',', ';'];
 
     private readonly GlobalSettings global;
-    private readonly PreferenceSettings preference;
+    private readonly Func<PreferenceSettings> preference;
 
-    internal DestinationCountriesTab(LoadedTenantSettings settings, MessageCatalog messages)
+    // The preference of the tenant is read when it is needed: it can be edited in another tab of the same window.
+    internal DestinationCountriesTab(LoadedTenantSettings settings, MessageCatalog messages, Func<PreferenceSettings> preference)
         : base(SettingsComparer.DestinationCountries, "Settings_Countries", messages, settings.Tenant.DestinationCountries)
     {
         global = settings.Global;
-        preference = settings.Tenant.Preference;
+        this.preference = preference;
         Definitions =
         [
             new("country", "Settings_Country_country", SettingsInputKind.Code, d => d.Country, (d, v) => d with { Country = v })
@@ -50,7 +51,7 @@ public sealed class DestinationCountriesTab : SettingsListTab<DestinationCountry
             new(ModeField, "Settings_Country_preferenceMode", SettingsInputKind.Choice, d => d.Preference?.Mode.ToString() ?? string.Empty, WriteMode)
             {
                 Choices = [new(string.Empty, DesktopText.Get("Settings_TenantDefault")), .. Enum.GetValues<PreferenceMode>().Select(Choice)],
-                Hint = d => d.Preference is null ? DesktopText.Format("Settings_TenantDefaultIs", ModeText(preference.DefaultMode)) : string.Empty,
+                Hint = d => d.Preference is null ? DesktopText.Format("Settings_TenantDefaultIs", ModeText(preference().DefaultMode)) : string.Empty,
             },
             new("preference.language", "Settings_Country_preferenceLanguage", SettingsInputKind.Choice, d => d.Preference?.Language ?? string.Empty, (d, v) => WithRule(d, rule => rule with { Language = v }))
             {
@@ -97,7 +98,7 @@ public sealed class DestinationCountriesTab : SettingsListTab<DestinationCountry
 
     private static SettingsChoice Choice(PreferenceMode mode) => new(mode.ToString(), ModeText(mode));
 
-    private static string ModeText(PreferenceMode mode) => DesktopText.Get(mode switch
+    internal static string ModeText(PreferenceMode mode) => DesktopText.Get(mode switch
     {
         PreferenceMode.ApprovedExporter => "Export_PreferenceApproved",
         PreferenceMode.RegisteredExporter => "Export_PreferenceRegistered",
@@ -124,7 +125,7 @@ public sealed class DestinationCountriesTab : SettingsListTab<DestinationCountry
         var mode = Enum.Parse<PreferenceMode>(value);
         return destination with
         {
-            Preference = destination.Preference is { } rule ? rule with { Mode = mode } : new DestinationPreference(mode, preference.DefaultLanguage),
+            Preference = destination.Preference is { } rule ? rule with { Mode = mode } : new DestinationPreference(mode, preference().DefaultLanguage),
         };
     }
 
@@ -135,13 +136,13 @@ public sealed class DestinationCountriesTab : SettingsListTab<DestinationCountry
             return string.Empty;
         }
 
-        var text = preference.StatementFor(destination.Preference!.Mode, destination.Preference.Language);
+        var text = preference().StatementFor(destination.Preference!.Mode, destination.Preference.Language);
         return string.IsNullOrWhiteSpace(text) ? DesktopText.Get("Settings_StatementNone") : DesktopText.Format("Settings_StatementDefault", text);
     }
 
     private string AboveHint(DestinationCountry destination) =>
         destination.Preference is { Mode: PreferenceMode.WithoutAuthorisation, AboveThresholdMode: null }
-            ? DesktopText.Format("Settings_TenantDefaultIs", ModeText(preference.AboveThresholdMode))
+            ? DesktopText.Format("Settings_TenantDefaultIs", ModeText(preference().AboveThresholdMode))
             : string.Empty;
 
     // The countries the catalogue knows by name and that can be a destination of an export declaration.

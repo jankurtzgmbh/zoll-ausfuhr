@@ -99,6 +99,15 @@ internal static class Scenarios
             tab.SetValue("transit", "DK, Schweden");
             tab.SetValue("preference.mode", "ApprovedExporter");
         }),
+        Settings("settings-preference-1040x720.png", new Size(1040, 720), CannedSettings.Normal(), tab: 2),
+        Settings("settings-general-1040x720.png", new Size(1040, 720), CannedSettings.Normal(), tab: 3),
+        Settings("settings-general-errors-1040x720.png", new Size(1040, 720), CannedSettings.Normal(), tab: 3, edit: tab =>
+        {
+            tab.SetValue("displayName", string.Empty);
+            tab.SetValue("customsSoftware.eori", "DE");
+            tab.SetValue("presentation.cutoffTime", "halb zwölf");
+        }),
+        Settings("settings-tenant-1040x720.png", new Size(1040, 720), CannedSettings.WithLogo(), tab: 4),
         Settings("settings-many-880x520.png", new Size(880, 520), CannedSettings.Many(), tab: 0),
         Settings("settings-problem-1040x720.png", new Size(1040, 720), CannedSettings.Unreadable(), tab: null),
         Documents("main-documents-checked-1600x900.png", new Size(1600, 900), Checked(), run: false),
@@ -363,6 +372,11 @@ internal static class Scenarios
 
                 var tabs = (TabControl)form.Controls.Find("settingsTabs", searchAllChildren: true)[0];
                 tabs.SelectedIndex = index;
+                if (presenter.Tabs[index] is TenantTab)
+                {
+                    PumpUntil(() => form.Controls.Find("logoPreview", searchAllChildren: true)[0].Controls.Count > 0);
+                }
+
                 if (edit is not null)
                 {
                     edit(presenter.Tabs[index]);

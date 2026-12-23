@@ -17,4 +17,7 @@ public enum SettingsInputKind
 
     /// <summary>A long text over several lines of the box, without line breaks of its own.</summary>
     LongText = 4,
+
+    /// <summary>A list, one entry per line.</summary>
+    Lines = 5,
 }
