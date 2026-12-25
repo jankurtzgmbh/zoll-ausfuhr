@@ -49,7 +49,7 @@ jobs:
         run: dotnet run --no-build -c Release --project tools/DesktopScreenshots -- artifacts/screenshots
       - name: Upload desktop screenshots
         if: steps.sln.outputs.exists == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: desktop-screenshots
           path: artifacts/screenshots
