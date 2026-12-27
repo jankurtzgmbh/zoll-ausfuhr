@@ -35,6 +35,8 @@
 | Before every release | Full review: threat model up to date, dependencies and licences, signing, update path, fuzz test run |
 | Weekly | Dependabot updates, CodeQL scheduled scan |
 
+The required check `domain-review` passes without a tick for pull requests opened by `dependabot[bot]` that only change `Directory.Packages.props`, `packages.lock.json` files and workflow files. Every other pull request has to fill in the section "Fachliche Entscheidungen".
+
 ## 4. Reporting
 
 See [SECURITY.md](../SECURITY.md).
