@@ -79,7 +79,7 @@ public sealed class DocumentExporter(DeclarationExportService service, MessageCa
 
                 return new ExportFinding(index, entry.Level, InvoiceDetailsBuilder.Symbol(entry.Level), InvoiceDetailsBuilder.Word(entry.Level), entry.Issue.Code, text)
                 {
-                    Subject = entry.Issue.Code == "EXP013" ? FirstInvoice(entry.Issue) : string.Empty,
+                    Subject = ExportFinding.IsEarlierExport(entry.Issue.Code) ? FirstInvoice(entry.Issue) : string.Empty,
                 };
             })
             .ToList();
@@ -220,7 +220,7 @@ public sealed class DocumentExporter(DeclarationExportService service, MessageCa
         _ => FindingLevel.Info,
     };
 
-    // The invoice numbers of an EXP013 finding are its first argument, separated by commas; the first one finds the entry in the history.
+    // The invoice numbers of a finding about an earlier export are its first argument, separated by commas; the first one finds the entry in the history.
     private static string FirstInvoice(ValidationIssue issue) =>
         issue.Arguments.Count > 0 && issue.Arguments[0] is string numbers
             ? numbers.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty

@@ -144,11 +144,13 @@ public sealed class BatchExportPresenterTests
         presenter.CanRelease.ShouldBeFalse();
     }
 
-    [Fact]
-    public async Task AnInvoiceExportedBeforeNeedsABoxOfItsOwn()
+    [Theory]
+    [InlineData("EXP013")]
+    [InlineData("EXP025")]
+    public async Task AnInvoiceExportedBeforeNeedsABoxOfItsOwn(string code)
     {
         var exporter = new FakeBatchExporter();
-        exporter.Reviews["a"] = Review("a", Finding(0, FindingLevel.Warning, "INV010"), Finding(1, FindingLevel.Warning, "EXP013"));
+        exporter.Reviews["a"] = Review("a", Finding(0, FindingLevel.Warning, "INV010"), Finding(1, FindingLevel.Warning, code));
         var presenter = await LoadedAsync(exporter, Document("a", 1, DocumentStatus.Review));
 
         presenter.SetWarningsSeen(1, true);

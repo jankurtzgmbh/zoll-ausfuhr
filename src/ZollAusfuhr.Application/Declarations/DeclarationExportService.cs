@@ -559,18 +559,30 @@ public sealed class DeclarationExportService(
 
     // One warning per earlier export, with the invoices it is about: a shipment may hold invoices of different exports and new ones. The time
     // of the export belongs to the identity of the warning (ExportStamp): another export since the review is another warning, also on the
-    // same day by the same user.
+    // same day by the same user. An export entered by hand as not in the customs software is named with that entry, because the entry may be
+    // a mistake (decision 2026-12-27); an export that counts, or an open one (an error of its own), says more and goes first.
     private static IEnumerable<ValidationIssue> EarlierExports(ExportDeclaration declaration, IReadOnlyList<LoggedDeclaration> known) =>
         declaration.InvoiceNumbers
-            .Select(number => (Number: number, Earlier: known.LastOrDefault(entry =>
-                ExportLogStates.CountsAsExported(entry.Current.Status) && ExportLogStates.Names(entry.Current, [number]))))
+            .Select(number => (Number: number, Earlier: EarlierExport(number, known)))
             .Where(found => found.Earlier is not null)
             .GroupBy(found => found.Earlier!)
-            .Select(export => ExportLogIssues.AlreadyExported.For(
-                "declaration.invoiceNumbers",
-                string.Join(", ", export.Select(found => found.Number)),
-                export.Key.Export.Timestamp.DateTime,
-                export.Key.Export.User));
+            .Select(export => EarlierExportIssue(string.Join(", ", export.Select(found => found.Number)), export.Key));
+
+    private static LoggedDeclaration? EarlierExport(string number, IReadOnlyList<LoggedDeclaration> known)
+    {
+        var named = known.Where(entry => ExportLogStates.Names(entry.Current, [number])).ToList();
+        return named.LastOrDefault(entry => ExportLogStates.CountsAsExported(entry.Current.Status))
+            ?? (named.Exists(entry => entry.Current.Status == ExportLogStatus.Started)
+                ? null
+                : named.LastOrDefault(entry => entry.Current.Status == ExportLogStatus.ResolvedNotImported));
+    }
+
+    private static ValidationIssue EarlierExportIssue(string numbers, LoggedDeclaration earlier) =>
+        earlier.Current.Status == ExportLogStatus.ResolvedNotImported
+            ? ExportLogIssues.ExportedAndNotImported.For(
+                "declaration.invoiceNumbers", numbers, earlier.Export.Timestamp.DateTime, earlier.Export.User, earlier.Current.Timestamp.DateTime, earlier.Current.User)
+            : ExportLogIssues.AlreadyExported.For(
+                "declaration.invoiceNumbers", numbers, earlier.Export.Timestamp.DateTime, earlier.Export.User);
 
     // Enters every declaration of the export in the log with the state; returns the first error, or null if all lines were written.
     // If a line of "started" cannot be written the export stops before anything is published; the lines already written are entered
@@ -709,7 +721,7 @@ public sealed class DeclarationExportService(
         }
 
         // "Exported before" names its invoices itself: a part of the shipment, or invoices of another declaration of the document.
-        if (issue.Code == ExportLogIssues.AlreadyExported.Code && issue.Arguments is [string named, ..])
+        if ((issue.Code == ExportLogIssues.AlreadyExported.Code || issue.Code == ExportLogIssues.ExportedAndNotImported.Code) && issue.Arguments is [string named, ..])
         {
             var numbers = named.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             return [.. declaration.InvoiceNumbers.Where(number => numbers.Contains(number, StringComparer.OrdinalIgnoreCase))];

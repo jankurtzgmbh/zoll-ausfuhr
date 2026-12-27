@@ -32,7 +32,7 @@ The export log holds up to two lines per declaration of an export, joined by `op
 | `started` without a later line | **open**: began, end unknown | stopped with `EXP020`/`EXP021`/`EXP022`; `--accept-warnings` does not lift it |
 | `rolledBack` | write failed, every file removed | allowed, no warning |
 | `resolvedImported` | cleared by hand: Z-ATLAS has it | warning `EXP013` |
-| `resolvedNotImported` | entered by hand (open export, or „erzeugt“ in the history): Z-ATLAS does not have it | allowed, no warning |
+| `resolvedNotImported` | entered by hand (open export, or „erzeugt“ in the history): Z-ATLAS does not have it | warning `EXP025`, which names the export and the entry: it may have been a mistake (decision 2026-12-27) |
 
 `EXP021` says the declaration file of the open export is still in the output folder (published, not yet picked up); `EXP020` says it is gone (imported, refused, or never published). A file that is gone never proves an import: Z-ATLAS takes a file it refuses out of the folder, too. Either way somebody looks in Z-ATLAS and clears it:
 
@@ -49,7 +49,7 @@ Exit codes of `declaration export`: `0` exported and recorded; `1` nothing publi
 
 `invoice correct <pdf> --tenant <ID>` (`DeclarationExportService.CorrectInvoiceAsync`) runs steps 1 and 2 and writes the corrected invoice, nothing else: no declaration file, no entry in the export log, no learning of items or exit customs offices, no reservation of the log. It exists for the parallel operation, where another program still sends the declarations and this one is tried on the same invoices. It takes the same inputs as `declaration export` (`--packages`, `--load-carriers`, `--freight`, `--net-mass`, `--preference-text`, `--accept-warnings`, `--rate-day`, …), because the correction writes what the user confirmed. Differences from the export:
 
-- The export log is not read: an invoice that was exported before is no warning (`EXP013` does not appear).
+- The export log is not read: an invoice that was exported before is no warning (`EXP013` and `EXP025` do not appear).
 - `--date` only fixes the customs exchange rate; it is not checked against the past or against working days.
 - The file is written to the invoice folder of the tenant under the name the export would use and is never overwritten (`_2`, `_3`).
 - Blocking findings and unaccepted warnings stop it like the export, and the same checks of the corrected file apply.
@@ -109,7 +109,7 @@ The search takes several words that all must match (invoice number, delivery not
 
 „Nicht in Z-ATLAS“ is for a declaration that Z-ATLAS refused although its export ended normally (`OpenExportService.MarkNotImportedAsync`). It is active only for „erzeugt“ and while the declaration file is proven gone from the output folder, as for an open export; a confirmation asks first, because the entry cannot be taken back. It appends a line `resolvedNotImported`, the invoice can be exported again without `EXP013`, and a loaded document of it is checked again (`DocumentList.ApplyNotImported`). Lines from before the export had an identifier (`operationId`) do not offer it.
 
-When the export dialog warns that an invoice was exported before (`EXP013`), „Im Verlauf zeigen“ opens the history with a search for that invoice (the one exported before, not simply the first of the shipment).
+When the export dialog warns that an invoice was exported before (`EXP013`, `EXP025`), „Im Verlauf zeigen“ opens the history with a search for that invoice (the one exported before, not simply the first of the shipment).
 
 ## Licences in the output
 
@@ -122,7 +122,7 @@ The folder `licenses` next to the programs holds the licence texts that PdfPig (
 | Rule | How it works |
 |---|---|
 | Which documents | Status „bereit“ or „prüfen“ are reviewed and exported. „Daten fehlen“, „nicht lesbar“, „nicht geprüft“ and documents still being checked are listed with the reason and skipped. Documents already exported (`erzeugt`, `Export offen`) are not in the dialog |
-| Warnings | One box „Warnungen gesehen, trotzdem exportieren“ per document covers all its warnings. A warning that an invoice was exported before (`EXP013`) needs a second box of its own. A document without its box is skipped; there is no common „Ja“ |
+| Warnings | One box „Warnungen gesehen, trotzdem exportieren“ per document covers all its warnings. A warning that an invoice was exported before (`EXP013`, `EXP025`) needs a second box of its own. A document without its box is skipped; there is no common „Ja“ |
 | Errors | An error of the review (including `EXP020`–`EXP022`, an open export) skips the document; the dialog offers „Offene Exporte klären …“ |
 | Date of the presentation | The date of the toolbar is taken once and given to every document (a proposal is fixed when the dialog opens; without a chosen day and without a proposal the batch does not start), so a cut-off time in the middle of the batch cannot give documents different dates |
 | Release bound to the review | Each document is exported with the stamp of its own review (`ExportReviewView.Stamp`). If it would write something else by now (changed PDF, another user exported the same invoice, a new warning) it is skipped as „geändert“ and nothing is written for it; the others go on |
