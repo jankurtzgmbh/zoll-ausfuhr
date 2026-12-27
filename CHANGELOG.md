@@ -32,6 +32,12 @@ All notable changes to this project are documented in this file. The format foll
 - Release workflow: a new job `gate` requires successful CI, CodeQL and Real-data check runs for exactly the tagged commit before anything is built, signed or released
 
 ### Fixed
+- A declaration file that got its name although the share reported a failure (connection lost in between) no longer counts as not written: it is taken back, or the export stays open if it is not there any more. Before, „Nichts erzeugt“ was shown and the invoice could be exported again
+- The text for files that could not be taken back after a failed export told to delete them by hand; it now says to look in Z-ATLAS first and to clear the export
+- If a failed export cannot be entered as taken back in the export log, the message says that the export stands there as open (`Export_RolledBackNotLogged`)
+- An unexpected failure while learning items or exit customs offices, or a cancellation after the files were published, no longer makes a complete export look open
+- The stamp that binds an export to its review also covers the preference of each declaration: a change between „keine Präferenz“ and EUR.1 after the review could go into the export log unseen
+- „Offene Exporte klären“ for a document with several declarations: the answers of an earlier visit of the window count, too, and a list that cannot be read again no longer makes the other exports look cleared. Before, the document could be shown as „erzeugt“ although one declaration was not in Z-ATLAS
 - Desktop: buttons that appear later („Nicht in Z-ATLAS“ and „Offene Exporte klären …“ in „Verlauf“, buttons of the export windows) were lower than the others at display scaling above 100 %. „Verlauf“ shows what a state means and what to do above the details, so it can be read without scrolling
 - Desktop dialogs (export, batch export, preview, open exports, history, settings) were larger than the screen at display scaling above 100 %: their size was scaled twice. They now lie inside the working area, also on a small screen
 - Desktop „Verlauf“ could hang when the list got very low: fitting the column widths resized the list again without end

@@ -350,6 +350,57 @@ public sealed class DeclarationFileStoreTests : IDisposable
         Directory.GetFiles(Target).Select(Path.GetFileName).Order().ShouldBe(["a.xml", "b.xml", "inv.pdf"]);
     }
 
+    // The share renames the file and the connection breaks before the answer arrives: the move fails although the file has its name.
+    private static Action<string, string> RenamedButReportedAsFailed(string name, Action<string>? afterwards = null) => (from, to) =>
+    {
+        File.Move(from, to);
+        if (Path.GetFileName(to) == name)
+        {
+            afterwards?.Invoke(to);
+            throw new IOException("The network name is no longer available.");
+        }
+    };
+
+    [Fact]
+    public async Task AFileThatGotItsNameAlthoughTheMoveFailedIsTakenBackWithTheOthers()
+    {
+        Directory.CreateDirectory(Target);
+        var store = new DeclarationFileStore("unused") { Move = RenamedButReportedAsFailed("a.xml") };
+
+        var result = await store.SaveAllNewAsync(
+            [new NewFile(Target, "MUSTER", "inv.pdf", [1]), new NewFile(Target, "MUSTER", "a.xml", [2], PickedUp: true)], TestContext.Current.CancellationToken);
+
+        result.Error!.MessageKey.ShouldBe(ExportMessageKeys.WriteFailed);
+        Directory.GetFiles(Target).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ADeclarationFileThatMayHaveGotItsNameAndIsNotThereCountsAsPickedUp()
+    {
+        Directory.CreateDirectory(Target);
+        // Z-ATLAS takes the file before anybody can look: nothing may be reported as "not published", and the invoice stays.
+        var store = new DeclarationFileStore("unused") { Move = RenamedButReportedAsFailed("a.xml", File.Delete) };
+
+        var result = await store.SaveAllNewAsync(
+            [new NewFile(Target, "MUSTER", "inv.pdf", [1]), new NewFile(Target, "MUSTER", "a.xml", [2], PickedUp: true)], TestContext.Current.CancellationToken);
+
+        result.Error!.MessageKey.ShouldBe(ExportMessageKeys.RollbackFileGone);
+        result.Error.Arguments.ShouldBe([Path.Combine(Target, "a.xml"), Path.Combine(Target, "inv.pdf")]);
+        Directory.GetFiles(Target).Select(Path.GetFileName).ShouldBe(["inv.pdf"]);
+    }
+
+    [Fact]
+    public async Task AForeignFileUnderTheNameIsNeverTakenBack()
+    {
+        Directory.CreateDirectory(Target);
+        var store = new DeclarationFileStore("unused") { Move = RenamedButReportedAsFailed("a.xml", path => File.WriteAllBytes(path, [7, 7])) };
+
+        var result = await store.SaveAllNewAsync([new NewFile(Target, "MUSTER", "a.xml", [2], PickedUp: true)], TestContext.Current.CancellationToken);
+
+        result.Error!.MessageKey.ShouldBe(ExportMessageKeys.RollbackFileGone);
+        File.ReadAllBytes(Path.Combine(Target, "a.xml")).ShouldBe([7, 7]);
+    }
+
     [Fact]
     public void ProbeSeparatesAFileThatIsThereFromOneThatIsNotAndFromAFolderThatCannotBeReached()
     {

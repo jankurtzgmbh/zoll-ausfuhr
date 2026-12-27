@@ -36,6 +36,9 @@ public sealed class DocumentEntry
 
     internal bool Recheck { get; set; }
 
+    /// <summary>Gets the answers entered for the open exports of this document (invoice number, in Z-ATLAS or not) while another one was still open.</summary>
+    internal Dictionary<string, bool> Cleared { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Gets or sets the size and time of the file when its check started; <see langword="null"/> if it could not be read then.</summary>
     internal string? Stamp { get; set; }
 

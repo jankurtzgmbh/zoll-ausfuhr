@@ -24,6 +24,7 @@ public enum OpenExportsPhase
 public sealed class OpenExportsPresenter(IOpenExports openExports, string tenantId)
 {
     private readonly List<ClearedExport> cleared = [];
+    private List<OpenExportRow> known = [];
     private OpenExportRow? selected;
     private int loadRun;
 
@@ -45,8 +46,8 @@ public sealed class OpenExportsPresenter(IOpenExports openExports, string tenant
     /// <summary>Gets the exports cleared since the dialog was opened, with the answer for each.</summary>
     public IReadOnlyList<ClearedExport> Cleared => cleared;
 
-    /// <summary>Gets the invoice numbers of the exports that are still open.</summary>
-    public IReadOnlyCollection<string> StillOpen => [.. Rows.SelectMany(row => row.Source.Entry.InvoiceNumbers)];
+    /// <summary>Gets the invoice numbers of the exports that are still open, by the last list that could be read.</summary>
+    public IReadOnlyCollection<string> StillOpen => [.. known.SelectMany(row => row.Source.Entry.InvoiceNumbers)];
 
     /// <summary>Gets the chosen open export; <see langword="null"/> if none is chosen.</summary>
     public OpenExportRow? Selected => selected;
@@ -113,6 +114,11 @@ public sealed class OpenExportsPresenter(IOpenExports openExports, string tenant
 
         Problem = view.Problem;
         Rows = view.Rows;
+        if (view.Problem is null)
+        {
+            known = [.. view.Rows];
+        }
+
         LogNotice = view.LogNotice;
         selected = selected is null ? null : Rows.FirstOrDefault(row => Same(row, selected));
         Phase = OpenExportsPhase.Ready;
@@ -187,6 +193,7 @@ public sealed class OpenExportsPresenter(IOpenExports openExports, string tenant
         if (result.Cleared)
         {
             cleared.Add(new ClearedExport(row.Source.Entry.InvoiceNumbers, imported));
+            known.RemoveAll(other => Same(other, row));
             selected = null;
         }
 

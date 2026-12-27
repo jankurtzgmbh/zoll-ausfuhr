@@ -16,6 +16,9 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
     /// <summary>For tests: called after a file of a batch was given its name, before the next one is.</summary>
     internal Action<string>? AfterMove { get; init; }
 
+    /// <summary>For tests: gives a file its name (temporary path, final path); a share can carry out the move and still report a failure.</summary>
+    internal Action<string, string> Move { get; init; } = File.Move;
+
     /// <inheritdoc/>
     public async Task<Result<string>> SaveNewAsync(string folderPattern, string tenantId, string fileName, byte[] content, CancellationToken cancellationToken)
     {
@@ -73,6 +76,7 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
 
         var temps = new List<string>();
         var moved = new List<string>();
+        string? vanished = null;
         try
         {
             for (var index = 0; index < targets.Count; index++)
@@ -103,7 +107,26 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
             // Every file is complete on disk; now the names. Without overwrite: a file that appeared in the meantime is not replaced.
             for (var index = 0; index < targets.Count; index++)
             {
-                File.Move(temps[index], targets[index].Target);
+                try
+                {
+                    Move(temps[index], targets[index].Target);
+                }
+                catch (Exception exception) when ((exception is IOException or UnauthorizedAccessException) && !IsStillThere(temps[index]))
+                {
+                    // The connection can break after the server has renamed the file: the move fails here although the file has its name.
+                    // If it is there with our content it is taken back like the others. If not, a declaration file may have been picked up.
+                    if (HasContent(targets[index].Target, targets[index].Content))
+                    {
+                        moved.Add(targets[index].Target);
+                    }
+                    else if (files[index].PickedUp)
+                    {
+                        vanished = targets[index].Target;
+                    }
+
+                    throw;
+                }
+
                 moved.Add(targets[index].Target);
                 AfterMove?.Invoke(targets[index].Target);
             }
@@ -113,7 +136,7 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            var (left, gone) = Undo(moved);
+            var (left, gone) = Undo(moved, vanished);
             var folder = targets.Count > 0 ? targets[0].Folder : string.Empty;
             if (gone is not null)
             {
@@ -127,7 +150,7 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
         catch (OperationCanceledException)
         {
             // The caller gets the cancellation, so the files that could not be removed are named in the exception message.
-            var (left, gone) = Undo(moved);
+            var (left, gone) = Undo(moved, vanished);
             if (gone is not null)
             {
                 throw new OperationCanceledException($"Already gone when taken back: {gone}; not removed: {string.Join("; ", left)}");
@@ -172,11 +195,11 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
     // process: another program (the customs software) may have picked it up and imported it. Then the files written before it (its
     // invoice, the archive copies, earlier declaration files) are kept as they are, and the file is returned as gone. The same holds
     // for a file that cannot be taken back because it is locked (being read): it and everything written before it stays, and all of
-    // them are returned as left.
-    private (List<string> Left, string? Gone) Undo(List<string> moved)
+    // them are returned as left. The caller names a file of which it is not known whether it got its name (vanished): it counts as gone.
+    private (List<string> Left, string? Gone) Undo(List<string> moved, string? vanished)
     {
         var left = new List<string>();
-        string? gone = null;
+        var gone = vanished;
         var blocked = false;
         foreach (var path in Enumerable.Reverse(moved))
         {
@@ -205,6 +228,37 @@ public sealed class DeclarationFileStore(string documentsFolder) : IDeclarationF
         moved.Clear();
         left.Reverse();
         return (left, gone);
+    }
+
+    // Whether the temporary file is proven to be there, so that a failed move did nothing. File.Exists alone also says "no" while a virus
+    // scanner holds the file, and may answer from the cache of the share; opening the file asks the server.
+    private static bool IsStillThere(string temp)
+    {
+        try
+        {
+            using var stream = new FileStream(temp, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return true;
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return false;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return File.Exists(temp);
+        }
+    }
+
+    private static bool HasContent(string path, byte[] content)
+    {
+        try
+        {
+            return new FileInfo(path).Length == content.Length && File.ReadAllBytes(path).AsSpan().SequenceEqual(content);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     // The file is first moved to a temporary name: only a move that succeeds proves that this process still had the file. A plain
