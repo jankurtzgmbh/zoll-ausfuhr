@@ -683,7 +683,7 @@
   <data name="Settings_PackagesHint" xml:space="preserve"><value>{0} steht für die Anzahl der Colli.</value></data>
   <data name="Settings_DisplayNameHint" xml:space="preserve"><value>Name in der Kopfzeile und in der Mandantenauswahl; nach dem nächsten Mandantenwechsel oder Neustart sichtbar.</value></data>
   <data name="Settings_LogoHint" xml:space="preserve"><value>Dateiname im Ordner des Mandanten (PNG oder JPEG, höchstens 1 MB). Vorschau unter „Mandant“.</value></data>
-  <data name="Settings_MarkerHint" xml:space="preserve"><value>Je Zeile ein Text, der auf den eigenen Rechnungen steht.</value></data>
+  <data name="Settings_MarkerHint" xml:space="preserve"><value>Je Zeile ein Text, der auf den eigenen Rechnungen steht. Er muss in der PDF markierbarer Text sein, nicht Teil des Logos oder eines Briefkopfbilds. Gibt es keinen, das Feld leer lassen, dann wird nicht geprüft.</value></data>
   <data name="Settings_FolderHint" xml:space="preserve"><value>%DOCUMENTS% steht für „Dokumente“ des Benutzers, %TENANT% für die Kennung.</value></data>
   <data name="Settings_ArchiveHint" xml:space="preserve"><value>Kopie jeder Importdatei. Leer: Ordner der korrigierten Rechnungen.</value></data>
   <data name="Settings_FileNameHint" xml:space="preserve"><value>{InvoiceNo} steht für die Rechnungsnummer und muss vorkommen.</value></data>

@@ -33,7 +33,7 @@ The application is **neutral**: no company, layout or customs setting is hard-co
 - Users only see tenants they are authorised for (Windows group per tenant, configurable).
 - The active tenant is always visible in the window header (logo if configured, display name, short code).
 - Switching tenant clears the work list after confirmation.
-- Optional safety net: a tenant may define marker texts (e.g. VAT ID). If none is found in a loaded PDF, the application warns "invoice may not belong to tenant X" (`INV049`). This is a check, not a detection.
+- Optional safety net: a tenant may define marker texts (e.g. VAT ID). If none is found in a loaded PDF, the application warns "invoice may not belong to tenant X" (`INV049`). This is a check, not a detection. A marker text must be real text of the PDF, not part of a logo or of a letterhead that is a picture, and it must not occur on the invoices of the other tenants; if there is none, leave the marker texts empty.
 
 ### 3.2 Tenant settings
 
