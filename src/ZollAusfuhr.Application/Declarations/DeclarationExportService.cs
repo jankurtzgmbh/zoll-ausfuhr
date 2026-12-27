@@ -145,13 +145,19 @@ public sealed class DeclarationExportService(
             // stays open.
             if (written.Error!.MessageKey is not (ExportMessageKeys.RollbackFailed or ExportMessageKeys.RollbackFileGone))
             {
-                await AppendAsync(preparation, input, string.Empty, invoice?.Fonts ?? [], ExportLogStatus.RolledBack, operationId, cancellationToken).ConfigureAwait(false);
+                var undone = await AppendAsync(preparation, input, string.Empty, invoice?.Fonts ?? [], ExportLogStatus.RolledBack, operationId, CancellationToken.None).ConfigureAwait(false);
+                if (undone is not null)
+                {
+                    // Nothing was published, but the log still says "begun": the next export of the invoice will be stopped until it is cleared.
+                    return OperationError.Create(ErrorKind.StorageFailure, ExportMessageKeys.RolledBackNotLogged, messages.Format(written.Error!)) with { Detail = written.Error!.Detail };
+                }
             }
 
             return written.Error!;
         }
 
-        // The files are written and stay; what follows is reported, not undone.
+        // The files are written and stay; what follows is reported, not undone, and no longer cancelled: a cancelled entry would leave a
+        // complete export open.
         var files = written.Value;
         // The order is fixed by WriteAsync: the corrected invoice (if any), the archive copies, then the declaration files.
         var skip = invoice is null ? 0 : 1;
@@ -163,7 +169,7 @@ public sealed class DeclarationExportService(
             Corrections = invoice?.Kinds ?? [],
             EmbeddedFonts = invoice?.Fonts ?? [],
         };
-        return await RecordAsync(outcome, preparation, input, invoice is null ? string.Empty : LastSegment(files[0]), operationId, cancellationToken).ConfigureAwait(false);
+        return await RecordAsync(outcome, preparation, input, invoice is null ? string.Empty : LastSegment(files[0]), operationId, CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -357,7 +363,7 @@ public sealed class DeclarationExportService(
                 .Select(folder => store.ResolveFolder(folder, tenant.Id.Value) ?? folder),
             InvoiceFileName(tenant, preparation.Check.Read.Document.Invoices[0].Invoice.Number.Value),
         ];
-        return ExportStamp.Of(preparation.Files, invoice?.Content, preparation.Check.Converter, issues, targets);
+        return ExportStamp.Of(preparation.Files, invoice?.Content, preparation.Check.Converter, issues, targets, PreferencesOf(preparation));
     }
 
     /// <summary>
@@ -640,7 +646,7 @@ public sealed class DeclarationExportService(
 
         var forgotten = new List<OperationError>();
         LearnResult? items = null;
-        var learned = await memory.LearnAsync(tenant.Id, preparation.Check, cancellationToken).ConfigureAwait(false);
+        var learned = await LearnSafelyAsync(() => memory.LearnAsync(tenant.Id, preparation.Check, cancellationToken)).ConfigureAwait(false);
         if (learned.IsSuccess)
         {
             items = learned.Value;
@@ -650,7 +656,7 @@ public sealed class DeclarationExportService(
             forgotten.Add(OperationError.Create(ErrorKind.StorageFailure, ExportMessageKeys.LearningFailed, "Artikelgedächtnis") with { Detail = learned.Error!.MessageKey });
         }
 
-        var countries = await LearnExitOfficesAsync(tenant.Id, preparation.Declarations, input, cancellationToken).ConfigureAwait(false);
+        var countries = await LearnSafelyAsync(() => LearnExitOfficesAsync(tenant.Id, preparation.Declarations, input, cancellationToken)).ConfigureAwait(false);
         if (!countries.IsSuccess)
         {
             forgotten.Add(OperationError.Create(ErrorKind.StorageFailure, ExportMessageKeys.LearningFailed, "Ausgangszollstelle") with { Detail = countries.Error!.MessageKey });
@@ -663,6 +669,21 @@ public sealed class DeclarationExportService(
             LearnedItems = items,
             LearnedExitCountries = countries.IsSuccess ? countries.Value : [],
         };
+    }
+
+    // The export is complete and recorded when something is learned: whatever goes wrong here is a note and must not make it look open.
+    private static async Task<Result<T>> LearnSafelyAsync<T>(Func<Task<Result<T>>> learn)
+    {
+        try
+        {
+            return await learn().ConfigureAwait(false);
+        }
+#pragma warning disable CA1031 // Reported as a note (LearningErrors), see above.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            return OperationError.Create(ErrorKind.StorageFailure, exception.GetType().Name);
+        }
     }
 
     // A warning about an invoice belongs to the declaration of that invoice; a warning about the document or a declaration as a whole

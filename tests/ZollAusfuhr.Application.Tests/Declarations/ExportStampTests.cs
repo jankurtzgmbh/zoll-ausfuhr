@@ -4,6 +4,7 @@ using ZollAusfuhr.Application.Declarations;
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.Currency;
+using ZollAusfuhr.Domain.Tenants;
 
 namespace ZollAusfuhr.Application.Tests.Declarations;
 
@@ -16,11 +17,13 @@ public sealed class ExportStampTests
 
     private static readonly string[] Targets = [@"\\server\in", @"\\server\hr", string.Empty, "R-1_HR.pdf"];
 
+    private static readonly PreferenceMode[] Preferences = [PreferenceMode.None];
+
     private static ValidationIssue Warning(string code, string field, params object[] arguments) => new(Severity.Warning, code, "Key_" + code, field, arguments);
 
     private static string Stamp(
         SerializedDeclaration? file = null, byte[]? invoice = null, EuroConverter? rates = null, params ValidationIssue[] issues) =>
-        ExportStamp.Of([file ?? File], invoice ?? Invoice, rates ?? Rates, issues, Targets);
+        ExportStamp.Of([file ?? File], invoice ?? Invoice, rates ?? Rates, issues, Targets, Preferences);
 
     [Fact]
     public void TheSameExportGivesTheSameStampWhateverTheOrderOfTheWarningsAndTheTimeInTheFileName()
@@ -51,9 +54,14 @@ public sealed class ExportStampTests
         {
             var changed = Targets.ToArray();
             changed[index] = "anders";
-            ExportStamp.Of([File], Invoice, Rates, [], changed).ShouldNotBe(seen);
+            ExportStamp.Of([File], Invoice, Rates, [], changed, Preferences).ShouldNotBe(seen);
         }
     }
+
+    // „Keine Präferenz“ and EUR.1 write the same files if the invoice prints no statement, but the user released only one of them.
+    [Fact]
+    public void AnotherPreferenceChangesTheStamp() =>
+        ExportStamp.Of([File], Invoice, Rates, [], Targets, [PreferenceMode.MovementCertificate]).ShouldNotBe(Stamp());
 
     [Fact]
     public void ErrorsAndNotesDoNotCountOnlyWarningsNeedADecision()
@@ -70,7 +78,7 @@ public sealed class ExportStampTests
 
         Stamp(File with { Content = [1, 2, 4] }).ShouldNotBe(seen);
         Stamp(null, [9, 8, 6]).ShouldNotBe(seen);
-        ExportStamp.Of([File], null, Rates, [], Targets).ShouldNotBe(seen);
+        ExportStamp.Of([File], null, Rates, [], Targets, Preferences).ShouldNotBe(seen);
         Stamp(null, null, new EuroConverter([new ExchangeRate("CHF", 0.96m, new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31))], new DateOnly(2027, 1, 10))).ShouldNotBe(seen);
         Stamp(null, null, new EuroConverter(Rates.Rates, new DateOnly(2027, 2, 1))).ShouldNotBe(seen);
     }

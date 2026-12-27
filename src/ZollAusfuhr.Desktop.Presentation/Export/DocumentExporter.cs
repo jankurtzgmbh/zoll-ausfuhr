@@ -194,13 +194,14 @@ public sealed class DocumentExporter(DeclarationExportService service, MessageCa
         ArgumentNullException.ThrowIfNull(messages);
         var text = messages.Format(error);
 
-        // Files that could not be taken back may include a published declaration file: the export stays open.
-        return error.MessageKey is ExportMessageKeys.RollbackFailed or ExportMessageKeys.RollbackFileGone
+        // Files that could not be taken back may include a published declaration file: the export stays open. So it does in the log if the
+        // clean removal could not be entered. Each of these texts says itself what is there and what to do.
+        return error.MessageKey is ExportMessageKeys.RollbackFailed or ExportMessageKeys.RollbackFileGone or ExportMessageKeys.RolledBackNotLogged
             ? new ExportResultView
             {
                 Kind = ExportResultKind.Open,
                 Title = DesktopText.Get("Export_FollowUpFailed"),
-                Details = [text, DesktopText.Get("Export_DoNotRepeat")],
+                Details = [text],
             }
             : NotCreated(text);
     }

@@ -57,7 +57,7 @@ public static class ExportMessageKeys
     /// <summary>Another export of the tenant is running. Argument: tenant.</summary>
     public const string TenantBusy = "Export_TenantBusy";
 
-    /// <summary>The write failed and files already written could not be removed again. Argument: the files.</summary>
+    /// <summary>The write failed and files already written could not be removed again: the export stays open. Argument: the files.</summary>
     public const string RollbackFailed = "Export_RollbackFailed";
 
     /// <summary>
@@ -65,6 +65,12 @@ public static class ExportMessageKeys
     /// customs software) may have picked it up. The files written before it are kept. Arguments: the file that was gone, the files kept.
     /// </summary>
     public const string RollbackFileGone = "Export_RollbackFileGone";
+
+    /// <summary>
+    /// The write failed and every file was removed again, but that could not be entered in the export log: the export stands there as
+    /// open although nothing was published. Argument: why the write failed.
+    /// </summary>
+    public const string RolledBackNotLogged = "Export_RolledBackNotLogged";
 
     /// <summary>The file name cannot be used on Windows (device name, trailing dot or space, ...). Argument: file name.</summary>
     public const string FileNameInvalid = "Export_FileNameInvalid";

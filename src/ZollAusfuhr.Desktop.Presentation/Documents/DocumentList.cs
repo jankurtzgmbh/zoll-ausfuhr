@@ -204,12 +204,15 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId, IFil
         }
 
         entry.Status = status;
+        entry.Cleared.Clear();
         OnChanged();
     }
 
     /// <summary>
-    /// Brings the documents with an open export up to date after exports were cleared by hand: „erzeugt“ if the customs software has the
-    /// declaration; otherwise the document is checked again and can be exported. A document with another export that is still open stays open.
+    /// Brings the documents with an open export up to date after exports were cleared by hand: „erzeugt“ if the customs software
+    /// has every declaration of the document; otherwise the document is checked again and can be exported (the check of the export log then
+    /// says which invoices were exported). A document with another export that is still open stays open, and the answers so far are kept for
+    /// the next time.
     /// The caller starts the check with <see cref="CheckPendingAsync"/>.
     /// </summary>
     /// <param name="cleared">The exports cleared, with the answer for each.</param>
@@ -222,12 +225,21 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId, IFil
         {
             var numbers = entry.Check?.Invoices.Select(invoice => invoice.Number).ToHashSet(StringComparer.OrdinalIgnoreCase) ?? [];
             var answers = cleared.Where(export => export.InvoiceNumbers.Any(numbers.Contains)).ToList();
+            foreach (var answer in answers)
+            {
+                foreach (var number in answer.InvoiceNumbers)
+                {
+                    entry.Cleared[number] = answer.Imported;
+                }
+            }
+
             if (answers.Count == 0 || stillOpen.Any(numbers.Contains))
             {
                 continue;
             }
 
-            if (answers.All(answer => answer.Imported))
+            // An invoice without an answer here was cleared by somebody else: the check finds out.
+            if (numbers.All(number => entry.Cleared.TryGetValue(number, out var imported) && imported))
             {
                 entry.Status = DocumentStatus.Exported;
             }
@@ -235,6 +247,8 @@ public sealed class DocumentList(IDocumentChecker checker, string tenantId, IFil
             {
                 Requeue(entry);
             }
+
+            entry.Cleared.Clear();
         }
 
         OnChanged();

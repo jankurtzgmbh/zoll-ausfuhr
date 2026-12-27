@@ -475,6 +475,41 @@ public sealed class DocumentListTests
         list.Entries[1].Status.ShouldBe(DocumentStatus.Review);
     }
 
+    // Two declarations of one PDF, cleared one after the other in two visits of the window: „Nicht in Z-ATLAS“ of the first visit still counts.
+    [Theory]
+    [InlineData(false, true, DocumentStatus.Queued)]
+    [InlineData(true, false, DocumentStatus.Queued)]
+    [InlineData(true, true, DocumentStatus.Exported)]
+    public async Task AnswersOfEarlierVisitsCountForADocumentWithTwoOpenExports(bool first, bool second, DocumentStatus expected)
+    {
+        var list = Create();
+        checker.Answers["two.pdf"] = FakeDocumentChecker.WithWarning("R-1", "R-2");
+        list.Add([@"C:\in\two.pdf"]);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        list.MarkExported(list.Entries[0].Id, DocumentStatus.ExportOpen);
+
+        list.ApplyClearing([new ClearedExport(["R-1"], first)], ["R-2"]);
+        list.Entries[0].Status.ShouldBe(DocumentStatus.ExportOpen);
+
+        list.ApplyClearing([new ClearedExport(["R-2"], second)], []);
+        list.Entries[0].Status.ShouldBe(expected);
+    }
+
+    // The other declaration was cleared at another workplace: the answer is not known here, so the check looks in the log.
+    [Fact]
+    public async Task ADocumentWithAnInvoiceClearedElsewhereIsCheckedAgain()
+    {
+        var list = Create();
+        checker.Answers["two.pdf"] = FakeDocumentChecker.WithWarning("R-1", "R-2");
+        list.Add([@"C:\in\two.pdf"]);
+        await list.CheckPendingAsync(TestContext.Current.CancellationToken);
+        list.MarkExported(list.Entries[0].Id, DocumentStatus.ExportOpen);
+
+        list.ApplyClearing([new ClearedExport(["R-2"], Imported: true)], []);
+
+        list.Entries[0].Status.ShouldBe(DocumentStatus.Queued);
+    }
+
     [Fact]
     public async Task ADeclarationEnteredAsNotInZAtlasMakesItsCreatedDocumentExportableAgain()
     {
