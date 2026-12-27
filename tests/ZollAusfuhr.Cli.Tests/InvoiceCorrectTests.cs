@@ -33,6 +33,7 @@ public sealed class InvoiceCorrectTests : IDisposable
         json = json.Replace("%DOCUMENTS%\\\\Zoll\\\\%TENANT%\\\\HR", InvoiceFolder.Replace("\\", "\\\\", StringComparison.Ordinal), StringComparison.Ordinal);
         json.ShouldContain(InvoiceFolder.Replace("\\", "\\\\", StringComparison.Ordinal));
         File.WriteAllText(tenantFile, json);
+        Directory.CreateDirectory(OutputFolder);
     }
 
     private string OutputFolder => Path.Combine(_root, "xml");
@@ -57,7 +58,7 @@ public sealed class InvoiceCorrectTests : IDisposable
         var corrected = Directory.GetFiles(InvoiceFolder).ShouldHaveSingleItem();
         Path.GetExtension(corrected).ShouldBe(".pdf");
         _out.ToString().ShouldContain(corrected);
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         Directory.Exists(DataFolder).ShouldBeFalse();
     }
 

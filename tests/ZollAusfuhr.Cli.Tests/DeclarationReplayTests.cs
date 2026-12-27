@@ -33,6 +33,7 @@ public sealed class DeclarationReplayTests : IDisposable
         json = json.Replace("%DOCUMENTS%\\\\Zoll\\\\%TENANT%\\\\HR", Escaped(InvoiceFolder), StringComparison.Ordinal);
         json.ShouldContain(Escaped(InvoiceFolder));
         File.WriteAllText(tenantFile, json);
+        Directory.CreateDirectory(ExportFolder);
     }
 
     private string ExportFolder => Path.Combine(_root, "export");

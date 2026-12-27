@@ -39,6 +39,7 @@ public sealed class SampleExportTests : IDisposable
             .Replace("%DOCUMENTS%\\\\Zoll\\\\%TENANT%\\\\HR", InvoiceFolder.Replace("\\", "\\\\", StringComparison.Ordinal), StringComparison.Ordinal);
         File.WriteAllText(tenantFile, json);
         services = new ServiceCollection().AddZollAusfuhr(config).BuildServiceProvider();
+        Directory.CreateDirectory(OutputFolder);
     }
 
     private string OutputFolder => Path.Combine(root, "xml");
@@ -83,7 +84,7 @@ public sealed class SampleExportTests : IDisposable
         summary.Lines.Select(line => line.Label).ShouldBe(
             ["Rechnung(en)", "Empfänger", "Bestimmungsland", "Ausgangszollstelle", "Warenort", "Warenwert", "Rohmasse", "Colli", "Ladungsträger", "Präferenznachweis", "Gestellung"]);
         summary.Lines.ShouldAllBe(line => line.Value.Length > 0);
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         Directory.Exists(InvoiceFolder).ShouldBeFalse();
         Directory.Exists(Path.Combine(root, "config", "tenants", "MUSTER", "data")).ShouldBeFalse();
     }
@@ -117,7 +118,7 @@ public sealed class SampleExportTests : IDisposable
         var refused = await Exporter().ExportAsync("MUSTER", Pdf("non-eu-origin"), manual, null, reviewStamp: null, TestContext.Current.CancellationToken);
         refused.Kind.ShouldBe(ExportResultKind.NotCreated);
         refused.Files.ShouldBeEmpty();
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
 
         var accepted = await Exporter().ExportAsync("MUSTER", Pdf("non-eu-origin"), manual, null, review.Stamp, TestContext.Current.CancellationToken);
         accepted.Kind.ShouldBe(ExportResultKind.Created);
@@ -248,13 +249,13 @@ public sealed class SampleExportTests : IDisposable
         var dialog = Dialog();
         await dialog.LoadAsync(TestContext.Current.CancellationToken);
         var tenantFile = Path.Combine(root, "config", "tenants", "MUSTER", "tenant.json");
-        var elsewhere = Path.Combine(root, "elsewhere");
+        var elsewhere = Directory.CreateDirectory(Path.Combine(root, "elsewhere")).FullName;
         File.WriteAllText(tenantFile, File.ReadAllText(tenantFile).Replace(OutputFolder.Replace("\\", "\\\\", StringComparison.Ordinal), elsewhere.Replace("\\", "\\\\", StringComparison.Ordinal), StringComparison.Ordinal));
 
         (await dialog.ReleaseAsync(TestContext.Current.CancellationToken)).ShouldNotBeNull().Kind.ShouldBe(ExportResultKind.Changed);
 
-        Directory.Exists(elsewhere).ShouldBeFalse();
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(elsewhere).ShouldBeEmpty();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
     }
 
     // A shipment of two invoices of which one was exported before: the warning and its link to the history name that one, not the first.
@@ -288,7 +289,7 @@ public sealed class SampleExportTests : IDisposable
 
         changed.Value.ReviewChanged.ShouldBeTrue();
         changed.Value.Exported.ShouldBeFalse();
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         Directory.Exists(InvoiceFolder).ShouldBeFalse();
 
         var same = await service.ExportAsync(tenant, Pdf("standard-single-invoice"), seen with { AcceptWarnings = true, ReviewStamp = review.Value.Stamp }, TestContext.Current.CancellationToken);
@@ -313,7 +314,7 @@ public sealed class SampleExportTests : IDisposable
         otherEntries.Kind.ShouldBe(ExportResultKind.Changed);
         otherPdf.Kind.ShouldBe(ExportResultKind.Changed);
         otherPdf.Details.ShouldHaveSingleItem().ShouldContain("geändert");
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
     }
 
     [Fact]

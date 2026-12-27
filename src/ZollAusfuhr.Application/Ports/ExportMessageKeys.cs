@@ -18,6 +18,9 @@ public static class ExportMessageKeys
     /// <summary>A copy would land in the folder the customs software reads, reached by another path. Arguments: folder of the copy, folder of the declaration files.</summary>
     public const string FolderShared = "Export_FolderShared";
 
+    /// <summary>The folder the customs software reads does not exist or cannot be reached; it is never created. Argument: folder.</summary>
+    public const string ImportFolderMissing = "Export_ImportFolderMissing";
+
     /// <summary>The file could not be written. Argument: folder.</summary>
     public const string WriteFailed = "Export_WriteFailed";
 
