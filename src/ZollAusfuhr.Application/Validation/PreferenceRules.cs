@@ -81,10 +81,13 @@ internal static class PreferenceRules
         if (!prints)
         {
             // A movement certificate replaces the statement, whether the tenant fixed it for the country or the value limit is exceeded
-            // (specification 8): a statement that is printed anyway is removed.
-            if (printed && resolved.Mode != PreferenceMode.None)
+            // (specification 8): a statement that is printed anyway is removed. Without preference it stays, so the user has to look at it.
+            if (printed)
             {
-                findings.Add(InvoiceIssues.PreferenceStatementWillBeRemoved, index, InvoiceFieldNames.PreferenceStatement);
+                findings.Add(
+                    resolved.Mode == PreferenceMode.None ? InvoiceIssues.PreferenceStatementWithoutPreference : InvoiceIssues.PreferenceStatementWillBeRemoved,
+                    index,
+                    InvoiceFieldNames.PreferenceStatement);
             }
 
             return printed && resolved.Mode == PreferenceMode.None;

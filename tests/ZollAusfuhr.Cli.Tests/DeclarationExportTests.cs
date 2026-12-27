@@ -603,6 +603,23 @@ public sealed class DeclarationExportTests : IDisposable
     }
 
     [Fact]
+    public async Task ADocumentWithoutAMarkerTextOfTheTenantIsOnlyExportedOnPurpose()
+    {
+        var tenantFile = Path.Combine(_config, "tenants", "MUSTER", "tenant.json");
+        var settings = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(tenantFile))!;
+        settings["markerTexts"] = new System.Text.Json.Nodes.JsonArray("Andere Möbel GmbH");
+        File.WriteAllText(tenantFile, settings.ToJsonString());
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.ValidationErrors);
+
+        _out.ToString().ShouldContain("[Warnung] INV049");
+        Directory.GetFiles(OutputFolder).ShouldBeEmpty();
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.Ok);
+        File.ReadAllLines(LogFile)[^1].ShouldContain("\"acceptedWarnings\":[\"INV049\"]");
+    }
+
+    [Fact]
     public async Task AConsolidatedDocumentIsCorrectedOnceAndNamedAfterItsFirstInvoice()
     {
         (await Run(Pdf("consolidated-two-invoices"), "--date", "2026-03-10", "--packages", "5", "--load-carriers", "2")).ShouldBe(ExitCodes.Ok);

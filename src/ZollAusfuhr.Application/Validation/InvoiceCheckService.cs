@@ -75,7 +75,7 @@ public sealed class InvoiceCheckService(InvoiceReadService reader, IItemMemoryRe
         var converter = conversion is null
             ? EuroConverter.EuroOnly
             : await conversion.PrepareAsync(currencies, rateDay(read.Value.Tenant), cancellationToken).ConfigureAwait(false);
-        var check = InvoiceValidator.Validate(document, read.Value.Tenant, read.Value.Global, memory.Value.Value, manual, converter);
+        var check = InvoiceValidator.Validate(document, read.Value.Tenant, read.Value.Global, memory.Value.Value, manual, converter, read.Value.Text);
         return new InvoiceCheckReport(withFreight, check) { Converter = converter };
     }
 

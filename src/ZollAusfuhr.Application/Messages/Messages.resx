@@ -138,6 +138,8 @@
   <data name="Validation_InvoiceFreightNegative" xml:space="preserve"><value>Die Frachtkosten sind negativ.</value></data>
   <data name="Validation_InvoiceNetMassDiffersFromEntry" xml:space="preserve"><value>Bei Position {0} wurde eine Eigenmasse von {1:N3} kg angegeben, die Rechnung weist {2:N3} kg aus. Die Rechnung behält ihre gedruckte Eigenmasse; bitte die Angabe weglassen oder angleichen.</value></data>
   <data name="Validation_InvoiceNetMassEntryWithoutItem" xml:space="preserve"><value>Die angegebene Eigenmasse für Position {0} gehört zu keiner Position der Rechnung. Bitte Rechnungsnummer und Position prüfen.</value></data>
+  <data name="Validation_InvoiceTenantMarkerNotFound" xml:space="preserve"><value>In dieser PDF steht keiner der Erkennungstexte von {0}. Bitte prüfen, ob die Rechnung zu diesem Mandanten gehört.</value></data>
+  <data name="Validation_InvoicePreferenceStatementWithoutPreference" xml:space="preserve"><value>Für diese Anmeldung gilt keine Präferenz, die Rechnung enthält aber eine Präferenzerklärung. Sie bleibt auf der Rechnung stehen. Bitte prüfen, ob die Erklärung oder die Einstellung des Landes stimmt.</value></data>
   <data name="Validation_InvoiceFreightDiffersFromEntry" xml:space="preserve"><value>Die angegebenen Frachtkosten ({0:N2}) weichen von der Fracht ab, die die Rechnung ausweist ({1:N2}). Die Rechnung behält ihre gedruckte Fracht; bitte die Angabe weglassen oder angleichen.</value></data>
   <data name="Validation_InvoiceHsCodeMissing" xml:space="preserve"><value>Bei Position {0} fehlt die Warennummer.</value></data>
   <data name="Validation_InvoiceOriginMissing" xml:space="preserve"><value>Bei Position {0} fehlt das Ursprungsland.</value></data>
