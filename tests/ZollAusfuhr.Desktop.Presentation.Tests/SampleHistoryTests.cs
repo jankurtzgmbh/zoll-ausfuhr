@@ -4,6 +4,7 @@ using Xunit;
 using ZollAusfuhr.Application.Declarations;
 using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Composition;
+using ZollAusfuhr.Desktop.Presentation.Details;
 using ZollAusfuhr.Desktop.Presentation.Entries;
 using ZollAusfuhr.Desktop.Presentation.Export;
 using ZollAusfuhr.Desktop.Presentation.History;
@@ -217,7 +218,7 @@ public sealed class SampleHistoryTests : IDisposable
 
     // Z-ATLAS takes a file it refuses out of the folder, too: the export is „erzeugt“, the file is gone, and Z-ATLAS has nothing.
     [Fact]
-    public async Task ADeclarationThatZAtlasRefusedIsEnteredAndTheInvoiceIsExportedAgainWithoutAWarning()
+    public async Task ADeclarationThatZAtlasRefusedIsEnteredAndTheInvoiceIsExportedAgainWithAWarningThatNamesTheEntry()
     {
         await ExportAsync("standard-single-invoice");
         var adapter = Adapter();
@@ -246,7 +247,9 @@ public sealed class SampleHistoryTests : IDisposable
         late.Message.ShouldContain("nicht mehr den Status „erzeugt“");
 
         var review = await Exporter().ReviewAsync("MUSTER", Pdf("standard-single-invoice"), ManualInput.None, null, TestContext.Current.CancellationToken);
-        review.Findings.ShouldNotContain(finding => finding.Code.StartsWith("EXP0", StringComparison.Ordinal));
+        var warning = review.Findings.Where(finding => finding.Code.StartsWith("EXP0", StringComparison.Ordinal)).ShouldHaveSingleItem();
+        (warning.Code, warning.Level, warning.Subject).ShouldBe(("EXP025", FindingLevel.Warning, "900101-11012027"));
+        warning.Text.ShouldContain($"von {Environment.UserName} als „Nicht in Z-ATLAS“ eingetragen");
     }
 
     [Fact]

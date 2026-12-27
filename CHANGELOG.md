@@ -25,6 +25,7 @@ All notable changes to this project are documented in this file. The format foll
 - Desktop application: „Verlauf“ offers „Nicht in Z-ATLAS“ for a declaration in the state „erzeugt“, after a confirmation and only when its file is proven gone from the output folder. Z-ATLAS takes a file it refuses out of the folder, too; the invoice can then be exported again without the warning `EXP013`, and its document in the list is checked again
 
 ### Changed
+- An invoice whose earlier export was entered as „Nicht in Z-ATLAS“ is no longer exported again without a word: the warning `EXP025` names the export and the entry. `declaration export` needs `--accept-warnings` for it, „Alle bereiten exportieren …“ its box for invoices exported before
 - Documentation: `docs/extending.md` with checklists for a new tenant setting, a new validation code and a new value of the invoice head; `docs/release.md` says that all workplaces with a common configuration folder are updated at the same time
 - The texts about open exports and the history no longer take a file that is gone from the output folder for an import: it may have been refused, only a look in Z-ATLAS tells
 - The export log line also names the folder of the corrected invoice (`invoiceFolder`) and of the archive copy (`archiveFolder`), as it already did for the declaration file. The history finds the files there, so a later change of a folder of the tenant no longer makes them look gone; older lines without the fields stay readable and fall back to the folders configured today

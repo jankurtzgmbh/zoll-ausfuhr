@@ -77,7 +77,7 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
 
     /// <summary>
     /// Clears the open exports of an invoice: enters in the log whether the customs software has the declaration. Cleared as imported
-    /// the invoice counts as exported (a new export is warned with EXP013); cleared as not imported it can be exported again as new.
+    /// the invoice counts as exported (a new export is warned with EXP013); cleared as not imported a new export is warned with EXP025.
     /// </summary>
     /// <param name="tenantId">The tenant.</param>
     /// <param name="invoiceNumber">The invoice number (case ignored).</param>
@@ -121,7 +121,7 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
     /// <summary>
     /// Enters that the customs software does not have a declaration whose export ended normally: it refused the file. The customs software
     /// takes a refused file out of the output folder like an imported one, so only somebody who looked there can tell. Afterwards the
-    /// invoice can be exported again without the warning EXP013. As for an open export, the file has to be proven gone from the output folder.
+    /// invoice can be exported again; the warning EXP025 names this entry. As for an open export, the file has to be proven gone from the output folder.
     /// </summary>
     /// <param name="tenantId">The tenant.</param>
     /// <param name="declaration">The last line of the declaration, as the history shows it.</param>

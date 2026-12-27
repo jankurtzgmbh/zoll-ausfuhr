@@ -414,7 +414,7 @@
   <data name="OpenExports_ConfirmImported" xml:space="preserve"><value>Rechnung {0} als „in Z-ATLAS vorhanden“ eintragen?</value></data>
   <data name="OpenExports_ConfirmImportedText" xml:space="preserve"><value>Eine neue Anmeldung dieser Rechnung wird danach als mögliche Doppelanmeldung gewarnt. Der Eintrag im Exportprotokoll lässt sich nicht zurücknehmen.</value></data>
   <data name="OpenExports_ConfirmNotImported" xml:space="preserve"><value>Rechnung {0} als „nicht in Z-ATLAS“ eintragen?</value></data>
-  <data name="OpenExports_ConfirmNotImportedText" xml:space="preserve"><value>Die Rechnung kann danach ohne Warnung neu exportiert werden. Tragen Sie das nur ein, wenn Sie in Z-ATLAS nachgesehen haben und die Anmeldung dort nicht vorhanden ist. Der Eintrag im Exportprotokoll lässt sich nicht zurücknehmen.</value></data>
+  <data name="OpenExports_ConfirmNotImportedText" xml:space="preserve"><value>Die Rechnung kann danach neu exportiert werden; der Export weist mit einer Warnung auf diesen Eintrag hin. Tragen Sie das nur ein, wenn Sie in Z-ATLAS nachgesehen haben und die Anmeldung dort nicht vorhanden ist. Der Eintrag im Exportprotokoll lässt sich nicht zurücknehmen.</value></data>
   <data name="OpenExports_ClearedImported" xml:space="preserve"><value>Rechnung {0}: als in Z-ATLAS vorhanden eingetragen. Ein erneuter Export wird als Doppelexport gewarnt.</value></data>
   <data name="OpenExports_ClearedNotImported" xml:space="preserve"><value>Rechnung {0}: als nicht in Z-ATLAS eingetragen. Sie kann neu exportiert werden.</value></data>
   <data name="OpenExports_ClearFailed" xml:space="preserve"><value>Ob der Eintrag geschrieben wurde, ist nicht sicher. Die Liste wurde neu gelesen; sie zeigt, ob der Export noch offen ist.</value></data>
@@ -454,7 +454,7 @@
   <data name="History_StateNotImported" xml:space="preserve"><value>nicht in Z-ATLAS</value></data>
   <data name="History_StateRolledBack" xml:space="preserve"><value>zurückgenommen</value></data>
   <data name="History_HintCreated" xml:space="preserve"><value>Die Importdatei wurde für Z-ATLAS bereitgestellt. Ob Z-ATLAS sie übernommen oder abgewiesen hat, ist nicht bekannt.</value></data>
-  <data name="History_HintCreatedGone" xml:space="preserve"><value>Fehlt die Anmeldung in Z-ATLAS (zum Beispiel, weil Z-ATLAS die Datei abgewiesen hat), tragen Sie „Nicht in Z-ATLAS“ ein. Danach kann die Rechnung ohne Doppelexport-Warnung neu exportiert werden.</value></data>
+  <data name="History_HintCreatedGone" xml:space="preserve"><value>Fehlt die Anmeldung in Z-ATLAS (zum Beispiel, weil Z-ATLAS die Datei abgewiesen hat), tragen Sie „Nicht in Z-ATLAS“ ein. Danach kann die Rechnung neu exportiert werden; der Export weist mit einer Warnung auf den Eintrag hin.</value></data>
   <data name="History_HintCreatedWaiting" xml:space="preserve"><value>Die Datei liegt noch im Importordner. „Nicht in Z-ATLAS“ ist erst möglich, wenn sie dort nicht mehr liegt.</value></data>
   <data name="History_HintCreatedUnknown" xml:space="preserve"><value>Ob die Datei noch im Importordner liegt, ist nicht bekannt. „Nicht in Z-ATLAS“ ist deshalb nicht möglich.</value></data>
   <data name="History_MarkFailed" xml:space="preserve"><value>Ob der Eintrag geschrieben wurde, ist nicht sicher. Wählen Sie „Aktualisieren“ und prüfen Sie den Status.</value></data>

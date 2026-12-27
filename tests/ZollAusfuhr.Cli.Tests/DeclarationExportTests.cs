@@ -643,7 +643,7 @@ public sealed class DeclarationExportTests : IDisposable
     }
 
     [Fact]
-    public async Task ResolveListsTheOpenExportsAndClearedAsNotImportedTheInvoiceIsExportedAsNew()
+    public async Task ResolveListsTheOpenExportsAndClearedAsNotImportedTheInvoiceIsExportedAgainWithAWarning()
     {
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
         SimulateCrashAfterPublishing();
@@ -662,9 +662,23 @@ public sealed class DeclarationExportTests : IDisposable
         (await Resolve()).ShouldBe(ExitCodes.Ok);
         _out.ToString().ShouldContain("Keine offenen Exporte");
 
-        // Not imported: no warning about an earlier export.
-        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.Ok);
+        // Not imported: the entry may be a mistake, so the export is warned and only goes on on purpose.
+        _now = _now.AddMinutes(5);
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.ValidationErrors);
+        _out.ToString().ShouldContain("[Warnung] EXP025");
+        _out.ToString().ShouldContain("„Nicht in Z-ATLAS“ eingetragen");
         _out.ToString().ShouldNotContain("EXP013");
+        Directory.GetFiles(OutputFolder).ShouldBeEmpty();
+        _out.GetStringBuilder().Clear();
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.Ok);
+        File.ReadAllLines(LogFile)[^1].ShouldContain("\"acceptedWarnings\":[\"EXP025\"]");
+        _out.GetStringBuilder().Clear();
+
+        // The new export counts: from now on it is the one that is named, not the cleared one.
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.ValidationErrors);
+        _out.ToString().ShouldContain("[Warnung] EXP013");
+        _out.ToString().ShouldNotContain("EXP025");
     }
 
     [Fact]

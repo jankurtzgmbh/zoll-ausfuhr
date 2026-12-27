@@ -28,10 +28,10 @@ public sealed class BatchItem
     public ExportResultView? Result { get; internal set; }
 
     /// <summary>Gets the warnings other than an earlier export of the same invoice: all of them are covered by one box.</summary>
-    public IReadOnlyList<ExportFinding> Warnings => Review?.Findings.Where(finding => IsWarning(finding) && !IsDuplicate(finding)).ToList() ?? [];
+    public IReadOnlyList<ExportFinding> Warnings => Review?.Findings.Where(finding => IsWarning(finding) && !finding.NamesEarlierExport).ToList() ?? [];
 
-    /// <summary>Gets the warnings that an invoice of the document was exported before (<c>EXP013</c>): they need a box of their own.</summary>
-    public IReadOnlyList<ExportFinding> Duplicates => Review?.Findings.Where(finding => IsWarning(finding) && IsDuplicate(finding)).ToList() ?? [];
+    /// <summary>Gets the warnings that an invoice of the document was exported before (<c>EXP013</c>, <c>EXP025</c>): they need a box of their own.</summary>
+    public IReadOnlyList<ExportFinding> Duplicates => Review?.Findings.Where(finding => IsWarning(finding) && finding.NamesEarlierExport).ToList() ?? [];
 
     /// <summary>Gets a value indicating whether the document is exported if the batch is released now.</summary>
     public bool WillBeExported => Decision == BatchDecision.Export;
@@ -49,8 +49,6 @@ public sealed class BatchItem
         : BatchDecision.Export;
 
     private static bool IsWarning(ExportFinding finding) => finding.Level == FindingLevel.Warning;
-
-    private static bool IsDuplicate(ExportFinding finding) => finding.Code == "EXP013";
 }
 
 /// <summary>Where the batch dialog stands.</summary>
