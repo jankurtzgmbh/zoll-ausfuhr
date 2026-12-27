@@ -1,4 +1,5 @@
 using ZollAusfuhr.Application.Declarations;
+using ZollAusfuhr.Application.Documents;
 using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Application.Tenants;
@@ -11,7 +12,7 @@ using ZollAusfuhr.Domain.ValueObjects;
 namespace ZollAusfuhr.Tools.DesktopScreenshots;
 
 /// <summary>Invented settings that are never saved. For the pictures of „Einstellungen“.</summary>
-internal sealed class CannedSettings(Tenant? tenant) : ITenantRepository, IGlobalSettingsRepository, ISettingsAuditLog, ITenantLogoSource, IFolderProbe
+internal sealed class CannedSettings(Tenant? tenant) : ITenantRepository, IGlobalSettingsRepository, ISettingsAuditLog, ITenantLogoSource, IFolderProbe, IDocumentTextReader
 {
     private static readonly GoodsLocation Main = new()
     {
@@ -48,6 +49,8 @@ internal sealed class CannedSettings(Tenant? tenant) : ITenantRepository, IGloba
     public Task<Result<byte[]?>> ReadAsync(Tenant tenant, CancellationToken cancellationToken) =>
         Task.FromResult(Result.Ok<byte[]?>(tenant.Logo is null ? null : SampleLogos.Wide().Content.ToArray()));
 
+    public Task<Result<DocumentText>> ReadAsync(string path, CancellationToken cancellationToken) => throw new NotSupportedException();
+
     Task<Result<StoredDocument<GlobalSettings>>> IGlobalSettingsRepository.LoadAsync(CancellationToken cancellationToken) =>
         Task.FromResult<Result<StoredDocument<GlobalSettings>>>(new StoredDocument<GlobalSettings>(
             new GlobalSettings
@@ -75,13 +78,14 @@ internal sealed class CannedSettings(Tenant? tenant) : ITenantRepository, IGloba
     {
         var store = new CannedSettings(tenant);
         return new SettingsPresenter(
-            new TenantSettingsService(store, store, store, new ExportLogContext("mustermann", "PC-VERSAND-1", "0.3.0-dev"), TimeProvider.System, store), new MessageCatalog(), store, "MUSTER");
+            new TenantSettingsService(store, store, store, new ExportLogContext("mustermann", "PC-VERSAND-1", "0.3.0-dev"), TimeProvider.System, store), new MessageCatalog(), store, store, "MUSTER");
     }
 
     private static Tenant Tenant(IReadOnlyList<GoodsLocation> locations) => new(TenantId.TryCreate("MUSTER").Value)
     {
         DisplayName = "Muster Möbel GmbH",
         MarkerTexts = ["Muster Möbel GmbH"],
+        Letterheads = ["0123456789ABCDEF Rechnung-Muster.pdf"],
         CustomsSoftware = new CustomsSoftwareSettings { CompanyNumber = "999", PartnerNumber = "12345", CustomerNumber = "54321", Eori = "DE0000000", Branch = "0000" },
         Contact = new ContactSettings { Name = "Max Mustermann", Phone = "0711000000", Email = "zoll@example.com" },
         Storage = new StorageSettings { DeclarationsFolder = @"%DOCUMENTS%\Zoll\XML", InvoicesFolder = @"%DOCUMENTS%\Zoll\HR" },

@@ -16,6 +16,7 @@ internal sealed class SettingsForm : Form
 
     private readonly SettingsPresenter presenter;
     private readonly Func<IWin32Window, ConfirmContent, bool> ask;
+    private readonly Func<IWin32Window, string?> pickInvoice;
     private readonly CancellationTokenSource closing = new();
     private readonly List<SettingsPage> pages = [];
     private readonly TabControl tabs;
@@ -27,11 +28,13 @@ internal sealed class SettingsForm : Form
 
     /// <param name="presenter">The logic of the window.</param>
     /// <param name="ask">Asks the user to confirm; the task dialog of Windows if <see langword="null"/>.</param>
-    public SettingsForm(SettingsPresenter presenter, Func<IWin32Window, ConfirmContent, bool>? ask = null)
+    /// <param name="pickInvoice">Asks for the invoice a letterhead is taken from; the file dialog of Windows if <see langword="null"/>.</param>
+    public SettingsForm(SettingsPresenter presenter, Func<IWin32Window, ConfirmContent, bool>? ask = null, Func<IWin32Window, string?>? pickInvoice = null)
     {
         ArgumentNullException.ThrowIfNull(presenter);
         this.presenter = presenter;
         this.ask = ask ?? ConfirmDialog.Ask;
+        this.pickInvoice = pickInvoice ?? PickInvoice;
         var title = DesktopText.Get("Settings_Title");
         SuspendLayout();
         AutoScaleDimensions = new SizeF(96f, 96f);
@@ -225,6 +228,25 @@ internal sealed class SettingsForm : Form
         await RunAsync(() => presenter.LoadAsync(closing.Token), "Settings_LoadFailed").ConfigureAwait(true);
     }
 
+    private static string? PickInvoice(IWin32Window owner)
+    {
+        using var dialog = new OpenFileDialog
+        {
+            Title = DesktopText.Get("Settings_LetterheadPick"),
+            Filter = DesktopText.Get("Documents_OpenFilter"),
+            CheckFileExists = true,
+        };
+        return dialog.ShowDialog(owner) == DialogResult.OK ? dialog.FileName : null;
+    }
+
+    private async Task TakeLetterheadAsync()
+    {
+        if (!busy && pickInvoice(this) is { } path)
+        {
+            await RunAsync(() => presenter.TakeLetterheadAsync(path, closing.Token), "Settings_LetterheadReadFailed").ConfigureAwait(true);
+        }
+    }
+
     private async Task SaveAsync()
     {
         if (busy || !presenter.CanSave || !ask(this, presenter.SaveConfirmation()))
@@ -327,6 +349,7 @@ internal sealed class SettingsForm : Form
 
             var page = new SettingsPage(presenter.Tabs[index]);
             page.Edited += (_, _) => ShowState(string.Empty);
+            page.LetterheadRequested += async (_, _) => await TakeLetterheadAsync().ConfigureAwait(true);
             pages.Add(page);
             tabs.TabPages.Add(page);
         }

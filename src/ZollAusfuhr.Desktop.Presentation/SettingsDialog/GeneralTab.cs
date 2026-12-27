@@ -9,6 +9,9 @@ namespace ZollAusfuhr.Desktop.Presentation.SettingsDialog;
 /// <summary>The tab „Allgemein“: the data of the company, the identifiers, the contact, the folders, the presentation and the rules.</summary>
 public sealed class GeneralTab : SettingsFormTab
 {
+    /// <summary>The name of the value with the letterheads; the window offers to take one from an invoice.</summary>
+    public const string LetterheadsField = "letterheads";
+
     private const string Before = "presentation.workingDaysBeforeCutoff";
     private const string After = "presentation.workingDaysAfterCutoff";
     private const string From = "presentation.timeWindow.from";
@@ -50,6 +53,7 @@ public sealed class GeneralTab : SettingsFormTab
         yield return group.Text("legalName", t => t.LegalName, (t, v) => t with { LegalName = v });
         yield return group.Text("logo", t => t.Logo ?? string.Empty, (t, v) => t with { Logo = v.Length == 0 ? null : v }, "Settings_LogoHint");
         yield return group.Lines("markerTexts", t => t.MarkerTexts, (t, v) => t with { MarkerTexts = v }, "Settings_MarkerHint");
+        yield return group.Lines(LetterheadsField, t => t.Letterheads, (t, v) => t with { Letterheads = v }, "Settings_LetterheadHint");
     }
 
     private static IEnumerable<SettingsField<Tenant>> Identifiers()

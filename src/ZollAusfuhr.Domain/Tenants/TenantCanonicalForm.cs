@@ -21,6 +21,7 @@ public static class TenantCanonicalForm
             LegalName = tenant.LegalName.Trim(),
             Logo = string.IsNullOrWhiteSpace(tenant.Logo) ? null : tenant.Logo.Trim(),
             MarkerTexts = Filled(tenant.MarkerTexts),
+            Letterheads = Filled(tenant.Letterheads),
             CustomsSoftware = tenant.CustomsSoftware with
             {
                 CompanyNumber = tenant.CustomsSoftware.CompanyNumber.Trim(),

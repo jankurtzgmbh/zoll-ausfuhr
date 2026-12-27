@@ -96,7 +96,8 @@ internal sealed class AppRunner(StartupOptions options, IHost? host, IDesktopSet
         var main = new MainForm(
             MainWindowPresenter.Initial(options, version, tenant), documents, previewer: previewer, exporter: exporter, dates: dates, openExports: openExports, history: history,
             settings: () => new SettingsPresenter(
-                host.Services.GetRequiredService<TenantSettingsService>(), messages, host.Services.GetRequiredService<ITenantLogoSource>(), tenant.Id));
+                host.Services.GetRequiredService<TenantSettingsService>(), messages, host.Services.GetRequiredService<ITenantLogoSource>(),
+                host.Services.GetRequiredService<IDocumentTextReader>(), tenant.Id));
 #pragma warning restore CA2000
         if (openFiles)
         {

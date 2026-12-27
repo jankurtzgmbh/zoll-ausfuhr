@@ -33,13 +33,13 @@ The application is **neutral**: no company, layout or customs setting is hard-co
 - Users only see tenants they are authorised for (Windows group per tenant, configurable).
 - The active tenant is always visible in the window header (logo if configured, display name, short code).
 - Switching tenant clears the work list after confirmation.
-- Optional safety net: a tenant may define marker texts (e.g. VAT ID). If none is found in a loaded PDF, the application warns "invoice may not belong to tenant X" (`INV049`). This is a check, not a detection. A marker text must be real text of the PDF, not part of a logo or of a letterhead that is a picture, and it must not occur on the invoices of the other tenants; if there is none, leave the marker texts empty.
+- Optional safety net: a tenant may define marker texts (e.g. VAT ID). If none is found in a loaded PDF, the application warns "invoice may not belong to tenant X" (`INV049`). This is a check, not a detection. A marker text must be real text of the PDF, not part of a logo or of a letterhead that is a picture, and it must not occur on the invoices of the other tenants; if there is none, leave the marker texts empty. For invoices whose letterhead is a picture, the tenant stores the **letterheads** instead (`letterheads`, several are allowed): the settings take one from an invoice, and the picture at the top of the first page of a loaded PDF is compared with them. One matching letterhead or marker text is enough. After a new letterhead every invoice is warned about until it is taken over, too.
 
 ### 3.2 Tenant settings
 
 | Area | Settings |
 |------|----------|
-| Identity | ID, display name, legal name, logo (optional), marker texts |
+| Identity | ID, display name, legal name, logo (optional), marker texts, letterheads |
 | Customs software | company number, partner number, customer number (import format: `firmenNr`, `partnerNr`, `kundenNr`), EORI, branch number |
 | Contact | default contact (name, phone, e-mail), overridable per user |
 | Storage | output folder for declarations, folder for corrected invoices, file name pattern (`{InvoiceNo}_HR`); placeholders `%DOCUMENTS%`, `%TENANT%` |

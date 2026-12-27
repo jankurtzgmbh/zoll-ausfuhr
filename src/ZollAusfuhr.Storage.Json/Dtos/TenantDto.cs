@@ -17,6 +17,8 @@ internal sealed record TenantDto
 
     public List<string>? MarkerTexts { get; init; }
 
+    public List<string>? Letterheads { get; init; }
+
     public CustomsSoftwareDto? CustomsSoftware { get; init; }
 
     public ContactDto? Contact { get; init; }

@@ -104,7 +104,7 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | INV046 | Error | The freight costs given by hand differ from the freight the invoice prints; the invoice keeps its printed freight, so invoice and declaration would disagree. |
 | INV047 | Error | The net mass given by hand for an item row differs from the net mass the invoice prints on that row; the row keeps its printed net mass. |
 | INV048 | Error | A net mass was given by hand for a position that no invoice of the document has (or without an invoice number for a document of several invoices). |
-| INV049 | Warning | None of the marker texts of the tenant (`markerTexts`) is in the document: the invoice may belong to another tenant. The whole document is searched; case and white space do not count. Text inside a picture (logo, letterhead) is not found: a marker text that only stands there warns about every invoice. Every invoice of the document gets the warning. Not checked if the tenant has no marker texts (`TEN036`). |
+| INV049 | Warning | The document has neither a letterhead (`letterheads`) nor a marker text (`markerTexts`) of the tenant: the invoice may belong to another tenant. The letterhead is the largest picture that reaches into the top quarter of the first page; it must be exactly the same picture. For the marker texts the whole document is searched; case and white space do not count. Text inside a picture (logo, letterhead) is not found: a marker text that only stands there warns about every invoice. Every invoice of the document gets the warning. Not checked if the tenant has neither (`TEN036`). |
 | INV050 | Warning | No preference applies to the declaration (fixed for the destination country, or above the value limit), but the invoice prints a preference statement. It is not removed: either the statement or the setting of the country is wrong. |
 | LAY001 | Error | The display name is missing. |
 | LAY002 | Error | A required pattern is missing. |
@@ -158,13 +158,14 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | TEN033 | Error | A tolerance or the load carrier weight is negative. |
 | TEN034 | Error | A special-unit HS prefix is not 1 to 8 digits. |
 | TEN035 | Warning | The configured logo file does not exist. |
-| TEN036 | Info | No marker texts are configured, so the tenant check of loaded invoices is off. |
+| TEN036 | Info | Neither letterheads nor marker texts are configured, so the tenant check of loaded invoices is off. |
 | TEN037 | Warning | No layout profile is assigned. |
 | TEN038 | Warning | A customs office is not in the global catalogue. |
 | TEN039 | Error | A text contains control characters such as line breaks or escape sequences. |
 | TEN040 | Error | Two goods locations have the same name (upper and lower case do not count). A location is chosen by its name, so only the first could be used. |
 | TEN041 | Error | A storage folder is not a full path (drive, share or `%DOCUMENTS%`); the export would refuse it. |
 | TEN042 | Error | The copies of the declaration files would go into the output folder of the declarations (`storage.xmlArchive`, or `storage.invoices` without it), so the customs software would import every declaration twice. The same folder by another path is only found by the export (`EXP023`, `Export_FolderShared`). |
+| TEN043 | Error | A line of `letterheads` does not begin with the fingerprint of a picture (16 hexadecimal digits). Take the letterhead from an invoice in the settings instead of typing it. |
 
 Notes:
 

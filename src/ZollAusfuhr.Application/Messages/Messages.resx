@@ -49,7 +49,7 @@
   <data name="Validation_TenantIncotermFallbackInvalid" xml:space="preserve"><value>Die Ersatz-Lieferbedingung „{0}“ ist ungültig. Erwartet werden 3 Buchstaben, z. B. DAP.</value></data>
   <data name="Validation_TenantLayoutMissing" xml:space="preserve"><value>Dem Mandanten ist kein Rechnungslayout zugeordnet.</value></data>
   <data name="Validation_TenantLogoMissing" xml:space="preserve"><value>Die Logodatei „{0}“ wurde nicht gefunden. Es wird kein Logo angezeigt.</value></data>
-  <data name="Validation_TenantMarkerTextsMissing" xml:space="preserve"><value>Es sind keine Erkennungstexte hinterlegt. Geladene Rechnungen werden nicht auf den Mandanten geprüft.</value></data>
+  <data name="Validation_TenantMarkerTextsMissing" xml:space="preserve"><value>Es sind weder Briefköpfe noch Erkennungstexte hinterlegt. Geladene Rechnungen werden nicht auf den Mandanten geprüft.</value></data>
   <data name="Validation_TenantNumberNegative" xml:space="preserve"><value>Der Wert darf nicht negativ sein.</value></data>
   <data name="Validation_TenantPackagesTextInvalid" xml:space="preserve"><value>Der Colli-Text „{0}“ muss den Platzhalter {{0}} für die Anzahl enthalten.</value></data>
   <data name="Validation_TenantPartnerNumberMissing" xml:space="preserve"><value>Die Partnernummer der Zollsoftware fehlt.</value></data>
@@ -61,6 +61,7 @@
   <data name="Validation_TenantSpecialUnitPrefixInvalid" xml:space="preserve"><value>Der Warentarifnummern-Anfang „{0}“ für besondere Maßeinheiten ist ungültig. Erwartet werden 1 bis 8 Ziffern.</value></data>
   <data name="Validation_TenantStorageFolderMissing" xml:space="preserve"><value>Der Ablageordner fehlt.</value></data>
   <data name="Validation_TenantStorageFolderNotFull" xml:space="preserve"><value>„{0}“ ist kein vollständiger Pfad. Bitte beginnen Sie mit einem Laufwerk (C:\…), einer Freigabe (\\Server\…) oder %DOCUMENTS%.</value></data>
+  <data name="Validation_TenantLetterheadInvalid" xml:space="preserve"><value>„{0}“ ist kein Briefkopf. Bitte die Zeile löschen und den Briefkopf aus einer Rechnung übernehmen.</value></data>
   <data name="Validation_TenantArchiveIsImportFolder" xml:space="preserve"><value>Die Archivkopien würden im Ordner für Importdateien landen, und Z-ATLAS würde jede Anmeldung zweimal übernehmen. Bitte tragen Sie einen anderen Ordner ein.</value></data>
   <data name="Validation_TenantTextContainsControlCharacters" xml:space="preserve"><value>Der Text enthält unzulässige Steuerzeichen (z. B. Zeilenumbrüche). Bitte entfernen Sie diese.</value></data>
   <data name="Validation_TenantTransitCountryInvalid" xml:space="preserve"><value>Das Transitland „{0}“ ist kein gültiger Ländercode.</value></data>
@@ -138,7 +139,7 @@
   <data name="Validation_InvoiceFreightNegative" xml:space="preserve"><value>Die Frachtkosten sind negativ.</value></data>
   <data name="Validation_InvoiceNetMassDiffersFromEntry" xml:space="preserve"><value>Bei Position {0} wurde eine Eigenmasse von {1:N3} kg angegeben, die Rechnung weist {2:N3} kg aus. Die Rechnung behält ihre gedruckte Eigenmasse; bitte die Angabe weglassen oder angleichen.</value></data>
   <data name="Validation_InvoiceNetMassEntryWithoutItem" xml:space="preserve"><value>Die angegebene Eigenmasse für Position {0} gehört zu keiner Position der Rechnung. Bitte Rechnungsnummer und Position prüfen.</value></data>
-  <data name="Validation_InvoiceTenantMarkerNotFound" xml:space="preserve"><value>In dieser PDF steht keiner der Erkennungstexte von {0}. Bitte prüfen, ob die Rechnung zu diesem Mandanten gehört.</value></data>
+  <data name="Validation_InvoiceTenantMarkerNotFound" xml:space="preserve"><value>Diese PDF hat keinen Briefkopf und keinen Erkennungstext von {0}. Bitte prüfen, ob die Rechnung zu diesem Mandanten gehört. Einen neuen Briefkopf übernehmen Sie unter „Einstellungen …“, „Allgemein“.</value></data>
   <data name="Validation_InvoicePreferenceStatementWithoutPreference" xml:space="preserve"><value>Für diese Anmeldung gilt keine Präferenz, die Rechnung enthält aber eine Präferenzerklärung. Sie bleibt auf der Rechnung stehen. Bitte prüfen, ob die Erklärung oder die Einstellung des Landes stimmt.</value></data>
   <data name="Validation_InvoiceFreightDiffersFromEntry" xml:space="preserve"><value>Die angegebenen Frachtkosten ({0:N2}) weichen von der Fracht ab, die die Rechnung ausweist ({1:N2}). Die Rechnung behält ihre gedruckte Fracht; bitte die Angabe weglassen oder angleichen.</value></data>
   <data name="Validation_InvoiceHsCodeMissing" xml:space="preserve"><value>Bei Position {0} fehlt die Warennummer.</value></data>

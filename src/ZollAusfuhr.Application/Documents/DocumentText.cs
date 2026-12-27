@@ -11,6 +11,12 @@ public sealed record DocumentText(IReadOnlyList<TextPage> Pages)
     public string? Fingerprint { get; init; }
 
     /// <summary>
+    /// Gets the fingerprint of the picture at the top of the first page (the letterhead, if it is a picture), or null if there is none.
+    /// The same picture has the same fingerprint in every document.
+    /// </summary>
+    public string? Letterhead { get; init; }
+
+    /// <summary>
     /// Tells whether two reads are of the same file: the same fingerprint. Only if neither read has one, the text is compared
     /// instead (the same words at the same places; the text reader is deterministic).
     /// </summary>

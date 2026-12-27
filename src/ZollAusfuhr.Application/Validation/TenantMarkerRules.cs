@@ -7,15 +7,20 @@ using ZollAusfuhr.Domain.Tenants;
 namespace ZollAusfuhr.Application.Validation;
 
 /// <summary>
-/// Warns if no marker text of the tenant is in a document (specification 3.1): the invoice may belong to another tenant. This is a
-/// check, not a detection, and it looks at the whole document, because a letterhead need not be repeated on every page.
+/// Warns if a document has neither a letterhead nor a marker text of the tenant (specification 3.1): the invoice may belong to another
+/// tenant. This is a check, not a detection. One match is enough: a letterhead that is a picture has no text, and the other way round.
 /// </summary>
 internal static class TenantMarkerRules
 {
     public static void Check(ExtractedDocument document, DocumentText text, Tenant tenant, Findings findings)
     {
         var markers = tenant.MarkerTexts.Select(Flatten).Where(marker => marker.Length > 0).ToList();
-        if (markers.Count == 0)
+        if (markers.Count == 0 && !tenant.Letterheads.Any(line => LetterheadEntry.FingerprintOf(line) is not null))
+        {
+            return;
+        }
+
+        if (LetterheadEntry.Contains(tenant.Letterheads, text.Letterhead))
         {
             return;
         }

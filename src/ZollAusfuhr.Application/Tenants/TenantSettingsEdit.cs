@@ -12,7 +12,7 @@ public sealed record TenantSettingsEdit(
     IReadOnlyList<GoodsLocation> GoodsLocations, IReadOnlyList<DestinationCountry> DestinationCountries)
 {
     /// <summary>
-    /// Gets the edited single values: names, logo, marker texts, identifiers, contact, folders, presentation, preference and rules are taken
+    /// Gets the edited single values: names, logo, marker texts, letterheads, identifiers, contact, folders, presentation, preference and rules are taken
     /// from it, nothing else. Without it they stay as loaded.
     /// </summary>
     public Tenant? Values { get; init; }
@@ -30,6 +30,7 @@ public sealed record TenantSettingsEdit(
             LegalName = values.LegalName,
             Logo = values.Logo,
             MarkerTexts = values.MarkerTexts,
+            Letterheads = values.Letterheads,
             CustomsSoftware = values.CustomsSoftware,
             Contact = values.Contact,
             Storage = values.Storage,

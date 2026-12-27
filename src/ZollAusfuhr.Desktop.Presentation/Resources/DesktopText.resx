@@ -683,7 +683,14 @@
   <data name="Settings_PackagesHint" xml:space="preserve"><value>{0} steht für die Anzahl der Colli.</value></data>
   <data name="Settings_DisplayNameHint" xml:space="preserve"><value>Name in der Kopfzeile und in der Mandantenauswahl; nach dem nächsten Mandantenwechsel oder Neustart sichtbar.</value></data>
   <data name="Settings_LogoHint" xml:space="preserve"><value>Dateiname im Ordner des Mandanten (PNG oder JPEG, höchstens 1 MB). Vorschau unter „Mandant“.</value></data>
-  <data name="Settings_MarkerHint" xml:space="preserve"><value>Je Zeile ein Text, der auf den eigenen Rechnungen steht. Er muss in der PDF markierbarer Text sein, nicht Teil des Logos oder eines Briefkopfbilds. Gibt es keinen, das Feld leer lassen, dann wird nicht geprüft.</value></data>
+  <data name="Settings_MarkerHint" xml:space="preserve"><value>Je Zeile ein Text, der auf den eigenen Rechnungen steht. Er muss in der PDF markierbarer Text sein, nicht Teil des Logos oder eines Briefkopfbilds. Gibt es keinen, das Feld leer lassen und den Briefkopf übernehmen.</value></data>
+  <data name="Settings_LetterheadHint" xml:space="preserve"><value>Je Zeile ein Briefkopfbild und die Rechnung, aus der es stammt. Der Knopf fügt eine Zeile an; einen alten Briefkopf entfernen Sie, indem Sie seine Zeile löschen. Eine Rechnung ohne passenden Briefkopf oder Erkennungstext bekommt eine Warnung.</value></data>
+  <data name="Settings_TakeLetterhead" xml:space="preserve"><value>Briefkopf aus Rechnung übernehmen …</value></data>
+  <data name="Settings_LetterheadPick" xml:space="preserve"><value>Rechnung dieses Mandanten wählen</value></data>
+  <data name="Settings_LetterheadReadFailed" xml:space="preserve"><value>Der Briefkopf konnte nicht übernommen werden.</value></data>
+  <data name="Settings_LetterheadTaken" xml:space="preserve"><value>Briefkopf aus „{0}“ übernommen. Er gilt nach dem Speichern.</value></data>
+  <data name="Settings_LetterheadKnown" xml:space="preserve"><value>Der Briefkopf aus „{0}“ ist schon hinterlegt.</value></data>
+  <data name="Settings_LetterheadNone" xml:space="preserve"><value>In „{0}“ steht oben auf der ersten Seite kein Bild. Bitte stattdessen einen Erkennungstext eintragen.</value></data>
   <data name="Settings_FolderHint" xml:space="preserve"><value>%DOCUMENTS% steht für „Dokumente“ des Benutzers, %TENANT% für die Kennung.</value></data>
   <data name="Settings_ArchiveHint" xml:space="preserve"><value>Kopie jeder Importdatei. Leer: Ordner der korrigierten Rechnungen.</value></data>
   <data name="Settings_FileNameHint" xml:space="preserve"><value>{InvoiceNo} steht für die Rechnungsnummer und muss vorkommen.</value></data>
@@ -720,6 +727,7 @@
   <data name="Settings_Value_legalName" xml:space="preserve"><value>Vollständiger Firmenname</value></data>
   <data name="Settings_Value_logo" xml:space="preserve"><value>Logo-Datei</value></data>
   <data name="Settings_Value_markerTexts" xml:space="preserve"><value>Erkennungstexte</value></data>
+  <data name="Settings_Value_letterheads" xml:space="preserve"><value>Briefköpfe</value></data>
   <data name="Settings_Value_customsSoftware_companyNumber" xml:space="preserve"><value>Firmennummer</value></data>
   <data name="Settings_Value_customsSoftware_partnerNumber" xml:space="preserve"><value>Partnernummer</value></data>
   <data name="Settings_Value_customsSoftware_customerNumber" xml:space="preserve"><value>Kundennummer</value></data>
