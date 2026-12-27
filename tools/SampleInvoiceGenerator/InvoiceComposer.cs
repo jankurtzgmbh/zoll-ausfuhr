@@ -11,10 +11,11 @@ internal sealed class InvoiceComposer
     private readonly List<PageCanvas> pages = [];
     private PageCanvas page = new();
     private double top;
+    private string currency = "EUR";
 
     public static IReadOnlyList<PageCanvas> Compose(SampleDocument document)
     {
-        var composer = new InvoiceComposer();
+        var composer = new InvoiceComposer { currency = document.Currency };
         foreach (var invoice in document.Invoices)
         {
             composer.AddInvoice(invoice);
@@ -92,9 +93,9 @@ internal sealed class InvoiceComposer
         page.Left(L.Left, top, line.Position);
         page.Left(L.ItemNumberX, top, line.ItemNumber);
         page.Left(L.DescriptionX, top, line.Description);
-        page.Left(L.PriceX, top, SampleFormat.Price(line.UnitPrice));
+        page.Left(L.PriceX, top, SampleFormat.Price(line.UnitPrice, currency));
         page.Left(L.QuantityX, top, SampleFormat.Quantity(line.Quantity));
-        page.Left(L.TotalX, top, SampleFormat.Money(line.Total));
+        page.Left(L.TotalX, top, SampleFormat.Money(line.Total, currency));
         page.Right(L.Right, top, line.HsCode);
         page.Left(L.DescriptionX, top + L.LineHeight, line.DescriptionContinued);
         if (line.IsFreight)
@@ -119,7 +120,7 @@ internal sealed class InvoiceComposer
         top += L.LineHeight;
         page.Left(L.Left, top, $"Frankatur: {document.Incoterm} Incoterms 2020");
         top += 2 * L.LineHeight;
-        page.Left(L.Left, top, $"Sendungs-Warenwert: {SampleFormat.Money(document.TotalValue)}");
+        page.Left(L.Left, top, $"Sendungs-Warenwert: {SampleFormat.Money(document.TotalValue, currency)}");
         top += L.LineHeight;
 
         var gross = document.ZeroWeightTotals ? 0 : document.TotalGross;
