@@ -24,7 +24,7 @@
 | T11 | Secrets in repository | No secrets needed in code; GitHub secret scanning + push protection; signing certificate only in CI secrets or on a hardware token |
 | T12 | Personal data in logs or crash reports | Logging rules (coding guidelines §5), no telemetry, retention limits |
 | T13 | Real company, partner or customer data in the public repository | Workflow `Real-data check` on every PR: general patterns plus private blocklist as secret, blocks the merge (docs/real-data-check.md) |
-| T14 | Tampered export log (every user who exports can write it): a line names a folder on a foreign server, and every computer that shows the history or the open exports signs in there | Folders of the log are only looked at on local drives and on servers that the tenant settings name today; only `.pdf` files are opened from the history |
+| T14 | Tampered export log (every user who exports can write it): a line names a folder on a foreign server, and every computer that shows the history or the open exports signs in there | Folders of the log are only looked at on local drives and on servers that the tenant settings name, today or before (`storage.formerServers`, kept when a folder is changed in the settings window; like every setting it can be written only by those who may write the settings, never through the log); device paths (`\\?\`) are never looked at; only `.pdf` files are opened from the history |
 
 ## 3. Security gates
 

@@ -13,6 +13,9 @@ public enum OpenExportFile
 
     /// <summary>The output folder cannot be reached: it is not known whether the file is still there.</summary>
     Unknown = 2,
+
+    /// <summary>The output folder is on a server that the settings do not name, so it was not looked at.</summary>
+    ForeignServer = 3,
 }
 
 /// <summary>One open export in the list: an export that began and never ended.</summary>

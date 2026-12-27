@@ -32,7 +32,7 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
     internal static FilePresence Presence(IDeclarationFileStore store, ExportLogEntry entry, Tenant tenant, string machine)
     {
         var folder = FolderOf(entry, tenant);
-        if (!LoggedFolders.MayLookIn(folder, tenant.Storage))
+        if (LoggedFolders.ForeignServer(folder, tenant.Storage) is not null)
         {
             return FilePresence.Unknown;
         }
@@ -67,7 +67,10 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
 
         var exports = ExportLogStates.Current(read.Value.Entries)
             .Where(entry => entry.Status == ExportLogStatus.Started)
-            .Select(entry => new OpenExport(entry, Presence(store, entry, loaded.Value.Value, logContext.Machine)))
+            .Select(entry => new OpenExport(entry, Presence(store, entry, loaded.Value.Value, logContext.Machine))
+            {
+                ForeignServer = LoggedFolders.ForeignServer(FolderOf(entry, loaded.Value.Value), loaded.Value.Value.Storage),
+            })
             .ToList();
         return new OpenExportList(exports, read.Value.Problems);
     }
@@ -187,6 +190,12 @@ public sealed class OpenExportService(IExportLog log, IDeclarationFileStore stor
 
             // A folder that cannot be reached says nothing about the file: it may be waiting there. Only a proven absence lets it pass.
             var unknown = presences.FirstOrDefault(known => known.Presence == FilePresence.Unknown);
+            if (unknown.Entry is not null && LoggedFolders.ForeignServer(FolderOf(unknown.Entry, tenant), tenant.Storage) is { } server)
+            {
+                return OperationError.Create(
+                    ErrorKind.Conflict, ExportMessageKeys.ResolveServerForeign, label, unknown.Entry.FileName, FolderOf(unknown.Entry, tenant), server);
+            }
+
             if (unknown.Entry is not null)
             {
                 return OperationError.Create(ErrorKind.Conflict, ExportMessageKeys.ResolveFolderUnknown, label, unknown.Entry.FileName, FolderOf(unknown.Entry, tenant));
@@ -228,6 +237,9 @@ public sealed record OpenExportList(IReadOnlyList<OpenExport> Exports, IReadOnly
 /// <param name="Presence">Whether the declaration file is still in the output folder it was written to (then it is published and waits for the customs software), is not, or cannot be told.</param>
 public sealed record OpenExport(ExportLogEntry Entry, FilePresence Presence)
 {
+    /// <summary>Gets the server of the output folder if the settings do not name it (then the folder was not looked at), or <see langword="null"/>.</summary>
+    public string? ForeignServer { get; init; }
+
     /// <summary>Gets a value indicating whether the declaration file is still in the output folder.</summary>
     public bool FileWaiting => Presence == FilePresence.Present;
 }
