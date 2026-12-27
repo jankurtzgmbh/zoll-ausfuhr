@@ -4,16 +4,6 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
-### Fixed
-- Desktop: buttons that appear later („Nicht in Z-ATLAS“ and „Offene Exporte klären …“ in „Verlauf“, buttons of the export windows) were lower than the others at display scaling above 100 %. „Verlauf“ shows what a state means and what to do above the details, so it can be read without scrolling
-- Desktop dialogs (export, batch export, preview, open exports, history, settings) were larger than the screen at display scaling above 100 %: their size was scaled twice. They now lie inside the working area, also on a small screen
-- Desktop „Verlauf“ could hang when the list got very low: fitting the column widths resized the list again without end
-- Desktop: at the start and when switching the tenant the application no longer disappears from the screen until the main window is there; the new window takes the place of the old one
-- Desktop „Exportieren …“ (Strg+E) with several documents selected exported only one of them; it now opens the batch export for the selected documents, with the same rules as „Alle bereiten exportieren …“
-- After a change of the server in the folders of a tenant (also only its spelling, `\\srv` → `\\srv.example.com`, or a drive letter instead of the share) the files of earlier exports could not be looked up any more, and the message blamed the network. The settings window now keeps the earlier servers (`storage.formerServers` in `tenant.json`), and the messages say when a server is not in the settings. **Versions before this one refuse a `tenant.json` with this field: update all workplaces at the same time**
-- An unexpected failure before an export began no longer marks the document „Export offen“: nothing was written, and the export can be repeated
-- An import folder that does not exist (a typing error in the settings, a share that is offline) was created, and the export counted as „erzeugt“ although Z-ATLAS never saw the file. The folder is no longer created; the review and the export stop with `EXP024`, and the settings window names the missing folder after saving. The folders of the corrected invoices and archive copies are still created when needed
-- Settings: a folder that is no full path (`TEN041`) and archive copies in the import folder (`TEN042`) are errors at the field; before, they could be saved and only the export stopped
 ### Added
 - The release contains the desktop application as a signed archive of its own (`ZollAusfuhr-desktop-<version>.zip`), next to the command line tool; it needs the .NET 10 Desktop Runtime (`docs/release.md`)
 - Desktop application: „Einstellungen …“ now has the tabs „Präferenz und Texte“ (preference defaults, value limit, statement texts in German and English, Colli texts), „Allgemein“ (names, logo file, marker texts, identifiers for Z-ATLAS, contact, folders and file name, presentation date rules, rules for invoices and declarations) and „Mandant“ (code and logo preview, shown only). Every value of `tenant.json` can be edited there except the schema, the revision and the layout profiles. Numbers use a decimal comma; a text that cannot be read blocks saving and stays in its box. Every change is in the settings audit. Because every value with a rule can now be corrected in the window, every error blocks „Speichern“, also one that was there before
@@ -35,12 +25,22 @@ All notable changes to this project are documented in this file. The format foll
 - Desktop application: „Verlauf“ offers „Nicht in Z-ATLAS“ for a declaration in the state „erzeugt“, after a confirmation and only when its file is proven gone from the output folder. Z-ATLAS takes a file it refuses out of the folder, too; the invoice can then be exported again without the warning `EXP013`, and its document in the list is checked again
 
 ### Changed
+- Documentation: `docs/extending.md` with checklists for a new tenant setting, a new validation code and a new value of the invoice head; `docs/release.md` says that all workplaces with a common configuration folder are updated at the same time
 - The texts about open exports and the history no longer take a file that is gone from the output folder for an import: it may have been refused, only a look in Z-ATLAS tells
 - The export log line also names the folder of the corrected invoice (`invoiceFolder`) and of the archive copy (`archiveFolder`), as it already did for the declaration file. The history finds the files there, so a later change of a folder of the tenant no longer makes them look gone; older lines without the fields stay readable and fall back to the folders configured today
 - The wiring of ports to adapters moved from the command line into the new project `ZollAusfuhr.Composition`, which the command line and the desktop application share; the command line behaves as before
 - Release workflow: a new job `gate` requires successful CI, CodeQL and Real-data check runs for exactly the tagged commit before anything is built, signed or released
 
 ### Fixed
+- Desktop: buttons that appear later („Nicht in Z-ATLAS“ and „Offene Exporte klären …“ in „Verlauf“, buttons of the export windows) were lower than the others at display scaling above 100 %. „Verlauf“ shows what a state means and what to do above the details, so it can be read without scrolling
+- Desktop dialogs (export, batch export, preview, open exports, history, settings) were larger than the screen at display scaling above 100 %: their size was scaled twice. They now lie inside the working area, also on a small screen
+- Desktop „Verlauf“ could hang when the list got very low: fitting the column widths resized the list again without end
+- Desktop: at the start and when switching the tenant the application no longer disappears from the screen until the main window is there; the new window takes the place of the old one
+- Desktop „Exportieren …“ (Strg+E) with several documents selected exported only one of them; it now opens the batch export for the selected documents, with the same rules as „Alle bereiten exportieren …“
+- After a change of the server in the folders of a tenant (also only its spelling, `\\srv` → `\\srv.example.com`, or a drive letter instead of the share) the files of earlier exports could not be looked up any more, and the message blamed the network. The settings window now keeps the earlier servers (`storage.formerServers` in `tenant.json`), and the messages say when a server is not in the settings. **Versions before this one refuse a `tenant.json` with this field: update all workplaces at the same time**
+- An unexpected failure before an export began no longer marks the document „Export offen“: nothing was written, and the export can be repeated
+- An import folder that does not exist (a typing error in the settings, a share that is offline) was created, and the export counted as „erzeugt“ although Z-ATLAS never saw the file. The folder is no longer created; the review and the export stop with `EXP024`, and the settings window names the missing folder after saving. The folders of the corrected invoices and archive copies are still created when needed
+- Settings: a folder that is no full path (`TEN041`) and archive copies in the import folder (`TEN042`) are errors at the field; before, they could be saved and only the export stopped
 - An export whose files and log are complete no longer counts as open when only the item memory or an exit customs office could not be saved: it is „erzeugt“ with a note, „Alle bereiten exportieren …“ goes on, and `declaration export` ends with exit code 0
 - After „Offene Exporte klären“ the document list follows the answer: „erzeugt“ if Z-ATLAS has the declaration, otherwise the document is checked again and can be exported. Before, it stayed „Export offen“ until F5
 - An unexpected failure of a single export marks the document „Export offen“ and offers „Offene Exporte klären …“; the text no longer names a command line command

@@ -80,7 +80,7 @@ public static class TenantIssues
     /// <summary>TEN025: preference without authorisation is used but no value threshold is set.</summary>
     public static readonly IssueDefinition PreferenceThresholdMissing = new("TEN025", Severity.Error, "Validation_TenantPreferenceThresholdMissing");
 
-    /// <summary>TEN026: the mode above the threshold prints a statement (must be movement certificate or none).</summary>
+    /// <summary>TEN026: the mode above the threshold prints a statement that is not allowed there (must be movement certificate, registered exporter or none).</summary>
     public static readonly IssueDefinition AboveThresholdModeInvalid = new("TEN026", Severity.Error, "Validation_TenantAboveThresholdModeInvalid");
 
     /// <summary>TEN027: a statement language other than <c>de</c> or <c>en</c> is used.</summary>
