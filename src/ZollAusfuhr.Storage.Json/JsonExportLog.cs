@@ -14,8 +14,9 @@ namespace ZollAusfuhr.Storage.Json;
 
 /// <summary>
 /// The export log in <c>&lt;root&gt;/tenants/&lt;ID&gt;/data/export-log.jsonl</c>: JSON Lines, one entry per line, only ever appended to.
-/// A line is written in one piece, so a crash leaves at most a damaged last line, which is reported with its line number.
-/// The next append saves a damaged last line aside (<c>export-log.damaged-&lt;time&gt;.txt</c>) and removes it from the log.
+/// A line is written in one piece with its line break at the end, so a crash leaves at most a damaged last line without a line break, which
+/// is reported with its line number. The next append saves it aside (<c>export-log.damaged-&lt;time&gt;.txt</c>) and removes it from the log.
+/// A damaged line that has its line break was complete once: it is real damage wherever it stands, stops the reading and is never removed.
 /// Each line carries the state of its declaration (<c>status</c>) and the export it belongs to (<c>operationId</c>); lines without
 /// them were written before and mean a published declaration.
 /// </summary>
@@ -62,6 +63,9 @@ public sealed class JsonExportLog : IExportLog
         _clock = clock ?? TimeProvider.System;
     }
 
+    /// <summary>For tests: called after the files of the log were listed, before they are read.</summary>
+    internal Action? AfterListing { get; init; }
+
     /// <inheritdoc/>
     public async Task<Result<ExportLogRead>> ReadAsync(TenantId tenant, CancellationToken cancellationToken)
     {
@@ -69,23 +73,53 @@ public sealed class JsonExportLog : IExportLog
         var path = _paths.ExportLogFile(tenant);
         try
         {
-            var entries = new List<ExportLogEntry>();
-            var problems = new List<string>();
-            foreach (var file in LogFiles(path))
+            for (var attempt = 1; ; attempt++)
             {
-                var read = await ReadFileAsync(file, ItemName(tenant, Path.GetFileName(file)), entries, problems, cancellationToken).ConfigureAwait(false);
-                if (!read.IsSuccess)
+                var files = LogFiles(path);
+                AfterListing?.Invoke();
+                Result<ExportLogRead> read;
+                try
                 {
-                    return read.Error!;
+                    read = await ReadFilesAsync(tenant, files, cancellationToken).ConfigureAwait(false);
+                }
+                catch (FileNotFoundException) when (attempt < Attempts)
+                {
+                    continue;
+                }
+
+                // A reader without the reservation (history, list of the open exports) can meet the moment in which the log is moved to an
+                // archive: the archive was not listed and its entries would be missing. Then the files are different ones now.
+                if (files.SequenceEqual(LogFiles(path), StringComparer.Ordinal))
+                {
+                    return read;
+                }
+
+                if (attempt == Attempts)
+                {
+                    throw new IOException("The files of the export log keep changing.");
                 }
             }
-
-            return new ExportLogRead(entries, problems);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             return new OperationError(ErrorKind.StorageFailure, StorageMessageKeys.Failure, [ItemName(tenant, ConfigurationPaths.ExportLogFileName), exception.Message]);
         }
+    }
+
+    private async Task<Result<ExportLogRead>> ReadFilesAsync(TenantId tenant, List<string> files, CancellationToken cancellationToken)
+    {
+        var entries = new List<ExportLogEntry>();
+        var problems = new List<string>();
+        foreach (var file in files)
+        {
+            var read = await ReadFileAsync(file, ItemName(tenant, Path.GetFileName(file)), entries, problems, cancellationToken).ConfigureAwait(false);
+            if (!read.IsSuccess)
+            {
+                return read.Error!;
+            }
+        }
+
+        return new ExportLogRead(entries, problems);
     }
 
     /// <inheritdoc/>
@@ -205,9 +239,17 @@ public sealed class JsonExportLog : IExportLog
             return OperationError.Create(ErrorKind.Invalid, StorageMessageKeys.TooLarge, itemName, _maxBytes);
         }
 
-        var lines = new List<string>();
+        // Read first, looked at afterwards: another process may append meanwhile, and lines and end must belong to the same content.
+        using var content = new MemoryStream();
         await using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 4096, FileOptions.Asynchronous))
-        using (var reader = new StreamReader(stream, new UTF8Encoding(false)))
+        {
+            await stream.CopyToAsync(content, cancellationToken).ConfigureAwait(false);
+        }
+
+        var ended = content.Length > 0 && content.GetBuffer()[content.Length - 1] is (byte)'\n' or (byte)'\r';
+        content.Position = 0;
+        var lines = new List<string>();
+        using (var reader = new StreamReader(content, new UTF8Encoding(false)))
         {
             while (await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false) is { } line)
             {
@@ -232,8 +274,8 @@ public sealed class JsonExportLog : IExportLog
                 // A complete JSON object that cannot be used is no interrupted write: another version of the application wrote it.
                 var complete = IsCompleteObject(lines[index]);
 
-                // The last line is what an interrupted write leaves behind; a damaged line in the middle is real damage.
-                if (index == last && !complete)
+                // An interrupted write leaves a last line without its line break behind; every other damaged line is real damage.
+                if (index == last && !complete && !ended)
                 {
                     problems.Add(FormattableString.Invariant($"{itemName}, Zeile {index + 1}"));
                     continue;
@@ -322,7 +364,8 @@ public sealed class JsonExportLog : IExportLog
             return false;
         }
 
-        var start = Array.LastIndexOf(content, (byte)'\n', end - 1) + 1;
+        // The same line ends as the reading has: a line behind a lone carriage return is a line of its own there, too.
+        var start = Math.Max(Array.LastIndexOf(content, (byte)'\n', end - 1), Array.LastIndexOf(content, (byte)'\r', end - 1)) + 1;
         var line = Encoding.UTF8.GetString(content, start, end - start);
         var endsWithLineBreak = content[^1] == (byte)'\n';
         try
@@ -330,9 +373,10 @@ public sealed class JsonExportLog : IExportLog
             ToDomain(JsonSerializer.Deserialize<ExportLogEntryDto>(line, LineOptions));
             return !endsWithLineBreak;
         }
-        catch (Exception exception) when ((exception is JsonException or MappingException) && IsCompleteObject(line))
+        catch (Exception exception) when ((exception is JsonException or MappingException) && (IsCompleteObject(line) || end < content.Length))
         {
-            // Written by another version of the application: not damage, so it stays.
+            // Written by another version of the application, or a complete line that was damaged later: no interrupted write, so it stays
+            // and the reading goes on reporting it.
             return !endsWithLineBreak;
         }
         catch (Exception exception) when (exception is JsonException or MappingException)
@@ -441,13 +485,24 @@ public sealed class JsonExportLog : IExportLog
             throw new MappingException("timestamp");
         }
 
+        // Nobody would find an entry without an invoice, and an entry of an export without its state would count as published: not guessed.
+        if (dto.InvoiceNumbers is not { Count: > 0 } || dto.InvoiceNumbers.Any(string.IsNullOrWhiteSpace))
+        {
+            throw new MappingException("invoiceNumbers");
+        }
+
+        if (dto.Status is null && !string.IsNullOrEmpty(dto.OperationId))
+        {
+            throw new MappingException("status");
+        }
+
         return new ExportLogEntry
         {
             Timestamp = timestamp,
             User = dto.User ?? throw new MappingException("user"),
             Machine = dto.Machine ?? throw new MappingException("machine"),
             ApplicationVersion = dto.ApplicationVersion ?? throw new MappingException("applicationVersion"),
-            InvoiceNumbers = dto.InvoiceNumbers ?? throw new MappingException("invoiceNumbers"),
+            InvoiceNumbers = dto.InvoiceNumbers,
             DeliveryNoteReference = dto.DeliveryNoteReference ?? string.Empty,
             Destination = dto.Destination ?? throw new MappingException("destination"),
             Value = dto.Value ?? throw new MappingException("value"),
