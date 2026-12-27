@@ -26,6 +26,7 @@ internal static class TenantMapper
             InvoicesFolder = dto.Storage?.Invoices ?? string.Empty,
             InvoiceFileNamePattern = dto.Storage?.InvoiceFileName ?? new StorageSettings().InvoiceFileNamePattern,
             XmlArchiveFolder = dto.Storage?.XmlArchive ?? string.Empty,
+            FormerServers = [.. dto.Storage?.FormerServers ?? []],
         },
         GoodsLocations = [.. (dto.GoodsLocations ?? []).Select(ToDomain)],
         DestinationCountries = [.. (dto.DestinationCountries ?? []).Select(ToDomain)],
@@ -52,6 +53,9 @@ internal static class TenantMapper
             Invoices = tenant.Storage.InvoicesFolder,
             InvoiceFileName = tenant.Storage.InvoiceFileNamePattern,
             XmlArchive = tenant.Storage.XmlArchiveFolder.Length == 0 ? null : tenant.Storage.XmlArchiveFolder,
+
+            // Left out while empty: versions before the field refuse a file that has it.
+            FormerServers = tenant.Storage.FormerServers.Count == 0 ? null : [.. tenant.Storage.FormerServers],
         },
         GoodsLocations = [.. tenant.GoodsLocations.Select(ToDto)],
         DestinationCountries = [.. tenant.DestinationCountries.Select(ToDto)],

@@ -39,6 +39,7 @@ public sealed class SampleExportTests : IDisposable
             .Replace("%DOCUMENTS%\\\\Zoll\\\\%TENANT%\\\\HR", InvoiceFolder.Replace("\\", "\\\\", StringComparison.Ordinal), StringComparison.Ordinal);
         File.WriteAllText(tenantFile, json);
         services = new ServiceCollection().AddZollAusfuhr(config).BuildServiceProvider();
+        Directory.CreateDirectory(OutputFolder);
     }
 
     private string OutputFolder => Path.Combine(root, "xml");
@@ -83,7 +84,7 @@ public sealed class SampleExportTests : IDisposable
         summary.Lines.Select(line => line.Label).ShouldBe(
             ["Rechnung(en)", "Empfänger", "Bestimmungsland", "Ausgangszollstelle", "Warenort", "Warenwert", "Rohmasse", "Colli", "Ladungsträger", "Präferenznachweis", "Gestellung"]);
         summary.Lines.ShouldAllBe(line => line.Value.Length > 0);
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         Directory.Exists(InvoiceFolder).ShouldBeFalse();
         Directory.Exists(Path.Combine(root, "config", "tenants", "MUSTER", "data")).ShouldBeFalse();
     }
@@ -117,7 +118,7 @@ public sealed class SampleExportTests : IDisposable
         var refused = await Exporter().ExportAsync("MUSTER", Pdf("non-eu-origin"), manual, null, reviewStamp: null, TestContext.Current.CancellationToken);
         refused.Kind.ShouldBe(ExportResultKind.NotCreated);
         refused.Files.ShouldBeEmpty();
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
 
         var accepted = await Exporter().ExportAsync("MUSTER", Pdf("non-eu-origin"), manual, null, review.Stamp, TestContext.Current.CancellationToken);
         accepted.Kind.ShouldBe(ExportResultKind.Created);
@@ -190,6 +191,41 @@ public sealed class SampleExportTests : IDisposable
         result.Details[^1].ShouldContain("nicht wiederholen");
     }
 
+    // Only a failure after the entry as begun leaves open whether files exist; before it nothing can have been written.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnUnexpectedFailureIsOnlyUnknownOnceTheExportHasBegun(bool begun)
+    {
+        await using var failing = new ServiceCollection()
+            .AddZollAusfuhr(Path.Combine(root, "config"))
+            .AddSingleton<IExportLog>(new ThrowingLog(services.GetRequiredService<IExportLog>(), begun))
+            .BuildServiceProvider();
+        var exporter = new DocumentExporter(failing.GetRequiredService<DeclarationExportService>(), failing.GetRequiredService<MessageCatalog>());
+        var export = exporter.ExportAsync("MUSTER", Pdf("standard-single-invoice"), ManualInput.None, null, null, TestContext.Current.CancellationToken);
+
+        if (begun)
+        {
+            (await Should.ThrowAsync<InvalidOperationException>(export)).Message.ShouldBe("unerwartet");
+            return;
+        }
+
+        var result = await export;
+        result.Kind.ShouldBe(ExportResultKind.NotCreated);
+        result.Details.ShouldHaveSingleItem().ShouldContain("Es wurde nichts erzeugt");
+        DeclarationFiles().ShouldBeEmpty();
+    }
+
+    private sealed class ThrowingLog(IExportLog inner, bool atTheEntry) : IExportLog
+    {
+        public Task<Result<ExportLogRead>> ReadAsync(TenantId tenant, CancellationToken cancellationToken) =>
+            atTheEntry ? inner.ReadAsync(tenant, cancellationToken) : throw new InvalidOperationException("unerwartet");
+
+        public Task<Result> AppendAsync(TenantId tenant, ExportLogEntry entry, CancellationToken cancellationToken) => throw new InvalidOperationException("unerwartet");
+
+        public Task<Result<IAsyncDisposable>> ReserveAsync(TenantId tenant, CancellationToken cancellationToken) => inner.ReserveAsync(tenant, cancellationToken);
+    }
+
     private sealed class UnfinishableLog(IExportLog inner) : IExportLog
     {
         public Task<Result<ExportLogRead>> ReadAsync(TenantId tenant, CancellationToken cancellationToken) => inner.ReadAsync(tenant, cancellationToken);
@@ -248,13 +284,13 @@ public sealed class SampleExportTests : IDisposable
         var dialog = Dialog();
         await dialog.LoadAsync(TestContext.Current.CancellationToken);
         var tenantFile = Path.Combine(root, "config", "tenants", "MUSTER", "tenant.json");
-        var elsewhere = Path.Combine(root, "elsewhere");
+        var elsewhere = Directory.CreateDirectory(Path.Combine(root, "elsewhere")).FullName;
         File.WriteAllText(tenantFile, File.ReadAllText(tenantFile).Replace(OutputFolder.Replace("\\", "\\\\", StringComparison.Ordinal), elsewhere.Replace("\\", "\\\\", StringComparison.Ordinal), StringComparison.Ordinal));
 
         (await dialog.ReleaseAsync(TestContext.Current.CancellationToken)).ShouldNotBeNull().Kind.ShouldBe(ExportResultKind.Changed);
 
-        Directory.Exists(elsewhere).ShouldBeFalse();
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(elsewhere).ShouldBeEmpty();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
     }
 
     // A shipment of two invoices of which one was exported before: the warning and its link to the history name that one, not the first.
@@ -288,7 +324,7 @@ public sealed class SampleExportTests : IDisposable
 
         changed.Value.ReviewChanged.ShouldBeTrue();
         changed.Value.Exported.ShouldBeFalse();
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         Directory.Exists(InvoiceFolder).ShouldBeFalse();
 
         var same = await service.ExportAsync(tenant, Pdf("standard-single-invoice"), seen with { AcceptWarnings = true, ReviewStamp = review.Value.Stamp }, TestContext.Current.CancellationToken);
@@ -313,7 +349,7 @@ public sealed class SampleExportTests : IDisposable
         otherEntries.Kind.ShouldBe(ExportResultKind.Changed);
         otherPdf.Kind.ShouldBe(ExportResultKind.Changed);
         otherPdf.Details.ShouldHaveSingleItem().ShouldContain("geändert");
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
     }
 
     [Fact]

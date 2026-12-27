@@ -15,6 +15,12 @@ public sealed record StorageSettings
     /// </summary>
     public string XmlArchiveFolder { get; init; } = string.Empty;
 
+    /// <summary>
+    /// Gets the servers that a folder of this tenant was on before (<c>server</c> of <c>\\server\share</c>). The export log names folders on
+    /// them; they may still be looked at. Kept by the settings window when a folder changes, never shown there.
+    /// </summary>
+    public IReadOnlyList<string> FormerServers { get; init; } = [];
+
     /// <summary>Gets the file name pattern of corrected invoices; must contain <c>{InvoiceNo}</c>.</summary>
     public string InvoiceFileNamePattern { get; init; } = "{InvoiceNo}_HR";
 }

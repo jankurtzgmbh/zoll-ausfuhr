@@ -34,6 +34,7 @@ public sealed class DeclarationExportTests : IDisposable
         json = json.Replace("%DOCUMENTS%\\\\Zoll\\\\%TENANT%\\\\HR", InvoiceFolder.Replace("\\", "\\\\", StringComparison.Ordinal), StringComparison.Ordinal);
         json.ShouldContain(InvoiceFolder.Replace("\\", "\\\\", StringComparison.Ordinal));
         File.WriteAllText(tenantFile, json);
+        Directory.CreateDirectory(OutputFolder);
     }
 
     private string OutputFolder => Path.Combine(_root, "xml");
@@ -70,7 +71,7 @@ public sealed class DeclarationExportTests : IDisposable
     {
         (await Run(Pdf(sample), "--date", "2026-03-10")).ShouldBe(ExitCodes.ValidationErrors);
 
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         _error.ToString().ShouldContain("Nicht exportiert");
         _out.ToString().ShouldContain("INV");
     }
@@ -96,7 +97,7 @@ public sealed class DeclarationExportTests : IDisposable
         string[] given = ["--date", "2026-03-10", "--packages", "3", "--load-carriers", "1"];
         (await Run(Pdf("non-eu-origin"), given)).ShouldBe(ExitCodes.ValidationErrors);
 
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         _out.ToString().ShouldContain("[Warnung]");
         _error.ToString().ShouldContain("--accept-warnings");
 
@@ -113,7 +114,7 @@ public sealed class DeclarationExportTests : IDisposable
     {
         (await Run(Pdf("unknown-destination"), "--date", "2026-03-10", option, value)).ShouldBe(ExitCodes.ValidationErrors);
 
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         _error.ToString().ShouldContain("Nicht exportiert");
     }
 
@@ -122,7 +123,7 @@ public sealed class DeclarationExportTests : IDisposable
     {
         (await Run(Pdf("unknown-destination"), "--date", "2026-03-10", "--exit-customs-office", "12", "--packages", "3", "--load-carriers", "1")).ShouldBe(ExitCodes.ValidationErrors);
 
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         _out.ToString().ShouldContain("EXP003");
     }
 
@@ -148,7 +149,7 @@ public sealed class DeclarationExportTests : IDisposable
     {
         (await Run(Pdf("freight-item"), "--date", "2026-03-10", "--freight", "100")).ShouldBe(ExitCodes.ValidationErrors);
 
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         _out.ToString().ShouldContain("INV046");
     }
 
@@ -158,7 +159,7 @@ public sealed class DeclarationExportTests : IDisposable
         // The sample without a freight row adds up to its printed total; a freight of 100 on top is a difference that is reported.
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--freight", "100")).ShouldBe(ExitCodes.ValidationErrors);
 
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         _out.ToString().ShouldContain("INV026");
     }
 
@@ -167,7 +168,7 @@ public sealed class DeclarationExportTests : IDisposable
     {
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--net-mass", "1=0.5")).ShouldBe(ExitCodes.ValidationErrors);
 
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         _out.ToString().ShouldContain("INV047");
     }
 
@@ -176,7 +177,7 @@ public sealed class DeclarationExportTests : IDisposable
     {
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--net-mass", "99=1")).ShouldBe(ExitCodes.ValidationErrors);
 
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         _out.ToString().ShouldContain("INV048");
     }
 
@@ -190,7 +191,7 @@ public sealed class DeclarationExportTests : IDisposable
     {
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--net-mass", entry)).ShouldBe(ExitCodes.Usage);
 
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         _error.ToString().ShouldContain("Eigenmasse");
     }
 
@@ -201,7 +202,7 @@ public sealed class DeclarationExportTests : IDisposable
     {
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--preference-text", text)).ShouldBe(ExitCodes.Usage);
 
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         _error.ToString().ShouldContain("Präferenzerklärung");
     }
 
@@ -224,7 +225,7 @@ public sealed class DeclarationExportTests : IDisposable
 
         (await Run(Pdf("consolidated-two-invoices"), "--date", "2026-03-10", "--packages", "5", "--load-carriers", "2", "--freight", "10")).ShouldBe(ExitCodes.ValidationErrors);
 
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
     }
 
     [Fact]
@@ -254,7 +255,7 @@ public sealed class DeclarationExportTests : IDisposable
     {
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-06")).ShouldBe(ExitCodes.ValidationErrors);
 
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         _out.ToString().ShouldContain("PRES001");
     }
 
@@ -264,7 +265,7 @@ public sealed class DeclarationExportTests : IDisposable
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-14")).ShouldBe(ExitCodes.ValidationErrors);
 
         _out.ToString().ShouldContain("[Warnung] PRES002");
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
 
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-14", "--accept-warnings")).ShouldBe(ExitCodes.Ok);
 
@@ -276,8 +277,22 @@ public sealed class DeclarationExportTests : IDisposable
     {
         (await Run(Pdf("standard-single-invoice"), "--date", "10.03.2026")).ShouldBe(ExitCodes.Usage);
 
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         _error.ToString().ShouldContain("ungültig");
+    }
+
+    // A typing error in the settings or a share that is offline: a folder made here would never be read by the customs software.
+    [Fact]
+    public async Task AMissingImportFolderStopsTheExportAndIsNotCreated()
+    {
+        Directory.Delete(OutputFolder);
+
+        (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.ValidationErrors);
+
+        _out.ToString().ShouldContain("[Fehler] EXP024");
+        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.Exists(InvoiceFolder).ShouldBeFalse();
+        File.Exists(LogFile).ShouldBeFalse();
     }
 
     [Fact]
@@ -357,7 +372,7 @@ public sealed class DeclarationExportTests : IDisposable
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.ValidationErrors);
 
         _error.ToString().ShouldContain("Exportprotokoll");
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
     }
 
     [Fact]
@@ -371,7 +386,7 @@ public sealed class DeclarationExportTests : IDisposable
 
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--accept-warnings")).ShouldBe(ExitCodes.ValidationErrors);
         _error.ToString().ShouldContain("ist zu groß");
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
 
         _error.GetStringBuilder().Clear();
         (await Resolve("--invoice", "900101-11012027", "--not-imported")).ShouldBe(ExitCodes.ValidationErrors);
@@ -418,7 +433,7 @@ public sealed class DeclarationExportTests : IDisposable
     {
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10", "--rate-day", "10.03.2026")).ShouldBe(ExitCodes.Usage);
 
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
     }
 
     [Fact]
@@ -474,7 +489,7 @@ public sealed class DeclarationExportTests : IDisposable
     {
         (await Run(Pdf("eu-destination"), "--date", "2026-03-10")).ShouldBe(ExitCodes.ValidationErrors);
 
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         Directory.Exists(InvoiceFolder).ShouldBeFalse();
     }
 
@@ -488,7 +503,7 @@ public sealed class DeclarationExportTests : IDisposable
         (await Run(Pdf("standard-single-invoice"), "--date", "2026-03-10")).ShouldBe(ExitCodes.ValidationErrors);
 
         _error.ToString().ShouldContain("Ausgabeordner");
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
 
         // The export was entered as begun and, since nothing was published, as rolled back: it is not open and not exported.
         File.ReadAllLines(LogFile).Select(Status).ShouldBe(["started", "rolledBack"]);
@@ -575,7 +590,7 @@ public sealed class DeclarationExportTests : IDisposable
 
         // Z-ATLAS would import the copy as a second declaration.
         _out.ToString().ShouldContain("[Fehler] EXP023");
-        Directory.Exists(OutputFolder).ShouldBeFalse();
+        Directory.EnumerateFileSystemEntries(OutputFolder).ShouldBeEmpty();
         File.Exists(LogFile).ShouldBeFalse();
     }
 

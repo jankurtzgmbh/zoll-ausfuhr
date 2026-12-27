@@ -122,7 +122,7 @@ jobs:
               if (-not (Test-Path (Join-Path $output "licenses/$f"))) { throw "$output/licenses/$f is missing from the output." }
             }
           }
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unsigned
           path: artifacts
@@ -140,13 +140,13 @@ jobs:
       # The publisher name (common name of the certificate) that the signature must carry. Checked after signing.
       EXPECTED_PUBLISHER: 'Jan Kurtz GmbH'
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: unsigned
           path: artifacts
       # The job has no checkout, so no nuget.config is present and the signing action can install its tools.
       - name: Sign in to Azure
-        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -192,7 +192,7 @@ jobs:
           foreach ($name in 'ZollAusfuhr-cli', 'ZollAusfuhr-desktop') {
             Compress-Archive -Path "artifacts/$name/*" -DestinationPath "dist/$name.zip"
           }
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signed
           path: dist/*.zip
@@ -211,7 +211,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: signed
           path: dist

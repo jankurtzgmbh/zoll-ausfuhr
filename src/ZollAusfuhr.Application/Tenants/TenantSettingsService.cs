@@ -15,8 +15,10 @@ namespace ZollAusfuhr.Application.Tenants;
 /// <param name="audit">The audit of settings changes.</param>
 /// <param name="context">Who changes the settings, and with which program.</param>
 /// <param name="time">The clock.</param>
+/// <param name="folders">Tells whether the folder of the declaration files is there.</param>
 public sealed class TenantSettingsService(
-    ITenantRepository tenants, IGlobalSettingsRepository globalSettings, ISettingsAuditLog audit, ExportLogContext context, TimeProvider time)
+    ITenantRepository tenants, IGlobalSettingsRepository globalSettings, ISettingsAuditLog audit, ExportLogContext context, TimeProvider time,
+    IFolderProbe folders)
 {
     /// <summary>Loads the settings of a tenant for editing.</summary>
     /// <param name="id">The tenant ID.</param>
@@ -45,6 +47,9 @@ public sealed class TenantSettingsService(
         ArgumentNullException.ThrowIfNull(loaded);
         ArgumentNullException.ThrowIfNull(edit);
         var tenant = TenantCanonicalForm.Of(edit.ApplyTo(loaded.Tenant));
+
+        // Not a change of its own in the audit: it follows from the change of the folder, which is there.
+        tenant = tenant with { Storage = LoggedFolders.KeepServers(loaded.Tenant.Storage, tenant.Storage) };
         var issues = TenantValidator.Validate(tenant, loaded.Global);
         return new TenantSettingsReview(
             tenant,
@@ -95,6 +100,10 @@ public sealed class TenantSettingsService(
 
         // The settings are stored: from here on nothing cancels the audit any more.
         var logged = await audit.AppendAsync(id, entries, CancellationToken.None).ConfigureAwait(false);
-        return new SavedTenantSettings(loaded with { Tenant = review.Tenant, Revision = saved.Value }, logged.Error);
+        return new SavedTenantSettings(loaded with { Tenant = review.Tenant, Revision = saved.Value }, logged.Error)
+        {
+            // Only a note: the share may be offline just now, and the export looks again.
+            ImportFolderMissing = !folders.HasFolder(review.Tenant.Storage.DeclarationsFolder, id.Value),
+        };
     }
 }

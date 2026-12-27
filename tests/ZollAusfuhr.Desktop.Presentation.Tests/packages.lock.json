@@ -439,6 +439,12 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "sampleinvoicegenerator": {
+        "type": "Project",
+        "dependencies": {
+          "PdfPig": "[0.1.16, )"
+        }
+      },
       "zollausfuhr.application": {
         "type": "Project",
         "dependencies": {

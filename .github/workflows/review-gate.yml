@@ -6,14 +6,21 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   domain-review:
     runs-on: ubuntu-latest
     steps:
+      # The job always runs, also for Dependabot: "domain-review" is a required check.
       - name: Check domain review section
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_FILE_COUNT: ${{ github.event.pull_request.changed_files }}
+          REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           body="$(printf '%s' "$PR_BODY" | tr -d '\r')"
           none='^- \[[xX]\] Diese Änderung enthält keine fachliche Entscheidung'
@@ -23,6 +30,20 @@ jobs:
           printf '%s\n' "$body" | grep -qE "$none" && has_none=1
           printf '%s\n' "$body" | grep -qE "$some" && has_some=1
           printf '%s\n' "$body" | grep -qE "$signed" && has_signed=1
+
+          # Dependabot pull requests need no tick as long as they only change dependency and workflow files.
+          # A renamed file counts with both names. If the file list is incomplete, the normal rules apply.
+          if [ "$PR_AUTHOR" = "dependabot[bot]" ] && [ "$has_some" -eq 0 ]; then
+            allowed='^(Directory\.Packages\.props|([^/]+/)*packages\.lock\.json|\.github/workflows/[^/]+\.ya?ml)$'
+            if files="$(gh api --paginate "repos/$REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[] | [.filename, .previous_filename // empty] | @tsv')" \
+              && [ -n "$files" ] && [ "$(printf '%s\n' "$files" | wc -l)" -eq "$PR_FILE_COUNT" ] \
+              && ! printf '%s\n' "$files" | tr '\t' '\n' | grep -qvE "$allowed"; then
+              echo "Dependabot changes only dependency and workflow files: no domain decision."
+              exit 0
+            fi
+            echo "::notice title=Domain review::This Dependabot pull request changes other files or its file list could not be read, so the normal rules apply."
+          fi
+
           if [ $((has_none + has_some)) -ne 1 ]; then
             echo "::error title=Domain review::Select exactly one of the two options in the section 'Fachliche Entscheidungen'."
             exit 1

@@ -18,6 +18,9 @@ public static class ExportMessageKeys
     /// <summary>A copy would land in the folder the customs software reads, reached by another path. Arguments: folder of the copy, folder of the declaration files.</summary>
     public const string FolderShared = "Export_FolderShared";
 
+    /// <summary>The folder the customs software reads does not exist or cannot be reached; it is never created. Argument: folder.</summary>
+    public const string ImportFolderMissing = "Export_ImportFolderMissing";
+
     /// <summary>The file could not be written. Argument: folder.</summary>
     public const string WriteFailed = "Export_WriteFailed";
 
@@ -83,6 +86,9 @@ public static class ExportMessageKeys
 
     /// <summary>Clearing as not imported is refused: it cannot be told whether the declaration file still waits in the output folder. Arguments: invoice number, file name, folder.</summary>
     public const string ResolveFolderUnknown = "Export_ResolveFolderUnknown";
+
+    /// <summary>As <see cref="ResolveFolderUnknown"/>, but the folder is on a server that the settings do not name. Arguments: invoices, file name, folder, server.</summary>
+    public const string ResolveServerForeign = "Export_ResolveServerForeign";
 
     /// <summary>The files were written, but the entry in the export log was not. Argument: file name.</summary>
     public const string LogNotWritten = "Export_LogNotWritten";

@@ -115,6 +115,38 @@ public sealed class HistoryFormTests
         });
     }
 
+    // Many declarations: the list only makes the lines it shows, and the chosen declaration stays chosen when the search moves it.
+    [Fact]
+    public void AListOfManyDeclarationsKeepsTheChosenOneThroughTheSearch()
+    {
+        Sta.Run(() =>
+        {
+            var entries = Enumerable.Range(1, 5000).Select(number => Entry($"R-{number:0000}", 1 + (number % 28))).ToArray();
+            using var form = Show(new FakeHistory(entries));
+            var list = ControlTree.Find<ListView>(form, "historyList");
+            PumpUntil(() => list.Items.Count == 5000);
+            list.VirtualMode.ShouldBeTrue();
+
+            var chosen = list.Items[4000];
+            var invoice = chosen.SubItems[2].Text;
+            chosen.Selected = true;
+            var details = ControlTree.Find<TextBox>(form, "historyDetails");
+            PumpUntil(() => details.Text.Contains("Rechnung(en): " + invoice, StringComparison.Ordinal));
+
+            ControlTree.Find<TextBox>(form, "historySearch").Text = invoice;
+
+            list.Items.Count.ShouldBe(1);
+            list.SelectedIndices.Count.ShouldBe(1);
+            list.Items[0].SubItems[2].Text.ShouldBe(invoice);
+            details.Text.ShouldContain("Rechnung(en): " + invoice);
+
+            ControlTree.Find<TextBox>(form, "historySearch").Text = "nichts davon";
+
+            list.Items.Count.ShouldBe(0);
+            details.Text.ShouldBeEmpty();
+        });
+    }
+
     [Fact]
     public void TheWindowOpenedFromTheExportDialogStartsWithTheSearchForTheInvoice()
     {

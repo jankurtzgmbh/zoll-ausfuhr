@@ -146,7 +146,7 @@ internal sealed class DeclarationCommands(DeclarationExportService service, Open
                     open.Presence switch
                     {
                         FilePresence.Present => "Output_OpenExportWaiting",
-                        FilePresence.Unknown => "Output_OpenExportUnknown",
+                        FilePresence.Unknown => open.ForeignServer is null ? "Output_OpenExportUnknown" : "Output_OpenExportForeignServer",
                         _ => "Output_OpenExport",
                     },
                     string.Join(", ", entry.InvoiceNumbers),
