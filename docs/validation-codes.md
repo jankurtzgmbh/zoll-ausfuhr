@@ -143,7 +143,7 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | TEN020 | Error | A destination country is configured twice. |
 | TEN021 | Error | The exit customs office of a destination is invalid. |
 | TEN022 | Error | A transit country code is invalid. |
-| TEN023 | Error | The mode of transport is not a single digit. |
+| TEN023 | Error | The inland mode of transport is not a single digit. |
 | TEN024 | Error | A statement text required by a preference mode in use is missing. |
 | TEN025 | Error | Preference without authorisation is used but no value threshold is set. |
 | TEN026 | Error | The mode above the threshold (tenant or destination country) is not registered exporter (REX), movement certificate or none. |

@@ -44,7 +44,7 @@ public sealed record ExportDeclaration
     /// <summary>Gets the exit customs office.</summary>
     public required CustomsOfficeNumber ExitCustomsOffice { get; init; }
 
-    /// <summary>Gets the mode of transport at the border.</summary>
+    /// <summary>Gets the inland mode of transport; at the border road is always declared.</summary>
     public required string TransportMode { get; init; }
 
     /// <summary>Gets the route from the country of export to the destination.</summary>

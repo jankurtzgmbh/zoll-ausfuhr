@@ -21,6 +21,7 @@ public sealed class DestinationCountriesTab : SettingsListTab<DestinationCountry
 
     private readonly GlobalSettings global;
     private readonly Func<PreferenceSettings> preference;
+    private readonly IReadOnlyList<DestinationCountry> saved;
 
     // The preference of the tenant is read when it is needed: it can be edited in another tab of the same window.
     internal DestinationCountriesTab(LoadedTenantSettings settings, MessageCatalog messages, Func<PreferenceSettings> preference)
@@ -28,6 +29,7 @@ public sealed class DestinationCountriesTab : SettingsListTab<DestinationCountry
     {
         global = settings.Global;
         this.preference = preference;
+        saved = settings.Tenant.DestinationCountries;
         Definitions =
         [
             new("country", "Settings_Country_country", SettingsInputKind.Code, d => d.Country, (d, v) => d with { Country = v })
@@ -46,6 +48,7 @@ public sealed class DestinationCountriesTab : SettingsListTab<DestinationCountry
             },
             new("transportMode", "Settings_Country_transportMode", SettingsInputKind.Choice, d => d.TransportMode, (d, v) => d with { TransportMode = v })
             {
+                Hint = _ => DesktopText.Get("Settings_Country_transportModeHint"),
                 Choices = [.. "12345789".Select(digit => new SettingsChoice(digit.ToString(), DesktopText.Get("TransportMode_" + digit)))],
             },
             new(ModeField, "Settings_Country_preferenceMode", SettingsInputKind.Choice, d => d.Preference?.Mode.ToString() ?? string.Empty, WriteMode)
@@ -80,6 +83,11 @@ public sealed class DestinationCountriesTab : SettingsListTab<DestinationCountry
     }
 
     private protected override IReadOnlyList<SettingsField<DestinationCountry>> Definitions { get; }
+
+    // A country keeps its own statement text when the preference or the language is changed; the text of one procedure must not be printed
+    // under another one unnoticed (decision 2026-12-27).
+    internal override IEnumerable<string> Questions =>
+        Entries.Where(KeepsStatement).Select(entry => DesktopText.Format("Settings_Country_StatementKept", NameOf(entry)));
 
     private protected override DestinationCountry NewEntry() => new() { TransportMode = DefaultTransportMode };
 
@@ -136,9 +144,22 @@ public sealed class DestinationCountriesTab : SettingsListTab<DestinationCountry
             return string.Empty;
         }
 
+        if (KeepsStatement(destination))
+        {
+            return DesktopText.Get("Settings_Country_StatementKeptHint");
+        }
+
         var text = preference().StatementFor(destination.Preference!.Mode, destination.Preference.Language);
         return string.IsNullOrWhiteSpace(text) ? DesktopText.Get("Settings_StatementNone") : DesktopText.Format("Settings_StatementDefault", text);
     }
+
+    // Whether the text of the country is still the saved one although the preference or the language it was written for has changed.
+    private bool KeepsStatement(DestinationCountry destination) =>
+        PrintsStatement(destination)
+        && !string.IsNullOrWhiteSpace(destination.Preference!.Statement)
+        && saved.FirstOrDefault(country => string.Equals(country.Country, destination.Country.Trim(), StringComparison.OrdinalIgnoreCase))?.Preference is { } before
+        && string.Equals(before.Statement?.Trim(), destination.Preference.Statement.Trim(), StringComparison.Ordinal)
+        && (before.Mode != destination.Preference.Mode || before.Language != destination.Preference.Language);
 
     private string AboveHint(DestinationCountry destination) =>
         destination.Preference is { Mode: PreferenceMode.WithoutAuthorisation, AboveThresholdMode: null }
