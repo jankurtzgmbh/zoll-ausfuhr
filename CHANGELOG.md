@@ -55,6 +55,10 @@ All notable changes to this project are documented in this file. The format foll
 - The export log is never taken for empty or complete when it is not: a log whose folder cannot be reached (share offline, access denied) and a log file above the size limit stop exporting and clearing. Before, the first counted as "nothing exported yet" and the second was only a warning (`EXP018`), so an invoice declared before could have been declared again
 - A line of the export log written by a newer version is no longer taken for damage: unknown fields are ignored, and a complete line that is not understood stops the export with a message to update the application. Before, such a last line was cut off
 - A damaged last line is repaired before the log is moved to an archive file; before, `EXP018` came with every export from then on
+- Export log: a damaged last line that has its line break is no longer taken for an interrupted write. It stops exporting and clearing like a damaged line in the middle and is never cut off; before, it was a warning (`EXP018`), and an earlier export could be forgotten
+- Export log: an entry without an invoice number, or with `operationId` but without `status`, stops exporting and clearing instead of being read as something else
+- Export log: the repair of an interrupted write treats a lone carriage return as the end of a line, as the reading does; before, valid lines could be cut off with the damaged one (a copy was kept)
+- „Verlauf“ and „Offene Exporte klären“ no longer miss entries when the export log is moved to an archive file at the same moment
 - Archive copies in the output folder of the declarations stop the export (`EXP023`, also when the same folder is reached by another path, `Export_FolderShared`): Z-ATLAS would have imported every declaration twice
 - „Nicht in Z-ATLAS“ is refused when the declaration file was written to a local disk of another computer: the same path on this computer proves nothing
 - Folders named in the export log are only looked at on local drives and on servers that the tenant settings name; „Offene Exporte klären“ and `declaration resolve` name a damaged last line of the log
