@@ -13,6 +13,9 @@ public sealed record SampleDocument
 
     public string Incoterm { get; init; } = "DAP";
 
+    /// <summary>ISO code printed behind every amount.</summary>
+    public string Currency { get; init; } = "EUR";
+
     /// <summary>Prints the weight totals as 0,00 kg although the items carry weights.</summary>
     public bool ZeroWeightTotals { get; init; }
 

@@ -35,6 +35,9 @@ internal sealed class HistoryForm : Form
     private readonly Button notImported;
     private readonly Button refresh;
     private readonly Button close;
+    // The list is virtual: only the lines on screen are made, so a log with many thousands of declarations opens and filters at once.
+    private readonly Dictionary<int, ListViewItem> items = [];
+    private IReadOnlyList<HistoryRow> listed = [];
     private bool rebuilding;
     private bool disposed;
 
@@ -141,7 +144,9 @@ internal sealed class HistoryForm : Form
             BorderStyle = BorderStyle.FixedSingle,
             BackColor = Theme.Window,
             ForeColor = Theme.Text,
+            VirtualMode = true,
         };
+        list.RetrieveVirtualItem += (_, e) => e.Item = ItemAt(e.ItemIndex);
         list.Columns.Add(new ColumnHeader { Name = "colWhen", Text = DesktopText.Get("History_ColWhen") });
         list.Columns.Add(new ColumnHeader { Name = "colUser", Text = DesktopText.Get("History_ColUser") });
         list.Columns.Add(new ColumnHeader { Name = "colInvoices", Text = DesktopText.Get("History_ColInvoices") });
@@ -149,17 +154,9 @@ internal sealed class HistoryForm : Form
         list.Columns.Add(new ColumnHeader { Name = "colValue", Text = DesktopText.Get("History_ColValue"), TextAlign = HorizontalAlignment.Right });
         list.Columns.Add(new ColumnHeader { Name = "colState", Text = DesktopText.Get("History_ColState") });
         list.KeepColumnsFitted(FitColumns);
-        list.SelectedIndexChanged += async (_, _) =>
-        {
-            if (rebuilding)
-            {
-                return;
-            }
-
-            presenter.Select(list.SelectedIndices.Count > 0 ? list.SelectedIndices[0] : -1);
-            UpdateDetails();
-            await LookUpFilesAsync().ConfigureAwait(true);
-        };
+        list.SelectedIndexChanged += async (_, _) => await ChooseAsync().ConfigureAwait(true);
+        // A virtual list reports a choice that is taken away for several lines at once only here.
+        list.VirtualItemsSelectionRangeChanged += async (_, _) => await ChooseAsync().ConfigureAwait(true);
 
         details = new TextBox
         {
@@ -402,7 +399,7 @@ internal sealed class HistoryForm : Form
             {
                 overview.Text = DesktopText.Format("Export_ProblemLine", DesktopText.Get("Symbol_Problem"), DesktopText.Get("History_ReadFailed"));
                 overview.AccessibleName = overview.Text;
-                list.Items.Clear();
+                SetRows([]);
             }
 
             return;
@@ -440,7 +437,7 @@ internal sealed class HistoryForm : Form
         {
             overview.Text = DesktopText.Format("Export_ProblemLine", DesktopText.Get("Symbol_Problem"), problem);
             overview.AccessibleName = overview.Text;
-            list.Items.Clear();
+            SetRows([]);
             matching.Text = string.Empty;
             UpdateDetails();
             return;
@@ -455,20 +452,14 @@ internal sealed class HistoryForm : Form
         try
         {
             list.BeginUpdate();
-            list.Items.Clear();
-            foreach (var row in presenter.Rows)
+            SetRows(presenter.Rows);
+            for (var index = 0; chosen is not null && index < listed.Count; index++)
             {
-                var item = new ListViewItem(row.WhenText) { ToolTipText = row.Invoices, Tag = row };
-                item.SubItems.Add(row.User);
-                item.SubItems.Add(row.Invoices);
-                item.SubItems.Add(row.Destination);
-                item.SubItems.Add(row.ValueText);
-                item.SubItems.Add(row.StateText);
-                list.Items.Add(item);
-                if (chosen is not null && ReferenceEquals(row, chosen))
+                if (ReferenceEquals(listed[index], chosen))
                 {
-                    item.Selected = true;
-                    item.Focused = true;
+                    list.SelectedIndices.Add(index);
+                    ItemAt(index).Focused = true;
+                    break;
                 }
             }
 
@@ -480,6 +471,52 @@ internal sealed class HistoryForm : Form
         }
 
         UpdateDetails();
+    }
+
+    private async Task ChooseAsync()
+    {
+        if (rebuilding)
+        {
+            return;
+        }
+
+        var index = list.SelectedIndices.Count > 0 ? list.SelectedIndices[0] : -1;
+        var row = index >= 0 && index < listed.Count ? listed[index] : null;
+        if (ReferenceEquals(row, presenter.Selected))
+        {
+            return;
+        }
+
+        presenter.Select(index);
+        UpdateDetails();
+        await LookUpFilesAsync().ConfigureAwait(true);
+    }
+
+    private ListViewItem ItemAt(int index)
+    {
+        if (items.TryGetValue(index, out var known))
+        {
+            return known;
+        }
+
+        var row = listed[index];
+        var item = new ListViewItem(row.WhenText) { ToolTipText = row.Invoices, Tag = row };
+        item.SubItems.Add(row.User);
+        item.SubItems.Add(row.Invoices);
+        item.SubItems.Add(row.Destination);
+        item.SubItems.Add(row.ValueText);
+        item.SubItems.Add(row.StateText);
+        items[index] = item;
+        return item;
+    }
+
+    private void SetRows(IReadOnlyList<HistoryRow> rows)
+    {
+        list.SelectedIndices.Clear();
+        list.VirtualListSize = 0;
+        items.Clear();
+        listed = rows;
+        list.VirtualListSize = rows.Count;
     }
 
     private void UpdateDetails()
