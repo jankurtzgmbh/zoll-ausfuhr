@@ -395,9 +395,9 @@ public sealed class SettingsPresenterTests : IDisposable
             ["contact.name"] = "Erika Muster",
             ["contact.phone"] = "0711111111",
             ["contact.email"] = "erika@example.com",
-            ["storage.declarations"] = "A",
-            ["storage.invoices"] = "B",
-            ["storage.xmlArchive"] = "C",
+            ["storage.declarations"] = @"C:\A",
+            ["storage.invoices"] = @"C:\B",
+            ["storage.xmlArchive"] = @"C:\C",
             ["storage.invoiceFileName"] = "HR_{InvoiceNo}",
             ["presentation.cutoffTime"] = "10:15",
             ["presentation.workingDaysBeforeCutoff"] = "2",
@@ -434,6 +434,28 @@ public sealed class SettingsPresenterTests : IDisposable
         again.Tabs.Where(tab => !tab.HasList && tab.Section != "tenant").SelectMany(tab => tab.Fields)
             .ToDictionary(f => f.Name, f => f.Value).ShouldBe(values, ignoreOrder: true);
         (await File.ReadAllTextAsync(AuditFile, TestContext.Current.CancellationToken)).ShouldContain("\"customsSoftware.companyNumber\"");
+    }
+
+    // Without a word a typing error in the folder would only be noticed when Z-ATLAS never shows the declaration.
+    [Fact]
+    public async Task SavingNamesAnImportFolderThatDoesNotExist()
+    {
+        var presenter = await OpenAsync();
+        var general = presenter.Tabs[3];
+        var folder = Path.Combine(root, "import");
+        general.SetValue("storage.declarations", folder);
+
+        (await presenter.SaveAsync(TestContext.Current.CancellationToken)).ShouldBe(SettingsSaveEnd.Saved);
+
+        presenter.Notice.ShouldStartWith("Gespeichert.");
+        presenter.Notice.ShouldContain($"„{folder}“ gibt es nicht");
+        Directory.Exists(folder).ShouldBeFalse();
+
+        Directory.CreateDirectory(folder);
+        general = presenter.Tabs[3];
+        general.SetValue("displayName", "Muster AG");
+        (await presenter.SaveAsync(TestContext.Current.CancellationToken)).ShouldBe(SettingsSaveEnd.Saved);
+        presenter.Notice.ShouldNotContain("gibt es nicht");
     }
 
     [Fact]

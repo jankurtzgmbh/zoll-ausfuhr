@@ -108,6 +108,11 @@ public sealed class SettingsPresenter(TenantSettingsService service, MessageCata
         }
 
         Notice = DesktopText.Get(result.Value.AuditError is null ? "Settings_Saved" : "Settings_SavedWithoutAudit");
+        if (result.Value.ImportFolderMissing)
+        {
+            Notice = DesktopText.Format("Settings_ImportFolderMissing", Notice, draft!.Value.Storage.DeclarationsFolder);
+        }
+
         return SettingsSaveEnd.Saved;
     }
 

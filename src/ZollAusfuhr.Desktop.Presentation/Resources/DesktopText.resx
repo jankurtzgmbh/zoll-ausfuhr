@@ -569,6 +569,7 @@
   <data name="Settings_StatusErrorOne" xml:space="preserve"><value>Speichern ist erst möglich, wenn der Fehler behoben ist.</value></data>
   <data name="Settings_StatusErrorMany" xml:space="preserve"><value>Speichern ist erst möglich, wenn die {0} Fehler behoben sind.</value></data>
   <data name="Settings_Saved" xml:space="preserve"><value>Gespeichert. Die geladenen Rechnungen werden beim Schließen neu geprüft.</value></data>
+  <data name="Settings_ImportFolderMissing" xml:space="preserve"><value>{0} Achtung: Den Ordner für Importdateien „{1}“ gibt es nicht, oder er ist nicht erreichbar. Bis er da ist, wird nichts exportiert.</value></data>
   <data name="Settings_SavedWithoutAudit" xml:space="preserve"><value>Gespeichert, aber das Änderungsprotokoll konnte nicht geschrieben werden. Bitte melden Sie das der IT.</value></data>
   <data name="Settings_SaveHeading" xml:space="preserve"><value>Diese Änderungen speichern?</value></data>
   <data name="Settings_SaveText" xml:space="preserve"><value>Die Änderungen gelten sofort für alle Benutzer dieses Mandanten und werden im Änderungsprotokoll festgehalten.</value></data>

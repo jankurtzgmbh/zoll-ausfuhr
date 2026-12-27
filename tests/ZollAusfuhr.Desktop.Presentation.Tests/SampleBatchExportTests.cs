@@ -46,6 +46,8 @@ public sealed class SampleBatchExportTests : IDisposable
                 .Replace("%DOCUMENTS%\\\\Zoll\\\\%TENANT%\\\\XML", Json(OutputFolder), StringComparison.Ordinal)
                 .Replace("%DOCUMENTS%\\\\Zoll\\\\%TENANT%\\\\HR", Json(Path.Combine(root, "invoices")), StringComparison.Ordinal));
         }
+        // The folder Z-ATLAS reads has to exist; the export never creates it.
+        Directory.CreateDirectory(OutputFolder);
 
         services = new ServiceCollection()
             .AddZollAusfuhr(config)
