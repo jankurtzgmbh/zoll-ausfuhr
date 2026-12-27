@@ -104,6 +104,8 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | INV046 | Error | The freight costs given by hand differ from the freight the invoice prints; the invoice keeps its printed freight, so invoice and declaration would disagree. |
 | INV047 | Error | The net mass given by hand for an item row differs from the net mass the invoice prints on that row; the row keeps its printed net mass. |
 | INV048 | Error | A net mass was given by hand for a position that no invoice of the document has (or without an invoice number for a document of several invoices). |
+| INV049 | Warning | None of the marker texts of the tenant (`markerTexts`) is in the document: the invoice may belong to another tenant. The whole document is searched; case and white space do not count. Every invoice of the document gets the warning. Not checked if the tenant has no marker texts (`TEN036`). |
+| INV050 | Warning | No preference applies to the declaration (fixed for the destination country, or above the value limit), but the invoice prints a preference statement. It is not removed: either the statement or the setting of the country is wrong. |
 | LAY001 | Error | The display name is missing. |
 | LAY002 | Error | A required pattern is missing. |
 | LAY003 | Error | A pattern is not a valid regular expression. |

@@ -148,4 +148,10 @@ public static class InvoiceIssues
 
     /// <summary>A net mass was given by hand for a position that no invoice of the document has.</summary>
     public static readonly IssueDefinition NetMassEntryWithoutItem = new("INV048", Severity.Error, "Validation_InvoiceNetMassEntryWithoutItem");
+
+    /// <summary>None of the marker texts of the tenant is in the document; the invoice may belong to another tenant.</summary>
+    public static readonly IssueDefinition TenantMarkerNotFound = new("INV049", Severity.Warning, "Validation_InvoiceTenantMarkerNotFound");
+
+    /// <summary>No preference applies to the declaration, but the invoice prints a preference statement, which stays on it.</summary>
+    public static readonly IssueDefinition PreferenceStatementWithoutPreference = new("INV050", Severity.Warning, "Validation_InvoicePreferenceStatementWithoutPreference");
 }

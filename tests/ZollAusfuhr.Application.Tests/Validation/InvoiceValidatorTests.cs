@@ -1,5 +1,6 @@
 using Shouldly;
 using Xunit;
+using ZollAusfuhr.Application.Documents;
 using ZollAusfuhr.Application.Validation;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.Currency;
@@ -41,8 +42,8 @@ public sealed class InvoiceValidatorTests
         var codes = typeof(InvoiceIssues).GetFields().Select(field => ((IssueDefinition)field.GetValue(null)!).Code).ToList();
         var tested = typeof(InvoiceValidatorTests).GetMethods().Select(method => method.Name).ToList();
 
-        codes.Count.ShouldBe(48);
-        codes.Distinct().Count().ShouldBe(48);
+        codes.Count.ShouldBe(50);
+        codes.Distinct().Count().ShouldBe(50);
         foreach (var code in codes)
         {
             tested.ShouldContain(name => name.StartsWith(code, StringComparison.Ordinal), code);
@@ -793,6 +794,66 @@ public sealed class InvoiceValidatorTests
         only.LoadCarriers.ShouldBe(2);
         only.Freight.ShouldBe(5m);
         only.ExitCustomsOffice.ShouldBe("DE004055");
+    }
+
+    [Theory]
+    [InlineData("Andere GmbH, Musterstadt", true)]
+    [InlineData("Muster Möbel, Musterstadt", true)]
+    [InlineData("Muster Möbel GmbH, Musterstadt", false)]
+    [InlineData("MUSTER MÖBEL GMBH", false)]
+    [InlineData("MusterMöbelGmbH", false)]
+    [InlineData("Absender: Muster Mo\u0308bel GmbH", false)]
+    [InlineData("Fuß Steuernummer-0815 Seite", false)]
+    public void INV049TenantMarkerNotFound(string printed, bool warned)
+    {
+        var tenant = Tenant(tenant => tenant with { MarkerTexts = [" ", "Muster Möbel GmbH", "Steuernummer-0815"] });
+
+        var result = InvoiceValidator.Validate(
+            Document(Extracted(Invoice("1001")), Extracted(Invoice("1002"))), tenant, Global, ItemMemory.Empty, ManualEntries.None, EuroConverter.EuroOnly, Text(printed));
+
+        var found = result.Issues.Where(issue => issue.Code == "INV049").ToList();
+        found.Select(issue => issue.Field).ShouldBe(warned ? ["invoices[0].number", "invoices[1].number"] : []);
+        found.ShouldAllBe(issue => issue.Severity == Severity.Warning && Equals(issue.Arguments[0], tenant.DisplayName));
+        result.Statuses.ShouldAllBe(status => status == (warned ? InvoiceStatus.Review : InvoiceStatus.Ready));
+    }
+
+    [Fact]
+    public void WithoutMarkerTextsTheDocumentIsNotCheckedForTheTenant()
+    {
+        var tenant = Tenant(tenant => tenant with { MarkerTexts = [" "] });
+
+        InvoiceValidator.Validate(Document(Extracted(Invoice())), tenant, Global, ItemMemory.Empty, ManualEntries.None, EuroConverter.EuroOnly, Text("Andere GmbH"))
+            .Issues.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void INV050PrintedStatementWithoutPreference()
+    {
+        var result = Check(Document(Extracted(Invoice(), "statement")), WithPreference(PreferenceMode.None));
+
+        Issue(result, "INV050").Severity.ShouldBe(Severity.Warning);
+        result.Issues.ShouldNotContain(issue => issue.Code == "INV036");
+        result.Statuses.ShouldBe([InvoiceStatus.Review]);
+        Check(Invoice(), WithPreference(PreferenceMode.None)).Issues.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void INV050AlsoAppliesIfThereIsNoPreferenceAboveTheLimit()
+    {
+        var tenant = WithPreference();
+        tenant = tenant with { Preference = tenant.Preference with { AboveThresholdMode = PreferenceMode.None } };
+
+        var result = Check(Document(Extracted(Invoice() with { Items = [Item(value: 7000m)], TotalValue = Money.Euro(7000m) }, "statement")), tenant);
+
+        Issue(result, "INV035");
+        Issue(result, "INV050");
+    }
+
+    // One page; the words stand in two lines, as a letterhead may be broken anywhere.
+    private static DocumentText Text(string printed)
+    {
+        var words = printed.Split(' ').Select((word, position) => new TextWord(word, position * 50, (position * 50) + 40, 20, 9)).ToList();
+        return new DocumentText([new TextPage(1, 595, 842, [new TextLine(20, words.Take(2).ToList()), new TextLine(32, words.Skip(2).ToList())])]);
     }
 
     private static InvoiceCheckResult Check(Invoice invoice, Tenant? tenant = null) =>

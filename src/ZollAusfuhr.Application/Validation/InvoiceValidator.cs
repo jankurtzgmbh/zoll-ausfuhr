@@ -1,3 +1,4 @@
+using ZollAusfuhr.Application.Documents;
 using ZollAusfuhr.Application.Extraction;
 using ZollAusfuhr.Domain.Common;
 using ZollAusfuhr.Domain.Configuration;
@@ -50,9 +51,16 @@ public static class InvoiceValidator
     /// <param name="memory">The commodity codes and origins remembered for the tenant.</param>
     /// <param name="manual">Data the user gives by hand; what they cover is not reported as missing.</param>
     /// <param name="converter">Converts foreign currencies to euros; a currency without a rate is reported as <c>INV044</c>.</param>
+    /// <param name="text">The text of the document, searched for the marker texts of the tenant (<c>INV049</c>); <see langword="null"/> leaves this check out.</param>
     /// <returns>The findings and the status of every invoice.</returns>
     public static InvoiceCheckResult Validate(
-        ExtractedDocument document, Tenant tenant, GlobalSettings global, ItemMemory memory, ManualEntries manual, EuroConverter converter)
+        ExtractedDocument document,
+        Tenant tenant,
+        GlobalSettings global,
+        ItemMemory memory,
+        ManualEntries manual,
+        EuroConverter converter,
+        DocumentText? text = null)
     {
         ArgumentNullException.ThrowIfNull(converter);
         ArgumentNullException.ThrowIfNull(manual);
@@ -62,6 +70,11 @@ public static class InvoiceValidator
         ArgumentNullException.ThrowIfNull(global);
 
         var findings = new Findings();
+        if (text is not null)
+        {
+            TenantMarkerRules.Check(document, text, tenant, findings);
+        }
+
         for (var index = 0; index < document.Invoices.Count; index++)
         {
             var invoice = document.Invoices[index].Invoice;

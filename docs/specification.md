@@ -33,7 +33,7 @@ The application is **neutral**: no company, layout or customs setting is hard-co
 - Users only see tenants they are authorised for (Windows group per tenant, configurable).
 - The active tenant is always visible in the window header (logo if configured, display name, short code).
 - Switching tenant clears the work list after confirmation.
-- Optional safety net: a tenant may define marker texts (e.g. VAT ID). If none is found in a loaded PDF, the application warns "invoice may not belong to tenant X". This is a check, not a detection.
+- Optional safety net: a tenant may define marker texts (e.g. VAT ID). If none is found in a loaded PDF, the application warns "invoice may not belong to tenant X" (`INV049`). This is a check, not a detection.
 
 ### 3.2 Tenant settings
 
@@ -180,7 +180,7 @@ Preference mode per tenant and destination country:
 - The user can change the statement for a single invoice; the change applies only to that invoice.
 - The value threshold for `WithoutAuthorisation` is a tenant setting. It is measured on the **originating goods** of the declaration only, in euros and without freight (decision 2026-12-19). An item is originating only if the invoice marks it `EU` and its origin is not outside the EU; an item without a mark, marked `NU` or of non-EU origin does not count. The check warns about an `EU` mark on goods of non-EU origin.
 - `WithoutAuthorisation` above the threshold switches, with a clear warning (`INV035`), to what is configured for the destination country (`aboveThresholdMode` of the destination, otherwise of the tenant): `RegisteredExporter` (the REX statement of the tenant in the language of the destination is printed) or `MovementCertificate` (any statement is removed from the invoice). It depends on the agreement; the United Kingdom, for example, has no EUR.1. The invoice-specific statement text replaces the default only below the threshold.
-- A destination with `MovementCertificate` fixed as its mode also has a printed statement removed from the invoice (decision 2026-12-19); `None` leaves the invoice as printed.
+- A destination with `MovementCertificate` fixed as its mode also has a printed statement removed from the invoice (decision 2026-12-19); `None` leaves the invoice as printed and warns about a printed statement (`INV050`, decision 2026-12-27).
 - Items marked non-preferential must be identifiable on the invoice ("unless otherwise indicated").
 
 ### 8.1 EUR.1 (later phase)
