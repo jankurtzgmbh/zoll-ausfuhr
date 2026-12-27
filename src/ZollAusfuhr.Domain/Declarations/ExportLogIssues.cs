@@ -14,6 +14,9 @@ public static class ExportLogIssues
     /// <summary>The archive copies of the declaration files would go into the folder the customs software reads: it would import each declaration twice.</summary>
     public static readonly IssueDefinition ArchiveInOutputFolder = new("EXP023", Severity.Error, "Validation_ArchiveInOutputFolder");
 
+    /// <summary>The folder the customs software reads does not exist or cannot be reached: a file in a folder made for it would never be imported.</summary>
+    public static readonly IssueDefinition ImportFolderMissing = new("EXP024", Severity.Error, "Validation_ImportFolderMissing");
+
     /// <summary>The customs exchange rate of another month than the month of the export is used (the goods are presented in the following month, or the rate day was given by hand).</summary>
     public static readonly IssueDefinition RateMonthDiffers = new("EXP019", Severity.Info, "Validation_ExportRateMonthDiffers");
 
