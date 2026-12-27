@@ -85,40 +85,6 @@ public sealed class SettingsPresenter(
         Open(result.Value);
     }
 
-    /// <summary>Saves the draft. After a conflict nothing is lost: the draft stays until <see cref="LoadAsync"/>.</summary>
-    /// <param name="cancellationToken">Cancels the saving before anything is written.</param>
-    public async Task<SettingsSaveEnd> SaveAsync(CancellationToken cancellationToken)
-    {
-        if (!CanSave)
-        {
-            return SettingsSaveEnd.Failed;
-        }
-
-        var (current, edit) = (loaded!, Edit());
-        var result = await Task.Run(() => service.SaveAsync(current, edit, cancellationToken), cancellationToken).ConfigureAwait(true);
-        if (!result.IsSuccess)
-        {
-            Notice = messages.Format(result.Error!);
-            return result.Error!.Kind == ErrorKind.Conflict ? SettingsSaveEnd.Conflict : SettingsSaveEnd.Failed;
-        }
-
-        WasSaved = true;
-        var chosen = Tabs.Select(tab => tab.Selected).ToList();
-        Open(result.Value.Settings);
-        for (var index = 0; index < chosen.Count; index++)
-        {
-            Tabs[index].Select(chosen[index]);
-        }
-
-        Notice = DesktopText.Get(result.Value.AuditError is null ? "Settings_Saved" : "Settings_SavedWithoutAudit");
-        if (result.Value.ImportFolderMissing)
-        {
-            Notice = DesktopText.Format("Settings_ImportFolderMissing", Notice, draft!.Value.Storage.DeclarationsFolder);
-        }
-
-        return SettingsSaveEnd.Saved;
-    }
-
     /// <summary>Adds the letterhead of an invoice to the draft; <see cref="Notice"/> says how it ended. It is stored only with „Speichern“.</summary>
     /// <param name="path">The path of the invoice.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
@@ -154,6 +120,40 @@ public sealed class SettingsPresenter(
         // Through the tab, like a line typed in: the draft is checked and the change is named before saving.
         Tabs.OfType<GeneralTab>().Single().SetValue(GeneralTab.LetterheadsField, string.Join(Environment.NewLine, known.Append(LetterheadEntry.Create(letterhead, name))));
         Notice = DesktopText.Format("Settings_LetterheadTaken", name);
+    }
+
+    /// <summary>Saves the draft. After a conflict nothing is lost: the draft stays until <see cref="LoadAsync"/>.</summary>
+    /// <param name="cancellationToken">Cancels the saving before anything is written.</param>
+    public async Task<SettingsSaveEnd> SaveAsync(CancellationToken cancellationToken)
+    {
+        if (!CanSave)
+        {
+            return SettingsSaveEnd.Failed;
+        }
+
+        var (current, edit) = (loaded!, Edit());
+        var result = await Task.Run(() => service.SaveAsync(current, edit, cancellationToken), cancellationToken).ConfigureAwait(true);
+        if (!result.IsSuccess)
+        {
+            Notice = messages.Format(result.Error!);
+            return result.Error!.Kind == ErrorKind.Conflict ? SettingsSaveEnd.Conflict : SettingsSaveEnd.Failed;
+        }
+
+        WasSaved = true;
+        var chosen = Tabs.Select(tab => tab.Selected).ToList();
+        Open(result.Value.Settings);
+        for (var index = 0; index < chosen.Count; index++)
+        {
+            Tabs[index].Select(chosen[index]);
+        }
+
+        Notice = DesktopText.Get(result.Value.AuditError is null ? "Settings_Saved" : "Settings_SavedWithoutAudit");
+        if (result.Value.ImportFolderMissing)
+        {
+            Notice = DesktopText.Format("Settings_ImportFolderMissing", Notice, draft!.Value.Storage.DeclarationsFolder);
+        }
+
+        return SettingsSaveEnd.Saved;
     }
 
     /// <summary>Gets the question before saving: every change with its old and new value.</summary>
