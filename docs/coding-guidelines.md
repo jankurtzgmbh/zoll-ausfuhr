@@ -77,7 +77,9 @@ Planned: PdfPig, PDFsharp 6, PDFtoImage (PDFium), Serilog, Microsoft.Extensions.
 
 ## 9. Git
 
+The rules for all repositories are in [CONTRIBUTING.md](https://github.com/jankurtzgmbh/.github/blob/main/CONTRIBUTING.md) of the organization.
+
 - `main` is always releasable. Work on short-lived branches `feature/…`, `fix/…`; merge via pull request with green CI.
-- Conventional, imperative English commit messages (`Add exit customs office lookup`). One logical change per commit.
+- Imperative English commit messages without a prefix (`Add exit customs office lookup`). One logical change per commit.
 - Never rewrite published history, never skip hooks.
 - Versioning: SemVer, tags `vX.Y.Z`, `CHANGELOG.md` (Keep a Changelog).

@@ -5,8 +5,9 @@ Stage 1: general patterns (IBAN, EORI / VAT ID, e-mail address, phone number), m
 Stage 2: a private blocklist, read from the environment variable HYGIENE_DENYLIST (a GitHub secret) or
          from a file (--denylist-file, for local runs). The blocklist is never printed.
 
-Scanned: all tracked text files, their paths, and, when a commit range is given, the commit messages and
+Scanned: all tracked text files (mails also decoded), their paths, and, when a commit range is given, the commit messages and
 the added lines of that range, plus the PR title and body (environment variables PR_TITLE, PR_BODY).
+The name of the PR branch (PR_BRANCH) must follow the rules of the organization.
 
 Findings are reported as file:line and rule name only, never with the matched text of stage 2.
 Exit code: 0 clean, 1 findings, 2 setup error (for example the blocklist is missing).
@@ -15,10 +16,14 @@ Standard library only. Details: docs/real-data-check.md
 from __future__ import annotations
 
 import argparse
+import email
+import email.policy
+import io
 import os
 import re
 import subprocess
 import sys
+import zipfile
 from dataclasses import dataclass
 from fnmatch import fnmatch
 from pathlib import Path
@@ -37,8 +42,11 @@ PHONE_CANDIDATE = re.compile(
 )
 # Traces of the AI tooling. Only commit messages, authors and PR text are checked for them (the README may
 # disclose the use of AI); the project rule is: no such trailers or tool links in the public history.
-AI_TRACE = re.compile(r"anthropic\.com|claude\.ai/code|claude-session|Co-Authored-By:\s*Claude|Generated with \[?Claude",
+AI_TRACE = re.compile(r"anthropic\.com|//(?:[\w-]+\.)*claude\.(?:ai|com)\b|claude\.(?:ai|com)/|claude-session"
+                      r"|claude-projects-attribution|Co-Authored-By:\s*Claude|Generated (?:with|by) \[?Claude",
                       re.IGNORECASE)
+# Branches of pull requests: feature/... and fix/..., plus those of Dependabot.
+BRANCH_NAME = re.compile(r"(?:feature|fix|dependabot)/\S+")
 # Addresses that are fine in a public repository (placeholders, platform addresses).
 BUILTIN_EMAIL_DOMAINS = ("example.com", "example.org", "example.net", "example.invalid", "invalid", "localhost",
                          "users.noreply.github.com", "noreply.github.com")
@@ -129,7 +137,8 @@ class Allowlist:
 
 class Blocklist:
     """One entry per line. `#` starts a comment line. Plain text matches as a case-insensitive substring
-    (also with spaces, dashes and dots ignored, so an IBAN matches with or without blanks).
+    (from 6 characters on also with spaces, dashes, underscores and dots ignored on both sides, so an IBAN
+    matches with or without blanks and a name written as one word is found when written as two).
     `word:<text>` matches only as a whole word. `re:<pattern>` is a case-insensitive regular expression."""
 
     def __init__(self, text: str) -> None:
@@ -149,13 +158,13 @@ class Blocklist:
                                                             re.IGNORECASE), False))
                 else:
                     norm = self._norm(line)
-                    self.entries.append((number, line.lower(), len(norm) >= 6 and norm != line.lower()))
+                    self.entries.append((number, line.lower(), len(norm) >= 6))
             except re.error:
                 self.invalid.append(number)  # only the number, never the content
 
     @staticmethod
     def _norm(s: str) -> str:
-        return re.sub(r"[\s\-.]", "", s.lower())
+        return re.sub(r"[\s\-._]", "", s.lower())
 
     def match(self, line: str) -> list[int]:
         hits: list[int] = []
@@ -207,15 +216,59 @@ class Scanner:
                 self.findings.append(Finding(place, i, "Trace of AI tooling (trailer or link)"))
 
     def safe(self, path: str) -> str:
-        """A path that hits the blocklist is shown without its name: the log must not repeat the value."""
-        if self.block and self.block.match(path):
-            return path.rsplit("/", 1)[0] + "/<name hidden>" if "/" in path else "<name hidden>"
-        return path
+        """A path that hits the blocklist is shown without the names that hit: the log must not repeat the value."""
+        if not (self.block and self.block.match(path)):
+            return path
+        shown = "/".join("<name hidden>" if self.block.match(part) else part for part in path.split("/"))
+        # An entry that spans directories is hit by no single part.
+        return "<name hidden>" if self.block.match(shown.replace("<name hidden>", "/")) else shown
+
+    def scan_mail(self, path: str, data: bytes, place: str) -> None:
+        """What the transfer encoding of a mail hides: headers, bodies and attachments."""
+        for text in decoded_mail(data):
+            for line in text.splitlines():
+                self.scan_line(place, 0, line, path)
 
     def scan_path(self, path: str) -> None:
         if self.block:
             for entry in self.block.match(self.allow.strip_public(path)):
                 self.findings.append(Finding(self.safe(path), 0, f"Blocklist entry no. {entry} (in the file name)"))
+
+
+def decode(data: bytes, charset: str | None = None) -> str | None:
+    """Text of a mail part, or None for binary content."""
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        charset = "utf-16"
+    elif b"\0" in data[:8192]:
+        return None
+    try:
+        return data.decode(charset or "utf-8", "replace")
+    except LookupError:
+        return data.decode("utf-8", "replace")
+
+
+def decoded_mail(data: bytes):
+    """Decoded headers, text parts and the text inside zipped attachments (Excel). PDF content is not read."""
+    for part in email.message_from_bytes(data, policy=email.policy.default).walk():
+        for name, raw in part.raw_items():
+            try:
+                yield str(email.policy.default.header_fetch_parse(name, raw))
+            except Exception:  # a broken header is still scanned as written, with the file
+                pass
+        if part.is_multipart():
+            continue
+        payload = part.get_payload(decode=True) or b""
+        if zipfile.is_zipfile(io.BytesIO(payload)):
+            try:
+                with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+                    for entry in archive.infolist():
+                        if entry.file_size <= MAX_FILE_BYTES:
+                            yield entry.filename
+                            yield decode(archive.read(entry)) or ""
+            except Exception:  # damaged or encrypted archive: unreadable like any binary file
+                pass
+        else:
+            yield decode(payload, part.get_content_charset()) or ""
 
 
 def git(*args: str, root: Path) -> bytes:
@@ -239,6 +292,8 @@ def scan_tree(scanner: Scanner, root: Path) -> int:
         if b"\0" in data[:8192]:
             continue  # binary
         scanner.scan_text(scanner.safe(rel), data.decode("utf-8", "replace"), rel)
+        if rel.lower().endswith(".eml"):
+            scanner.scan_mail(rel, data, f"{scanner.safe(rel)} (decoded)")
         count += 1
     return count
 
@@ -263,13 +318,25 @@ def scan_history(scanner: Scanner, root: Path, rev_range: str) -> int:
             scanner.scan_text(place, message, ai_trace=True)
         patch = git("show", "--format=", "--unified=0", "--no-color", "--no-ext-diff", sha, root=root)
         current = ""
-        for raw in patch.decode("utf-8", "replace").splitlines():
-            if raw.startswith("+++ "):
+        in_hunk = False  # inside a hunk, "+++" is an added line that starts with "++", not a file header
+        for raw in patch.decode("utf-8", "replace").split("\n"):
+            if raw.startswith("diff "):
+                in_hunk = False
+            elif raw.startswith("@@"):
+                in_hunk = True
+            elif not in_hunk and raw.startswith("+++ "):
                 current = raw[6:] if raw.startswith("+++ b/") else raw[4:]
-            elif raw.startswith("+") and not raw.startswith("+++"):
+            elif in_hunk and raw.startswith("+"):
                 if current and scanner.allow.skips_file(current):
                     continue
                 scanner.scan_line(f"commit {short} ({scanner.safe(current) or 'file'})", 0, raw[1:], current)
+        changed = git("diff-tree", "--root", "-r", "-z", "--no-commit-id", "--name-only", "--diff-filter=AMR", "-M",
+                      sha, root=root).decode("utf-8", "replace")
+        for path in changed.split("\0"):
+            if path.lower().endswith(".eml") and not scanner.allow.skips_file(path):
+                data = git("show", f"{sha}:{path}", root=root)
+                if len(data) <= MAX_FILE_BYTES:
+                    scanner.scan_mail(path, data, f"commit {short} ({scanner.safe(path)}, decoded)")
     return len(shas)
 
 
@@ -310,6 +377,9 @@ def main(argv: list[str] | None = None) -> int:
     for label, var in (("PR title", "PR_TITLE"), ("PR body", "PR_BODY")):
         if os.environ.get(var):
             scanner.scan_text(label, os.environ[var], ai_trace=True)
+    branch = os.environ.get("PR_BRANCH")
+    if branch and not BRANCH_NAME.fullmatch(branch):
+        scanner.findings.append(Finding("PR branch", 0, "Branch name (allowed: feature/... or fix/...)"))
 
     stage2 = f"{len(block)} blocklist entries" if block else "no blocklist"
     print(f"Scanned {files} files, {commits} commits; stage 1 patterns, {stage2}.")
