@@ -75,6 +75,7 @@ public sealed class TenantValidatorTests
         { "TEN036", "markerTexts", t => t with { MarkerTexts = [] } },
         { "TEN037", "layouts", t => t with { Layouts = [] } },
         { "TEN038", "goodsLocations[0].exportCustomsOffice", t => t with { GoodsLocations = [TenantSamples.Location() with { ExportCustomsOffice = "DE111111" }] } },
+        { "TEN043", "letterheads[0]", t => t with { Letterheads = ["Muster Möbel GmbH"] } },
     };
 
     [Theory]
@@ -106,6 +107,12 @@ public sealed class TenantValidatorTests
         var tenant = TenantSamples.Valid();
 
         Validate(tenant with { Storage = tenant.Storage with { InvoicesFolder = tenant.Storage.DeclarationsFolder, XmlArchiveFolder = @"D:\Archiv" } }).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ALetterheadIsEnoughToCheckTheTenantOfAnInvoice()
+    {
+        Validate(TenantSamples.Valid() with { MarkerTexts = [], Letterheads = ["0123456789abcdef Rechnung.pdf", "FEDCBA9876543210"] }).ShouldBeEmpty();
     }
 
     [Fact]

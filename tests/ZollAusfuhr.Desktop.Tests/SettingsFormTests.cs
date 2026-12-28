@@ -1,6 +1,7 @@
 using Shouldly;
 using Xunit;
 using ZollAusfuhr.Application.Declarations;
+using ZollAusfuhr.Application.Documents;
 using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Application.Tenants;
@@ -38,7 +39,7 @@ public sealed class SettingsFormTests
     private static void ClickSave(SettingsForm form) => form.BeginInvoke(ControlTree.Find<Button>(form, "saveSettings").PerformClick);
 
     private SettingsPresenter Presenter() => new(
-        new TenantSettingsService(store, store, store, new ExportLogContext("a", "b", "c"), TimeProvider.System, store), new MessageCatalog(), store, "MUSTER");
+        new TenantSettingsService(store, store, store, new ExportLogContext("a", "b", "c"), TimeProvider.System, store), new MessageCatalog(), store, store, "MUSTER");
 
     private SettingsForm Show()
     {
@@ -46,7 +47,7 @@ public sealed class SettingsFormTests
         {
             questions.Add(content.Heading);
             return answer;
-        }));
+        }, _ => @"C:\Rechnungen\Muster.pdf"));
         PumpUntil(() => ControlTree.Find<TabControl>(form, "settingsTabs") is { Enabled: true, TabPages.Count: 5 });
         return form;
     }
@@ -175,6 +176,19 @@ public sealed class SettingsFormTests
     });
 
     [Fact]
+    public void TheLetterheadOfAnInvoiceIsAddedToItsField() => Sta.Run(() =>
+    {
+        using var form = Show();
+        ControlTree.Find<TabControl>(form, "settingsTabs").SelectedIndex = 3;
+
+        form.BeginInvoke(ControlTree.Find<Button>(form, "takeLetterhead").PerformClick);
+        PumpUntil(() => Input<TextBox>(form, 3, "letterheads").Text == "0123456789ABCDEF Muster.pdf");
+
+        ControlTree.Find<Label>(form, "settingsStatus").Text.ShouldContain("übernommen");
+        ControlTree.Find<Button>(form, "saveSettings").Enabled.ShouldBeTrue();
+    });
+
+    [Fact]
     public void TheMainWindowOffersTheSettingsInTheFileMenu() => Sta.Run(() =>
     {
         var tenant = new ActiveTenant { Id = "MUSTER", DisplayName = "Muster Möbel GmbH" };
@@ -193,11 +207,14 @@ public sealed class SettingsFormTests
         public Task<DocumentCheck> CheckAsync(string tenantId, string path, ManualInput manual, CancellationToken cancellationToken) => Task.FromResult(new DocumentCheck());
     }
 
-    private sealed class Store : ITenantRepository, IGlobalSettingsRepository, ISettingsAuditLog, ITenantLogoSource, IFolderProbe
+    private sealed class Store : ITenantRepository, IGlobalSettingsRepository, ISettingsAuditLog, ITenantLogoSource, IFolderProbe, IDocumentTextReader
     {
         public bool HasFolder(string folderPattern, string tenantId) => true;
 
         public Task<Result<byte[]?>> ReadAsync(Tenant tenant, CancellationToken cancellationToken) => Task.FromResult(Result.Ok<byte[]?>(null));
+
+        public Task<Result<DocumentText>> ReadAsync(string path, CancellationToken cancellationToken) =>
+            Task.FromResult<Result<DocumentText>>(new DocumentText([]) { Letterhead = "0123456789ABCDEF" });
 
         public Tenant Tenant { get; set; } = new(TenantId.TryCreate("MUSTER").Value)
         {

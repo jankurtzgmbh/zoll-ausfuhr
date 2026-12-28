@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
+using ZollAusfuhr.Application.Documents;
 using ZollAusfuhr.Application.Messages;
 using ZollAusfuhr.Application.Ports;
 using ZollAusfuhr.Application.Tenants;
@@ -18,6 +19,7 @@ public sealed class SettingsPresenterTests : IDisposable
 {
     private readonly string root = Path.Combine(Path.GetTempPath(), "zollausfuhr-tests", Guid.NewGuid().ToString("N"));
     private readonly ServiceProvider services;
+    private readonly FakeInvoices invoices = new();
 
     public SettingsPresenterTests()
     {
@@ -42,7 +44,7 @@ public sealed class SettingsPresenterTests : IDisposable
 
     private async Task<SettingsPresenter> OpenAsync(string tenant = "MUSTER")
     {
-        var presenter = new SettingsPresenter(services.GetRequiredService<TenantSettingsService>(), services.GetRequiredService<MessageCatalog>(), services.GetRequiredService<ITenantLogoSource>(), tenant);
+        var presenter = new SettingsPresenter(services.GetRequiredService<TenantSettingsService>(), services.GetRequiredService<MessageCatalog>(), services.GetRequiredService<ITenantLogoSource>(), invoices, tenant);
         await presenter.LoadAsync(TestContext.Current.CancellationToken);
         return presenter;
     }
@@ -311,6 +313,61 @@ public sealed class SettingsPresenterTests : IDisposable
     }
 
     [Fact]
+    public async Task TheLetterheadOfAnInvoiceIsTakenOnceAndStoredWithTheSettings()
+    {
+        var presenter = await OpenAsync();
+        invoices.Next = new DocumentText([]) { Letterhead = "0123456789ABCDEF" };
+
+        await presenter.TakeLetterheadAsync(@"C:\Rechnungen\Muster 1.pdf", TestContext.Current.CancellationToken);
+
+        presenter.Notice.ShouldBe("Briefkopf aus „Muster 1.pdf“ übernommen. Er gilt nach dem Speichern.");
+        presenter.SaveConfirmation().Text.ShouldContain("0123456789ABCDEF Muster 1.pdf");
+        (await presenter.SaveAsync(TestContext.Current.CancellationToken)).ShouldBe(SettingsSaveEnd.Saved);
+        (await StoredAsync()).Letterheads.ShouldBe(["0123456789ABCDEF Muster 1.pdf"]);
+
+        await presenter.TakeLetterheadAsync(@"C:\Rechnungen\Muster 2.pdf", TestContext.Current.CancellationToken);
+        presenter.Notice.ShouldContain("schon hinterlegt");
+        presenter.HasChanges.ShouldBeFalse();
+
+        // A new letterhead stands beside the old one.
+        invoices.Next = new DocumentText([]) { Letterhead = "FEDCBA9876543210" };
+        await presenter.TakeLetterheadAsync("Muster 3.pdf", TestContext.Current.CancellationToken);
+        Field(presenter.Tabs[3], "letterheads").Value.ShouldBe("0123456789ABCDEF Muster 1.pdf" + Environment.NewLine + "FEDCBA9876543210 Muster 3.pdf");
+    }
+
+    [Fact]
+    public async Task AnInvoiceWithoutALetterheadOrThatCannotBeReadChangesNothing()
+    {
+        var presenter = await OpenAsync();
+        invoices.Next = new DocumentText([]);
+        await presenter.TakeLetterheadAsync("Muster.pdf", TestContext.Current.CancellationToken);
+        presenter.Notice.ShouldContain("kein Bild");
+
+        invoices.Next = OperationError.Create(ErrorKind.Invalid, DocumentMessageKeys.Damaged, "Muster.pdf");
+        await presenter.TakeLetterheadAsync("Muster.pdf", TestContext.Current.CancellationToken);
+        presenter.Notice.ShouldContain("Muster.pdf");
+        presenter.HasChanges.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task ALetterheadTypedInByHandIsAnErrorAtItsField()
+    {
+        var presenter = await OpenAsync();
+
+        presenter.Tabs[3].SetValue("letterheads", "Muster Möbel GmbH");
+
+        presenter.CanSave.ShouldBeFalse();
+        presenter.Findings.ShouldContain(finding => finding.Field == "letterheads" && finding.Text.Contains("ist kein Briefkopf"));
+    }
+
+    private sealed class FakeInvoices : IDocumentTextReader
+    {
+        public Result<DocumentText> Next { get; set; } = new DocumentText([]);
+
+        public Task<Result<DocumentText>> ReadAsync(string path, CancellationToken cancellationToken) => Task.FromResult(Next);
+    }
+
+    [Fact]
     public async Task ManyChangesAreCutInTheQuestion()
     {
         var presenter = await OpenAsync();
@@ -370,6 +427,7 @@ public sealed class SettingsPresenterTests : IDisposable
 
         // The optional values the sample does not have.
         json["logo"] = "logo.png";
+        json["letterheads"] = new JsonArray("0123456789ABCDEF Rechnung.pdf");
         json["storage"]!["xmlArchive"] = "Archiv";
         json["storage"]!["formerServers"] = new JsonArray("alt");
         var rule = json["destinationCountries"]![0]!["preference"]!;
@@ -423,6 +481,7 @@ public sealed class SettingsPresenterTests : IDisposable
         ["legalName"] = "Muster Aktiengesellschaft",
         ["logo"] = "logo.png",
         ["markerTexts"] = "Muster AG" + Environment.NewLine + "Muster, Stuttgart",
+        ["letterheads"] = "0123456789ABCDEF Rechnung.pdf",
         ["customsSoftware.companyNumber"] = "7",
         ["customsSoftware.partnerNumber"] = "222",
         ["customsSoftware.customerNumber"] = "333",

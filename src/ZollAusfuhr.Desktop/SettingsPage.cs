@@ -123,6 +123,9 @@ internal sealed class SettingsPage : TabPage
     /// <summary>Raised after the user changed something, so that the window shows the findings and buttons again.</summary>
     public event EventHandler? Edited;
 
+    /// <summary>Raised when the user wants to take a letterhead from an invoice; the window asks for the file.</summary>
+    public event EventHandler? LetterheadRequested;
+
     /// <summary>Shows the tab, also another one with the same values after the settings were loaded again.</summary>
     public void ShowTab(SettingsTab current)
     {
@@ -267,6 +270,15 @@ internal sealed class SettingsPage : TabPage
                 0,
                 panel.RowCount);
             panel.Controls.Add(controls.Input, 1, panel.RowCount++);
+            if (tab is GeneralTab && field.Name == GeneralTab.LetterheadsField)
+            {
+                var take = Button("takeLetterhead", "Settings_TakeLetterhead");
+                take.AutoSize = true;
+                take.Margin = new Padding(0, Spacing.Half, 0, 0);
+                take.Click += (_, _) => LetterheadRequested?.Invoke(this, EventArgs.Empty);
+                panel.Controls.Add(take, 1, panel.RowCount++);
+            }
+
             panel.Controls.Add(controls.Hint, 1, panel.RowCount++);
             panel.Controls.Add(controls.Problem, 1, panel.RowCount++);
         }

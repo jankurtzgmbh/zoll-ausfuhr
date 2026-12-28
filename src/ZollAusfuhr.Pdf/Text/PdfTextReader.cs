@@ -97,13 +97,15 @@ public sealed class PdfTextReader(PdfReaderOptions options, TimeProvider timePro
             }
 
             var pages = new List<TextPage>(document.NumberOfPages);
+            string? letterhead = null;
             foreach (var page in document.GetPages())
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                letterhead = page.Number == 1 ? LetterheadReader.Read(page) : letterhead;
                 pages.Add(ReadPage(page));
             }
 
-            return new DocumentText(pages) { Fingerprint = Convert.ToHexString(SHA256.HashData(content)) };
+            return new DocumentText(pages) { Fingerprint = Convert.ToHexString(SHA256.HashData(content)), Letterhead = letterhead };
         }
         catch (PdfDocumentEncryptedException exception)
         {

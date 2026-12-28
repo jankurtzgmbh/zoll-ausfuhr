@@ -4,6 +4,7 @@ using ZollAusfuhr.Application.Tenants;
 using ZollAusfuhr.Desktop.Presentation.Dialogs;
 using ZollAusfuhr.Desktop.Presentation.Resources;
 using ZollAusfuhr.Domain.Common;
+using ZollAusfuhr.Domain.Tenants;
 using ZollAusfuhr.Domain.ValueObjects;
 
 namespace ZollAusfuhr.Desktop.Presentation.SettingsDialog;
@@ -15,8 +16,10 @@ namespace ZollAusfuhr.Desktop.Presentation.SettingsDialog;
 /// <param name="service">Loads, checks and saves the settings.</param>
 /// <param name="messages">Gives the German texts of findings and errors.</param>
 /// <param name="logos">Reads the logo for the preview.</param>
+/// <param name="invoices">Reads the invoice a letterhead is taken from.</param>
 /// <param name="tenantId">The code of the tenant.</param>
-public sealed class SettingsPresenter(TenantSettingsService service, MessageCatalog messages, ITenantLogoSource logos, string tenantId)
+public sealed class SettingsPresenter(
+    TenantSettingsService service, MessageCatalog messages, ITenantLogoSource logos, IDocumentTextReader invoices, string tenantId)
 {
     private const int MostChangesShown = 12;
 
@@ -80,6 +83,43 @@ public sealed class SettingsPresenter(TenantSettingsService service, MessageCata
 
         Problem = null;
         Open(result.Value);
+    }
+
+    /// <summary>Adds the letterhead of an invoice to the draft; <see cref="Notice"/> says how it ended. It is stored only with „Speichern“.</summary>
+    /// <param name="path">The path of the invoice.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task TakeLetterheadAsync(string path, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        if (draft is null)
+        {
+            return;
+        }
+
+        var name = path[(path.LastIndexOfAny(['\\', '/']) + 1)..];
+        var read = await Task.Run(() => invoices.ReadAsync(path, cancellationToken), cancellationToken).ConfigureAwait(true);
+        if (!read.IsSuccess)
+        {
+            Notice = messages.Format(read.Error!);
+            return;
+        }
+
+        if (read.Value.Letterhead is not { } letterhead)
+        {
+            Notice = DesktopText.Format("Settings_LetterheadNone", name);
+            return;
+        }
+
+        var known = draft.Value.Letterheads;
+        if (LetterheadEntry.Contains(known, letterhead))
+        {
+            Notice = DesktopText.Format("Settings_LetterheadKnown", name);
+            return;
+        }
+
+        // Through the tab, like a line typed in: the draft is checked and the change is named before saving.
+        Tabs.OfType<GeneralTab>().Single().SetValue(GeneralTab.LetterheadsField, string.Join(Environment.NewLine, known.Append(LetterheadEntry.Create(letterhead, name))));
+        Notice = DesktopText.Format("Settings_LetterheadTaken", name);
     }
 
     /// <summary>Saves the draft. After a conflict nothing is lost: the draft stays until <see cref="LoadAsync"/>.</summary>

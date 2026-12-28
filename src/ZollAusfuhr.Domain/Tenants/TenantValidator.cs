@@ -44,7 +44,15 @@ public static class TenantValidator
             issues.CheckText(text, $"markerTexts[{index}]");
         }
 
-        issues.AddIf(!tenant.MarkerTexts.Any(t => !string.IsNullOrWhiteSpace(t)), TenantIssues.MarkerTextsMissing, "markerTexts");
+        foreach (var (line, index) in tenant.Letterheads.Select((l, i) => (l, i)))
+        {
+            if (!string.IsNullOrWhiteSpace(line) && issues.CheckText(line, $"letterheads[{index}]"))
+            {
+                issues.AddIf(LetterheadEntry.FingerprintOf(line) is null, TenantIssues.LetterheadInvalid, $"letterheads[{index}]", line);
+            }
+        }
+
+        issues.AddIf(!tenant.MarkerTexts.Concat(tenant.Letterheads).Any(t => !string.IsNullOrWhiteSpace(t)), TenantIssues.MarkerTextsMissing, "markerTexts");
         issues.AddIf(tenant.Layouts.Count == 0, TenantIssues.LayoutMissing, "layouts");
     }
 

@@ -817,6 +817,25 @@ public sealed class InvoiceValidatorTests
         result.Statuses.ShouldAllBe(status => status == (warned ? InvoiceStatus.Review : InvoiceStatus.Ready));
     }
 
+    [Theory]
+    [InlineData("0123456789ABCDEF", false)]
+    [InlineData("FEDCBA9876543210", false)]
+    [InlineData("1111111111111111", true)]
+    [InlineData(null, true)]
+    public void INV049ALetterheadOfTheTenantIsEnough(string? letterhead, bool warned)
+    {
+        var tenant = Tenant(tenant => tenant with { MarkerTexts = [], Letterheads = ["0123456789abcdef Alt.pdf", "FEDCBA9876543210 Neu.pdf"] });
+        var text = Text("Kein Name") with { Letterhead = letterhead };
+
+        InvoiceValidator.Validate(Document(Extracted(Invoice())), tenant, Global, ItemMemory.Empty, ManualEntries.None, EuroConverter.EuroOnly, text)
+            .Issues.Any(issue => issue.Code == "INV049").ShouldBe(warned);
+
+        // A marker text in the document is enough, too, whatever the letterhead.
+        InvoiceValidator.Validate(
+                Document(Extracted(Invoice())), tenant with { MarkerTexts = ["Kein Name"] }, Global, ItemMemory.Empty, ManualEntries.None, EuroConverter.EuroOnly, text)
+            .Issues.ShouldBeEmpty();
+    }
+
     [Fact]
     public void WithoutMarkerTextsTheDocumentIsNotCheckedForTheTenant()
     {

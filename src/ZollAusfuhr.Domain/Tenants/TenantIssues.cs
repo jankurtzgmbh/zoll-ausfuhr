@@ -130,4 +130,7 @@ public static class TenantIssues
 
     /// <summary>TEN042: the copies of the declaration files would go into the folder the customs software reads.</summary>
     public static readonly IssueDefinition ArchiveIsImportFolder = new("TEN042", Severity.Error, "Validation_TenantArchiveIsImportFolder");
+
+    /// <summary>TEN043: a line of the letterheads does not begin with the fingerprint of a picture.</summary>
+    public static readonly IssueDefinition LetterheadInvalid = new("TEN043", Severity.Error, "Validation_TenantLetterheadInvalid");
 }

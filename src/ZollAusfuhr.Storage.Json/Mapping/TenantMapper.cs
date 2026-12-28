@@ -13,6 +13,7 @@ internal static class TenantMapper
         LegalName = dto.LegalName ?? string.Empty,
         Logo = string.IsNullOrWhiteSpace(dto.Logo) ? null : dto.Logo,
         MarkerTexts = [.. dto.MarkerTexts ?? []],
+        Letterheads = [.. dto.Letterheads ?? []],
         CustomsSoftware = ToDomain(dto.CustomsSoftware ?? new CustomsSoftwareDto()),
         Contact = new ContactSettings
         {
@@ -45,6 +46,9 @@ internal static class TenantMapper
         LegalName = tenant.LegalName,
         Logo = tenant.Logo,
         MarkerTexts = [.. tenant.MarkerTexts],
+
+        // Left out while empty: versions before the field refuse a file that has it.
+        Letterheads = tenant.Letterheads.Count == 0 ? null : [.. tenant.Letterheads],
         CustomsSoftware = ToDto(tenant.CustomsSoftware),
         Contact = new ContactDto { Name = tenant.Contact.Name, Phone = tenant.Contact.Phone, Email = tenant.Contact.Email },
         Storage = new StorageDto

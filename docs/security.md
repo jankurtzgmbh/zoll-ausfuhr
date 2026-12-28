@@ -18,7 +18,7 @@
 | T5 | ReDoS through regular expressions in layout profiles | Every regex with timeout; profile validation rejects patterns that time out on test input |
 | T6 | Tampered shared configuration (wrong customs office, foreign EORI) | Shared folder with ACL (write only for admin group); changes made in the settings dialog audited (`settings-audit.jsonl`; edits of the files by hand are not; in the pilot every user may change settings); checksum/revision check on load; plausibility checks on EORI and customs office formats |
 | T7 | Unsafe deserialisation | `System.Text.Json` with explicit types only, no polymorphic type names from input, size limit; unknown fields are refused, except in the export log, which workplaces of different versions share |
-| T8 | Tenant mix-up (declaration under wrong company) | Explicit tenant selection, tenant always visible, tenant ID in every log entry and output file name, marker-text warning |
+| T8 | Tenant mix-up (declaration under wrong company) | Explicit tenant selection, tenant always visible, tenant ID in every log entry and output file name, warning if letterhead and marker texts do not match |
 | T9 | Supply chain (malicious or vulnerable packages) | Central package management, lock files, NuGet audit, Dependabot, licence check, minimal dependencies |
 | T10 | Tampered update or installer | Authenticode signing with timestamp, Velopack feed over HTTPS, signature check before applying updates |
 | T11 | Secrets in repository | No secrets needed in code; GitHub secret scanning + push protection; signing certificate only in CI secrets or on a hardware token |

@@ -14,7 +14,7 @@ public static class SettingsComparer
     /// <summary>The section of the destination countries.</summary>
     public const string DestinationCountries = "destinationCountries";
 
-    /// <summary>The section of the names, the logo and the marker texts.</summary>
+    /// <summary>The section of the names, the logo, the marker texts and the letterheads.</summary>
     public const string General = "tenant";
 
     /// <summary>The section of the identifiers in the customs software.</summary>
@@ -44,6 +44,7 @@ public static class SettingsComparer
         (General, "legalName", t => t.LegalName),
         (General, "logo", t => t.Logo ?? string.Empty),
         (General, "markerTexts", t => string.Join(ListSeparator, t.MarkerTexts)),
+        (General, "letterheads", t => string.Join(ListSeparator, t.Letterheads)),
         (CustomsSoftware, "companyNumber", t => t.CustomsSoftware.CompanyNumber),
         (CustomsSoftware, "partnerNumber", t => t.CustomsSoftware.PartnerNumber),
         (CustomsSoftware, "customerNumber", t => t.CustomsSoftware.CustomerNumber),

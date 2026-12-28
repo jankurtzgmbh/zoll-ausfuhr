@@ -32,6 +32,9 @@ public sealed record Tenant
     /// <summary>Gets texts expected in the tenant's invoices (warning if none is found).</summary>
     public IReadOnlyList<string> MarkerTexts { get; init; } = [];
 
+    /// <summary>Gets the letterheads of the invoices of this tenant, one <see cref="LetterheadEntry"/> per line; a safety net like <see cref="MarkerTexts"/>.</summary>
+    public IReadOnlyList<string> Letterheads { get; init; } = [];
+
     /// <summary>Gets the identifiers in the customs software.</summary>
     public CustomsSoftwareSettings CustomsSoftware { get; init; } = new();
 
