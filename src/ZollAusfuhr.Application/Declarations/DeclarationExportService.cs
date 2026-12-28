@@ -145,13 +145,19 @@ public sealed class DeclarationExportService(
             // stays open.
             if (written.Error!.MessageKey is not (ExportMessageKeys.RollbackFailed or ExportMessageKeys.RollbackFileGone))
             {
-                await AppendAsync(preparation, input, string.Empty, invoice?.Fonts ?? [], ExportLogStatus.RolledBack, operationId, cancellationToken).ConfigureAwait(false);
+                var undone = await AppendAsync(preparation, input, string.Empty, invoice?.Fonts ?? [], ExportLogStatus.RolledBack, operationId, CancellationToken.None).ConfigureAwait(false);
+                if (undone is not null)
+                {
+                    // Nothing was published, but the log still says "begun": the next export of the invoice will be stopped until it is cleared.
+                    return OperationError.Create(ErrorKind.StorageFailure, ExportMessageKeys.RolledBackNotLogged, messages.Format(written.Error!)) with { Detail = written.Error!.Detail };
+                }
             }
 
             return written.Error!;
         }
 
-        // The files are written and stay; what follows is reported, not undone.
+        // The files are written and stay; what follows is reported, not undone, and no longer cancelled: a cancelled entry would leave a
+        // complete export open.
         var files = written.Value;
         // The order is fixed by WriteAsync: the corrected invoice (if any), the archive copies, then the declaration files.
         var skip = invoice is null ? 0 : 1;
@@ -163,7 +169,7 @@ public sealed class DeclarationExportService(
             Corrections = invoice?.Kinds ?? [],
             EmbeddedFonts = invoice?.Fonts ?? [],
         };
-        return await RecordAsync(outcome, preparation, input, invoice is null ? string.Empty : LastSegment(files[0]), operationId, cancellationToken).ConfigureAwait(false);
+        return await RecordAsync(outcome, preparation, input, invoice is null ? string.Empty : LastSegment(files[0]), operationId, CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -357,7 +363,7 @@ public sealed class DeclarationExportService(
                 .Select(folder => store.ResolveFolder(folder, tenant.Id.Value) ?? folder),
             InvoiceFileName(tenant, preparation.Check.Read.Document.Invoices[0].Invoice.Number.Value),
         ];
-        return ExportStamp.Of(preparation.Files, invoice?.Content, preparation.Check.Converter, issues, targets);
+        return ExportStamp.Of(preparation.Files, invoice?.Content, preparation.Check.Converter, issues, targets, PreferencesOf(preparation));
     }
 
     /// <summary>
@@ -553,18 +559,30 @@ public sealed class DeclarationExportService(
 
     // One warning per earlier export, with the invoices it is about: a shipment may hold invoices of different exports and new ones. The time
     // of the export belongs to the identity of the warning (ExportStamp): another export since the review is another warning, also on the
-    // same day by the same user.
+    // same day by the same user. An export entered by hand as not in the customs software is named with that entry, because the entry may be
+    // a mistake (decision 2026-12-27); an export that counts, or an open one (an error of its own), says more and goes first.
     private static IEnumerable<ValidationIssue> EarlierExports(ExportDeclaration declaration, IReadOnlyList<LoggedDeclaration> known) =>
         declaration.InvoiceNumbers
-            .Select(number => (Number: number, Earlier: known.LastOrDefault(entry =>
-                ExportLogStates.CountsAsExported(entry.Current.Status) && ExportLogStates.Names(entry.Current, [number]))))
+            .Select(number => (Number: number, Earlier: EarlierExport(number, known)))
             .Where(found => found.Earlier is not null)
             .GroupBy(found => found.Earlier!)
-            .Select(export => ExportLogIssues.AlreadyExported.For(
-                "declaration.invoiceNumbers",
-                string.Join(", ", export.Select(found => found.Number)),
-                export.Key.Export.Timestamp.DateTime,
-                export.Key.Export.User));
+            .Select(export => EarlierExportIssue(string.Join(", ", export.Select(found => found.Number)), export.Key));
+
+    private static LoggedDeclaration? EarlierExport(string number, IReadOnlyList<LoggedDeclaration> known)
+    {
+        var named = known.Where(entry => ExportLogStates.Names(entry.Current, [number])).ToList();
+        return named.LastOrDefault(entry => ExportLogStates.CountsAsExported(entry.Current.Status))
+            ?? (named.Exists(entry => entry.Current.Status == ExportLogStatus.Started)
+                ? null
+                : named.LastOrDefault(entry => entry.Current.Status == ExportLogStatus.ResolvedNotImported));
+    }
+
+    private static ValidationIssue EarlierExportIssue(string numbers, LoggedDeclaration earlier) =>
+        earlier.Current.Status == ExportLogStatus.ResolvedNotImported
+            ? ExportLogIssues.ExportedAndNotImported.For(
+                "declaration.invoiceNumbers", numbers, earlier.Export.Timestamp.DateTime, earlier.Export.User, earlier.Current.Timestamp.DateTime, earlier.Current.User)
+            : ExportLogIssues.AlreadyExported.For(
+                "declaration.invoiceNumbers", numbers, earlier.Export.Timestamp.DateTime, earlier.Export.User);
 
     // Enters every declaration of the export in the log with the state; returns the first error, or null if all lines were written.
     // If a line of "started" cannot be written the export stops before anything is published; the lines already written are entered
@@ -640,7 +658,7 @@ public sealed class DeclarationExportService(
 
         var forgotten = new List<OperationError>();
         LearnResult? items = null;
-        var learned = await memory.LearnAsync(tenant.Id, preparation.Check, cancellationToken).ConfigureAwait(false);
+        var learned = await LearnSafelyAsync(() => memory.LearnAsync(tenant.Id, preparation.Check, cancellationToken)).ConfigureAwait(false);
         if (learned.IsSuccess)
         {
             items = learned.Value;
@@ -650,7 +668,7 @@ public sealed class DeclarationExportService(
             forgotten.Add(OperationError.Create(ErrorKind.StorageFailure, ExportMessageKeys.LearningFailed, "Artikelgedächtnis") with { Detail = learned.Error!.MessageKey });
         }
 
-        var countries = await LearnExitOfficesAsync(tenant.Id, preparation.Declarations, input, cancellationToken).ConfigureAwait(false);
+        var countries = await LearnSafelyAsync(() => LearnExitOfficesAsync(tenant.Id, preparation.Declarations, input, cancellationToken)).ConfigureAwait(false);
         if (!countries.IsSuccess)
         {
             forgotten.Add(OperationError.Create(ErrorKind.StorageFailure, ExportMessageKeys.LearningFailed, "Ausgangszollstelle") with { Detail = countries.Error!.MessageKey });
@@ -663,6 +681,21 @@ public sealed class DeclarationExportService(
             LearnedItems = items,
             LearnedExitCountries = countries.IsSuccess ? countries.Value : [],
         };
+    }
+
+    // The export is complete and recorded when something is learned: whatever goes wrong here is a note and must not make it look open.
+    private static async Task<Result<T>> LearnSafelyAsync<T>(Func<Task<Result<T>>> learn)
+    {
+        try
+        {
+            return await learn().ConfigureAwait(false);
+        }
+#pragma warning disable CA1031 // Reported as a note (LearningErrors), see above.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            return OperationError.Create(ErrorKind.StorageFailure, exception.GetType().Name);
+        }
     }
 
     // A warning about an invoice belongs to the declaration of that invoice; a warning about the document or a declaration as a whole
@@ -688,7 +721,7 @@ public sealed class DeclarationExportService(
         }
 
         // "Exported before" names its invoices itself: a part of the shipment, or invoices of another declaration of the document.
-        if (issue.Code == ExportLogIssues.AlreadyExported.Code && issue.Arguments is [string named, ..])
+        if ((issue.Code == ExportLogIssues.AlreadyExported.Code || issue.Code == ExportLogIssues.ExportedAndNotImported.Code) && issue.Arguments is [string named, ..])
         {
             var numbers = named.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             return [.. declaration.InvoiceNumbers.Where(number => numbers.Contains(number, StringComparer.OrdinalIgnoreCase))];

@@ -55,9 +55,9 @@ public sealed class SampleOpenExportsTests : IDisposable
     private DocumentExporter Exporter() => new(services.GetRequiredService<DeclarationExportService>(), services.GetRequiredService<MessageCatalog>());
 
     // What a crash, a power failure or a log that cannot be written after publishing leaves: the line "started" without its end.
-    private async Task ExportAndCrashAsync()
+    private async Task ExportAndCrashAsync(string sample = "standard-single-invoice", ManualInput? manual = null)
     {
-        var result = await Exporter().ExportAsync("MUSTER", Pdf("standard-single-invoice"), ManualInput.None, null, reviewStamp: null, TestContext.Current.CancellationToken);
+        var result = await Exporter().ExportAsync("MUSTER", Pdf(sample), manual ?? ManualInput.None, null, reviewStamp: null, TestContext.Current.CancellationToken);
         result.Kind.ShouldBe(ExportResultKind.Created, string.Join(" ", result.Details));
         var lines = File.ReadAllLines(LogFile);
         File.WriteAllLines(LogFile, lines[..^1]);
@@ -168,6 +168,41 @@ public sealed class SampleOpenExportsTests : IDisposable
         presenter.StillOpen.ShouldBeEmpty();
         presenter.Notice.ShouldContain("nicht in Z-ATLAS");
         presenter.Summary.ShouldBe("Es gibt keine offenen Exporte.");
+    }
+
+    // The answer is entered, then the share goes away: the other export is still open, whatever the empty list says.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AListThatCannotBeReadAgainDoesNotMakeTheOtherExportsLookCleared(bool throws)
+    {
+        await ExportAndCrashAsync();
+        await ExportAndCrashAsync("consolidated-two-invoices", new ManualInput { Packages = 5, LoadCarriers = 2 });
+        var presenter = new OpenExportsPresenter(new UnreadableAfterClearing(Adapter(), throws), "MUSTER");
+        await presenter.LoadAsync(TestContext.Current.CancellationToken);
+        presenter.Rows.Count.ShouldBe(2);
+        presenter.Select(0);
+
+        (await presenter.ClearAsync(imported: true, TestContext.Current.CancellationToken)).ShouldBeTrue();
+
+        presenter.Problem.ShouldNotBeNull();
+        presenter.Rows.ShouldBeEmpty();
+        presenter.StillOpen.ShouldBe(["900201-12012027", "900202-12012027"]);
+    }
+
+    private sealed class UnreadableAfterClearing(IOpenExports inner, bool throws) : IOpenExports
+    {
+        private bool cleared;
+
+        public Task<OpenExportsView> ListAsync(string tenantId, CancellationToken cancellationToken) => !cleared
+            ? inner.ListAsync(tenantId, cancellationToken)
+            : throws ? throw new IOException("offline") : Task.FromResult(new OpenExportsView { Problem = "offline" });
+
+        public Task<OpenExportClearing> ClearAsync(string tenantId, OpenExportRow row, bool imported, CancellationToken cancellationToken)
+        {
+            cleared = true;
+            return inner.ClearAsync(tenantId, row, imported, cancellationToken);
+        }
     }
 
     [Fact]

@@ -83,6 +83,9 @@ public abstract class SettingsTab
     /// <summary>Describes the changes of this tab, one sentence per changed value or per new or removed entry.</summary>
     internal abstract IEnumerable<string> Describe(IReadOnlyList<SettingsChange> changes);
 
+    /// <summary>Gets what the user is asked before saving, one sentence each: a value that is allowed but may no longer be meant.</summary>
+    internal virtual IEnumerable<string> Questions => [];
+
     private protected void OnEdited() => Edited?.Invoke(this, EventArgs.Empty);
 
     private protected static string Symbol(Severity severity) =>

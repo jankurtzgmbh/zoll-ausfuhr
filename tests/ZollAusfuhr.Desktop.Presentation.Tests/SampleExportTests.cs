@@ -174,6 +174,62 @@ public sealed class SampleExportTests : IDisposable
         File.ReadAllLines(Path.Combine(root, "config", "tenants", "MUSTER", "data", "export-log.jsonl"))[^1].ShouldContain("\"status\":\"published\"");
     }
 
+    // The same with a failure nobody expected: files and log are complete, so the export must not look open.
+    [Fact]
+    public async Task AnUnexpectedFailureWhileLearningIsANoteToo()
+    {
+        await using var failing = new ServiceCollection()
+            .AddZollAusfuhr(Path.Combine(root, "config"))
+            .AddSingleton<IItemMemoryRepository>(new UnwritableMemory(services.GetRequiredService<IItemMemoryRepository>(), throws: true))
+            .BuildServiceProvider();
+        var exporter = new DocumentExporter(failing.GetRequiredService<DeclarationExportService>(), failing.GetRequiredService<MessageCatalog>());
+
+        var result = await exporter.ExportAsync("MUSTER", Pdf("standard-single-invoice"), ManualInput.None, null, null, TestContext.Current.CancellationToken);
+
+        result.Kind.ShouldBe(ExportResultKind.Created);
+        result.Details.ShouldHaveSingleItem().ShouldContain("„Artikelgedächtnis“ konnte nicht gespeichert werden");
+    }
+
+    // Nothing was published, but the log still says "begun": the user learns that the next export will be stopped, and why.
+    [Fact]
+    public async Task ACleanRemovalThatCannotBeEnteredInTheLogIsShownAsOpen()
+    {
+        await using var failing = new ServiceCollection()
+            .AddZollAusfuhr(Path.Combine(root, "config"))
+            .AddSingleton<IExportLog>(new UnfinishableLog(services.GetRequiredService<IExportLog>(), ExportLogStatus.RolledBack))
+            .BuildServiceProvider();
+        Directory.CreateDirectory(InvoiceFolder);
+        await File.WriteAllTextAsync(Path.Combine(InvoiceFolder, "900101-11012027_HR.xml"), "taken", TestContext.Current.CancellationToken);
+        var exporter = new DocumentExporter(failing.GetRequiredService<DeclarationExportService>(), failing.GetRequiredService<MessageCatalog>());
+
+        var result = await exporter.ExportAsync("MUSTER", Pdf("standard-single-invoice"), ManualInput.None, null, null, TestContext.Current.CancellationToken);
+
+        result.Kind.ShouldBe(ExportResultKind.Open);
+        var text = result.Details.ShouldHaveSingleItem();
+        text.ShouldContain("Es wurde nichts bereitgestellt");
+        text.ShouldContain("Offene Exporte klären");
+        DeclarationFiles().ShouldBeEmpty();
+    }
+
+    // Both write the same files here, because the invoice prints no statement; the dialog showed the other preference.
+    [Fact]
+    public async Task AnotherPreferenceThanInTheReviewWritesNothing()
+    {
+        var tenantFile = Path.Combine(root, "config", "tenants", "MUSTER", "tenant.json");
+        var original = File.ReadAllText(tenantFile);
+        void Prefer(string mode) => File.WriteAllText(tenantFile, System.Text.RegularExpressions.Regex.Replace(original, "\"defaultMode\": \"\\w+\"", $"\"defaultMode\": \"{mode}\""));
+        var manual = new ManualInput { Packages = 3, LoadCarriers = 1, ExitCustomsOffice = "DE004055" };
+        Prefer("None");
+        var review = await Exporter().ReviewAsync("MUSTER", Pdf("unknown-destination"), manual, null, TestContext.Current.CancellationToken);
+        review.Stamp.ShouldNotBeEmpty();
+
+        Prefer("MovementCertificate");
+        var result = await Exporter().ExportAsync("MUSTER", Pdf("unknown-destination"), manual, null, review.Stamp, TestContext.Current.CancellationToken);
+
+        result.Kind.ShouldBe(ExportResultKind.Changed);
+        DeclarationFiles().ShouldBeEmpty();
+    }
+
     // The files are there but the line "published" could not be written: the export stays open and must not be repeated.
     [Fact]
     public async Task ALogThatCannotBeFinishedLeavesTheExportOpen()
@@ -226,24 +282,29 @@ public sealed class SampleExportTests : IDisposable
         public Task<Result<IAsyncDisposable>> ReserveAsync(TenantId tenant, CancellationToken cancellationToken) => inner.ReserveAsync(tenant, cancellationToken);
     }
 
-    private sealed class UnfinishableLog(IExportLog inner) : IExportLog
+    private sealed class UnfinishableLog(IExportLog inner, ExportLogStatus refused = ExportLogStatus.Published) : IExportLog
     {
         public Task<Result<ExportLogRead>> ReadAsync(TenantId tenant, CancellationToken cancellationToken) => inner.ReadAsync(tenant, cancellationToken);
 
         public Task<Result> AppendAsync(TenantId tenant, ExportLogEntry entry, CancellationToken cancellationToken) =>
-            entry.Status == ExportLogStatus.Published
+            entry.Status == refused
                 ? Task.FromResult(Result.Failure(OperationError.Create(ErrorKind.StorageFailure, StorageMessageKeys.Failure, "export log")))
                 : inner.AppendAsync(tenant, entry, cancellationToken);
 
         public Task<Result<IAsyncDisposable>> ReserveAsync(TenantId tenant, CancellationToken cancellationToken) => inner.ReserveAsync(tenant, cancellationToken);
     }
 
-    private sealed class UnwritableMemory(IItemMemoryRepository inner) : IItemMemoryRepository
+    private sealed class UnwritableMemory(IItemMemoryRepository inner, bool throws = false) : IItemMemoryRepository
     {
         public Task<Result<StoredDocument<ItemMemory>>> LoadAsync(TenantId tenant, CancellationToken cancellationToken) => inner.LoadAsync(tenant, cancellationToken);
 
         public Task<Result<long>> SaveAsync(TenantId tenant, ItemMemory memory, long expectedRevision, CancellationToken cancellationToken)
         {
+            if (throws)
+            {
+                throw new InvalidOperationException("unerwartet");
+            }
+
             Result<long> failed = OperationError.Create(ErrorKind.StorageFailure, StorageMessageKeys.Failure, "item memory");
             return Task.FromResult(failed);
         }

@@ -156,12 +156,18 @@ public sealed class SettingsPresenter(
         return SettingsSaveEnd.Saved;
     }
 
-    /// <summary>Gets the question before saving: every change with its old and new value.</summary>
+    /// <summary>Gets the question before saving: what has to be looked at again, then every change with its old and new value.</summary>
     public ConfirmContent SaveConfirmation()
     {
         var changes = review?.Changes ?? [];
         var lines = Tabs.SelectMany(tab => tab.Describe(changes)).ToList();
         var shown = lines.Count > MostChangesShown ? lines.Take(MostChangesShown - 1).Append(DesktopText.Format("Settings_MoreChanges", lines.Count - MostChangesShown + 1)) : lines;
+        var questions = Tabs.SelectMany(tab => tab.Questions).ToList();
+        if (questions.Count > 0)
+        {
+            shown = [.. questions, string.Empty, .. shown];
+        }
+
         return Confirmation("Settings_SaveHeading", string.Join(Environment.NewLine, shown.Append(string.Empty).Append(DesktopText.Get("Settings_SaveText"))), "Settings_Save", "Common_Cancel");
     }
 

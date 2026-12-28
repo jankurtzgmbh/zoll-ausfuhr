@@ -12,7 +12,7 @@ public sealed record DestinationCountry
     /// <summary>Gets the transit countries in route order.</summary>
     public IReadOnlyList<string> Transit { get; init; } = [];
 
-    /// <summary>Gets the mode of transport at the border (customs code list, e.g. <c>3</c> for road).</summary>
+    /// <summary>Gets the inland mode of transport (customs code list, e.g. <c>3</c> for road). At the border road is always declared.</summary>
     public string TransportMode { get; init; } = string.Empty;
 
     /// <summary>Gets the preference rule, or <see langword="null"/> to use the tenant default.</summary>

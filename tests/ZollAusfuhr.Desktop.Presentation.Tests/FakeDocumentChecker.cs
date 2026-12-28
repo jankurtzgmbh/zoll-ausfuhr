@@ -38,8 +38,8 @@ internal sealed class FakeDocumentChecker : IDocumentChecker
 
     public static DocumentCheck Clean(string number) => new() { Invoices = [new InvoiceCheck(number, 1, DocumentStatus.Ready, 0, 0)] };
 
-    public static DocumentCheck WithWarning(string number) =>
-        new() { Invoices = [new InvoiceCheck(number, 1, DocumentStatus.Review, 0, 1)], Warnings = 1 };
+    public static DocumentCheck WithWarning(params string[] numbers) =>
+        new() { Invoices = [.. numbers.Select(number => new InvoiceCheck(number, 1, DocumentStatus.Review, 0, 1))], Warnings = numbers.Length };
 
     public static DocumentCheck WithErrors(string number, int errors) =>
         new() { Invoices = [new InvoiceCheck(number, 1, DocumentStatus.DataMissing, errors, 0)], Errors = errors };

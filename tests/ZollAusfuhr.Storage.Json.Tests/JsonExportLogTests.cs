@@ -202,18 +202,84 @@ public sealed class JsonExportLogTests : IDisposable
         (await File.ReadAllTextAsync(aside, TestContext.Current.CancellationToken)).ShouldBe("{\"timestamp\":\"2026");
     }
 
-    [Fact]
-    public async Task ADamagedLastLineWithItsLineBreakIsTreatedTheSame()
+    // The line break is the last byte that is written: with it the line was complete once and may have been a published export.
+    [Theory]
+    [InlineData("kaputt\n")]
+    [InlineData("kaputt\n\n")]
+    [InlineData("kaputt\r\n")]
+    [InlineData("kaputt\r")]
+    public async Task ADamagedLastLineWithItsLineBreakIsRealDamageAndNeverRemoved(string damaged)
     {
         var log = Log();
         await log.AppendAsync(Muster, Entry("R-1", "Müller"), CancellationToken.None);
-        await File.AppendAllTextAsync(LogPath, "kaputt\n\n", TestContext.Current.CancellationToken);
+        await File.AppendAllTextAsync(LogPath, damaged, TestContext.Current.CancellationToken);
+
+        var read = await log.ReadAsync(Muster, CancellationToken.None);
+        read.Error!.MessageKey.ShouldBe(StorageMessageKeys.InvalidContentAtLine);
+        read.Error.Arguments.ShouldContain(2);
 
         await log.AppendAsync(Muster, Entry("R-2", "Schmidt"), CancellationToken.None);
 
-        (await File.ReadAllLinesAsync(LogPath, TestContext.Current.CancellationToken)).Length.ShouldBe(2);
-        (await File.ReadAllTextAsync(Directory.GetFiles(System.IO.Path.GetDirectoryName(LogPath)!, "export-log.damaged-*.txt").Single(), TestContext.Current.CancellationToken))
-            .ShouldContain("kaputt");
+        (await File.ReadAllTextAsync(LogPath, TestContext.Current.CancellationToken)).ShouldContain("kaputt");
+        (await log.ReadAsync(Muster, CancellationToken.None)).IsSuccess.ShouldBeFalse();
+        Directory.GetFiles(System.IO.Path.GetDirectoryName(LogPath)!, "export-log.damaged-*").ShouldBeEmpty();
+    }
+
+    // An editor that writes lone carriage returns: only the interrupted line is cut off, not the valid ones before it.
+    [Fact]
+    public async Task ACarriageReturnEndsALineForTheRepairAsWell()
+    {
+        var log = Log();
+        await log.AppendAsync(Muster, Entry("R-1", "Müller"), CancellationToken.None);
+        await log.AppendAsync(Muster, Entry("R-2", "Müller"), CancellationToken.None);
+        var text = (await File.ReadAllTextAsync(LogPath, TestContext.Current.CancellationToken)).Replace('\n', '\r');
+        await File.WriteAllTextAsync(LogPath, text + "{\"timestamp\":\"2026", TestContext.Current.CancellationToken);
+
+        (await log.AppendAsync(Muster, Entry("R-3", "Schmidt"), CancellationToken.None)).IsSuccess.ShouldBeTrue();
+
+        var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value;
+        read.Problems.ShouldBeEmpty();
+        read.Entries.Select(entry => entry.InvoiceNumbers.Single()).ShouldBe(["R-1", "R-2", "R-3"]);
+    }
+
+    // Read as it is, the first two would never be found for an invoice, and the third would turn an open export into a published one.
+    [Theory]
+    [InlineData("\"invoiceNumbers\":[\"R-1\"]", "\"invoiceNumbers\":[]")]
+    [InlineData("\"invoiceNumbers\":[\"R-1\"]", "\"invoiceNumbers\":[\" \"]")]
+    [InlineData("\"status\":\"started\",", "")]
+    public async Task AnEntryWithoutInvoiceOrWithoutTheStateOfItsExportIsAnError(string text, string changed)
+    {
+        var log = Log();
+        await log.AppendAsync(Muster, Entry("R-1", "Müller") with { Status = ExportLogStatus.Started, OperationId = "op1" }, CancellationToken.None);
+        var line = await File.ReadAllTextAsync(LogPath, TestContext.Current.CancellationToken);
+        line.ShouldContain(text);
+        await File.WriteAllTextAsync(LogPath, line.Replace(text, changed, StringComparison.Ordinal), TestContext.Current.CancellationToken);
+
+        (await log.ReadAsync(Muster, CancellationToken.None)).Error!.MessageKey.ShouldBe(StorageMessageKeys.LineNotUnderstood);
+    }
+
+    // The history reads without the reservation while another workplace exports and the log is moved to an archive.
+    [Fact]
+    public async Task ALogMovedToAnArchiveWhileItIsReadIsReadAgain()
+    {
+        await Log().AppendAsync(Muster, Entry("R-1", "Müller"), CancellationToken.None);
+        var listings = 0;
+        var log = new JsonExportLog(Stores.Options(_folder))
+        {
+            AfterListing = () =>
+            {
+                if (listings++ == 0)
+                {
+                    File.Move(LogPath, System.IO.Path.Combine(System.IO.Path.GetDirectoryName(LogPath)!, "export-log.20260101000000.jsonl"));
+                    Log().AppendAsync(Muster, Entry("R-2", "Schmidt"), CancellationToken.None).GetAwaiter().GetResult();
+                }
+            },
+        };
+
+        var read = (await log.ReadAsync(Muster, CancellationToken.None)).Value;
+
+        read.Entries.Select(entry => entry.InvoiceNumbers.Single()).ShouldBe(["R-1", "R-2"]);
+        listings.ShouldBe(2);
     }
 
     [Fact]

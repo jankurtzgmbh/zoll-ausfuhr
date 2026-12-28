@@ -79,7 +79,7 @@ public sealed class DocumentExporter(DeclarationExportService service, MessageCa
 
                 return new ExportFinding(index, entry.Level, InvoiceDetailsBuilder.Symbol(entry.Level), InvoiceDetailsBuilder.Word(entry.Level), entry.Issue.Code, text)
                 {
-                    Subject = entry.Issue.Code == "EXP013" ? FirstInvoice(entry.Issue) : string.Empty,
+                    Subject = ExportFinding.IsEarlierExport(entry.Issue.Code) ? FirstInvoice(entry.Issue) : string.Empty,
                 };
             })
             .ToList();
@@ -194,13 +194,14 @@ public sealed class DocumentExporter(DeclarationExportService service, MessageCa
         ArgumentNullException.ThrowIfNull(messages);
         var text = messages.Format(error);
 
-        // Files that could not be taken back may include a published declaration file: the export stays open.
-        return error.MessageKey is ExportMessageKeys.RollbackFailed or ExportMessageKeys.RollbackFileGone
+        // Files that could not be taken back may include a published declaration file: the export stays open. So it does in the log if the
+        // clean removal could not be entered. Each of these texts says itself what is there and what to do.
+        return error.MessageKey is ExportMessageKeys.RollbackFailed or ExportMessageKeys.RollbackFileGone or ExportMessageKeys.RolledBackNotLogged
             ? new ExportResultView
             {
                 Kind = ExportResultKind.Open,
                 Title = DesktopText.Get("Export_FollowUpFailed"),
-                Details = [text, DesktopText.Get("Export_DoNotRepeat")],
+                Details = [text],
             }
             : NotCreated(text);
     }
@@ -219,7 +220,7 @@ public sealed class DocumentExporter(DeclarationExportService service, MessageCa
         _ => FindingLevel.Info,
     };
 
-    // The invoice numbers of an EXP013 finding are its first argument, separated by commas; the first one finds the entry in the history.
+    // The invoice numbers of a finding about an earlier export are its first argument, separated by commas; the first one finds the entry in the history.
     private static string FirstInvoice(ValidationIssue issue) =>
         issue.Arguments.Count > 0 && issue.Arguments[0] is string numbers
             ? numbers.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty

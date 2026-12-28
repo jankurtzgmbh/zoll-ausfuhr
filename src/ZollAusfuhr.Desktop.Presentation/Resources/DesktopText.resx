@@ -265,7 +265,7 @@
   <data name="Entries_StatementDestination" xml:space="preserve"><value>Rechnung {0} nach {1}</value></data>
   <data name="Entries_StatementDefault" xml:space="preserve"><value>Vorgabe: {0}</value></data>
   <data name="Entries_StatementNoDefault" xml:space="preserve"><value>Für dieses Bestimmungsland gilt keine Präferenzerklärung.</value></data>
-  <data name="Entries_StatementHint" xml:space="preserve"><value>Leer lassen = Vorgabe. Über der Wertgrenze gilt die Erklärung des ermächtigten Ausführers.</value></data>
+  <data name="Entries_StatementHint" xml:space="preserve"><value>Leer lassen = Vorgabe. Über der Wertgrenze gilt, was für das Bestimmungsland eingestellt ist (REX, EUR.1 oder keine Präferenz).</value></data>
   <data name="Entries_NetMassRow" xml:space="preserve"><value>Position {0}: {1}</value></data>
   <data name="Entries_NetMassRowInvoice" xml:space="preserve"><value>Rechnung {0}, Position {1}: {2}</value></data>
   <data name="Entries_NetMassHint" xml:space="preserve"><value>kg, ganze Position; Komma als Dezimalzeichen</value></data>
@@ -414,7 +414,7 @@
   <data name="OpenExports_ConfirmImported" xml:space="preserve"><value>Rechnung {0} als „in Z-ATLAS vorhanden“ eintragen?</value></data>
   <data name="OpenExports_ConfirmImportedText" xml:space="preserve"><value>Eine neue Anmeldung dieser Rechnung wird danach als mögliche Doppelanmeldung gewarnt. Der Eintrag im Exportprotokoll lässt sich nicht zurücknehmen.</value></data>
   <data name="OpenExports_ConfirmNotImported" xml:space="preserve"><value>Rechnung {0} als „nicht in Z-ATLAS“ eintragen?</value></data>
-  <data name="OpenExports_ConfirmNotImportedText" xml:space="preserve"><value>Die Rechnung kann danach ohne Warnung neu exportiert werden. Tragen Sie das nur ein, wenn Sie in Z-ATLAS nachgesehen haben und die Anmeldung dort nicht vorhanden ist. Der Eintrag im Exportprotokoll lässt sich nicht zurücknehmen.</value></data>
+  <data name="OpenExports_ConfirmNotImportedText" xml:space="preserve"><value>Die Rechnung kann danach neu exportiert werden; der Export weist mit einer Warnung auf diesen Eintrag hin. Tragen Sie das nur ein, wenn Sie in Z-ATLAS nachgesehen haben und die Anmeldung dort nicht vorhanden ist. Der Eintrag im Exportprotokoll lässt sich nicht zurücknehmen.</value></data>
   <data name="OpenExports_ClearedImported" xml:space="preserve"><value>Rechnung {0}: als in Z-ATLAS vorhanden eingetragen. Ein erneuter Export wird als Doppelexport gewarnt.</value></data>
   <data name="OpenExports_ClearedNotImported" xml:space="preserve"><value>Rechnung {0}: als nicht in Z-ATLAS eingetragen. Sie kann neu exportiert werden.</value></data>
   <data name="OpenExports_ClearFailed" xml:space="preserve"><value>Ob der Eintrag geschrieben wurde, ist nicht sicher. Die Liste wurde neu gelesen; sie zeigt, ob der Export noch offen ist.</value></data>
@@ -454,7 +454,7 @@
   <data name="History_StateNotImported" xml:space="preserve"><value>nicht in Z-ATLAS</value></data>
   <data name="History_StateRolledBack" xml:space="preserve"><value>zurückgenommen</value></data>
   <data name="History_HintCreated" xml:space="preserve"><value>Die Importdatei wurde für Z-ATLAS bereitgestellt. Ob Z-ATLAS sie übernommen oder abgewiesen hat, ist nicht bekannt.</value></data>
-  <data name="History_HintCreatedGone" xml:space="preserve"><value>Fehlt die Anmeldung in Z-ATLAS (zum Beispiel, weil Z-ATLAS die Datei abgewiesen hat), tragen Sie „Nicht in Z-ATLAS“ ein. Danach kann die Rechnung ohne Doppelexport-Warnung neu exportiert werden.</value></data>
+  <data name="History_HintCreatedGone" xml:space="preserve"><value>Fehlt die Anmeldung in Z-ATLAS (zum Beispiel, weil Z-ATLAS die Datei abgewiesen hat), tragen Sie „Nicht in Z-ATLAS“ ein. Danach kann die Rechnung neu exportiert werden; der Export weist mit einer Warnung auf den Eintrag hin.</value></data>
   <data name="History_HintCreatedWaiting" xml:space="preserve"><value>Die Datei liegt noch im Importordner. „Nicht in Z-ATLAS“ ist erst möglich, wenn sie dort nicht mehr liegt.</value></data>
   <data name="History_HintCreatedUnknown" xml:space="preserve"><value>Ob die Datei noch im Importordner liegt, ist nicht bekannt. „Nicht in Z-ATLAS“ ist deshalb nicht möglich.</value></data>
   <data name="History_MarkFailed" xml:space="preserve"><value>Ob der Eintrag geschrieben wurde, ist nicht sicher. Wählen Sie „Aktualisieren“ und prüfen Sie den Status.</value></data>
@@ -614,7 +614,7 @@
   <data name="Settings_Location_isDefault" xml:space="preserve"><value>Standard-Warenort</value></data>
   <data name="Settings_Location_isDefaultHint" xml:space="preserve"><value>Genau ein Warenort ist Standard.</value></data>
   <data name="Settings_Countries_Title" xml:space="preserve"><value>Länder</value></data>
-  <data name="Settings_Countries_Intro" xml:space="preserve"><value>Je Bestimmungsland: Ausgangszollstelle, Transitländer der Route, Verkehrszweig an der Grenze und Präferenz.</value></data>
+  <data name="Settings_Countries_Intro" xml:space="preserve"><value>Je Bestimmungsland: Ausgangszollstelle, Transitländer der Route, Verkehrszweig im Inland und Präferenz.</value></data>
   <data name="Settings_Countries_ColTitle" xml:space="preserve"><value>Bestimmungsland</value></data>
   <data name="Settings_Countries_ColDetails" xml:space="preserve"><value>Ausgangszollstelle</value></data>
   <data name="Settings_Countries_New" xml:space="preserve"><value>(neues Land)</value></data>
@@ -626,10 +626,13 @@
   <data name="Settings_Country_exitCustomsOffice" xml:space="preserve"><value>Ausgangszollstelle</value></data>
   <data name="Settings_Country_transit" xml:space="preserve"><value>Transitländer</value></data>
   <data name="Settings_Country_transitHint" xml:space="preserve"><value>Ländercodes in der Reihenfolge der Route, z. B. DK, SE</value></data>
-  <data name="Settings_Country_transportMode" xml:space="preserve"><value>Verkehrszweig</value></data>
+  <data name="Settings_Country_transportMode" xml:space="preserve"><value>Verkehrszweig im Inland</value></data>
+  <data name="Settings_Country_transportModeHint" xml:space="preserve"><value>Verkehrszweig bis zur Grenze. An der Grenze wird immer 3 (Straßenverkehr) angemeldet.</value></data>
   <data name="Settings_Country_preferenceMode" xml:space="preserve"><value>Präferenz</value></data>
   <data name="Settings_Country_preferenceLanguage" xml:space="preserve"><value>Sprache der Erklärung</value></data>
   <data name="Settings_Country_preferenceStatement" xml:space="preserve"><value>Eigener Text der Erklärung</value></data>
+  <data name="Settings_Country_StatementKept" xml:space="preserve"><value>Bitte prüfen: {0} hat einen eigenen Text der Erklärung. Er bleibt unverändert, obwohl Präferenz oder Sprache geändert wurde. Passt er noch?</value></data>
+  <data name="Settings_Country_StatementKeptHint" xml:space="preserve"><value>Präferenz oder Sprache wurde geändert, dieser Text nicht. Bitte prüfen, ob er noch passt, oder leer lassen, dann gilt der Text des Mandanten.</value></data>
   <data name="Settings_Country_aboveThreshold" xml:space="preserve"><value>Oberhalb der Wertgrenze</value></data>
   <data name="Settings_Country_remark" xml:space="preserve"><value>Bemerkung</value></data>
   <data name="Language_de" xml:space="preserve"><value>Deutsch</value></data>

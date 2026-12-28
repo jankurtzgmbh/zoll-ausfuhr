@@ -32,13 +32,14 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | EXP015 | Error | A line has a negative value (discount, credit); it would drop out of the declaration although it counts in the invoice total. |
 | EXP016 | Error | The gross mass of the declaration is smaller than the sum of the net masses of its items. |
 | EXP017 | Error | The packages given by hand differ from the packages the invoices print; the invoice keeps its printed number, so invoice and declaration would disagree. |
-| EXP018 | Warning | The last line of the export log is damaged (an interrupted write) and was left out; an invoice exported before may not be recognised. |
+| EXP018 | Warning | The last line of the export log is an interrupted write (damaged, without its line break) and was left out; an invoice exported before may not be recognised. |
 | EXP019 | Info | The customs exchange rate of another month than the month of the export is used (goods presented in the following month, or a rate day given by hand). |
 | EXP020 | Error | An earlier export of an invoice of the declaration began and never ended (crash, power failure, the log could not be written after publishing), and its declaration file is no longer in the output folder: the customs software may have imported or refused it, or never got it. `--accept-warnings` does not lift it; clear it in the desktop window „Offene Exporte klären …“ (or with `declaration resolve`) after looking in the customs software. |
 | EXP021 | Error | As `EXP020`, but the declaration file is still in the output folder: it is published and waits for the customs software. Do not export again; clear it in the desktop window „Offene Exporte klären …“ (or with `declaration resolve --imported`) once the customs software has it. „Nicht in Z-ATLAS“ (`--not-imported`) is refused while the file waits. |
 | EXP022 | Error | As `EXP020`, but it cannot be told whether the declaration file is still in the output folder (the folder is not reachable, for example a network share that is offline, access is denied, or the folder is on the disk of another computer). Do not export again; look at the output folder, then clear it in „Offene Exporte klären …“ (or with `declaration resolve`). `--not-imported` is refused until the folder can be reached. |
 | EXP023 | Error | The folder of the archive copies is the output folder of the declarations: the customs software would import every declaration twice. Give the tenant another `storage.xmlArchive` (without one the folder of the corrected invoices counts). |
 | EXP024 | Error | The output folder of the declarations (`storage.declarations`) does not exist or cannot be reached. It is never created: Z-ATLAS would not look into a new folder, and the export would seem complete without ever being imported. Correct the folder in the settings or connect the network drive. |
+| EXP025 | Warning | An invoice of the declaration was exported before, and that export was entered by hand as „Nicht in Z-ATLAS“. The warning names the export and the entry: if the entry was a mistake, another export declares the invoice twice. Not raised if another export of the invoice counts (`EXP013`) or is open (`EXP020`–`EXP022`). |
 | COR001 | Warning | The invoice shows no place next to which a missing entry (gross mass with load carriers, packages, statement) can be written; the entry is skipped. |
 | COR002 | Warning | The preference statement needs more lines than the invoice has room for, even in the smallest font size; the lines extend below the old text (only if nothing is printed there, otherwise `COR005`). |
 | COR003 | Warning | A preference statement applies but no text exists for it (destination country, tenant, invoice); the invoice stays as printed. |
@@ -145,7 +146,7 @@ Every `ValidationIssue` has a stable code. Messages are German resources (`src/Z
 | TEN020 | Error | A destination country is configured twice. |
 | TEN021 | Error | The exit customs office of a destination is invalid. |
 | TEN022 | Error | A transit country code is invalid. |
-| TEN023 | Error | The mode of transport is not a single digit. |
+| TEN023 | Error | The inland mode of transport is not a single digit. |
 | TEN024 | Error | A statement text required by a preference mode in use is missing. |
 | TEN025 | Error | Preference without authorisation is used but no value threshold is set. |
 | TEN026 | Error | The mode above the threshold (tenant or destination country) is not registered exporter (REX), movement certificate or none. |

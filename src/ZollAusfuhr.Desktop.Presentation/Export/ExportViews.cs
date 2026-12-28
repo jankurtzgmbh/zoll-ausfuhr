@@ -11,8 +11,16 @@ namespace ZollAusfuhr.Desktop.Presentation.Export;
 /// <param name="Text">The German text, with the suggestion if there is one.</param>
 public sealed record ExportFinding(int Id, FindingLevel Level, string Symbol, string Word, string Code, string Text)
 {
-    /// <summary>Gets the invoice number the finding is about, for <c>EXP013</c> (an invoice exported before) the first invoice of the declaration; empty for any other finding.</summary>
+    /// <summary>Gets the invoice number the finding is about, if it <see cref="NamesEarlierExport"/>: the first invoice exported before; empty for any other finding.</summary>
     public string Subject { get; init; } = string.Empty;
+
+    /// <summary>Gets a value indicating whether the finding says that an invoice was exported before (<c>EXP013</c>, or <c>EXP025</c> if that export was entered as not in Z-ATLAS).</summary>
+    public bool NamesEarlierExport => IsEarlierExport(Code);
+
+    /// <summary>Tells whether a code says that an invoice was exported before; its first argument names the invoices.</summary>
+    /// <param name="code">The code of a finding.</param>
+    /// <returns><see langword="true"/> for <c>EXP013</c> and <c>EXP025</c>.</returns>
+    public static bool IsEarlierExport(string code) => code is "EXP013" or "EXP025";
 }
 
 /// <summary>One line of the summary: a label and its value.</summary>

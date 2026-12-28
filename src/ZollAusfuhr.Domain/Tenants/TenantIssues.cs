@@ -71,7 +71,7 @@ public static class TenantIssues
     /// <summary>TEN022: a transit country code is invalid.</summary>
     public static readonly IssueDefinition TransitCountryInvalid = new("TEN022", Severity.Error, "Validation_TenantTransitCountryInvalid");
 
-    /// <summary>TEN023: the mode of transport is not a single digit.</summary>
+    /// <summary>TEN023: the inland mode of transport is not a single digit.</summary>
     public static readonly IssueDefinition TransportModeInvalid = new("TEN023", Severity.Error, "Validation_TenantTransportModeInvalid");
 
     /// <summary>TEN024: a statement text required by a preference mode in use is missing.</summary>

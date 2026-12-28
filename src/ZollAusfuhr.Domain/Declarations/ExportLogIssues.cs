@@ -8,6 +8,12 @@ public static class ExportLogIssues
     /// <summary>An invoice of the declaration was exported before: the export log of the tenant knows its number.</summary>
     public static readonly IssueDefinition AlreadyExported = new("EXP013", Severity.Warning, "Validation_DeclarationAlreadyExported");
 
+    /// <summary>
+    /// An invoice of the declaration was exported before and that export was entered by hand as not in the customs software: if the entry
+    /// was a mistake, another export declares the invoice twice.
+    /// </summary>
+    public static readonly IssueDefinition ExportedAndNotImported = new("EXP025", Severity.Warning, "Validation_DeclarationExportedAndNotImported");
+
     /// <summary>The last line of the export log is damaged (an interrupted write) and was left out: an invoice declared before may not be recognised.</summary>
     public static readonly IssueDefinition LogIncomplete = new("EXP018", Severity.Warning, "Validation_ExportLogIncomplete");
 

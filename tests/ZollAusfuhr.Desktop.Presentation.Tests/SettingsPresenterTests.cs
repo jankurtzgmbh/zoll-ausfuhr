@@ -276,6 +276,42 @@ public sealed class SettingsPresenterTests : IDisposable
         ]);
     }
 
+    [Theory]
+    [InlineData("preference.mode", "RegisteredExporter", true)]
+    [InlineData("preference.language", "en", true)]
+    [InlineData("preference.mode", "MovementCertificate", false)]
+    [InlineData("remark", "Neu", false)]
+    public async Task AnOwnStatementThatStaysAfterAChangeOfPreferenceOrLanguageIsAskedAbout(string field, string value, bool asked)
+    {
+        const string Question = "Bitte prüfen: CH – Schweiz hat einen eigenen Text der Erklärung.";
+        var presenter = await OpenAsync();
+        var countries = presenter.Tabs[1];
+        countries.SetValue("preference.statement", "Eigener Text");
+        presenter.SaveConfirmation().Text.ShouldNotContain(Question);
+        (await presenter.SaveAsync(TestContext.Current.CancellationToken)).ShouldBe(SettingsSaveEnd.Saved);
+
+        countries = presenter.Tabs[1];
+        countries.SetValue(field, value);
+
+        presenter.SaveConfirmation().Text.StartsWith(Question, StringComparison.Ordinal).ShouldBe(asked);
+        Field(countries, "preference.statement").Hint.Contains("ob er noch passt", StringComparison.Ordinal).ShouldBe(asked);
+
+        // A new text, or none, answers the question.
+        countries.SetValue("preference.statement", "Neuer Text");
+        presenter.SaveConfirmation().Text.ShouldNotContain(Question);
+        countries.SetValue("preference.statement", string.Empty);
+        presenter.SaveConfirmation().Text.ShouldNotContain(Question);
+    }
+
+    [Fact]
+    public async Task TheModeOfTransportIsNamedAfterTheFieldItIsDeclaredIn()
+    {
+        var field = Field((await OpenAsync()).Tabs[1], "transportMode");
+
+        field.Label.ShouldBe("Verkehrszweig im Inland");
+        field.Hint.ShouldContain("An der Grenze wird immer 3");
+    }
+
     [Fact]
     public async Task TheLetterheadOfAnInvoiceIsTakenOnceAndStoredWithTheSettings()
     {

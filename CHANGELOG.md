@@ -28,13 +28,22 @@ All notable changes to this project are documented in this file. The format foll
 - Desktop application: „Verlauf“ offers „Nicht in Z-ATLAS“ for a declaration in the state „erzeugt“, after a confirmation and only when its file is proven gone from the output folder. Z-ATLAS takes a file it refuses out of the folder, too; the invoice can then be exported again without the warning `EXP013`, and its document in the list is checked again
 
 ### Changed
+- An invoice whose earlier export was entered as „Nicht in Z-ATLAS“ is no longer exported again without a word: the warning `EXP025` names the export and the entry. `declaration export` needs `--accept-warnings` for it, „Alle bereiten exportieren …“ its box for invoices exported before
 - Documentation: `docs/extending.md` with checklists for a new tenant setting, a new validation code and a new value of the invoice head; `docs/release.md` says that all workplaces with a common configuration folder are updated at the same time
 - The texts about open exports and the history no longer take a file that is gone from the output folder for an import: it may have been refused, only a look in Z-ATLAS tells
+- Settings: the mode of transport of a destination country is called „Verkehrszweig im Inland“, which is the field it is declared in; at the border 3 (road) is always declared, and the field says so. The declared values are the same as before
+- Settings: if the preference or the language of a destination country is changed and its own statement text is not, the field and the question before saving ask whether the text still fits. The hint of the statement in „Angaben ergänzen“ names what applies above the value limit instead of always the approved exporter
 - The export log line also names the folder of the corrected invoice (`invoiceFolder`) and of the archive copy (`archiveFolder`), as it already did for the declaration file. The history finds the files there, so a later change of a folder of the tenant no longer makes them look gone; older lines without the fields stay readable and fall back to the folders configured today
 - The wiring of ports to adapters moved from the command line into the new project `ZollAusfuhr.Composition`, which the command line and the desktop application share; the command line behaves as before
 - Release workflow: a new job `gate` requires successful CI, CodeQL and Real-data check runs for exactly the tagged commit before anything is built, signed or released
 
 ### Fixed
+- A declaration file that got its name although the share reported a failure (connection lost in between) no longer counts as not written: it is taken back, or the export stays open if it is not there any more. Before, „Nichts erzeugt“ was shown and the invoice could be exported again
+- The text for files that could not be taken back after a failed export told to delete them by hand; it now says to look in Z-ATLAS first and to clear the export
+- If a failed export cannot be entered as taken back in the export log, the message says that the export stands there as open (`Export_RolledBackNotLogged`)
+- An unexpected failure while learning items or exit customs offices, or a cancellation after the files were published, no longer makes a complete export look open
+- The stamp that binds an export to its review also covers the preference of each declaration: a change between „keine Präferenz“ and EUR.1 after the review could go into the export log unseen
+- „Offene Exporte klären“ for a document with several declarations: the answers of an earlier visit of the window count, too, and a list that cannot be read again no longer makes the other exports look cleared. Before, the document could be shown as „erzeugt“ although one declaration was not in Z-ATLAS
 - Desktop: buttons that appear later („Nicht in Z-ATLAS“ and „Offene Exporte klären …“ in „Verlauf“, buttons of the export windows) were lower than the others at display scaling above 100 %. „Verlauf“ shows what a state means and what to do above the details, so it can be read without scrolling
 - Desktop dialogs (export, batch export, preview, open exports, history, settings) were larger than the screen at display scaling above 100 %: their size was scaled twice. They now lie inside the working area, also on a small screen
 - Desktop „Verlauf“ could hang when the list got very low: fitting the column widths resized the list again without end
@@ -58,6 +67,10 @@ All notable changes to this project are documented in this file. The format foll
 - The export log is never taken for empty or complete when it is not: a log whose folder cannot be reached (share offline, access denied) and a log file above the size limit stop exporting and clearing. Before, the first counted as "nothing exported yet" and the second was only a warning (`EXP018`), so an invoice declared before could have been declared again
 - A line of the export log written by a newer version is no longer taken for damage: unknown fields are ignored, and a complete line that is not understood stops the export with a message to update the application. Before, such a last line was cut off
 - A damaged last line is repaired before the log is moved to an archive file; before, `EXP018` came with every export from then on
+- Export log: a damaged last line that has its line break is no longer taken for an interrupted write. It stops exporting and clearing like a damaged line in the middle and is never cut off; before, it was a warning (`EXP018`), and an earlier export could be forgotten
+- Export log: an entry without an invoice number, or with `operationId` but without `status`, stops exporting and clearing instead of being read as something else
+- Export log: the repair of an interrupted write treats a lone carriage return as the end of a line, as the reading does; before, valid lines could be cut off with the damaged one (a copy was kept)
+- „Verlauf“ and „Offene Exporte klären“ no longer miss entries when the export log is moved to an archive file at the same moment
 - Archive copies in the output folder of the declarations stop the export (`EXP023`, also when the same folder is reached by another path, `Export_FolderShared`): Z-ATLAS would have imported every declaration twice
 - „Nicht in Z-ATLAS“ is refused when the declaration file was written to a local disk of another computer: the same path on this computer proves nothing
 - Folders named in the export log are only looked at on local drives and on servers that the tenant settings name; „Offene Exporte klären“ and `declaration resolve` name a damaged last line of the log
