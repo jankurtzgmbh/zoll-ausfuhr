@@ -44,7 +44,7 @@ The application is **neutral**: no company, layout or customs setting is hard-co
 | Contact | default contact (name, phone, e-mail), overridable per user |
 | Storage | output folder for declarations, folder for corrected invoices, file name pattern (`{InvoiceNo}_HR`); placeholders `%DOCUMENTS%`, `%TENANT%` |
 | Goods locations | name, address, export customs office, default flag |
-| Destination countries | country, exit customs office, transit countries, mode of transport, preference rule, remark |
+| Destination countries | country, exit customs office, transit countries, inland mode of transport (at the border always 3, road), preference rule, remark |
 | Preference | mode and optional statement text per country (see 8.), statements DE/EN, value threshold |
 | Layouts | one or more layout profiles (see 5.) |
 | Rules | freight item pattern, pallet weight, package texts, special unit HS prefixes, default federal state of origin, Incoterm fallback, default consignee, declarations per consolidated shipment (Q3), tolerances (value, weight) |
@@ -176,7 +176,7 @@ Preference mode per tenant and destination country:
 | `MovementCertificate` | no statement on the invoice; movement certificate EUR.1 required |
 | `None` | no preference |
 
-- Statement texts per tenant and language (DE/EN). A destination country can define its own text; it is the default statement for that country.
+- Statement texts per tenant and language (DE/EN). A destination country can define its own text; it is the default statement for that country. If the mode or the language of a country is changed and its own text is not, the settings window asks before saving whether the text still fits (decision 2026-12-27).
 - The user can change the statement for a single invoice; the change applies only to that invoice.
 - The value threshold for `WithoutAuthorisation` is a tenant setting. It is measured on the **originating goods** of the declaration only, in euros and without freight (decision 2026-12-19). An item is originating only if the invoice marks it `EU` and its origin is not outside the EU; an item without a mark, marked `NU` or of non-EU origin does not count. The check warns about an `EU` mark on goods of non-EU origin.
 - `WithoutAuthorisation` above the threshold switches, with a clear warning (`INV035`), to what is configured for the destination country (`aboveThresholdMode` of the destination, otherwise of the tenant): `RegisteredExporter` (the REX statement of the tenant in the language of the destination is printed) or `MovementCertificate` (any statement is removed from the invoice). It depends on the agreement; the United Kingdom, for example, has no EUR.1. The invoice-specific statement text replaces the default only below the threshold.

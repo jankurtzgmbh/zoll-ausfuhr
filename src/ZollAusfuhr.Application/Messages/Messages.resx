@@ -64,7 +64,7 @@
   <data name="Validation_TenantArchiveIsImportFolder" xml:space="preserve"><value>Die Archivkopien würden im Ordner für Importdateien landen, und Z-ATLAS würde jede Anmeldung zweimal übernehmen. Bitte tragen Sie einen anderen Ordner ein.</value></data>
   <data name="Validation_TenantTextContainsControlCharacters" xml:space="preserve"><value>Der Text enthält unzulässige Steuerzeichen (z. B. Zeilenumbrüche). Bitte entfernen Sie diese.</value></data>
   <data name="Validation_TenantTransitCountryInvalid" xml:space="preserve"><value>Das Transitland „{0}“ ist kein gültiger Ländercode.</value></data>
-  <data name="Validation_TenantTransportModeInvalid" xml:space="preserve"><value>Der Verkehrszweig „{0}“ ist ungültig. Erwartet wird eine Ziffer, z. B. 3 für Straßenverkehr.</value></data>
+  <data name="Validation_TenantTransportModeInvalid" xml:space="preserve"><value>Der Verkehrszweig im Inland „{0}“ ist ungültig. Erwartet wird eine Ziffer, z. B. 3 für Straßenverkehr.</value></data>
   <data name="Value_CountryCodeInvalid" xml:space="preserve"><value>Der Ländercode „{0}“ ist ungültig. Erwartet werden 2 Buchstaben (ISO 3166).</value></data>
   <data name="Value_CurrencyInvalid" xml:space="preserve"><value>Der Währungscode „{0}“ ist ungültig. Erwartet werden 3 Buchstaben, z. B. EUR.</value></data>
   <data name="Value_CustomsOfficeNumberInvalid" xml:space="preserve"><value>Die Zollstellennummer „{0}“ ist ungültig. Erwartet werden 2 Buchstaben und 6 Ziffern, z. B. DE004055.</value></data>
