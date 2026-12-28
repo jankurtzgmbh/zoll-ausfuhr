@@ -10,3 +10,5 @@ TestResults/
 *.snk
 __pycache__/
 *.pyc
+# Local data must never be committed
+private/
